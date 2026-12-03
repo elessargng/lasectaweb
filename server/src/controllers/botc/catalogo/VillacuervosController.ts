@@ -79,7 +79,7 @@ export class VillacuervosController {
 
   @Post('/plays', {
     sesion: 'obligatoria',
-    resumen: 'Apuntar una partida (narradores)',
+    resumen: 'Apuntar una partida (narradores y administración)',
     cuerpo: 'NuevaPartidaPublicadaVillacuervosDto',
     respuesta: 'PartidaPublicadaVillacuervosDto',
   })

@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { falso } from './falso';
+import { VillacuervosService } from '../src/services/comun/villacuervos/VillacuervosService';
+import type { IVillacuervosRepository } from '../src/interfaces/repositories/comun/IVillacuervosRepository';
+import type { IUserRepository } from '../src/interfaces/repositories/web/usuarios/IUserRepository';
 import {
   esAdmin, esNarrador, organiza, problemaAlCambiarRoles, recibeAvisosDelVigilante, veLasCuentas,
 } from '../src/models/web/usuarios/roles';
@@ -31,5 +35,23 @@ describe('los roles de las cuentas (models/web/usuarios/roles)', () => {
     expect(problemaAlCambiarRoles(con('narrador'), cambio(['admin'], []))).toMatch('no pueden asignar ni revocar');
     expect(problemaAlCambiarRoles(con('narrador'), cambio(['admin'], ['admin', 'editor']))).toBeNull();
     expect(problemaAlCambiarRoles(con('admin'), cambio(['admin'], []))).toBeNull();
+  });
+});
+
+describe('publicar en Villacuervos', () => {
+  it('apuntan partidas quienes organizan (también la administración); los demás no', async () => {
+    vi.stubEnv('VILLACUERVOS_CULT_SLUG', 'la-secta');
+    const publicadas: string[] = [];
+    const cuentas: Record<string, string[]> = { ana: ['admin'], nora: ['narrador'], eddy: ['editor'] };
+    const servicio = new VillacuervosService(
+      falso<IVillacuervosRepository>({ createPlay: async (culto) => (publicadas.push(culto), {} as never) }),
+      falso<IUserRepository>({ findById: async (id: string) => (cuentas[id] ? ({ id, roles: cuentas[id] } as never) : undefined) }),
+    );
+    await servicio.createPlay('ana', {} as never);
+    await servicio.createPlay('nora', {} as never);
+    await expect(servicio.createPlay('eddy', {} as never)).rejects.toThrow('Acceso denegado');
+    await expect(servicio.createPlay('nadie', {} as never)).rejects.toThrow('Usuario no encontrado');
+    expect(publicadas).toEqual(['la-secta', 'la-secta']);
+    vi.unstubAllEnvs();
   });
 });

@@ -11,7 +11,7 @@ import type { TraduccionVillacuervosDto } from '../../../dto/comun/villacuervos/
 import type { PartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/PartidaPublicadaVillacuervosDto';
 import type { NuevaPartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
 import type { CambiosPartidaVillacuervosDto } from '../../../dto/comun/villacuervos/CambiosPartidaVillacuervosDto';
-import { esNarrador } from '../../../models/web/usuarios/roles';
+import { organiza } from '../../../models/web/usuarios/roles';
 
 export class VillacuervosService {
   private readonly villacuervos: VillacuervosModel;
@@ -25,12 +25,12 @@ export class VillacuervosService {
     this.usuarios = new UserModel(usuarios);
   }
 
-  private async checkNarradorPermission(userId: string): Promise<void> {
+  private async checkOrganizerPermission(userId: string): Promise<void> {
     const user = await this.usuarios.buscar(userId);
     if (!user) {
       throw new Error('Usuario no encontrado.');
     }
-    if (!esNarrador(user)) {
+    if (!organiza(user)) {
       throw new Error('Acceso denegado. Se requiere el rol de narrador.');
     }
   }
@@ -73,7 +73,7 @@ export class VillacuervosService {
   }
 
   async createPlay(userId: string, playData: NuevaPartidaPublicadaVillacuervosDto): Promise<PartidaPublicadaVillacuervosDto> {
-    await this.checkNarradorPermission(userId);
+    await this.checkOrganizerPermission(userId);
     return await this.villacuervos.publicar(this.cultSlug(), playData);
   }
 
@@ -82,7 +82,7 @@ export class VillacuervosService {
     playSlug: string,
     playData: CambiosPartidaVillacuervosDto
   ): Promise<PartidaPublicadaVillacuervosDto> {
-    await this.checkNarradorPermission(userId);
+    await this.checkOrganizerPermission(userId);
     return await this.villacuervos.cambiar(playSlug, playData);
   }
 }
