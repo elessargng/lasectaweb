@@ -4,7 +4,7 @@
  * de sockets, de disco ni de bases de datos.
  */
 import type { ChatRepository } from '../../../repositories/memoria/botc/sala/ChatRepository';
-import type { ImagenRepository } from '../../../repositories/disco/comun/ImagenRepository';
+import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
 import type { GuionPredeterminado } from '../../../models/botc/catalogo/GuionPredeterminado';
 import type { GuionResuelto } from '../../../models/botc/catalogo/GuionResuelto';
 import type { MensajeChat, Susurro } from '../../../models/botc/chat';
@@ -72,7 +72,7 @@ export interface DependenciasSala {
   /** Las imágenes de la Biblioteca (para elegir un fondo de la sala). */
   imagenesBiblioteca: ImagenesBiblioteca;
   /** Dónde se guardan los avatares y los fondos que se suben a la sala. */
-  imagenes: ImagenRepository;
+  imagenes: IImagenRepository;
   /** Dónde se guardan los mensajes de texto de la sala. */
   mensajes: ChatRepository;
   /** El servidor de vídeo (cámaras y micrófonos), o null si no está configurado. */

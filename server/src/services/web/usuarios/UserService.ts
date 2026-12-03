@@ -10,7 +10,11 @@ import { RoleRequestRepository } from '../../../repositories/sqlite/web/usuarios
 import type { RoleRequestDto } from '../../../dto/web/usuarios/RoleRequestDto';
 import type { IRoleRequestRepository } from '../../../interfaces/repositories/web/usuarios/IRoleRequestRepository';
 import { comprobarImagen, leerDataUrl } from '../../../models/comun/imagenes';
-import { ImagenDiscoRepository, ImagenRepository } from '../../../repositories/disco/comun/ImagenRepository';
+import { ImagenDiscoRepository } from '../../../repositories/disco/comun/ImagenRepository';
+import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
+import { UserModel } from '../../../models/web/usuarios/UserModel';
+import { SolicitudRolModel } from '../../../models/web/usuarios/SolicitudRolModel';
+import { FotoPerfilModel } from '../../../models/web/usuarios/FotoPerfilModel';
 
 // Duración del token de sesión: un día por defecto, 30 con «Recordarme».
 const SESSION_TTL = '1d';
@@ -28,8 +32,6 @@ const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 /** Respuesta a una petición de recuperación, exista o no el correo. */
 const PASSWORD_RESET_REQUESTED_MESSAGE =
   'Si ese correo pertenece a alguna cuenta, recibirás en unos minutos un enlace para elegir una contraseña nueva.';
-
-const hashResetToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 /** El usuario sin contraseña ni tokens: lo único que puede salir del servidor. */
 function toPublicUser(user: UserDto): Partial<UserDto> {
@@ -55,18 +57,20 @@ const PROFILE_EDITABLE_FIELDS = [
   'estadisticasPublicas'
 ] as const;
 
-/** Las fotos de perfil se guardan por la hora en que se suben: avatars/AAAA/MM/DD/HH. */
-function coleccionDeFotos(ahora = new Date()): string {
-  const dos = (n: number) => String(n).padStart(2, '0');
-  return ['avatars', ahora.getFullYear(), dos(ahora.getMonth() + 1), dos(ahora.getDate()), dos(ahora.getHours())].join('/');
-}
-
 export class UserService {
+  private readonly usuarios: UserModel;
+  private readonly solicitudes: SolicitudRolModel;
+  private readonly fotosPerfil: FotoPerfilModel;
+
   constructor(
-    private userRepository: IUserRepository = new UserRepository(),
-    private roleRequestRepository: IRoleRequestRepository = new RoleRequestRepository(),
-    private imagenRepository: ImagenRepository = new ImagenDiscoRepository()
-  ) {}
+    usuarios: IUserRepository = new UserRepository(),
+    solicitudes: IRoleRequestRepository = new RoleRequestRepository(),
+    imagenes: IImagenRepository = new ImagenDiscoRepository()
+  ) {
+    this.usuarios = new UserModel(usuarios);
+    this.solicitudes = new SolicitudRolModel(solicitudes);
+    this.fotosPerfil = new FotoPerfilModel(imagenes);
+  }
 
   /**
    * Si la foto de perfil llega como imagen (data URL), se comprueba (FOTO_PERFIL),
@@ -78,7 +82,7 @@ export class UserService {
     const comprobada = comprobarImagen(imagen.datos, FOTO_PERFIL);
     if ('error' in comprobada) throw new Error(comprobada.error);
     try {
-      return this.imagenRepository.guardar(coleccionDeFotos(), comprobada.formato, imagen.datos);
+      return this.fotosPerfil.guardar(comprobada.formato, imagen.datos);
     } catch (error) {
       console.error('No se ha podido guardar la foto de perfil:', error);
       throw new Error('No se ha podido guardar la foto de perfil.');
@@ -91,7 +95,7 @@ export class UserService {
    * caducada no ocupe el nombre ni se pueda revivir, y también periódicamente.
    */
   async purgeExpiredRegistrations(): Promise<number> {
-    const purged = await this.userRepository.deleteExpiredUnconfirmed(new Date());
+    const purged = await this.usuarios.purgarSinConfirmar(new Date());
     if (purged > 0) {
       console.log(`[REGISTRO] ${purged} cuenta(s) sin confirmar caducada(s) y borrada(s).`);
     }
@@ -100,7 +104,7 @@ export class UserService {
 
   async registerUser(userData: Omit<UserDto, 'id' | 'passwordHash' | 'createdAt' | 'isConfirmed' | 'confirmationToken' | 'confirmationTokenExpires' | 'roles'>, passwordPlain: string): Promise<{ message: string }> {
     await this.purgeExpiredRegistrations();
-    const existing = await this.userRepository.findByUsername(userData.username);
+    const existing = await this.usuarios.porNombre(userData.username);
     if (existing) {
       throw new Error('El usuario ya existe');
     }
@@ -121,7 +125,7 @@ export class UserService {
       createdAt: new Date(),
     };
     
-    await this.userRepository.save(user);
+    await this.usuarios.crear(user);
     
     try {
       await sendConfirmationEmail(user.email, user.username, confirmationToken);
@@ -139,7 +143,7 @@ export class UserService {
   async loginUser(username: string, passwordPlain: string, remember = false): Promise<{ user: Partial<UserDto>, token: string }> {
     await this.purgeExpiredRegistrations();
     const cleanUsername = (username || '').trim();
-    const user = await this.userRepository.findByUsername(cleanUsername);
+    const user = await this.usuarios.porNombre(cleanUsername);
     if (!user) {
       console.log(`[LOGIN INTENTO FALLIDO] No existe ningún usuario registrado como: "${cleanUsername}"`);
       throw new Error('Credenciales inválidas');
@@ -173,7 +177,7 @@ export class UserService {
       throw new Error('Token de confirmación no proporcionado.');
     }
 
-    const user = await this.userRepository.findByConfirmationToken(token);
+    const user = await this.usuarios.porTokenConfirmacion(token);
     if (!user) {
       throw new Error('Enlace de confirmación no válido.');
     }
@@ -192,7 +196,7 @@ export class UserService {
     user.confirmationToken = undefined;
     user.confirmationTokenExpires = undefined;
 
-    await this.userRepository.update(user);
+    await this.usuarios.actualizar(user);
 
     return { message: 'Cuenta confirmada con éxito. Ya puedes iniciar sesión.' };
   }
@@ -211,14 +215,10 @@ export class UserService {
 
     // Una cuenta caducada sin confirmar no se revive restableciendo la contraseña.
     await this.purgeExpiredRegistrations();
-    const users = await this.userRepository.findAllByEmail(cleanEmail);
+    const users = await this.usuarios.porCorreo(cleanEmail);
     for (const user of users) {
       const token = crypto.randomBytes(32).toString('hex');
-      await this.userRepository.setPasswordReset({
-        userId: user.id,
-        tokenHash: hashResetToken(token),
-        expires: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
-      });
+      await this.usuarios.guardarEnlaceRestablecer(user.id, token, new Date(Date.now() + PASSWORD_RESET_TTL_MS));
       try {
         await sendPasswordResetEmail(user.email, user.username, token);
       } catch (emailError) {
@@ -238,30 +238,30 @@ export class UserService {
     }
 
     await this.purgeExpiredRegistrations();
-    const user = await this.userRepository.findByPasswordResetTokenHash(hashResetToken(token));
+    const user = await this.usuarios.porTokenRestablecer(token);
     if (!user || !user.passwordResetExpires || user.passwordResetExpires < new Date()) {
       throw new Error('El enlace no es válido o ha caducado. Pide uno nuevo desde «¿Has olvidado tu contraseña?».');
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await this.userRepository.resetPassword(user.id, passwordHash);
+    await this.usuarios.cambiarClave(user.id, passwordHash);
 
     return { message: 'Contraseña cambiada. Ya puedes iniciar sesión con la nueva.' };
   }
 
   /** Los roles de un usuario, o null si no existe. */
   async rolesDe(userId: string): Promise<string[] | null> {
-    return (await this.userRepository.findById(userId))?.roles ?? null;
+    return (await this.usuarios.buscar(userId))?.roles ?? null;
   }
 
   async getProfile(userId: string): Promise<Partial<UserDto>> {
-    const user = await this.userRepository.findById(userId);
+    const user = await this.usuarios.buscar(userId);
     if (!user) throw new Error('Usuario no encontrado');
     return toPublicUser(user);
   }
 
   async updateProfile(userId: string, updateData: Partial<UserDto>): Promise<Partial<UserDto>> {
-    const user = await this.userRepository.findById(userId);
+    const user = await this.usuarios.buscar(userId);
     if (!user) throw new Error('Usuario no encontrado');
 
     // Solo los campos que cada cual puede editar de su propio perfil. Mezclar
@@ -287,13 +287,13 @@ export class UserService {
       id: user.id // Asegurar que el ID no cambia
     };
 
-    const savedUser = await this.userRepository.update(updatedUser);
+    const savedUser = await this.usuarios.actualizar(updatedUser);
     return toPublicUser(savedUser);
   }
 
   // LOGICA DE ROLES Y SOLICITUDES
   async createRoleRequest(userId: string, requestedRole: 'editor' | 'narrador'): Promise<RoleRequestDto> {
-    const user = await this.userRepository.findById(userId);
+    const user = await this.usuarios.buscar(userId);
     if (!user) {
       throw new Error('Usuario no encontrado.');
     }
@@ -302,7 +302,7 @@ export class UserService {
       throw new Error(`Ya posees el rol de ${requestedRole}.`);
     }
 
-    const userRequests = await this.roleRequestRepository.listAllForUser(userId);
+    const userRequests = await this.solicitudes.deUsuario(userId);
     const hasPending = userRequests.some(
       (r) => r.requestedRole === requestedRole && r.status === 'pending'
     );
@@ -319,11 +319,11 @@ export class UserService {
       createdAt: new Date()
     };
 
-    return await this.roleRequestRepository.save(req);
+    return await this.solicitudes.crear(req);
   }
 
   async listPendingRoleRequests(actorUserId: string): Promise<RoleRequestDto[]> {
-    const actor = await this.userRepository.findById(actorUserId);
+    const actor = await this.usuarios.buscar(actorUserId);
     if (!actor) {
       throw new Error('Usuario no encontrado.');
     }
@@ -332,15 +332,15 @@ export class UserService {
       throw new Error('No tienes permisos para ver solicitudes de rol.');
     }
 
-    return await this.roleRequestRepository.listPending();
+    return await this.solicitudes.pendientes();
   }
 
   async listAllRoleRequestsForUser(userId: string): Promise<RoleRequestDto[]> {
-    return await this.roleRequestRepository.listAllForUser(userId);
+    return await this.solicitudes.deUsuario(userId);
   }
 
   async resolveRoleRequest(requestId: string, approve: boolean, actorUserId: string): Promise<{ message: string }> {
-    const actor = await this.userRepository.findById(actorUserId);
+    const actor = await this.usuarios.buscar(actorUserId);
     if (!actor) {
       throw new Error('Actor no encontrado.');
     }
@@ -349,7 +349,7 @@ export class UserService {
       throw new Error('No tienes permisos para resolver solicitudes de rol.');
     }
 
-    const request = await this.roleRequestRepository.findById(requestId);
+    const request = await this.solicitudes.buscar(requestId);
     if (!request) {
       throw new Error('Solicitud no encontrada.');
     }
@@ -360,23 +360,23 @@ export class UserService {
 
     if (approve) {
       request.status = 'approved';
-      const targetUser = await this.userRepository.findById(request.userId);
+      const targetUser = await this.usuarios.buscar(request.userId);
       if (targetUser) {
         if (!targetUser.roles.includes(request.requestedRole)) {
           targetUser.roles.push(request.requestedRole);
-          await this.userRepository.update(targetUser);
+          await this.usuarios.actualizar(targetUser);
         }
       }
     } else {
       request.status = 'rejected';
     }
 
-    await this.roleRequestRepository.update(request);
+    await this.solicitudes.actualizar(request);
     return { message: `Solicitud ${approve ? 'aprobada' : 'rechazada'} correctamente.` };
   }
 
   async listUsers(actorUserId: string): Promise<Partial<UserDto>[]> {
-    const actor = await this.userRepository.findById(actorUserId);
+    const actor = await this.usuarios.buscar(actorUserId);
     if (!actor) {
       throw new Error('Actor no encontrado.');
     }
@@ -385,17 +385,17 @@ export class UserService {
       throw new Error('No tienes permisos para listar usuarios.');
     }
 
-    const allUsers = await this.userRepository.listAll();
+    const allUsers = await this.usuarios.todos();
     return allUsers.map(toPublicUser);
   }
 
   async updateUserRoles(targetUserId: string, newRoles: ('editor' | 'narrador' | 'admin')[], actorUserId: string): Promise<Partial<UserDto>> {
-    const actor = await this.userRepository.findById(actorUserId);
+    const actor = await this.usuarios.buscar(actorUserId);
     if (!actor) {
       throw new Error('Actor no encontrado.');
     }
 
-    const targetUser = await this.userRepository.findById(targetUserId);
+    const targetUser = await this.usuarios.buscar(targetUserId);
     if (!targetUser) {
       throw new Error('Usuario destino no encontrado.');
     }
@@ -418,7 +418,7 @@ export class UserService {
     }
 
     targetUser.roles = newRoles;
-    const updatedUser = await this.userRepository.update(targetUser);
+    const updatedUser = await this.usuarios.actualizar(targetUser);
     
     return toPublicUser(updatedUser);
   }

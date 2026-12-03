@@ -135,8 +135,8 @@ describe('arquitectura', () => {
     const PENDIENTES = {
       sinInterfaz: [
         'AlmacenIconosDisco', 'BolsasRecientesRepository', 'CodiceRepository', 'DjinnRepository', 'EstadisticasRepository',
-        'IdiomaRepository', 'ImagenDiscoRepository', 'LibraryDocumentRepository', 'LibraryItemRepository', 'LibraryLinkRepository',
-        'LibraryPovMatchRepository', 'LibraryRepository', 'MemoriaChatRepository', 'MemoriaImagenRepository',
+        'IdiomaRepository', 'LibraryDocumentRepository', 'LibraryItemRepository', 'LibraryLinkRepository',
+        'LibraryPovMatchRepository', 'LibraryRepository', 'MemoriaChatRepository',
         'NarradorJevRepository', 'PersonajeRepository', 'PlazaRepository',
         'SalaConfiguracionRepository',
         'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'VillacuervosRepository',
@@ -207,6 +207,96 @@ describe('arquitectura', () => {
   });
 
   /**
+   * El controlador crea su servicio; el servicio (el gestor) crea los repositorios y, con ellos,
+   * los modelos; el modelo solo conoce las interfaces de los repositorios y en cada método les
+   * hace como mucho una llamada. Así el modelo no sabe qué hay debajo (SQLite, una API, el disco).
+   */
+  describe('la capa modelo', () => {
+    const fuente = (archivo: string) => ts.createSourceFile(archivo, fs.readFileSync(path.join(SRC, archivo), 'utf8'), ts.ScriptTarget.Latest, true);
+    const clases = (archivo: string) => fuente(archivo).statements.filter(ts.isClassDeclaration);
+    const esRepositorio = (texto = '') => /\b\w*Repository\b/.test(texto);
+    const conModificador = (p: ts.ParameterDeclaration) => !!p.modifiers?.some((m) => m.kind !== ts.SyntaxKind.Decorator);
+
+    /** Lo que aún guarda repositorios en el servicio: cada tarea del cambio 1 vacía su parte. */
+    const SERVICIOS_CON_REPOSITORIOS = [
+      'services/botc/catalogo/GuionService.ts',
+      'services/botc/catalogo/RegistroSincronizacionesService.ts',
+      'services/botc/catalogo/SincronizacionDjinnService.ts',
+      'services/botc/catalogo/SincronizacionPersonajesService.ts',
+      'services/botc/catalogo/SincronizacionTraduccionesService.ts',
+      'services/botc/catalogo/TraduccionService.ts',
+      'services/botc/estadisticas/EstadisticasService.ts',
+      'services/botc/sala/ChatService.ts',
+      'services/botc/sala/ImagenesSala.ts',
+      'services/botc/sala/NarradorIAService.ts',
+      'services/botc/sala/SalaConfiguracionService.ts',
+      'services/comun/villacuervos/VillacuervosService.ts',
+      'services/web/biblioteca/LibraryService.ts',
+      'services/web/codice/CodiceService.ts',
+      'services/web/hilos/ThreadService.ts',
+      'services/web/plaza/AvisosPlazaService.ts',
+      'services/web/plaza/PlazaService.ts',
+    ];
+
+    const modelos = archivos('models').filter((f) => /\/[A-Z]\w*Model\.ts$/.test(f));
+
+    it('hay modelos, y cada uno recibe solo interfaces de repositorio (IXRepository)', () => {
+      expect(modelos.length).toBeGreaterThan(0);
+      const fuera = modelos.flatMap((f) =>
+        clases(f).flatMap((c) => {
+          const ctor = c.members.find(ts.isConstructorDeclaration);
+          return (ctor?.parameters ?? []).filter((p) => !/^I\w+Repository$/.test(p.type?.getText() ?? '')).map((p) => `${f}: ${p.name.getText()}`);
+        }),
+      );
+      expect(fuera).toEqual([]);
+    });
+
+    it('cada método de un modelo hace como mucho una llamada a un repositorio', () => {
+      const fuera = modelos.flatMap((f) =>
+        clases(f).flatMap((c) => {
+          const repos = new Set((c.members.find(ts.isConstructorDeclaration)?.parameters ?? []).map((p) => p.name.getText()));
+          return c.members.filter(ts.isMethodDeclaration).flatMap((m) => {
+            let llamadas = 0;
+            const visitar = (n: ts.Node): void => {
+              if (
+                ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) &&
+                ts.isPropertyAccessExpression(n.expression.expression) &&
+                n.expression.expression.expression.kind === ts.SyntaxKind.ThisKeyword &&
+                repos.has(n.expression.expression.name.text)
+              ) llamadas++;
+              ts.forEachChild(n, visitar);
+            };
+            visitar(m);
+            return llamadas > 1 ? [`${c.name?.text}.${m.name.getText()}`] : [];
+          });
+        }),
+      );
+      expect(fuera).toEqual([]);
+    });
+
+    it('los servicios no guardan repositorios: con ellos construyen sus modelos', () => {
+      const deRepositorio = (n: ts.PropertyDeclaration | ts.ParameterDeclaration) =>
+        esRepositorio(n.type?.getText()) || /new \w*Repository\(/.test(n.initializer?.getText() ?? '');
+      const guardaRepositorio = (m: ts.ClassElement) =>
+        (ts.isPropertyDeclaration(m) && deRepositorio(m)) ||
+        (ts.isConstructorDeclaration(m) && m.parameters.some((p) => conModificador(p) && deRepositorio(p)));
+      const guardan = archivos('services').filter((f) => clases(f).some((c) => c.members.some(guardaRepositorio)));
+      expect(guardan.sort()).toEqual([...SERVICIOS_CON_REPOSITORIOS].sort());
+    });
+
+    /** Lo que aún crea repositorios fuera de los servicios (las semillas de arranque). */
+    const CREAN_REPOSITORIOS = ['tareas.ts'];
+
+    it('solo los servicios crean repositorios (new XRepository)', () => {
+      const crean = fs.readdirSync(SRC, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && !['services', 'repositories'].includes(d.name)).map((d) => d.name).flatMap(archivos)
+        .concat(['index.ts', 'tareas.ts', 'routes.ts'].filter((f) => fs.existsSync(path.join(SRC, f))))
+        .filter((f) => /new \w*Repository\(/.test(fs.readFileSync(path.join(SRC, f), 'utf8')));
+      expect(crean.sort()).toEqual([...CREAN_REPOSITORIOS].sort());
+    });
+  });
+
+  /**
    * Cada capa se reparte en dos áreas raíz: web (la web de La Secta) y botc (Clocktower online),
    * y lo que usan las dos va en comun. Así, separar los dos backends será mover las carpetas web
    * y botc de cada capa. Lo que queda en la lista son los cables que habrá que cortar entonces.
@@ -237,7 +327,7 @@ describe('arquitectura', () => {
         services: ['web', 'botc', 'comun'],
         models: ['web', 'botc', 'comun'],
         dto: ['web', 'botc', 'database'],
-        'interfaces/repositories': ['web', 'botc'],
+        'interfaces/repositories': ['web', 'botc', 'comun'],
         'repositories/sqlite': ['web', 'botc'],
         'repositories/memoria': ['web', 'botc'],
         'repositories/disco': ['web', 'botc', 'comun'],
