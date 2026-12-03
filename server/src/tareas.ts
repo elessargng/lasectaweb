@@ -5,7 +5,6 @@ import { seedCodice } from './infra/semillas/codiceSeeder';
 import { UserRepository } from './repositories/UserRepository';
 import { CodiceRepository } from './repositories/CodiceRepository';
 import { UserService } from './services/UserService';
-import { VigilanteService } from './services/VigilanteService';
 import { PlazaVigilanteService } from './services/PlazaVigilanteService';
 import { SincronizacionCatalogoService } from './services/comun/SincronizacionCatalogoService';
 
@@ -22,8 +21,6 @@ export async function arrancarTareas(): Promise<void> {
   await purgarRegistros();
   setInterval(purgarRegistros, 60 * 60 * 1000).unref();
 
-  // El vigilante de las partidas de Villacuervos
-  new VigilanteService().start();
   // El Códice fundacional y el vigilante de La Plaza
   await seedCodice(new CodiceRepository());
   new PlazaVigilanteService().start();
