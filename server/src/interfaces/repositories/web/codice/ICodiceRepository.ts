@@ -19,6 +19,7 @@ export interface ICodiceRepository {
   findRuleByReference(reference: string): Promise<CodiceRuleDto | undefined>;
   /** Una norma con todo su histórico, de la versión más reciente a la primera. */
   getRuleWithHistory(ruleId: string): Promise<RuleWithHistoryDto | undefined>;
+  /** Los ids de todas las normas, en el orden del Códice (sección y posición). */
   listAllRuleIds(): Promise<string[]>;
   countRules(): Promise<number>;
   /** Las referencias de las normas de una sección (por ejemplo '1.4'). */

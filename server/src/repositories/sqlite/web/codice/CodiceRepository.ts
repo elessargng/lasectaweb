@@ -218,7 +218,11 @@ export class CodiceRepository extends BaseBDRepository implements ICodiceReposit
   }
 
   async listAllRuleIds(): Promise<string[]> {
-    const rows = await this.bd.todas<any>('SELECT id FROM codice_rules');
+    const rows = await this.bd.todas<any>(
+      `SELECT r.id FROM codice_rules r
+         LEFT JOIN codice_sections s ON r.sectionId = s.id
+        ORDER BY s.position ASC, s.number ASC, r.position ASC, r.reference ASC`
+    );
     return rows.map((r) => r.id);
   }
 
