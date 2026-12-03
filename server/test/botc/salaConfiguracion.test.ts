@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PerfilSala, SalaConfiguracionRepository } from '../../src/repositories/sqlite/SalaConfiguracionRepository';
-import { ConfiguracionError, SalaConfiguracionService } from '../../src/services/botc/SalaConfiguracionService';
+import type { PerfilSala, SalaConfiguracionRepository } from '../../src/repositories/sqlite/botc/sala/SalaConfiguracionRepository';
+import { ConfiguracionError, SalaConfiguracionService } from '../../src/services/botc/sala/SalaConfiguracionService';
 import { MAX_PERFILES } from '../../src/models/botc/sala/configuracion';
 
 /** Un repositorio en memoria para un usuario. */

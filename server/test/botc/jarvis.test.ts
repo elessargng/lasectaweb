@@ -5,8 +5,8 @@ import { Jarvis } from '../../src/models/botc/narradorVirtual/estrategias/Jarvis
 import type { FotoPartida } from '../../src/models/botc/narradorVirtual/contexto/FotoPartida';
 import { contextoPara } from '../../src/models/botc/narradorVirtual/contexto/extractores';
 import type { AsientoGrimorio } from '../../src/models/botc/narradorVirtual/grimorio';
-import type { NarradorIARepository } from '../../src/repositories/NarradorIARepository';
-import { NarradorIAService } from '../../src/services/botc/NarradorIAService';
+import type { NarradorIARepository } from '../../src/repositories/api/botc/narrador/NarradorIARepository';
+import { NarradorIAService } from '../../src/services/botc/sala/NarradorIAService';
 import { Arnes, type Cliente } from './arnes';
 import { conSemilla, guionTroubleBrewing } from './guionDePrueba';
 

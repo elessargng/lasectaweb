@@ -1,4 +1,4 @@
-import { CodiceRepository } from '../../repositories/sqlite/CodiceRepository';
+import { CodiceRepository } from '../../repositories/sqlite/web/codice/CodiceRepository';
 import seed from './codiceSeed.json';
 
 /**

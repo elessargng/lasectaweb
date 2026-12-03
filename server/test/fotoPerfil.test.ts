@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { UserDto } from '../src/dto/usuarios/UserDto';
-import { MemoriaImagenRepository } from '../src/repositories/ImagenRepository';
-import type { IRoleRequestRepository } from '../src/interfaces/repositories/IRoleRequestRepository';
-import type { IUserRepository } from '../src/interfaces/repositories/IUserRepository';
-import { UserService } from '../src/services/UserService';
+import type { UserDto } from '../src/dto/web/usuarios/UserDto';
+import { MemoriaImagenRepository } from '../src/repositories/disco/comun/ImagenRepository';
+import type { IRoleRequestRepository } from '../src/interfaces/repositories/web/usuarios/IRoleRequestRepository';
+import type { IUserRepository } from '../src/interfaces/repositories/web/usuarios/IUserRepository';
+import { UserService } from '../src/services/web/usuarios/UserService';
 import { falso } from './falso';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);

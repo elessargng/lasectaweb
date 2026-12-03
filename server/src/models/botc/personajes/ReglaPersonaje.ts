@@ -1,6 +1,6 @@
 import type { Alineamiento } from '../partida/alineamiento';
-import type { PersonajeDeGuion } from '../../catalogo/PersonajeDeGuion';
-import type { TipoPersonaje } from '../../catalogo/TipoPersonaje';
+import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
+import type { TipoPersonaje } from '../catalogo/TipoPersonaje';
 import type { Recordatorio } from '../partida/recordatorio';
 import type { Azar } from '../partida/azar';
 import type { Jugador } from '../partida/Jugador';

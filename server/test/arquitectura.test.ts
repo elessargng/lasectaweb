@@ -151,13 +151,15 @@ describe('arquitectura', () => {
         'LibraryRepository.updateLink', 'LibraryRepository.createPovMatch', 'LibraryRepository.updatePovMatch',
         'NarradorJevRepository.siONo', 'PlazaRepository.recordVote',
       ],
-      usanOtroRepositorio: ['repositories/LibraryRepository.ts', 'repositories/NarradorJevRepository.ts'],
+      usanOtroRepositorio: ['repositories/sqlite/web/biblioteca/LibraryRepository.ts', 'repositories/api/botc/narrador/NarradorJevRepository.ts'],
       malNombre: ['AlmacenIconosDisco'],
+      // La fachada de la biblioteca no habla con la base: reparte entre los otros cuatro (se va en la tarea 4).
+      fachadaEnSqlite: ['repositories/sqlite/web/biblioteca/LibraryRepository.ts'],
     };
 
-    it('cada repositorio cumple su interfaz (interfaces/repositories/IXRepository.ts)', () => {
-      const tieneInterfaz = (c: (typeof clases)[number]) =>
-        c.implementa.some((i) => /^I\w+Repository$/.test(i) && fs.existsSync(path.join(SRC, 'interfaces/repositories', `${i}.ts`)));
+    it('cada repositorio cumple su interfaz (interfaces/repositories/<web|botc>/<área>/IXRepository.ts)', () => {
+      const interfaces = new Set(archivos('interfaces/repositories').map((f) => path.posix.basename(f, '.ts')));
+      const tieneInterfaz = (c: (typeof clases)[number]) => c.implementa.some((i) => /^I\w+Repository$/.test(i) && interfaces.has(i));
       expect(clases.filter((c) => !tieneInterfaz(c)).map((c) => c.nombre).sort()).toEqual([...PENDIENTES.sinInterfaz].sort());
     });
 
@@ -178,7 +180,9 @@ describe('arquitectura', () => {
 
     it('los repositorios de base de datos (los que heredan de BaseBDRepository) son los de SQLite: están todos en repositories/sqlite, y allí no hay otros', () => {
       const deBD = clases.filter((c) => c.extiende.includes('BaseBDRepository')).map((c) => c.archivo);
-      const enSqlite = clases.filter((c) => c.archivo.startsWith('repositories/sqlite/')).map((c) => c.archivo);
+      const enSqlite = clases
+        .filter((c) => c.archivo.startsWith('repositories/sqlite/') && !PENDIENTES.fachadaEnSqlite.includes(c.archivo))
+        .map((c) => c.archivo);
       expect(deBD.sort()).toEqual(enSqlite.sort());
       expect(deBD.length).toBeGreaterThan(0);
     });
@@ -200,5 +204,49 @@ describe('arquitectura', () => {
   it('el dominio no usa los servicios, los controladores, los repositorios ni la infraestructura', () => {
     const fuera = archivos('models').filter((f) => importsDe(f).some((i) => /^(services|controllers|repositories|infra)(\/|$)/.test(i)));
     expect(fuera).toEqual([]);
+  });
+
+  /**
+   * Cada capa se reparte en dos áreas raíz: web (la web de La Secta) y botc (Clocktower online),
+   * y lo que usan las dos va en comun. Así, separar los dos backends será mover las carpetas web
+   * y botc de cada capa. Lo que queda en la lista son los cables que habrá que cortar entonces.
+   */
+  describe('web y botc', () => {
+    const CAPAS = ['controllers', 'services', 'models', 'interfaces', 'dto', 'repositories'];
+    const area = (f: string) => /^(?:[^/]+\/)*?(web|botc)\//.exec(f)?.[1];
+    const PENDIENTES_CRUCES = [
+      'controllers/web/usuarios/UsuarioController.ts -> services/botc/estadisticas/EstadisticasService',
+      'services/botc/sala/dependenciasSala.ts -> repositories/sqlite/web/usuarios/UserRepository',
+      'services/botc/sala/dependenciasSala.ts -> services/web/biblioteca/LibraryService',
+    ];
+
+    it('nada de web importa de botc, ni al revés', () => {
+      const cruces = CAPAS.flatMap(archivos).flatMap((f) => {
+        const propia = area(f);
+        if (!propia || f.startsWith('views/')) return [];
+        return importsDe(f)
+          .filter((i) => CAPAS.some((c) => i.startsWith(`${c}/`)) && area(i) && area(i) !== propia)
+          .map((i) => `${f} -> ${i}`);
+      });
+      expect(cruces.sort()).toEqual([...PENDIENTES_CRUCES].sort());
+    });
+
+    it('en cada capa solo hay web, botc y comun (y lo transversal que ya estaba: middlewares, rutas, la base de los repositorios)', () => {
+      const PERMITIDAS: Record<string, string[]> = {
+        controllers: ['web', 'botc', 'middlewares', 'rutas'],
+        services: ['web', 'botc', 'comun'],
+        models: ['web', 'botc', 'comun'],
+        dto: ['web', 'botc', 'database'],
+        'interfaces/repositories': ['web', 'botc'],
+        'repositories/sqlite': ['web', 'botc'],
+        'repositories/memoria': ['web', 'botc'],
+        'repositories/disco': ['web', 'botc', 'comun'],
+        'repositories/api': ['web', 'botc', 'comun'],
+      };
+      const fuera = Object.entries(PERMITIDAS).flatMap(([capa, dentro]) =>
+        archivos(capa).filter((f) => !dentro.includes(f.slice(capa.length + 1).split('/')[0])),
+      );
+      expect(fuera).toEqual([]);
+    });
   });
 });

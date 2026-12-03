@@ -1,6 +1,6 @@
 import { PublicPackSchema, PublicTranslationSchema } from './esquemas';
-import { IDIOMA_ORIGINAL, Idioma } from '../../models/catalogo/Idioma';
-import { TraduccionPersonaje } from '../../models/catalogo/TraduccionPersonaje';
+import { IDIOMA_ORIGINAL, Idioma } from '../../models/botc/catalogo/Idioma';
+import { TraduccionPersonaje } from '../../models/botc/catalogo/TraduccionPersonaje';
 import { normalizarIdPersonaje } from '../../models/botc/personajes/idPersonaje';
 
 /**

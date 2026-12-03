@@ -1,8 +1,8 @@
-import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
-import { ReglaDjinn } from '../../models/catalogo/ReglaDjinn';
+import { VillacuervosRepository } from '../../repositories/api/comun/VillacuervosRepository';
+import { ReglaDjinn } from '../../models/botc/catalogo/ReglaDjinn';
 import { PublicJinxSchema } from './esquemas';
 import { normalizarIdPersonaje } from '../../models/botc/personajes/idPersonaje';
-import { FuenteDjinn } from '../../services/comun/FuenteDjinn';
+import { FuenteDjinn } from '../../services/botc/catalogo/FuenteDjinn';
 
 /**
  * Traduce un «jinx» de Villacuervos a nuestro modelo (con los ids del catálogo);

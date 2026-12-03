@@ -1,8 +1,8 @@
 import type { Server } from 'socket.io';
 import type { MensajeChat, Susurro } from '../../models/botc/chat';
-import type { GuionResuelto } from '../../models/catalogo/GuionResuelto';
-import type { SalaService } from '../../services/botc/SalaService';
-import type { DifusorSala, MotivoExpulsion } from '../../services/botc/puertos';
+import type { GuionResuelto } from '../../models/botc/catalogo/GuionResuelto';
+import type { SalaService } from '../../services/botc/sala/SalaService';
+import type { DifusorSala, MotivoExpulsion } from '../../services/botc/sala/puertos';
 import { VistaPartida } from '../../views/botc/VistaPartida';
 import { mensajeChatDto, susurroDto } from '../../views/botc/VistaChat';
 

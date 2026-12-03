@@ -1,6 +1,6 @@
-import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
-import { PersonajeDeFuente } from '../../models/catalogo/PersonajeDeFuente';
-import { FuentePersonajes } from '../../services/comun/FuentePersonajes';
+import { VillacuervosRepository } from '../../repositories/api/comun/VillacuervosRepository';
+import { PersonajeDeFuente } from '../../models/botc/catalogo/PersonajeDeFuente';
+import { FuentePersonajes } from '../../services/botc/catalogo/FuentePersonajes';
 import { personajeDesdeVillacuervos } from './PersonajeMapper';
 
 /** Villacuervos como fuente de personajes: pide sus datos y los traduce a nuestro modelo. */

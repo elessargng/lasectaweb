@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
-import type { IUserRepository } from '../../interfaces/repositories/IUserRepository';
-import type { UserDto } from '../../dto/usuarios/UserDto';
+import type { IUserRepository } from '../../interfaces/repositories/web/usuarios/IUserRepository';
+import type { UserDto } from '../../dto/web/usuarios/UserDto';
 
 export async function seedAdminUser(userRepository: IUserRepository): Promise<void> {
   const adminUsername = process.env.ADMIN_USERNAME;

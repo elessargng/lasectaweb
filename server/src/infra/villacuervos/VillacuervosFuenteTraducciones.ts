@@ -1,8 +1,8 @@
-import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
-import { Genero } from '../../models/catalogo/Genero';
-import { Idioma } from '../../models/catalogo/Idioma';
-import { TraduccionPersonaje } from '../../models/catalogo/TraduccionPersonaje';
-import { FuenteTraducciones } from '../../services/comun/FuenteTraducciones';
+import { VillacuervosRepository } from '../../repositories/api/comun/VillacuervosRepository';
+import { Genero } from '../../models/botc/catalogo/Genero';
+import { Idioma } from '../../models/botc/catalogo/Idioma';
+import { TraduccionPersonaje } from '../../models/botc/catalogo/TraduccionPersonaje';
+import { FuenteTraducciones } from '../../services/botc/catalogo/FuenteTraducciones';
 import { idiomaDesdeVillacuervos, traduccionDesdeVillacuervos } from './TraduccionMapper';
 
 const GENEROS_VILLACUERVOS: Record<Genero, string> = { masculino: 'male', femenino: 'female' };

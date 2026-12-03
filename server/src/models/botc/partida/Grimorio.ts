@@ -8,7 +8,7 @@ import {
 } from './recordatorio';
 import { type Alineamiento } from './alineamiento';
 import type { AsientoDiario, CausaMuerte, HechoDiario } from './diario';
-import type { PersonajeDeGuion } from '../../catalogo/PersonajeDeGuion';
+import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
 import type { EstadoJugador, Jugador } from './Jugador';
 
 /** Los tipos de personaje que pueden ir en la ficha de un jugador (no los legendarios ni los lóricos). */

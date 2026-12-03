@@ -1,19 +1,19 @@
 import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
-import type { BolsaController } from '../../controllers/botc/BolsaController';
-import type { DiaController } from '../../controllers/botc/DiaController';
-import type { FaseController } from '../../controllers/botc/FaseController';
-import type { FarolController } from '../../controllers/botc/FarolController';
-import type { GrimorioController } from '../../controllers/botc/GrimorioController';
-import type { NarradorVirtualController } from '../../controllers/botc/NarradorVirtualController';
-import type { NocheController } from '../../controllers/botc/NocheController';
-import type { ParticipantesController } from '../../controllers/botc/ParticipantesController';
-import type { PreparacionController } from '../../controllers/botc/PreparacionController';
-import type { RelojController } from '../../controllers/botc/RelojController';
-import type { RevelacionController } from '../../controllers/botc/RevelacionController';
-import type { SenalamientoController } from '../../controllers/botc/SenalamientoController';
-import type { Credenciales, SalaController, Sesion } from '../../controllers/botc/SalaController';
-import type { SalaService } from '../../services/botc/SalaService';
+import type { BolsaController } from '../../controllers/botc/sala/BolsaController';
+import type { DiaController } from '../../controllers/botc/sala/DiaController';
+import type { FaseController } from '../../controllers/botc/sala/FaseController';
+import type { FarolController } from '../../controllers/botc/sala/FarolController';
+import type { GrimorioController } from '../../controllers/botc/sala/GrimorioController';
+import type { NarradorVirtualController } from '../../controllers/botc/sala/NarradorVirtualController';
+import type { NocheController } from '../../controllers/botc/sala/NocheController';
+import type { ParticipantesController } from '../../controllers/botc/sala/ParticipantesController';
+import type { PreparacionController } from '../../controllers/botc/sala/PreparacionController';
+import type { RelojController } from '../../controllers/botc/sala/RelojController';
+import type { RevelacionController } from '../../controllers/botc/sala/RevelacionController';
+import type { SenalamientoController } from '../../controllers/botc/sala/SenalamientoController';
+import type { Credenciales, SalaController, Sesion } from '../../controllers/botc/sala/SalaController';
+import type { SalaService } from '../../services/botc/sala/SalaService';
 import { DifusorSocketIo } from './DifusorSocketIo';
 
 /** Bajo /api para que pase por el mismo proxy que el resto de la API. */

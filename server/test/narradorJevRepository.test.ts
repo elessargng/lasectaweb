@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { leerConfigJev } from '../src/config/jev';
-import { NarradorJevRepository } from '../src/repositories/NarradorJevRepository';
+import { NarradorJevRepository } from '../src/repositories/api/botc/narrador/NarradorJevRepository';
 
 const CONFIG = { endpoint: 'https://api.typesafe.ai', modelo: 'jev-latest', apiKey: 'clave' };
 

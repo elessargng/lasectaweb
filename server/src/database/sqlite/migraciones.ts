@@ -1,5 +1,5 @@
 import type { Database } from 'sqlite';
-import { computeVersionHash, GENESIS_HASH } from '../../models/ledger';
+import { computeVersionHash, GENESIS_HASH } from '../../models/web/plaza/ledger';
 
 /**
  * Las migraciones del esquema, en orden. Cada una se aplica una sola vez (se

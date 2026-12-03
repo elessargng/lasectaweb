@@ -1,4 +1,4 @@
-import type { ReglaImagen } from '../../imagenes';
+import type { ReglaImagen } from '../../comun/imagenes';
 
 const MB = 1024 * 1024;
 

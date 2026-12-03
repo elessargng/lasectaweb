@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { puedeVerFoto } from '../src/models/rituals';
-import type { RitualDto } from '../src/dto/rituales/RitualDto';
-import type { RitualPhotoDto } from '../src/dto/rituales/RitualPhotoDto';
-import type { RitualPhotoEnDto } from '../src/dto/rituales/RitualPhotoEnDto';
-import type { UserDto } from '../src/dto/usuarios/UserDto';
-import { MemoriaImagenRepository } from '../src/repositories/ImagenRepository';
-import type { IRitualPhotoRepository } from '../src/interfaces/repositories/IRitualPhotoRepository';
-import type { IRitualRepository } from '../src/interfaces/repositories/IRitualRepository';
-import type { IUserRepository } from '../src/interfaces/repositories/IUserRepository';
-import { FotosRitual } from '../src/services/FotosRitual';
+import { puedeVerFoto } from '../src/models/web/rituales/rituals';
+import type { RitualDto } from '../src/dto/web/rituales/RitualDto';
+import type { RitualPhotoDto } from '../src/dto/web/rituales/RitualPhotoDto';
+import type { RitualPhotoEnDto } from '../src/dto/web/rituales/RitualPhotoEnDto';
+import type { UserDto } from '../src/dto/web/usuarios/UserDto';
+import { MemoriaImagenRepository } from '../src/repositories/disco/comun/ImagenRepository';
+import type { IRitualPhotoRepository } from '../src/interfaces/repositories/web/rituales/IRitualPhotoRepository';
+import type { IRitualRepository } from '../src/interfaces/repositories/web/rituales/IRitualRepository';
+import type { IUserRepository } from '../src/interfaces/repositories/web/usuarios/IUserRepository';
+import { FotosRitual } from '../src/services/web/rituales/FotosRitual';
 import { falso } from './falso';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);

@@ -234,7 +234,7 @@ function main() {
   // --------------------------------------------------- 5. El resultado
   // El cierre sella el resultado (en su campo "opcion"). Debe coincidir con el
   // estado publicado y seguirse de los votos. Umbrales: los de
-  // server/src/services/PlazaService.ts.
+  // server/src/services/web/plaza/PlazaService.ts.
   const cierre = registro.find((l) => l.tipo === 'cierre');
   if (cierre) {
     const PLAZO_DIAS = 14;

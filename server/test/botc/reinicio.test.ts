@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { MemoriaPartidaEnCursoRepository } from '../../src/repositories/memoria/MemoriaPartidaEnCursoRepository';
-import { VERSION_PARTIDA_GUARDADA } from '../../src/services/botc/puertos';
+import { MemoriaPartidaEnCursoRepository } from '../../src/repositories/memoria/botc/sala/MemoriaPartidaEnCursoRepository';
+import { VERSION_PARTIDA_GUARDADA } from '../../src/services/botc/sala/puertos';
 import { Arnes } from './arnes';
 import { guionTroubleBrewing } from './guionDePrueba';
 

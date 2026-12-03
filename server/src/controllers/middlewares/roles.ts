@@ -1,6 +1,6 @@
 import { NextFunction, Response } from 'express';
 import { AuthRequest } from './auth';
-import { UserService } from '../../services/UserService';
+import { UserService } from '../../services/web/usuarios/UserService';
 
 /**
  * Deja pasar solo a quien tenga ese rol (va después de authenticateJWT). Los

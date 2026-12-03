@@ -1,5 +1,5 @@
 import { JUGADORES_NARRADOR_VIRTUAL } from './narradores';
-import type { PersonajeDeGuion } from '../../catalogo/PersonajeDeGuion';
+import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
 import { repartoPara } from '../partida/distribucion';
 
 /**

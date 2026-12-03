@@ -2,11 +2,11 @@ import { leerConfigPersonajes } from './config/personajes';
 import { TareaProgramada } from './infra/TareaProgramada';
 import { seedAdminUser } from './infra/semillas/seeder';
 import { seedCodice } from './infra/semillas/codiceSeeder';
-import { UserRepository } from './repositories/sqlite/UserRepository';
-import { CodiceRepository } from './repositories/sqlite/CodiceRepository';
-import { UserService } from './services/UserService';
-import { PlazaVigilanteService } from './services/PlazaVigilanteService';
-import { SincronizacionCatalogoService } from './services/comun/SincronizacionCatalogoService';
+import { UserRepository } from './repositories/sqlite/web/usuarios/UserRepository';
+import { CodiceRepository } from './repositories/sqlite/web/codice/CodiceRepository';
+import { UserService } from './services/web/usuarios/UserService';
+import { PlazaVigilanteService } from './services/web/plaza/PlazaVigilanteService';
+import { SincronizacionCatalogoService } from './services/botc/catalogo/SincronizacionCatalogoService';
 
 /** Lo que se hace al arrancar (con la base de datos ya abierta) y lo que se repite después. */
 export async function arrancarTareas(): Promise<void> {

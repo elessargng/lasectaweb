@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SalaDeJuego } from '../../src/models/botc/SalaDeJuego';
-import { NocheService } from '../../src/services/botc/NocheService';
-import { DiaService } from '../../src/services/botc/DiaService';
-import { GrimorioService } from '../../src/services/botc/GrimorioService';
+import { NocheService } from '../../src/services/botc/sala/NocheService';
+import { DiaService } from '../../src/services/botc/sala/DiaService';
+import { GrimorioService } from '../../src/services/botc/sala/GrimorioService';
 import type { RespuestaAccion } from '../../src/models/botc/narradorVirtual/puertos';
 import { habilidadesDelGuion } from '../../src/models/botc/partida/habilidades';
 import { TontoYTu } from '../../src/models/botc/narradorVirtual/estrategias/TontoYTu';

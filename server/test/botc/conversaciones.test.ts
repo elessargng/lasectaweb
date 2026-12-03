@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SalaDeJuego } from '../../src/models/botc/SalaDeJuego';
-import { ConversacionService } from '../../src/services/botc/ConversacionService';
+import { ConversacionService } from '../../src/services/botc/sala/ConversacionService';
 import { conSemilla, guionDePrueba, invitado } from './guionDePrueba';
 
 const siempreViva = () => true;
