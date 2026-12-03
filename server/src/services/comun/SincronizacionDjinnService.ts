@@ -1,4 +1,4 @@
-import { DjinnRepository } from '../../repositories/DjinnRepository';
+import { DjinnRepository } from '../../repositories/sqlite/DjinnRepository';
 import { FuenteDjinn } from './FuenteDjinn';
 import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
 import { VillacuervosFuenteDjinn } from '../../infra/villacuervos/VillacuervosFuenteDjinn';

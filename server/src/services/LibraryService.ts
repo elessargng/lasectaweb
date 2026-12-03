@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { LibraryRepository } from '../repositories/LibraryRepository';
-import { UserRepository } from '../repositories/UserRepository';
+import { UserRepository } from '../repositories/sqlite/UserRepository';
 import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import {
   LibrarySection,

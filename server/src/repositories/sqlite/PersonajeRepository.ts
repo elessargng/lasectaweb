@@ -1,6 +1,6 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { Personaje } from '../models/catalogo/Personaje';
-import { TipoPersonaje } from '../models/catalogo/TipoPersonaje';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { Personaje } from '../../models/catalogo/Personaje';
+import { TipoPersonaje } from '../../models/catalogo/TipoPersonaje';
 
 /** Lo que se guarda de un personaje además del modelo: de dónde salieron sus iconos y cuándo. */
 export interface PersonajeGuardado extends Personaje {

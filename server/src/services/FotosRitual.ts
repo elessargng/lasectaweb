@@ -10,9 +10,9 @@ import {
   type RitualPhoto
 } from '../models/rituals';
 import { ImagenDiscoRepository, type ImagenRepository } from '../repositories/ImagenRepository';
-import { RitualPhotoRepository } from '../repositories/RitualPhotoRepository';
-import { RitualRepository } from '../repositories/RitualRepository';
-import { UserRepository } from '../repositories/UserRepository';
+import { RitualPhotoRepository } from '../repositories/sqlite/RitualPhotoRepository';
+import { RitualRepository } from '../repositories/sqlite/RitualRepository';
+import { UserRepository } from '../repositories/sqlite/UserRepository';
 import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 
 /** Una foto que llega, ya comprobada y por guardar. */

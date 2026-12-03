@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { ReglaDjinn } from '../models/catalogo/ReglaDjinn';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { ReglaDjinn } from '../../models/catalogo/ReglaDjinn';
 
 /**
  * Las reglas del Djinn (tabla reglas_djinn), copia local de las de la fuente.

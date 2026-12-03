@@ -1,12 +1,12 @@
 import crypto from 'crypto';
-import { BaseBDRepository } from './BaseBDRepository';
+import { BaseBDRepository } from '../BaseBDRepository';
 import {
   computeHash,
   computeProposalContentHash,
   GENESIS_HASH,
   hashToken
-} from '../models/ledger';
-import { ProposalTarget } from '../models/codice';
+} from '../../models/ledger';
+import { ProposalTarget } from '../../models/codice';
 import {
   Proposal,
   ProposalComment,
@@ -15,7 +15,7 @@ import {
   CloseReason,
   LedgerKind,
   ProposalStatus
-} from '../models/plaza';
+} from '../../models/plaza';
 
 /**
  * Acceso a datos de La Plaza.

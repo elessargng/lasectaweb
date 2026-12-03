@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { Ritual, RitualInput } from '../models/rituals';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { Ritual, RitualInput } from '../../models/rituals';
 
 const SELECT_RITUAL = `
   SELECT r.*, st.username AS storytellerUsername, cb.username AS createdByUsername

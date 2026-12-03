@@ -1,5 +1,5 @@
-import { IdiomaRepository } from '../../repositories/IdiomaRepository';
-import { TraduccionRepository, VarianteTraducciones } from '../../repositories/TraduccionRepository';
+import { IdiomaRepository } from '../../repositories/sqlite/IdiomaRepository';
+import { TraduccionRepository, VarianteTraducciones } from '../../repositories/sqlite/TraduccionRepository';
 import { GENEROS, Genero } from '../../models/catalogo/Genero';
 import { Idioma } from '../../models/catalogo/Idioma';
 import { FuenteTraducciones } from './FuenteTraducciones';

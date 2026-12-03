@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PerfilSala, SalaConfiguracionRepository } from '../../src/repositories/SalaConfiguracionRepository';
+import type { PerfilSala, SalaConfiguracionRepository } from '../../src/repositories/sqlite/SalaConfiguracionRepository';
 import { ConfiguracionError, SalaConfiguracionService } from '../../src/services/botc/SalaConfiguracionService';
 import { MAX_PERFILES } from '../../src/models/botc/sala/configuracion';
 

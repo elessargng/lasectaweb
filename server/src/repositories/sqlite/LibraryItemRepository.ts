@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { BaseLibraryItem, LibraryAccessLevel, LibraryItem, LibrarySection } from '../models/library';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { BaseLibraryItem, LibraryAccessLevel, LibraryItem, LibrarySection } from '../../models/library';
 
 const SECTION_COLUMNS = 'id, name, parentId, position, icon, accessLevel, allowedRoles, createdAt';
 

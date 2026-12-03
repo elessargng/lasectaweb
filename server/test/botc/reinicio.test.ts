@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { MemoriaPartidaEnCurso } from '../../src/repositories/PartidaEnCursoRepository';
+import { MemoriaPartidaEnCursoRepository } from '../../src/repositories/memoria/MemoriaPartidaEnCursoRepository';
 import { VERSION_PARTIDA_GUARDADA } from '../../src/services/botc/puertos';
 import { Arnes } from './arnes';
 import { guionTroubleBrewing } from './guionDePrueba';
@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 /** Un servidor con esa base de datos. */
-const servidor = async (partidaEnCurso: MemoriaPartidaEnCurso, cambios: Parameters<typeof Arnes.crear>[0] = {}) => {
+const servidor = async (partidaEnCurso: MemoriaPartidaEnCursoRepository, cambios: Parameters<typeof Arnes.crear>[0] = {}) => {
   const a = await Arnes.crear({ partidaEnCurso, ...cambios });
   arnes.push(a);
   return a;
@@ -25,7 +25,7 @@ const servidor = async (partidaEnCurso: MemoriaPartidaEnCurso, cambios: Paramete
 
 describe('reinicio del servidor', () => {
   it('la partida vuelve como estaba y cada cuenta a su sitio; los invitados, no', async () => {
-    const bd = new MemoriaPartidaEnCurso();
+    const bd = new MemoriaPartidaEnCursoRepository();
     const antes = await servidor(bd);
     const nora = await antes.entrar('Nora', { cuenta: 'nora' });
     const ana = await antes.entrar('Ana', { cuenta: 'ana' });
@@ -67,14 +67,14 @@ describe('reinicio del servidor', () => {
   });
 
   it('sin nada guardado, o de otra versión, empieza de cero', async () => {
-    const bd = new MemoriaPartidaEnCurso();
+    const bd = new MemoriaPartidaEnCursoRepository();
     expect(await (await servidor(bd)).servicio.recuperar()).toBe(false);
-    await bd.guardar(VERSION_PARTIDA_GUARDADA + 1, {});
+    await bd.guardar({ version: VERSION_PARTIDA_GUARDADA + 1, datos: {} });
     expect(await (await servidor(bd)).servicio.recuperar()).toBe(false);
   });
 
   it('con narrador virtual, vuelve y retoma su etapa; quien lo añadió puede quitarlo al volver', async () => {
-    const bd = new MemoriaPartidaEnCurso();
+    const bd = new MemoriaPartidaEnCursoRepository();
     const tb = () => guionTroubleBrewing();
     const conTb = { guiones: { guionPredeterminado: async () => tb(), importar: async () => tb() } };
     const antes = await servidor(bd, conTb);

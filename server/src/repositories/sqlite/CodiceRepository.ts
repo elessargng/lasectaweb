@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { BaseBDRepository } from './BaseBDRepository';
-import { computeVersionHash, verifyVersionChain, GENESIS_HASH } from '../models/ledger';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { computeVersionHash, verifyVersionChain, GENESIS_HASH } from '../../models/ledger';
 import {
   CodiceSection,
   CodiceVersion,
@@ -10,7 +10,7 @@ import {
   RuleWithHistory,
   RuleKind,
   VersionOrigin
-} from '../models/codice';
+} from '../../models/codice';
 
 export class CodiceRepository extends BaseBDRepository {
   // ----------------------------------------------------------------- Secciones

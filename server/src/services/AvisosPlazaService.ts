@@ -1,8 +1,8 @@
 import type { UserDto } from '../dto/usuarios/UserDto';
 import { VerificationResult } from '../models/plaza';
-import { UserRepository } from '../repositories/UserRepository';
+import { UserRepository } from '../repositories/sqlite/UserRepository';
 import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
-import { PlazaRepository } from '../repositories/PlazaRepository';
+import { PlazaRepository } from '../repositories/sqlite/PlazaRepository';
 import { sendPlazaIntegrityAlert, sendPlazaResultAnnouncement, type PlazaResultAnnouncement } from '../infra/mailer';
 
 /** Recibe los avisos del vigilante: siempre quien administra, y quien los active. */

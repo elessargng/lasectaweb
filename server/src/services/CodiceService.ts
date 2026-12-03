@@ -1,5 +1,5 @@
-import { CodiceRepository } from '../repositories/CodiceRepository';
-import { PlazaRepository } from '../repositories/PlazaRepository';
+import { CodiceRepository } from '../repositories/sqlite/CodiceRepository';
+import { PlazaRepository } from '../repositories/sqlite/PlazaRepository';
 import {
   SectionWithRules,
   RuleWithHistory,

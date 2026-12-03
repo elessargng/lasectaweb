@@ -1,4 +1,4 @@
-import { UserRepository } from '../repositories/UserRepository';
+import { UserRepository } from '../repositories/sqlite/UserRepository';
 import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import { FOTO_PERFIL } from '../models/fotoPerfil';
 import type { UserDto } from '../dto/usuarios/UserDto';
@@ -6,7 +6,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { sendConfirmationEmail, sendPasswordResetEmail } from '../infra/mailer';
-import { RoleRequestRepository } from '../repositories/RoleRequestRepository';
+import { RoleRequestRepository } from '../repositories/sqlite/RoleRequestRepository';
 import type { RoleRequestDto } from '../dto/usuarios/RoleRequestDto';
 import type { IRoleRequestRepository } from '../interfaces/repositories/IRoleRequestRepository';
 import { comprobarImagen, leerDataUrl } from '../models/imagenes';

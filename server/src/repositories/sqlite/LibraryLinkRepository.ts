@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { LibraryLink } from '../models/library';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { LibraryLink } from '../../models/library';
 
 export class LibraryLinkRepository extends BaseBDRepository {
   public async getLinkById(id: string): Promise<LibraryLink | undefined> {

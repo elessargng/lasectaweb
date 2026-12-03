@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { RitualPhoto } from '../models/rituals';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { RitualPhoto } from '../../models/rituals';
 
 /** Una foto con el evento al que pertenece. */
 export type RitualPhotoEn = RitualPhoto & { ritualId: string };

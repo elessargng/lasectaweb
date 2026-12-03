@@ -1,7 +1,7 @@
 import crypto from 'crypto';
-import { RitualRepository } from '../repositories/RitualRepository';
-import { RitualSignupRepository } from '../repositories/RitualSignupRepository';
-import { UserRepository } from '../repositories/UserRepository';
+import { RitualRepository } from '../repositories/sqlite/RitualRepository';
+import { RitualSignupRepository } from '../repositories/sqlite/RitualSignupRepository';
+import { UserRepository } from '../repositories/sqlite/UserRepository';
 import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import { VillacuervosService } from './VillacuervosService';
 import { FotosRitual } from './FotosRitual';

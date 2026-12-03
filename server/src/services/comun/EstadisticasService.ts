@@ -1,5 +1,5 @@
-import { EstadisticasRepository, type PartidaGuardada, type Participacion } from '../../repositories/EstadisticasRepository';
-import { PersonajeRepository } from '../../repositories/PersonajeRepository';
+import { EstadisticasRepository, type PartidaGuardada, type Participacion } from '../../repositories/sqlite/EstadisticasRepository';
+import { PersonajeRepository } from '../../repositories/sqlite/PersonajeRepository';
 import { CAUSAS_CON_VICTORIA, causaCuenta } from '../../models/botc/partida/causasFin';
 
 /** Cuántas veces sale algo (un rol, una causa, un guion), de más a menos. */

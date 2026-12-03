@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { RitualAttendee } from '../models/rituals';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { RitualAttendee } from '../../models/rituals';
 
 export class RitualSignupRepository extends BaseBDRepository {
   /** La gente apuntada a esos rituales, en el orden en que se apuntó. */

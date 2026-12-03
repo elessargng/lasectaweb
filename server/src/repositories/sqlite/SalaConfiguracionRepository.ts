@@ -1,4 +1,4 @@
-import { BaseBDRepository } from './BaseBDRepository';
+import { BaseBDRepository } from '../BaseBDRepository';
 
 /** Un perfil de configuración de la sala: un nombre y los datos (JSON). */
 export interface PerfilSala {

@@ -1,7 +1,7 @@
-import { LibraryItemRepository } from './LibraryItemRepository';
-import { LibraryDocumentRepository } from './LibraryDocumentRepository';
-import { LibraryLinkRepository } from './LibraryLinkRepository';
-import { LibraryPovMatchRepository } from './LibraryPovMatchRepository';
+import { LibraryItemRepository } from './sqlite/LibraryItemRepository';
+import { LibraryDocumentRepository } from './sqlite/LibraryDocumentRepository';
+import { LibraryLinkRepository } from './sqlite/LibraryLinkRepository';
+import { LibraryPovMatchRepository } from './sqlite/LibraryPovMatchRepository';
 import {
   LibrarySection,
   LibraryDocument,

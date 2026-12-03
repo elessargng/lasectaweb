@@ -437,7 +437,7 @@ export class SalaService {
     const destino = this.deps.partidaEnCurso;
     if (!destino) return;
     const guardada = this.guardable();
-    this.guardando = this.guardando.then(() => destino.guardar(VERSION_PARTIDA_GUARDADA, guardada)).catch((err) => console.error('[SALA] No se ha podido guardar la partida en curso:', err));
+    this.guardando = this.guardando.then(() => destino.guardar({ version: VERSION_PARTIDA_GUARDADA, datos: guardada })).catch((err) => console.error('[SALA] No se ha podido guardar la partida en curso:', err));
     await this.guardando;
   }
 

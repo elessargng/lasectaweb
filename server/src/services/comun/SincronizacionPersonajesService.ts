@@ -2,7 +2,7 @@ import path from 'path';
 import { AlmacenIconos, AlmacenIconosDisco } from '../../repositories/AlmacenIconos';
 import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
 import { VillacuervosFuentePersonajes } from '../../infra/villacuervos/VillacuervosFuentePersonajes';
-import { PersonajeGuardado, PersonajeRepository } from '../../repositories/PersonajeRepository';
+import { PersonajeGuardado, PersonajeRepository } from '../../repositories/sqlite/PersonajeRepository';
 import { PersonajeDeFuente } from '../../models/catalogo/PersonajeDeFuente';
 import { FuentePersonajes } from './FuentePersonajes';
 

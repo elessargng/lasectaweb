@@ -1,4 +1,4 @@
-import { BaseBDRepository } from './BaseBDRepository';
+import { BaseBDRepository } from '../BaseBDRepository';
 
 /** Cómo fue la última vez que se sincronizó algo con una fuente externa. */
 export interface EstadoSincronizacion {

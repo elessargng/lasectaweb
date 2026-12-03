@@ -1,4 +1,4 @@
-import { SincronizacionRepository } from '../../repositories/SincronizacionRepository';
+import { SincronizacionRepository } from '../../repositories/sqlite/SincronizacionRepository';
 
 /** Las sincronizaciones que se vigilan, con el nombre que se enseña. */
 export const SINCRONIZACIONES = {

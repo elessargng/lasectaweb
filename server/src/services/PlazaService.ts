@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { PlazaRepository } from '../repositories/PlazaRepository';
+import { PlazaRepository } from '../repositories/sqlite/PlazaRepository';
 import {
   computeTally,
   verifyChain,

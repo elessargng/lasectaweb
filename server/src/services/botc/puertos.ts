@@ -16,7 +16,7 @@ import type { RegistroGuardado } from '../../models/botc/partida/Registro';
 import type { NarradorVirtualGuardado } from './NarradorVirtualService';
 import type { Temporizador } from '../../models/botc/narradorVirtual/puertos';
 import type { NarradorIARepository } from '../../repositories/NarradorIARepository';
-import type { PartidaEnCurso } from '../../repositories/PartidaEnCursoRepository';
+import type { IPartidaEnCursoRepository } from '../../interfaces/repositories/IPartidaEnCursoRepository';
 import type { ProveedorVideo } from './ProveedorVideo';
 
 /**
@@ -95,7 +95,7 @@ export interface DependenciasSala {
   /** Las bolsas del narrador virtual en las últimas partidas de cada usuario; sin esto, no se tienen en cuenta. */
   bolsasRecientes?: { de(userId: string): Promise<string[][]>; apuntar(userId: string, personajes: string[]): Promise<void> };
   /** Dónde se guarda la partida en curso para recuperarla tras un reinicio; sin esto, se pierde al reiniciar. */
-  partidaEnCurso?: PartidaEnCurso;
+  partidaEnCurso?: IPartidaEnCursoRepository;
 }
 
 /** La versión de lo que se guarda de la partida en curso: si cambia su forma, se sube y lo de antes se descarta. */

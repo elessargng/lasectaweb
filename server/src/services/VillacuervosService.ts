@@ -1,5 +1,5 @@
 import { VillacuervosRepository } from '../repositories/VillacuervosRepository';
-import { UserRepository } from '../repositories/UserRepository';
+import { UserRepository } from '../repositories/sqlite/UserRepository';
 import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import {
   PublicRoleSchema,

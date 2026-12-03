@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { LibraryPovMatch, LibraryPov, LibraryAccessLevel, InitialAlignment, CharacterType } from '../models/library';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { LibraryPovMatch, LibraryPov, LibraryAccessLevel, InitialAlignment, CharacterType } from '../../models/library';
 
 export class LibraryPovMatchRepository extends BaseBDRepository {
   public async getPovsByMatchId(matchId: string): Promise<LibraryPov[]> {

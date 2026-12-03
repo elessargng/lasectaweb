@@ -1,5 +1,5 @@
-import { BaseBDRepository } from './BaseBDRepository';
-import { LibraryDocument, LibraryDocumentVersion } from '../models/library';
+import { BaseBDRepository } from '../BaseBDRepository';
+import { LibraryDocument, LibraryDocumentVersion } from '../../models/library';
 
 export class LibraryDocumentRepository extends BaseBDRepository {
   public async getVersionsByDocumentId(documentId: string): Promise<LibraryDocumentVersion[]> {

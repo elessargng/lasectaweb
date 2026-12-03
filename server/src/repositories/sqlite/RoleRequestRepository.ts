@@ -1,6 +1,6 @@
-import type { RoleRequestDto } from '../dto/usuarios/RoleRequestDto';
-import type { IRoleRequestRepository } from '../interfaces/repositories/IRoleRequestRepository';
-import { BaseBDRepository } from './BaseBDRepository';
+import type { RoleRequestDto } from '../../dto/usuarios/RoleRequestDto';
+import type { IRoleRequestRepository } from '../../interfaces/repositories/IRoleRequestRepository';
+import { BaseBDRepository } from '../BaseBDRepository';
 
 export class RoleRequestRepository extends BaseBDRepository implements IRoleRequestRepository {
   async save(req: RoleRequestDto): Promise<RoleRequestDto> {

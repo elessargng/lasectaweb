@@ -136,8 +136,8 @@ describe('arquitectura', () => {
       sinInterfaz: [
         'AlmacenIconosDisco', 'BolsasRecientesRepository', 'CodiceRepository', 'DjinnRepository', 'EstadisticasRepository',
         'IdiomaRepository', 'ImagenDiscoRepository', 'LibraryDocumentRepository', 'LibraryItemRepository', 'LibraryLinkRepository',
-        'LibraryPovMatchRepository', 'LibraryRepository', 'MemoriaChatRepository', 'MemoriaImagenRepository', 'MemoriaPartidaEnCurso',
-        'NarradorJevRepository', 'PartidaEnCursoRepository', 'PersonajeRepository', 'PlazaRepository', 'RitualPhotoRepository',
+        'LibraryPovMatchRepository', 'LibraryRepository', 'MemoriaChatRepository', 'MemoriaImagenRepository',
+        'NarradorJevRepository', 'PersonajeRepository', 'PlazaRepository', 'RitualPhotoRepository',
         'RitualRepository', 'RitualSignupRepository', 'SalaConfiguracionRepository',
         'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'VillacuervosRepository',
       ],
@@ -152,7 +152,7 @@ describe('arquitectura', () => {
         'NarradorJevRepository.siONo', 'PlazaRepository.recordVote', 'RitualRepository.create',
       ],
       usanOtroRepositorio: ['repositories/LibraryRepository.ts', 'repositories/NarradorJevRepository.ts'],
-      malNombre: ['AlmacenIconosDisco', 'MemoriaPartidaEnCurso'],
+      malNombre: ['AlmacenIconosDisco'],
     };
 
     it('cada repositorio cumple su interfaz (interfaces/repositories/IXRepository.ts)', () => {
@@ -174,6 +174,13 @@ describe('arquitectura', () => {
 
     it('los repositorios se llaman XRepository', () => {
       expect(clases.filter((c) => !c.nombre.endsWith('Repository')).map((c) => c.nombre).sort()).toEqual([...PENDIENTES.malNombre].sort());
+    });
+
+    it('los repositorios de base de datos (los que heredan de BaseBDRepository) son los de SQLite: están todos en repositories/sqlite, y allí no hay otros', () => {
+      const deBD = clases.filter((c) => c.extiende.includes('BaseBDRepository')).map((c) => c.archivo);
+      const enSqlite = clases.filter((c) => c.archivo.startsWith('repositories/sqlite/')).map((c) => c.archivo);
+      expect(deBD.sort()).toEqual(enSqlite.sort());
+      expect(deBD.length).toBeGreaterThan(0);
     });
 
     it('solo la base de los repositorios toma la conexión (database/conexionBD), y solo conoce su interfaz (IConexionBD)', () => {

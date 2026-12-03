@@ -1,4 +1,4 @@
-import { BaseBDRepository } from './BaseBDRepository';
+import { BaseBDRepository } from '../BaseBDRepository';
 
 /** Las bolsas que se guardan de cada usuario. */
 export const BOLSAS_RECIENTES = 5;

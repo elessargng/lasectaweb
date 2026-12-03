@@ -1,7 +1,7 @@
-import type { UserDto } from '../dto/usuarios/UserDto';
-import type { RestablecerClaveDto } from '../dto/usuarios/RestablecerClaveDto';
-import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
-import { BaseBDRepository } from './BaseBDRepository';
+import type { UserDto } from '../../dto/usuarios/UserDto';
+import type { RestablecerClaveDto } from '../../dto/usuarios/RestablecerClaveDto';
+import type { IUserRepository } from '../../interfaces/repositories/IUserRepository';
+import { BaseBDRepository } from '../BaseBDRepository';
 
 export class UserRepository extends BaseBDRepository implements IUserRepository {
   private async getUserRoles(userId: string): Promise<('editor' | 'narrador' | 'admin')[]> {

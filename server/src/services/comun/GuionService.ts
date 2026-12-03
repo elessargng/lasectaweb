@@ -1,5 +1,5 @@
-import { DjinnRepository } from '../../repositories/DjinnRepository';
-import { PersonajeGuardado, PersonajeRepository } from '../../repositories/PersonajeRepository';
+import { DjinnRepository } from '../../repositories/sqlite/DjinnRepository';
+import { PersonajeGuardado, PersonajeRepository } from '../../repositories/sqlite/PersonajeRepository';
 import { GuionImportado } from '../../models/catalogo/GuionImportado';
 import { GuionPredeterminado } from '../../models/catalogo/GuionPredeterminado';
 import { GuionResuelto } from '../../models/catalogo/GuionResuelto';

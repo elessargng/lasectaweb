@@ -1,5 +1,5 @@
 import { MAX_PERFILES, nombreDePerfil, prepararConfiguracion } from '../../models/botc/sala/configuracion';
-import { type PerfilSala, SalaConfiguracionRepository } from '../../repositories/SalaConfiguracionRepository';
+import { type PerfilSala, SalaConfiguracionRepository } from '../../repositories/sqlite/SalaConfiguracionRepository';
 
 /** Lo que se pide no vale (el mensaje es para el usuario). */
 export class ConfiguracionError extends Error {}
