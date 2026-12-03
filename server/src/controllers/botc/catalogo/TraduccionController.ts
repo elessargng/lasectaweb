@@ -9,7 +9,7 @@ export class TraduccionController {
   constructor(private traduccionService = new TraduccionService()) {}
 
   /** GET /api/idiomas: los idiomas en los que se pueden ver los personajes. */
-  @Get('/', { respuesta: 'Idioma[]' })
+  @Get('/', { respuesta: 'IdiomaDto[]' })
   idiomas = async (_req: Request, res: Response): Promise<void> => {
     try {
       res.status(200).json(await this.traduccionService.disponibles());
@@ -22,7 +22,7 @@ export class TraduccionController {
    * GET /api/idiomas/:id/traducciones?genero=masculino|femenino: las
    * traducciones de los personajes a ese idioma (el género, en los que lo distinguen).
    */
-  @Get('/:id/traducciones', { respuesta: 'TraduccionesDeIdioma' })
+  @Get('/:id/traducciones', { respuesta: 'TraduccionesDeIdiomaDto' })
   traducciones = async (req: Request, res: Response): Promise<void> => {
     try {
       const genero = GENEROS.find((g) => g === req.query.genero) ?? GENERO_POR_DEFECTO;

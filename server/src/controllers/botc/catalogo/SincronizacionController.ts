@@ -11,7 +11,7 @@ export class SincronizacionController {
     sesion: 'obligatoria',
     rol: 'admin',
     resumen: 'Cómo fue la última sincronización de cada fuente (solo administración)',
-    respuesta: 'EstadoSincronizacionVisible[]',
+    respuesta: 'EstadoSincronizacionVisibleDto[]',
   })
   estado = async (_req: Request, res: Response): Promise<void> => {
     try {

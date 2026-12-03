@@ -1,5 +1,5 @@
 import { VillacuervosRepository } from '../../repositories/api/comun/VillacuervosRepository';
-import { PersonajeDeFuente } from '../../models/botc/catalogo/PersonajeDeFuente';
+import type { PersonajeDeFuenteDto } from '../../dto/botc/catalogo/PersonajeDeFuenteDto';
 import { FuentePersonajes } from '../../services/botc/catalogo/FuentePersonajes';
 import { personajeDesdeVillacuervos } from './PersonajeMapper';
 
@@ -7,9 +7,9 @@ import { personajeDesdeVillacuervos } from './PersonajeMapper';
 export class VillacuervosFuentePersonajes implements FuentePersonajes {
   constructor(private villacuervos: VillacuervosRepository) {}
 
-  async obtenerPersonajes(): Promise<PersonajeDeFuente[]> {
+  async obtenerPersonajes(): Promise<PersonajeDeFuenteDto[]> {
     const roles = await this.villacuervos.fetchRoles();
-    return roles.map(personajeDesdeVillacuervos).filter((p): p is PersonajeDeFuente => p !== null);
+    return roles.map(personajeDesdeVillacuervos).filter((p): p is PersonajeDeFuenteDto => p !== null);
   }
 
   descargarIcono(url: string): Promise<Buffer | null> {

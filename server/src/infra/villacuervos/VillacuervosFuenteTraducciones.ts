@@ -1,7 +1,7 @@
 import { VillacuervosRepository } from '../../repositories/api/comun/VillacuervosRepository';
 import { Genero } from '../../models/botc/catalogo/Genero';
-import { Idioma } from '../../models/botc/catalogo/Idioma';
-import { TraduccionPersonaje } from '../../models/botc/catalogo/TraduccionPersonaje';
+import type { IdiomaDto } from '../../dto/botc/catalogo/IdiomaDto';
+import type { TraduccionPersonajeDto } from '../../dto/botc/catalogo/TraduccionPersonajeDto';
 import { FuenteTraducciones } from '../../services/botc/catalogo/FuenteTraducciones';
 import { idiomaDesdeVillacuervos, traduccionDesdeVillacuervos } from './TraduccionMapper';
 
@@ -11,12 +11,12 @@ const GENEROS_VILLACUERVOS: Record<Genero, string> = { masculino: 'male', femeni
 export class VillacuervosFuenteTraducciones implements FuenteTraducciones {
   constructor(private villacuervos: VillacuervosRepository) {}
 
-  async obtenerIdiomas(): Promise<Idioma[]> {
+  async obtenerIdiomas(): Promise<IdiomaDto[]> {
     const paquetes = await this.villacuervos.fetchTranslationPacks();
-    return paquetes.map(idiomaDesdeVillacuervos).filter((i): i is Idioma => i !== null);
+    return paquetes.map(idiomaDesdeVillacuervos).filter((i): i is IdiomaDto => i !== null);
   }
 
-  async obtenerTraducciones(idiomaId: string, genero: Genero | null): Promise<TraduccionPersonaje[]> {
+  async obtenerTraducciones(idiomaId: string, genero: Genero | null): Promise<TraduccionPersonajeDto[]> {
     // Tal cual lo da Villacuervos en ese género, nombres incluidos (sin
     // marked_genres): «Pitoniso» y «jugadores», o «Pitonisa» y «jugadoras».
     const traducciones = await this.villacuervos.fetchTranslationsBySlug(
@@ -24,6 +24,6 @@ export class VillacuervosFuenteTraducciones implements FuenteTraducciones {
       GENEROS_VILLACUERVOS[genero ?? 'masculino'],
       false,
     );
-    return traducciones.map(traduccionDesdeVillacuervos).filter((t): t is TraduccionPersonaje => t !== null);
+    return traducciones.map(traduccionDesdeVillacuervos).filter((t): t is TraduccionPersonajeDto => t !== null);
   }
 }

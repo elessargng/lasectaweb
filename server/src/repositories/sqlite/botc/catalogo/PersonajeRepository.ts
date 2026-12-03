@@ -1,33 +1,26 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import { Personaje } from '../../../../models/botc/catalogo/Personaje';
 import { TipoPersonaje } from '../../../../models/botc/catalogo/TipoPersonaje';
-
-/** Lo que se guarda de un personaje además del modelo: de dónde salieron sus iconos y cuándo. */
-export interface PersonajeGuardado extends Personaje {
-  iconoOrigen: string | null;
-  iconoBuenoOrigen: string | null;
-  iconoMalvadoOrigen: string | null;
-  sincronizadoEn: string;
-}
+import type { IPersonajeRepository } from '../../../../interfaces/repositories/botc/catalogo/IPersonajeRepository';
+import type { PersonajeGuardadoDto } from '../../../../dto/botc/catalogo/PersonajeGuardadoDto';
 
 /**
  * El catálogo de personajes (tabla personajes). Solo guarda y lee: no sabe de
  * dónde vienen los datos ni cómo se sincronizan.
  */
-export class PersonajeRepository extends BaseBDRepository {
-  async listar(): Promise<PersonajeGuardado[]> {
+export class PersonajeRepository extends BaseBDRepository implements IPersonajeRepository {
+  async listar(): Promise<PersonajeGuardadoDto[]> {
     const filas = await this.bd.todas<any>('SELECT * FROM personajes ORDER BY id');
     return filas.map((f) => this.aModelo(f));
   }
 
-  async buscarPorIds(ids: string[]): Promise<PersonajeGuardado[]> {
+  async buscarPorIds(ids: string[]): Promise<PersonajeGuardadoDto[]> {
     if (ids.length === 0) return [];
     const marcas = ids.map(() => '?').join(', ');
     const filas = await this.bd.todas<any>(`SELECT * FROM personajes WHERE id IN (${marcas})`, ids);
     return filas.map((f) => this.aModelo(f));
   }
 
-  async listarPorEdicion(edicion: string, tipos: readonly TipoPersonaje[]): Promise<PersonajeGuardado[]> {
+  async listarPorEdicion(edicion: string, tipos: readonly TipoPersonaje[]): Promise<PersonajeGuardadoDto[]> {
     const marcas = tipos.map(() => '?').join(', ');
     const filas = await this.bd.todas<any>(
       `SELECT * FROM personajes WHERE edicion = ? AND tipo IN (${marcas}) ORDER BY id`,
@@ -43,7 +36,7 @@ export class PersonajeRepository extends BaseBDRepository {
   }
 
   /** Guarda un personaje (o lo actualiza si ya existe). */
-  async guardar(p: PersonajeGuardado): Promise<void> {
+  async guardar(p: PersonajeGuardadoDto): Promise<void> {
     await this.bd.ejecutar(
       `INSERT INTO personajes (id, nombre, tipo, edicion, habilidad, recordatorios, recordatoriosGlobales,
          primeraNocheOrden, primeraNocheRecordatorio, otrasNochesOrden, otrasNochesRecordatorio,
@@ -85,7 +78,7 @@ export class PersonajeRepository extends BaseBDRepository {
     );
   }
 
-  private aModelo(f: any): PersonajeGuardado {
+  private aModelo(f: any): PersonajeGuardadoDto {
     return {
       id: f.id,
       nombre: f.nombre,

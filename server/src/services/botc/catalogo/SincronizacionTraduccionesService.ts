@@ -1,7 +1,11 @@
 import { IdiomaRepository } from '../../../repositories/sqlite/botc/catalogo/IdiomaRepository';
-import { TraduccionRepository, VarianteTraducciones } from '../../../repositories/sqlite/botc/catalogo/TraduccionRepository';
+import { TraduccionRepository } from '../../../repositories/sqlite/botc/catalogo/TraduccionRepository';
+import type { IIdiomaRepository } from '../../../interfaces/repositories/botc/catalogo/IIdiomaRepository';
+import type { ITraduccionRepository } from '../../../interfaces/repositories/botc/catalogo/ITraduccionRepository';
+import type { IdiomaDto } from '../../../dto/botc/catalogo/IdiomaDto';
+import type { VarianteTraduccionesDto } from '../../../dto/botc/catalogo/VarianteTraduccionesDto';
 import { GENEROS, Genero } from '../../../models/botc/catalogo/Genero';
-import { Idioma } from '../../../models/botc/catalogo/Idioma';
+import { TraduccionModel } from '../../../models/botc/catalogo/TraduccionModel';
 import { FuenteTraducciones } from './FuenteTraducciones';
 import { VillacuervosRepository } from '../../../repositories/api/comun/VillacuervosRepository';
 import { VillacuervosFuenteTraducciones } from '../../../infra/villacuervos/VillacuervosFuenteTraducciones';
@@ -31,18 +35,20 @@ const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resol
  */
 export class SincronizacionTraduccionesService {
   private enCurso = false;
+  private readonly traducciones: TraduccionModel;
 
   constructor(
     private fuente: FuenteTraducciones = new VillacuervosFuenteTraducciones(new VillacuervosRepository()),
-    private idiomas = new IdiomaRepository(),
-    private traducciones = new TraduccionRepository(),
+    idiomas: IIdiomaRepository = new IdiomaRepository(),
+    traducciones: ITraduccionRepository = new TraduccionRepository(),
     private pausaEntrePeticionesMs = leerConfigPersonajes().pausaEntrePeticionesMs,
-  ) {}
+  ) {
+    this.traducciones = new TraduccionModel(idiomas, traducciones);
+  }
 
   /** Sincroniza si no hay idiomas o la última sincronización tiene más de `vigenciaMs`. */
   async sincronizarSiCaducada(vigenciaMs: number): Promise<ResultadoSincronizacionTraducciones | null> {
-    const ultima = await this.idiomas.ultimaSincronizacion();
-    if (ultima && Date.now() - ultima.getTime() <= vigenciaMs) return null;
+    if (await this.traducciones.vigente(vigenciaMs)) return null;
     return this.sincronizar();
   }
 
@@ -56,7 +62,7 @@ export class SincronizacionTraduccionesService {
       for (const idioma of idiomas) {
         try {
           const variantes = await this.variantes(idioma);
-          await this.idiomas.guardar(idioma, new Date().toISOString());
+          await this.traducciones.guardarIdioma(idioma, new Date().toISOString());
           await this.traducciones.reemplazarDeIdioma(idioma.id, variantes);
           resultado.idiomas++;
           resultado.traducciones += variantes.reduce((n, v) => n + v.traducciones.length, 0);
@@ -72,9 +78,9 @@ export class SincronizacionTraduccionesService {
   }
 
   /** Las traducciones de un idioma: una por género si los distingue, o una sola. */
-  private async variantes(idioma: Idioma): Promise<VarianteTraducciones[]> {
+  private async variantes(idioma: IdiomaDto): Promise<VarianteTraduccionesDto[]> {
     const generos: (Genero | null)[] = idioma.tieneGeneros ? [...GENEROS] : [null];
-    const variantes: VarianteTraducciones[] = [];
+    const variantes: VarianteTraduccionesDto[] = [];
     for (const genero of generos) {
       await esperar(this.pausaEntrePeticionesMs);
       const traducciones = await this.fuente.obtenerTraducciones(idioma.id, genero);

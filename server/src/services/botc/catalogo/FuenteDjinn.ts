@@ -1,4 +1,4 @@
-import { ReglaDjinn } from '../../../models/botc/catalogo/ReglaDjinn';
+import type { ReglaDjinnDto } from '../../../dto/botc/catalogo/ReglaDjinnDto';
 
 /**
  * De dónde salen las reglas del Djinn. La sincronización solo conoce esta
@@ -6,5 +6,5 @@ import { ReglaDjinn } from '../../../models/botc/catalogo/ReglaDjinn';
  */
 export interface FuenteDjinn {
   /** Todas las reglas de la fuente, ya en nuestro modelo. */
-  obtenerReglas(): Promise<ReglaDjinn[]>;
+  obtenerReglas(): Promise<ReglaDjinnDto[]>;
 }

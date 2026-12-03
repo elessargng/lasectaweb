@@ -134,17 +134,17 @@ describe('arquitectura', () => {
     /** Lo que aún no cumple cada regla: cada tarea del cambio vacía su parte. */
     const PENDIENTES = {
       sinInterfaz: [
-        'AlmacenIconosDisco', 'BolsasRecientesRepository', 'DjinnRepository', 'EstadisticasRepository',
-        'IdiomaRepository', 'MemoriaChatRepository',
-        'NarradorJevRepository', 'PersonajeRepository',
+        'BolsasRecientesRepository', 'EstadisticasRepository',
+        'MemoriaChatRepository',
+        'NarradorJevRepository',
         'SalaConfiguracionRepository',
-        'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'VillacuervosRepository',
+        'ThreadRepository', 'VillacuervosRepository',
       ],
       demasiadosParametros: [
         'NarradorJevRepository.siONo',
       ],
       usanOtroRepositorio: ['repositories/api/botc/narrador/NarradorJevRepository.ts'],
-      malNombre: ['AlmacenIconosDisco'],
+      malNombre: [] as string[],
     };
 
     it('cada repositorio cumple su interfaz (interfaces/repositories/<web|botc>/<área>/IXRepository.ts)', () => {
@@ -207,12 +207,10 @@ describe('arquitectura', () => {
 
     /** Lo que aún guarda repositorios en el servicio: cada tarea del cambio 1 vacía su parte. */
     const SERVICIOS_CON_REPOSITORIOS = [
-      'services/botc/catalogo/GuionService.ts',
-      'services/botc/catalogo/RegistroSincronizacionesService.ts',
+      // Guardan su fuente (Villacuervos): pasa a repositorio con la tarea de las APIs externas
       'services/botc/catalogo/SincronizacionDjinnService.ts',
       'services/botc/catalogo/SincronizacionPersonajesService.ts',
       'services/botc/catalogo/SincronizacionTraduccionesService.ts',
-      'services/botc/catalogo/TraduccionService.ts',
       'services/botc/estadisticas/EstadisticasService.ts',
       'services/botc/sala/ChatService.ts',
       'services/botc/sala/ImagenesSala.ts',

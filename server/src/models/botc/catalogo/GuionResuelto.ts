@@ -1,5 +1,5 @@
 import type { PersonajeDeGuion } from './PersonajeDeGuion';
-import type { ReglaDjinn } from './ReglaDjinn';
+import type { ReglaDjinnDto } from '../../../dto/botc/catalogo/ReglaDjinnDto';
 
 /** Un guion listo para usar: sus personajes (en el orden del guion) y el orden de cada noche. */
 export interface GuionResuelto {
@@ -28,5 +28,5 @@ export interface GuionResuelto {
   /** La imagen de fondo que trae el guion (https), o null: al cargarlo, es el fondo de la sala. */
   fondo: string | null;
   /** Las reglas del Djinn entre personajes del guion (de la copia local); vacío si no hay. */
-  djinn: ReglaDjinn[];
+  djinn: ReglaDjinnDto[];
 }

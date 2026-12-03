@@ -7,7 +7,7 @@ import { Controlador, Get } from '../../rutas/decoradores';
 export class PersonajeController {
   constructor(private guionService = new GuionService()) {}
 
-  @Get('/', { resumen: 'El catálogo de personajes (copia local sincronizada)', respuesta: 'Personaje[]' })
+  @Get('/', { resumen: 'El catálogo de personajes (copia local sincronizada)', respuesta: 'PersonajeDto[]' })
   catalogo = async (_req: Request, res: Response): Promise<void> => {
     try {
       res.status(200).json(await this.guionService.catalogo());

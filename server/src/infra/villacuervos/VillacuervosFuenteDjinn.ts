@@ -1,5 +1,5 @@
 import { VillacuervosRepository } from '../../repositories/api/comun/VillacuervosRepository';
-import { ReglaDjinn } from '../../models/botc/catalogo/ReglaDjinn';
+import type { ReglaDjinnDto } from '../../dto/botc/catalogo/ReglaDjinnDto';
 import { PublicJinxSchema } from './esquemas';
 import { normalizarIdPersonaje } from '../../models/botc/personajes/idPersonaje';
 import { FuenteDjinn } from '../../services/botc/catalogo/FuenteDjinn';
@@ -8,7 +8,7 @@ import { FuenteDjinn } from '../../services/botc/catalogo/FuenteDjinn';
  * Traduce un «jinx» de Villacuervos a nuestro modelo (con los ids del catálogo);
  * null si le falta algo.
  */
-export function reglaDesdeVillacuervos(j: PublicJinxSchema): ReglaDjinn | null {
+export function reglaDesdeVillacuervos(j: PublicJinxSchema): ReglaDjinnDto | null {
   const a = normalizarIdPersonaje(j?.first_role ?? '');
   const b = normalizarIdPersonaje(j?.second_role ?? '');
   const texto = (j?.text ?? '').trim();
@@ -20,8 +20,8 @@ export function reglaDesdeVillacuervos(j: PublicJinxSchema): ReglaDjinn | null {
 export class VillacuervosFuenteDjinn implements FuenteDjinn {
   constructor(private villacuervos: VillacuervosRepository) {}
 
-  async obtenerReglas(): Promise<ReglaDjinn[]> {
+  async obtenerReglas(): Promise<ReglaDjinnDto[]> {
     const jinxes = await this.villacuervos.fetchJinxes();
-    return jinxes.map(reglaDesdeVillacuervos).filter((r): r is ReglaDjinn => r !== null);
+    return jinxes.map(reglaDesdeVillacuervos).filter((r): r is ReglaDjinnDto => r !== null);
   }
 }

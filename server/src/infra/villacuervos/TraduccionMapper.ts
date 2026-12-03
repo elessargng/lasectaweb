@@ -1,6 +1,7 @@
 import { PublicPackSchema, PublicTranslationSchema } from './esquemas';
-import { IDIOMA_ORIGINAL, Idioma } from '../../models/botc/catalogo/Idioma';
-import { TraduccionPersonaje } from '../../models/botc/catalogo/TraduccionPersonaje';
+import { IDIOMA_ORIGINAL } from '../../models/botc/catalogo/Idioma';
+import type { IdiomaDto } from '../../dto/botc/catalogo/IdiomaDto';
+import type { TraduccionPersonajeDto } from '../../dto/botc/catalogo/TraduccionPersonajeDto';
 import { normalizarIdPersonaje } from '../../models/botc/personajes/idPersonaje';
 
 /**
@@ -28,7 +29,7 @@ export function codigoIdioma(codigo: string | null): string {
 }
 
 /** Un paquete de traducción de Villacuervos en nuestro modelo; null si no se puede usar. */
-export function idiomaDesdeVillacuervos(p: PublicPackSchema): Idioma | null {
+export function idiomaDesdeVillacuervos(p: PublicPackSchema): IdiomaDto | null {
   if (!p.slug || p.slug === IDIOMA_ORIGINAL.id) return null;
   return {
     id: p.slug,
@@ -42,10 +43,10 @@ export function idiomaDesdeVillacuervos(p: PublicPackSchema): Idioma | null {
 const texto = (t: string | null | undefined) => (t && t.trim() ? t.trim() : null);
 
 /** Una traducción de Villacuervos en nuestro modelo; null si no traduce nada. */
-export function traduccionDesdeVillacuervos(t: PublicTranslationSchema): TraduccionPersonaje | null {
+export function traduccionDesdeVillacuervos(t: PublicTranslationSchema): TraduccionPersonajeDto | null {
   const personajeId = normalizarIdPersonaje(t.role || '');
   if (!personajeId) return null;
-  const traduccion: TraduccionPersonaje = {
+  const traduccion: TraduccionPersonajeDto = {
     personajeId,
     nombre: texto(t.name),
     habilidad: texto(t.ability),

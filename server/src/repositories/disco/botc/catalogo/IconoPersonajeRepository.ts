@@ -1,19 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { leerConfigPersonajes } from '../../../../config/personajes';
+import type { IIconoPersonajeRepository } from '../../../../interfaces/repositories/botc/catalogo/IIconoPersonajeRepository';
 
-/** Dónde se guardan las copias de los iconos. Se inyecta: el resto no sabe si es disco u otra cosa. */
-export interface AlmacenIconos {
-  /** Si ya hay un icono con ese nombre de archivo. */
-  existe(archivo: string): boolean;
-  /** Guarda el icono y devuelve su ruta pública. */
-  guardar(archivo: string, datos: Buffer): string;
-  /** La ruta pública de un icono por su nombre de archivo. */
-  rutaPublica(archivo: string): string;
-}
-
-/** Iconos en una carpeta del disco, servidos con una ruta pública (/uploads/…). */
-export class AlmacenIconosDisco implements AlmacenIconos {
+/** Los iconos de los personajes en una carpeta del disco, servidos con una ruta pública (/uploads/…). */
+export class IconoPersonajeDiscoRepository implements IIconoPersonajeRepository {
   constructor(
     private carpeta: string = leerConfigPersonajes().carpetaIconos,
     private rutaBase: string = leerConfigPersonajes().rutaPublicaIconos,
@@ -29,7 +20,7 @@ export class AlmacenIconosDisco implements AlmacenIconos {
     return this.rutaPublica(archivo);
   }
 
-  rutaPublica(archivo: string): string {
+  private rutaPublica(archivo: string): string {
     return `${this.rutaBase}/${archivo}`;
   }
 }

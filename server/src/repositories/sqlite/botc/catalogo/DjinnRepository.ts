@@ -1,13 +1,14 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import { ReglaDjinn } from '../../../../models/botc/catalogo/ReglaDjinn';
+import type { IDjinnRepository } from '../../../../interfaces/repositories/botc/catalogo/IDjinnRepository';
+import type { ReglaDjinnDto } from '../../../../dto/botc/catalogo/ReglaDjinnDto';
 
 /**
  * Las reglas del Djinn (tabla reglas_djinn), copia local de las de la fuente.
  * Solo guarda y lee: no sabe de dónde vienen ni cómo se sincronizan.
  */
-export class DjinnRepository extends BaseBDRepository {
+export class DjinnRepository extends BaseBDRepository implements IDjinnRepository {
   /** Las reglas entre dos de estos personajes (las dos mitades del par, entre los ids). */
-  async entrePersonajes(ids: string[]): Promise<ReglaDjinn[]> {
+  async entrePersonajes(ids: string[]): Promise<ReglaDjinnDto[]> {
     if (ids.length < 2) return [];
     const marcas = ids.map(() => '?').join(', ');
     const filas = await this.bd.todas<any>(
@@ -28,7 +29,7 @@ export class DjinnRepository extends BaseBDRepository {
    * Sustituye todas las reglas por estas, de una vez (si algo falla a medias, se
    * quedan las anteriores). Un par repetido se queda con la primera.
    */
-  async reemplazarTodas(reglas: ReglaDjinn[], sincronizadoEn: string): Promise<void> {
+  async reemplazarTodas(reglas: ReglaDjinnDto[], sincronizadoEn: string): Promise<void> {
     await this.bd.transaccion(async (bd) => {
       await bd.ejecutar('DELETE FROM reglas_djinn');
       for (const r of reglas) {

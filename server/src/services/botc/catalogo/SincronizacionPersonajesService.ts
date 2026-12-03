@@ -1,9 +1,14 @@
-import path from 'path';
-import { AlmacenIconos, AlmacenIconosDisco } from '../../../repositories/disco/botc/catalogo/AlmacenIconos';
+import { IconoPersonajeDiscoRepository } from '../../../repositories/disco/botc/catalogo/IconoPersonajeRepository';
 import { VillacuervosRepository } from '../../../repositories/api/comun/VillacuervosRepository';
 import { VillacuervosFuentePersonajes } from '../../../infra/villacuervos/VillacuervosFuentePersonajes';
-import { PersonajeGuardado, PersonajeRepository } from '../../../repositories/sqlite/botc/catalogo/PersonajeRepository';
-import { PersonajeDeFuente } from '../../../models/botc/catalogo/PersonajeDeFuente';
+import { PersonajeRepository } from '../../../repositories/sqlite/botc/catalogo/PersonajeRepository';
+import type { IPersonajeRepository } from '../../../interfaces/repositories/botc/catalogo/IPersonajeRepository';
+import type { IIconoPersonajeRepository } from '../../../interfaces/repositories/botc/catalogo/IIconoPersonajeRepository';
+import type { PersonajeDeFuenteDto } from '../../../dto/botc/catalogo/PersonajeDeFuenteDto';
+import type { PersonajeGuardadoDto } from '../../../dto/botc/catalogo/PersonajeGuardadoDto';
+import { PersonajeModel } from '../../../models/botc/catalogo/PersonajeModel';
+import { IconoPersonajeModel } from '../../../models/botc/catalogo/IconoPersonajeModel';
+import { archivoDeIcono, archivoDeRuta } from '../../../models/botc/catalogo/iconos';
 import { FuentePersonajes } from './FuentePersonajes';
 
 /** Resultado de una sincronización. */
@@ -28,17 +33,21 @@ export interface ResultadoSincronizacion {
  */
 export class SincronizacionPersonajesService {
   private enCurso = false;
+  private readonly personajes: PersonajeModel;
+  private readonly iconos: IconoPersonajeModel;
 
   constructor(
     private fuente: FuentePersonajes = new VillacuervosFuentePersonajes(new VillacuervosRepository()),
-    private repositorio = new PersonajeRepository(),
-    private iconos: AlmacenIconos = new AlmacenIconosDisco(),
-  ) {}
+    repositorio: IPersonajeRepository = new PersonajeRepository(),
+    iconos: IIconoPersonajeRepository = new IconoPersonajeDiscoRepository(),
+  ) {
+    this.personajes = new PersonajeModel(repositorio);
+    this.iconos = new IconoPersonajeModel(iconos);
+  }
 
   /** Sincroniza si no hay catálogo o la última sincronización tiene más de `vigenciaMs`. */
   async sincronizarSiCaducada(vigenciaMs: number): Promise<ResultadoSincronizacion | null> {
-    const ultima = await this.repositorio.ultimaSincronizacion();
-    if (ultima && Date.now() - ultima.getTime() <= vigenciaMs) return null;
+    if (await this.personajes.vigente(vigenciaMs)) return null;
     return this.sincronizar();
   }
 
@@ -48,7 +57,7 @@ export class SincronizacionPersonajesService {
     try {
       const deLaFuente = await this.fuente.obtenerPersonajes();
       if (deLaFuente.length === 0) throw new Error('la fuente no ha devuelto personajes');
-      const actuales = new Map((await this.repositorio.listar()).map((p) => [p.id, p]));
+      const actuales = new Map((await this.personajes.guardados()).map((p) => [p.id, p]));
       const ahora = new Date().toISOString();
       let iconosDescargados = 0;
       for (const p of deLaFuente) {
@@ -61,7 +70,7 @@ export class SincronizacionPersonajesService {
         const bueno = await variante(p.iconoBuenoOrigen, previo?.iconoBuenoOrigen, previo?.iconoBueno, '-bueno');
         const malvado = await variante(p.iconoMalvadoOrigen, previo?.iconoMalvadoOrigen, previo?.iconoMalvado, '-malvado');
         iconosDescargados += [icono, bueno, malvado].filter((i) => i.descargado).length;
-        await this.repositorio.guardar(this.aGuardar(p, { icono: icono.ruta, bueno: bueno.ruta, malvado: malvado.ruta }, ahora));
+        await this.personajes.guardar(this.aGuardar(p, { icono: icono.ruta, bueno: bueno.ruta, malvado: malvado.ruta }, ahora));
       }
       return { personajes: deLaFuente.length, iconosDescargados };
     } finally {
@@ -70,10 +79,10 @@ export class SincronizacionPersonajesService {
   }
 
   private aGuardar(
-    p: PersonajeDeFuente,
+    p: PersonajeDeFuenteDto,
     rutas: { icono: string | null; bueno: string | null; malvado: string | null },
     ahora: string,
-  ): PersonajeGuardado {
+  ): PersonajeGuardadoDto {
     return {
       ...p,
       icono: rutas.icono,
@@ -95,14 +104,12 @@ export class SincronizacionPersonajesService {
     sufijo: string,
   ): Promise<{ ruta: string | null; descargado: boolean }> {
     if (!origen) return { ruta: null, descargado: false };
-    const ext = path.extname(new URL(origen).pathname).toLowerCase();
-    const archivo = `${id}${sufijo}${['.png', '.webp', '.jpg', '.jpeg', '.gif'].includes(ext) ? ext : '.png'}`;
     // La copia que ya hay vale si es del mismo origen y sigue ahí (aunque se llame distinto)
-    if (origenPrevio === origen && rutaPrevia && this.iconos.existe(path.basename(rutaPrevia))) {
+    if (origenPrevio === origen && rutaPrevia && this.iconos.existe(archivoDeRuta(rutaPrevia))) {
       return { ruta: rutaPrevia, descargado: false };
     }
     const datos = await this.fuente.descargarIcono(origen).catch(() => null);
     if (!datos) return { ruta: rutaPrevia ?? null, descargado: false };
-    return { ruta: this.iconos.guardar(archivo, datos), descargado: true };
+    return { ruta: this.iconos.guardar(archivoDeIcono(id, origen, sufijo), datos), descargado: true };
   }
 }

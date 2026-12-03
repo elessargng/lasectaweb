@@ -1,21 +1,17 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
 import { Genero } from '../../../../models/botc/catalogo/Genero';
-import { TraduccionPersonaje } from '../../../../models/botc/catalogo/TraduccionPersonaje';
-
-/** Las traducciones de un idioma en un género, o sin género (null) si el idioma no los distingue. */
-export interface VarianteTraducciones {
-  genero: Genero | null;
-  traducciones: TraduccionPersonaje[];
-}
+import type { ITraduccionRepository } from '../../../../interfaces/repositories/botc/catalogo/ITraduccionRepository';
+import type { TraduccionPersonajeDto } from '../../../../dto/botc/catalogo/TraduccionPersonajeDto';
+import type { VarianteTraduccionesDto } from '../../../../dto/botc/catalogo/VarianteTraduccionesDto';
 
 /**
  * Las traducciones de los personajes, por idioma y género (tabla
  * traducciones_personajes; genero '' en los idiomas que no lo distinguen).
  * Solo guarda y lee.
  */
-export class TraduccionRepository extends BaseBDRepository {
+export class TraduccionRepository extends BaseBDRepository implements ITraduccionRepository {
   /** Las de ese género o, si el idioma no distingue géneros, las únicas que tiene. */
-  async deIdioma(idiomaId: string, genero: Genero): Promise<TraduccionPersonaje[]> {
+  async deIdioma(idiomaId: string, genero: Genero): Promise<TraduccionPersonajeDto[]> {
     const filas = await this.bd.todas<any>(
       `SELECT * FROM traducciones_personajes WHERE idiomaId = ? AND genero IN ('', ?) ORDER BY personajeId`,
       [idiomaId, genero],
@@ -35,7 +31,7 @@ export class TraduccionRepository extends BaseBDRepository {
    * Sustituye todas las traducciones de un idioma por estas variantes, de una
    * vez (si algo falla a medias, se quedan las anteriores).
    */
-  async reemplazarDeIdioma(idiomaId: string, variantes: VarianteTraducciones[]): Promise<void> {
+  async reemplazarDeIdioma(idiomaId: string, variantes: VarianteTraduccionesDto[]): Promise<void> {
     await this.bd.transaccion(async (bd) => {
       await bd.ejecutar('DELETE FROM traducciones_personajes WHERE idiomaId = ?', [idiomaId]);
       for (const { genero, traducciones } of variantes) {

@@ -1,4 +1,6 @@
 import { DjinnRepository } from '../../../repositories/sqlite/botc/catalogo/DjinnRepository';
+import type { IDjinnRepository } from '../../../interfaces/repositories/botc/catalogo/IDjinnRepository';
+import { ReglaDjinnModel } from '../../../models/botc/catalogo/ReglaDjinnModel';
 import { FuenteDjinn } from './FuenteDjinn';
 import { VillacuervosRepository } from '../../../repositories/api/comun/VillacuervosRepository';
 import { VillacuervosFuenteDjinn } from '../../../infra/villacuervos/VillacuervosFuenteDjinn';
@@ -18,16 +20,18 @@ export interface ResultadoSincronizacionDjinn {
  */
 export class SincronizacionDjinnService {
   private enCurso = false;
+  private readonly djinn: ReglaDjinnModel;
 
   constructor(
     private fuente: FuenteDjinn = new VillacuervosFuenteDjinn(new VillacuervosRepository()),
-    private repositorio = new DjinnRepository(),
-  ) {}
+    repositorio: IDjinnRepository = new DjinnRepository(),
+  ) {
+    this.djinn = new ReglaDjinnModel(repositorio);
+  }
 
   /** Sincroniza si no hay reglas o la última sincronización tiene más de `vigenciaMs`. */
   async sincronizarSiCaducada(vigenciaMs: number): Promise<ResultadoSincronizacionDjinn | null> {
-    const ultima = await this.repositorio.ultimaSincronizacion();
-    if (ultima && Date.now() - ultima.getTime() <= vigenciaMs) return null;
+    if (await this.djinn.vigente(vigenciaMs)) return null;
     return this.sincronizar();
   }
 
@@ -37,7 +41,7 @@ export class SincronizacionDjinnService {
     try {
       const reglas = await this.fuente.obtenerReglas();
       if (reglas.length === 0) throw new Error('la fuente no ha devuelto reglas del Djinn');
-      await this.repositorio.reemplazarTodas(reglas, new Date().toISOString());
+      await this.djinn.reemplazarTodas(reglas, new Date().toISOString());
       return { reglas: reglas.length };
     } finally {
       this.enCurso = false;

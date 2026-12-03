@@ -1,5 +1,5 @@
 import { PublicRoleSchema } from './esquemas';
-import { PersonajeDeFuente } from '../../models/botc/catalogo/PersonajeDeFuente';
+import type { PersonajeDeFuenteDto } from '../../dto/botc/catalogo/PersonajeDeFuenteDto';
 import { TIPOS_PERSONAJE, TipoPersonaje } from '../../models/botc/catalogo/TipoPersonaje';
 import { normalizarIdPersonaje } from '../../models/botc/personajes/idPersonaje';
 
@@ -45,7 +45,7 @@ export function iconosPorAlineamiento(
  * Traduce un rol de la API de Villacuervos a nuestro modelo. Es el único sitio
  * que conoce los dos formatos; null si el rol no sirve (sin id, nombre o tipo conocido).
  */
-export function personajeDesdeVillacuervos(rol: PublicRoleSchema): PersonajeDeFuente | null {
+export function personajeDesdeVillacuervos(rol: PublicRoleSchema): PersonajeDeFuenteDto | null {
   if (!rol?.key || !rol.name || !TIPOS_PERSONAJE.includes(rol.type as TipoPersonaje)) return null;
   const tipo = rol.type as TipoPersonaje;
   const { bueno, malvado } = iconosPorAlineamiento(tipo, rol.image);

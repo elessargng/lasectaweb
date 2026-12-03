@@ -1,20 +1,11 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-
-/** Cómo fue la última vez que se sincronizó algo con una fuente externa. */
-export interface EstadoSincronizacion {
-  /** Qué se sincroniza («personajes», «traducciones»). */
-  id: string;
-  ultimoIntento: string;
-  /** La última vez que salió bien; null si nunca. */
-  ultimoExito: string | null;
-  /** Por qué falló el último intento; null si salió bien. */
-  error: string | null;
-}
+import type { ISincronizacionRepository } from '../../../../interfaces/repositories/botc/catalogo/ISincronizacionRepository';
+import type { EstadoSincronizacionDto } from '../../../../dto/botc/catalogo/EstadoSincronizacionDto';
 
 /** El estado de las sincronizaciones (tabla sincronizaciones). Solo guarda y lee. */
-export class SincronizacionRepository extends BaseBDRepository {
-  async listar(): Promise<EstadoSincronizacion[]> {
-    return this.bd.todas<EstadoSincronizacion>('SELECT id, ultimoIntento, ultimoExito, error FROM sincronizaciones ORDER BY id');
+export class SincronizacionRepository extends BaseBDRepository implements ISincronizacionRepository {
+  async listar(): Promise<EstadoSincronizacionDto[]> {
+    return this.bd.todas<EstadoSincronizacionDto>('SELECT id, ultimoIntento, ultimoExito, error FROM sincronizaciones ORDER BY id');
   }
 
   async registrarExito(id: string, fecha: string): Promise<void> {

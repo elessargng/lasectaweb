@@ -1,21 +1,8 @@
 import { SincronizacionRepository } from '../../../repositories/sqlite/botc/catalogo/SincronizacionRepository';
-
-/** Las sincronizaciones que se vigilan, con el nombre que se enseña. */
-export const SINCRONIZACIONES = {
-  personajes: 'Personajes',
-  traducciones: 'Traducciones de los personajes',
-  djinn: 'Reglas del Djinn',
-} as const;
-export type IdSincronizacion = keyof typeof SINCRONIZACIONES;
-
-/** El estado de una sincronización para enseñarlo (fechas en ISO; null si nunca). */
-export interface EstadoSincronizacionVisible {
-  id: IdSincronizacion;
-  nombre: string;
-  ultimoIntento: string | null;
-  ultimoExito: string | null;
-  error: string | null;
-}
+import type { ISincronizacionRepository } from '../../../interfaces/repositories/botc/catalogo/ISincronizacionRepository';
+import type { EstadoSincronizacionVisibleDto } from '../../../dto/botc/catalogo/EstadoSincronizacionVisibleDto';
+import { SincronizacionModel } from '../../../models/botc/catalogo/SincronizacionModel';
+import { SINCRONIZACIONES, type IdSincronizacion } from '../../../models/botc/catalogo/sincronizaciones';
 
 /** Mensaje de un error, con la causa de red si la hay («fetch failed (ENOTFOUND)»). */
 function mensajeDe(e: unknown): string {
@@ -31,7 +18,11 @@ function mensajeDe(e: unknown): string {
  * hace: la sincronización no sabe que se la vigila.
  */
 export class RegistroSincronizacionesService {
-  constructor(private repositorio = new SincronizacionRepository()) {}
+  private readonly registro: SincronizacionModel;
+
+  constructor(repositorio: ISincronizacionRepository = new SincronizacionRepository()) {
+    this.registro = new SincronizacionModel(repositorio);
+  }
 
   /**
    * Ejecuta la tarea y apunta el resultado. Si no se ejecuta (devuelve null, p.
@@ -55,8 +46,8 @@ export class RegistroSincronizacionesService {
   }
 
   /** Todas las sincronizaciones vigiladas, también las que aún no se han hecho nunca. */
-  async estado(): Promise<EstadoSincronizacionVisible[]> {
-    const guardados = new Map((await this.repositorio.listar()).map((e) => [e.id, e]));
+  async estado(): Promise<EstadoSincronizacionVisibleDto[]> {
+    const guardados = new Map((await this.registro.estados()).map((e) => [e.id, e]));
     return (Object.keys(SINCRONIZACIONES) as IdSincronizacion[]).map((id) => ({
       id,
       nombre: SINCRONIZACIONES[id],
@@ -69,8 +60,8 @@ export class RegistroSincronizacionesService {
   private async apuntar(id: IdSincronizacion, error: string | null): Promise<void> {
     const ahora = new Date().toISOString();
     try {
-      if (error) await this.repositorio.registrarFallo(id, ahora, error);
-      else await this.repositorio.registrarExito(id, ahora);
+      if (error) await this.registro.fallo(id, ahora, error);
+      else await this.registro.exito(id, ahora);
     } catch (e) {
       console.error(`[RegistroSincronizaciones] No se ha podido apuntar «${id}»:`, e);
     }

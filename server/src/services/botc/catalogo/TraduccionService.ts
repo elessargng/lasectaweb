@@ -1,31 +1,33 @@
 import { IdiomaRepository } from '../../../repositories/sqlite/botc/catalogo/IdiomaRepository';
 import { TraduccionRepository } from '../../../repositories/sqlite/botc/catalogo/TraduccionRepository';
+import type { IIdiomaRepository } from '../../../interfaces/repositories/botc/catalogo/IIdiomaRepository';
+import type { ITraduccionRepository } from '../../../interfaces/repositories/botc/catalogo/ITraduccionRepository';
+import type { IdiomaDto } from '../../../dto/botc/catalogo/IdiomaDto';
+import type { TraduccionesDeIdiomaDto } from '../../../dto/botc/catalogo/TraduccionesDeIdiomaDto';
 import { Genero } from '../../../models/botc/catalogo/Genero';
-import { IDIOMA_ORIGINAL, Idioma } from '../../../models/botc/catalogo/Idioma';
-import { TraduccionPersonaje } from '../../../models/botc/catalogo/TraduccionPersonaje';
-
-/** Las traducciones de un idioma (en un género, si los distingue). */
-export interface TraduccionesDeIdioma {
-  idioma: Idioma;
-  traducciones: TraduccionPersonaje[];
-}
+import { IDIOMA_ORIGINAL } from '../../../models/botc/catalogo/Idioma';
+import { TraduccionModel } from '../../../models/botc/catalogo/TraduccionModel';
 
 /** Los idiomas en los que se pueden ver los personajes y sus traducciones (de la copia local). */
 export class TraduccionService {
+  private readonly traducciones: TraduccionModel;
+
   constructor(
-    private idiomas = new IdiomaRepository(),
-    private traducciones = new TraduccionRepository(),
-  ) {}
+    idiomas: IIdiomaRepository = new IdiomaRepository(),
+    traducciones: ITraduccionRepository = new TraduccionRepository(),
+  ) {
+    this.traducciones = new TraduccionModel(idiomas, traducciones);
+  }
 
   /** El original (English) y después los demás, por nombre. */
-  async disponibles(): Promise<Idioma[]> {
-    return [IDIOMA_ORIGINAL, ...(await this.idiomas.listar())];
+  async disponibles(): Promise<IdiomaDto[]> {
+    return [IDIOMA_ORIGINAL, ...(await this.traducciones.idiomasTraducidos())];
   }
 
   /** Las traducciones de un idioma (ninguna para el original); null si no existe. */
-  async deIdioma(id: string, genero: Genero): Promise<TraduccionesDeIdioma | null> {
+  async deIdioma(id: string, genero: Genero): Promise<TraduccionesDeIdiomaDto | null> {
     if (id === IDIOMA_ORIGINAL.id) return { idioma: IDIOMA_ORIGINAL, traducciones: [] };
-    const idioma = await this.idiomas.buscar(id);
+    const idioma = await this.traducciones.idioma(id);
     if (!idioma) return null;
     return { idioma, traducciones: await this.traducciones.deIdioma(id, genero) };
   }
