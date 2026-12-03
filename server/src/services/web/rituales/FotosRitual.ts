@@ -1,12 +1,13 @@
 import { randomUUID } from 'crypto';
-import { comprobarImagen, leerDataUrl, type FormatoImagen } from '../../../models/comun/imagenes';
+import { puedeVerFoto } from '../../../models/web/rituales/rituals';
 import {
-  FOTO_RITUAL,
-  MAX_PHOTOS_PER_PERSON,
-  MAX_PHOTOS_PER_UPLOAD,
-  MAX_RITUAL_PHOTO_ALT,
-  puedeVerFoto,
-} from '../../../models/web/rituales/rituals';
+  comprobarCambioDeVisibilidad,
+  comprobarCupoDeFotos,
+  comprobarEventoConFotos,
+  comprobarFotos,
+  llevaFotos,
+  puedeBorrarFoto
+} from '../../../models/web/rituales/fotos';
 import type { RitualDto } from '../../../dto/web/rituales/RitualDto';
 import type { RitualPhotoDto } from '../../../dto/web/rituales/RitualPhotoDto';
 import type { IRitualRepository } from '../../../interfaces/repositories/web/rituales/IRitualRepository';
@@ -21,14 +22,6 @@ import { FotoRitualModel } from '../../../models/web/rituales/FotoRitualModel';
 import { RitualModel } from '../../../models/web/rituales/RitualModel';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
 import { organiza } from '../../../models/web/usuarios/roles';
-
-/** Una foto que llega, ya comprobada y por guardar. */
-interface FotoNueva {
-  alt: string;
-  public: boolean;
-  formato: FormatoImagen;
-  datos: Buffer;
-}
 
 /**
  * Las fotos de los eventos: las sube cualquier persona registrada (antes, durante o
@@ -52,7 +45,7 @@ export class FotosRitual {
 
   /** A los eventos, las fotos que puede ver quien los pide (los demás rituales no llevan). */
   async adjuntar(rituals: RitualDto[], viewerId?: string): Promise<RitualDto[]> {
-    const eventos = rituals.filter((r) => r.type === 'jornada' && r.source === 'secta');
+    const eventos = rituals.filter(llevaFotos);
     const porEvento = await this.fotos.deRituales(eventos.map((r) => r.id));
     for (const r of eventos) {
       const visibles = (porEvento.get(r.id) ?? []).filter((f) => puedeVerFoto(f, viewerId));
@@ -69,13 +62,9 @@ export class FotosRitual {
   /** Sube fotos a un evento: se comprueban todas antes de guardar nada. */
   async subir(userId: string, ritualId: string, raw: unknown): Promise<void> {
     const ritual = await this.rituales.buscar(ritualId);
-    if (!ritual) throw new Error('El ritual no existe.');
-    if (ritual.type !== 'jornada') throw new Error('Solo los eventos llevan fotos.');
+    comprobarEventoConFotos(ritual);
     const nuevas = comprobarFotos(raw);
-    const yaSubidas = await this.fotos.subidasPor(ritualId, userId);
-    if (yaSubidas + nuevas.length > MAX_PHOTOS_PER_PERSON) {
-      throw new Error(`Cada persona puede subir ${MAX_PHOTOS_PER_PERSON} fotos a un evento como mucho (llevas ${yaSubidas}).`);
-    }
+    comprobarCupoDeFotos(await this.fotos.subidasPor(ritualId, userId), nuevas.length);
 
     const ahora = new Date().toISOString();
     const guardadas: RitualPhotoDto[] = [];
@@ -103,14 +92,14 @@ export class FotosRitual {
   async cambiarVisibilidad(userId: string, ritualId: string, photoId: string, isPublic: unknown): Promise<void> {
     if (typeof isPublic !== 'boolean') throw new Error('Indica si la foto es pública o no.');
     const foto = await this.foto(ritualId, photoId, userId);
-    if (foto.uploadedBy !== userId) throw new Error('Acceso denegado. Solo quien subió la foto puede cambiarla.');
+    comprobarCambioDeVisibilidad(foto, userId);
     await this.fotos.cambiarVisibilidad(photoId, isPublic);
   }
 
   /** Borra una foto: quien la subió, o un narrador o administrador. */
   async borrar(userId: string, ritualId: string, photoId: string): Promise<void> {
     const foto = await this.foto(ritualId, photoId, userId);
-    if (foto.uploadedBy !== userId && !(await this.organiza(userId))) {
+    if (!puedeBorrarFoto(foto, userId, await this.organiza(userId))) {
       throw new Error('Acceso denegado. Solo quien subió la foto (o un narrador) puede borrarla.');
     }
     await this.fotos.borrar(photoId);
@@ -145,20 +134,3 @@ export class FotosRitual {
   }
 }
 
-/** Las fotos que llegan (en data URL), comprobadas: cada una con lo que se ve en ella y si es pública. */
-export function comprobarFotos(raw: unknown): FotoNueva[] {
-  if (!Array.isArray(raw) || raw.length === 0) throw new Error('Elige alguna foto.');
-  if (raw.length > MAX_PHOTOS_PER_UPLOAD) throw new Error(`Se pueden subir ${MAX_PHOTOS_PER_UPLOAD} fotos de una vez como mucho.`);
-  return raw.map((foto): FotoNueva => {
-    const alt = typeof foto?.alt === 'string' ? foto.alt.trim() : '';
-    if (!alt) throw new Error('Describe cada foto: lo que se ve en ella, para quien no puede verla.');
-    if (alt.length > MAX_RITUAL_PHOTO_ALT) {
-      throw new Error(`La descripción de una foto no puede pasar de ${MAX_RITUAL_PHOTO_ALT} caracteres.`);
-    }
-    const imagen = leerDataUrl(foto.src);
-    if (!imagen) throw new Error(FOTO_RITUAL.noValida);
-    const comprobada = comprobarImagen(imagen.datos, FOTO_RITUAL);
-    if ('error' in comprobada) throw new Error(comprobada.error);
-    return { alt, public: foto.public === true, formato: comprobada.formato, datos: imagen.datos };
-  });
-}
