@@ -1,5 +1,6 @@
 import { NextFunction, Response } from 'express';
 import { AuthRequest } from './auth';
+import { UserService } from '../../services/UserService';
 
 /**
  * Deja pasar solo a quien tenga ese rol (va después de authenticateJWT). Los
@@ -19,3 +20,6 @@ export const exigirRol =
       res.status(500).json({ error: error.message });
     }
   };
+
+/** Solo quien administra (va después de authenticateJWT). */
+export const soloAdministracion = (usuarios = new UserService()) => exigirRol('admin', (id) => usuarios.rolesDe(id));

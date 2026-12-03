@@ -1,6 +1,6 @@
 import type { DiaService } from '../../services/botc/DiaService';
 import type { Responder } from '../../services/botc/SalaService';
-import type { ResultadoAccion } from '../../views/botc/dto/sala';
+import type { ResultadoAccion } from '../../views/tipos/botc/sala/ResultadoAccion';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 

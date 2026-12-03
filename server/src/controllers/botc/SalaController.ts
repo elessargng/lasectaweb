@@ -1,7 +1,7 @@
 import type { SalaLlegada } from '../../models/botc/sala/Participantes';
 import type { Responder, SalaService } from '../../services/botc/SalaService';
 import type { PaseVideo } from '../../services/botc/VideollamadaService';
-import type { ResultadoAccion } from '../../views/botc/dto/sala';
+import type { ResultadoAccion } from '../../views/tipos/botc/sala/ResultadoAccion';
 import { usuarioDelToken } from '../middlewares/auth';
 
 /** Quién pide algo (como req.user en la API): su clave en la sala y su conexión. */

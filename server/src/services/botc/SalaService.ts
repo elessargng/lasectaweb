@@ -19,6 +19,7 @@ import { PreparacionService } from './PreparacionService';
 import { GrimorioService } from './GrimorioService';
 import { ParticipantesService } from './ParticipantesService';
 import { ImagenesSala } from './ImagenesSala';
+import { dependenciasDeLaSala } from './dependenciasSala';
 import { VERSION_PARTIDA_GUARDADA, type DependenciasSala, type DifusorSala, type PartidaGuardada } from './puertos';
 
 /** Quien llega a la sala, antes de entrar. */
@@ -103,7 +104,7 @@ export class SalaService {
   private guardando: Promise<void> = Promise.resolve();
   private guardadoPendiente = false;
 
-  constructor(private readonly deps: DependenciasSala) {
+  constructor(private readonly deps: DependenciasSala = dependenciasDeLaSala()) {
     this.juego = new SalaDeJuego(deps.azar);
     const { sala, partida } = this.juego;
     // Al revelar el grimorio, la partida se guarda para las estadísticas (sacada de su diario)

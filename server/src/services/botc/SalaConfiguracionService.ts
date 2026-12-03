@@ -1,5 +1,5 @@
 import { MAX_PERFILES, nombreDePerfil, prepararConfiguracion } from '../../models/botc/sala/configuracion';
-import type { PerfilSala, SalaConfiguracionRepository } from '../../repositories/SalaConfiguracionRepository';
+import { type PerfilSala, SalaConfiguracionRepository } from '../../repositories/SalaConfiguracionRepository';
 
 /** Lo que se pide no vale (el mensaje es para el usuario). */
 export class ConfiguracionError extends Error {}
@@ -9,7 +9,7 @@ export class ConfiguracionError extends Error {}
  * con nombre (ver models/botc/sala/configuracion: qué se guarda y cuánto).
  */
 export class SalaConfiguracionService {
-  constructor(private readonly repositorio: SalaConfiguracionRepository) {}
+  constructor(private readonly repositorio = new SalaConfiguracionRepository()) {}
 
   /** La configuración actual (null si nunca ha guardado) y sus perfiles. */
   async obtener(userId: string): Promise<{ actual: unknown; perfiles: PerfilSala[] }> {

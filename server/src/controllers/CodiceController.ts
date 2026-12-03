@@ -1,15 +1,18 @@
 import { Request, Response } from 'express';
 import { CodiceService } from '../services/CodiceService';
+import { Controlador, Get } from './rutas/decoradores';
 
 function ruleId(req: Request): string {
   const raw = (req.params as Record<string, string | string[]>).id;
   return Array.isArray(raw) ? raw[0] : raw;
 }
 
+@Controlador('/codice')
 export class CodiceController {
-  constructor(private codiceService: CodiceService) {}
+  constructor(private codiceService = new CodiceService()) {}
 
   /** El Códice completo. Lectura pública: las normas son de todos. */
+  @Get('/', { resumen: 'El Códice completo (?derogadas=1 incluye las derogadas)', respuesta: 'SectionWithRules[]' })
   getCodice = async (req: Request, res: Response): Promise<void> => {
     try {
       const includeRepealed = req.query.derogadas === '1';
@@ -19,6 +22,7 @@ export class CodiceController {
     }
   };
 
+  @Get('/sections', { respuesta: 'CodiceSection[]' })
   listSections = async (_req: Request, res: Response): Promise<void> => {
     try {
       res.json(await this.codiceService.listSections());
@@ -31,6 +35,7 @@ export class CodiceController {
    * Verifica el Códice completo. Lectura pública: cualquiera debe poder
    * comprobar que las leyes en vigor son las que se votaron.
    */
+  @Get('/verify', { resumen: 'Comprueba que el texto de las leyes en vigor es el que se aprobó' })
   verifyCodice = async (_req: Request, res: Response): Promise<void> => {
     try {
       const problems = await this.codiceService.verifyCodice();
@@ -44,6 +49,7 @@ export class CodiceController {
   };
 
   /** Histórico de una norma, con la votación que aprobó cada versión. */
+  @Get('/rules/:id/history', { respuesta: 'RuleWithHistory' })
   getRuleHistory = async (req: Request, res: Response): Promise<void> => {
     try {
       const history = await this.codiceService.getRuleHistory(ruleId(req));

@@ -3,14 +3,15 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // El cliente solo conoce del servidor el contrato de su API: lo que envía y recibe
-// Clocktower online (views/botc/dto: tipos y constantes del protocolo, nada del dominio).
-const views = fileURLToPath(new URL('../server/src/views/botc/dto', import.meta.url))
+// Clocktower online (server/src/views: dto, interfaces y tipos, con sus constantes; nada del dominio).
+const contrato = (carpeta: string) => fileURLToPath(new URL('../server/src/views/' + carpeta, import.meta.url))
+const CONTRATO = ['dto', 'interfaces', 'tipos'] as const
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: { '@views': views },
+    alias: Object.fromEntries(CONTRATO.map((c) => ['@' + c, contrato(c)])),
   },
   envDir: '../',
   // Dos páginas: la web (index.html) y Clocktower online (botc.html), cada una con su bundle
@@ -29,6 +30,6 @@ export default defineConfig({
     port: 5173,
     allowedHosts: ['elessartinuviel.duckdns.org'],
     // Fuera de client/ solo se sirve el contrato con el servidor
-    fs: { allow: [searchForWorkspaceRoot(process.cwd()), views] }
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), ...CONTRATO.map(contrato)] }
   }
 })

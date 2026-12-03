@@ -1,5 +1,6 @@
 import cron, { ScheduledTask } from 'node-cron';
 import { PlazaService } from './PlazaService';
+import { AvisosPlazaService } from './AvisosPlazaService';
 import { VerificationResult } from '../models/plaza';
 
 /**
@@ -19,24 +20,25 @@ export class PlazaVigilanteService {
   private reported = new Set<string>();
 
   constructor(
-    private plazaService: PlazaService,
+    private plazaService = new PlazaService(),
     /**
      * Aplica al Códice las votaciones aprobadas que aún no se hayan reflejado.
      * Se pasa como función para no acoplar el vigilante al servicio completo.
      */
-    private applyPendingToCodice: () => Promise<string[]>,
+    private applyPendingToCodice: () => Promise<string[]> = () => plazaService.codice.applyPendingProposals(),
     /**
      * Verifica que nadie haya editado el texto de una ley por debajo. Devuelve
      * solo las normas con problemas.
      */
     private verifyCodice: () => Promise<
       Array<{ ruleId: string; reference?: string; problem?: string }>
-    >,
+    > = () => plazaService.codice.verifyCodice(),
     /**
-     * Notificador de incidencias. Se inyecta para no acoplar el vigilante a un
-     * canal concreto; en el arranque se le pasa el envío por correo.
+     * Notificador de incidencias. Por defecto, por correo a quienes administran
+     * y a quienes hayan activado los avisos.
      */
-    private notify: (problems: VerificationResult[]) => Promise<void>
+    private notify: (problems: VerificationResult[]) => Promise<void> = (problems) =>
+      new AvisosPlazaService().avisarIncidencias(problems)
   ) {}
 
   start(): void {

@@ -31,7 +31,7 @@ function mensajeDe(e: unknown): string {
  * hace: la sincronización no sabe que se la vigila.
  */
 export class RegistroSincronizacionesService {
-  constructor(private repositorio: SincronizacionRepository) {}
+  constructor(private repositorio = new SincronizacionRepository()) {}
 
   /**
    * Ejecuta la tarea y apunta el resultado. Si no se ejecuta (devuelve null, p.

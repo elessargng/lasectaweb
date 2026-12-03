@@ -5,7 +5,7 @@
  * Jarvis se escribe libre; con «Tonto y tú», que no entiende una pregunta libre,
  * se monta con piezas que el servidor sabe contestar (ver
  * narradorVirtual/contestarPregunta). La lee y la contesta el servidor; el cliente
- * la monta con su copia del contrato (views/botc/dto).
+ * la monta con su copia del contrato (views/tipos/botc/preguntaPartida).
  */
 
 /** Lo que contesta el narrador: sí, no, o que la reformule (no la puede contestar; no se gasta). */

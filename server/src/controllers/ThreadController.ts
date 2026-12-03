@@ -1,9 +1,12 @@
 import { Request, Response } from 'express';
 import { ThreadService } from '../services/ThreadService';
+import { Controlador, Get, Post } from './rutas/decoradores';
 
+@Controlador('/threads')
 export class ThreadController {
-  constructor(private threadService: ThreadService) {}
+  constructor(private threadService = new ThreadService()) {}
 
+  @Post('/', { respuesta: 'Thread' })
   create = async (req: Request, res: Response) => {
     try {
       const { title, content, authorId } = req.body;
@@ -14,6 +17,7 @@ export class ThreadController {
     }
   };
 
+  @Get('/', { respuesta: 'Thread[]' })
   getAll = async (req: Request, res: Response) => {
     try {
       const threads = await this.threadService.getAllThreads();
@@ -23,6 +27,7 @@ export class ThreadController {
     }
   };
 
+  @Post('/:threadId/comments', { respuesta: 'Comment' })
   addComment = async (req: Request, res: Response) => {
     try {
       const { threadId } = req.params;

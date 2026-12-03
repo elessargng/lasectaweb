@@ -1,0 +1,98 @@
+import type { AsientoDiario } from '../../../interfaces/botc/diario/AsientoDiario';
+import type { FotoAsiento } from '../../../interfaces/botc/diario/FotoAsiento';
+import type { Alineamiento } from '../Alineamiento';
+import type { EnvioDespertar } from '../despertar/EnvioDespertar';
+import type { FichaDespertar } from '../despertar/FichaDespertar';
+import type { TarjetaDespertar } from '../despertar/TarjetaDespertar';
+import type { CausaMuerte } from './CausaMuerte';
+import type { RespuestaPregunta } from '../preguntaPartida/RespuestaPregunta';
+
+export type HechoDiario =
+  /** Un mensaje en un despertar: del narrador al asiento o del jugador al narrador. `eleccion`: a cuántos le pide elegir. */
+  | {
+      tipo: 'despertar';
+      asiento: AsientoDiario;
+      delNarrador: boolean;
+      ficha: FichaDespertar | null;
+      tarjeta: TarjetaDespertar | null;
+      jugadores: AsientoDiario[];
+      personajes: string[];
+      texto: string | null;
+      alineamiento: Alineamiento | null;
+      eleccion: number | null;
+    }
+  /** Muere (de noche, cuando se le pone la muerte, aunque se anuncie al amanecer); `causa`, no en los antiguos. */
+  | { tipo: 'muere'; asiento: AsientoDiario; causa?: CausaMuerte }
+  | { tipo: 'revive'; asiento: AsientoDiario }
+  /** El narrador anuncia la muerte que tenía pendiente (la de la noche). */
+  | { tipo: 'anunciaMuerte'; asiento: AsientoDiario }
+  | { tipo: 'ejecucion'; asiento: AsientoDiario }
+  /** Su ficha pasa a ser otra (null: se le quita). */
+  | { tipo: 'personaje'; asiento: AsientoDiario; personaje: string | null }
+  | { tipo: 'alineamiento'; asiento: AsientoDiario; alineamiento: Alineamiento }
+  /** Se le pone (o se le quita) un recordatorio. */
+  | { tipo: 'recordatorio'; asiento: AsientoDiario; personaje: string; texto: string; quitado: boolean }
+  /** El voto de un muerto: lo gasta (o lo recupera, `gastado` false). */
+  | { tipo: 'votoMuerto'; asiento: AsientoDiario; gastado: boolean }
+  /** El narrador le envía una copia del grimorio. */
+  | { tipo: 'grimorio'; asiento: AsientoDiario }
+  /** Pone un farol en una casilla (null: la vacía). Sin asiento, los del narrador para el demonio. */
+  | { tipo: 'farol'; asiento: AsientoDiario | null; posicion: number; personaje: string | null }
+  /** Copia en sus faroles los que le ha enseñado el narrador. */
+  | { tipo: 'copiaFaroles'; asiento: AsientoDiario; personajes: string[] }
+  /** Dice que se hace pasar por uno de sus faroles (null: por ninguno). */
+  | { tipo: 'usaFarol'; asiento: AsientoDiario; personaje: string | null }
+  /** En un señalamiento, señala a otro (null: deja de señalar). */
+  | { tipo: 'senala'; asiento: AsientoDiario; objetivo: AsientoDiario | null }
+  /** Se declara Exterminador y dispara (con narrador virtual). */
+  | { tipo: 'exterminador'; asiento: AsientoDiario; objetivo: AsientoDiario; muere: boolean }
+  /** Se declara Patoso y elige (con narrador virtual). `porElNarrador`: no eligió a tiempo y eligió el narrador. */
+  | { tipo: 'patoso'; asiento: AsientoDiario; objetivo: AsientoDiario; porElNarrador: boolean }
+  /** Hace la pregunta del Artista (con narrador virtual). */
+  | { tipo: 'artista'; asiento: AsientoDiario; pregunta: string; respuesta: RespuestaPregunta }
+  /**
+   * Anochece: la plaza como está al caer la noche (`desdePreparacion`: empieza la
+   * partida) y quien lleva la calavera (la plaza lo ha ejecutado, si nadie más).
+   */
+  | { tipo: 'anochece'; desdePreparacion: boolean; plaza: FotoAsiento[]; calavera: AsientoDiario | null }
+  /** Amanece: la plaza como empieza el día. */
+  | { tipo: 'amanece'; plaza: FotoAsiento[] }
+  /**
+   * El narrador virtual da información a un rol envenenado o borracho (con su
+   * personaje): la de verdad, la que le da y cómo está. Para ser coherente las
+   * noches siguientes y contarlo al revelar; no sale en el historial.
+   */
+  | {
+      tipo: 'informacion';
+      asiento: AsientoDiario;
+      personaje: string;
+      verdadera: EnvioDespertar;
+      dada: EnvioDespertar;
+      droison: 'envenenado' | 'borracho' | null;
+    }
+  /** El narrador virtual apunta lo que acaba la partida o conviene dejar dicho (CAUSAS_FIN_PARTIDA): de ahí salen los logros. */
+  | { tipo: 'causa'; id: string }
+  /** Se limpia el grimorio: empieza otra partida (con ese id). */
+  | { tipo: 'nuevaPartida'; partida: string }
+  /** Alguien nomina a alguien (o pide la expulsión de un viajero). */
+  | { tipo: 'nominacion'; asiento: AsientoDiario; objetivo: AsientoDiario; expulsion: boolean }
+  /** La aguja pasa por su ficha y vota (`valor`: lo que vale su voto). */
+  | { tipo: 'voto'; asiento: AsientoDiario; valor: number }
+  /** Se reinicia la votación: los votos contados en ella no valen. */
+  | { tipo: 'reinicioVotacion' }
+  /** Termina la votación: los votos que ha tenido. */
+  | { tipo: 'votacion'; votos: number }
+  /**
+   * Se revela el grimorio: gana ese bando, por esas causas (CAUSAS_FIN_PARTIDA; las de
+   * esbirro, con su cuenta) y con la plaza así. Lo demás, para el historial.
+   */
+  | {
+      tipo: 'final';
+      ganador: Alineamiento;
+      causas: { id: string; userId?: string | null }[];
+      plaza: FotoAsiento[];
+      narradores: { userId: string | null; nombre: string }[];
+      npcs: string[];
+      guion: string | null;
+      edicion: string | null;
+    };

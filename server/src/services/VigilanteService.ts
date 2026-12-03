@@ -8,8 +8,8 @@ export class VigilanteService {
   private announcedPlays = new Map<number, Date>();
 
   constructor(
-    private villacuervosService: VillacuervosService,
-    private socialMediaService: SocialMediaService
+    private villacuervosService = new VillacuervosService(),
+    private socialMediaService = new SocialMediaService()
   ) {}
 
   /**

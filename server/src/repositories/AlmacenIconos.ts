@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { leerConfigPersonajes } from '../config/personajes';
 
 /** Dónde se guardan las copias de los iconos. Se inyecta: el resto no sabe si es disco u otra cosa. */
 export interface AlmacenIconos {
@@ -14,8 +15,8 @@ export interface AlmacenIconos {
 /** Iconos en una carpeta del disco, servidos con una ruta pública (/uploads/…). */
 export class AlmacenIconosDisco implements AlmacenIconos {
   constructor(
-    private carpeta: string,
-    private rutaBase: string,
+    private carpeta: string = leerConfigPersonajes().carpetaIconos,
+    private rutaBase: string = leerConfigPersonajes().rutaPublicaIconos,
   ) {}
 
   existe(archivo: string): boolean {

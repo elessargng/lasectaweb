@@ -21,7 +21,8 @@ import { abrirSalaPorSocket, SALA_SOCKET_PATH } from '../../src/infra/socketio/s
 import { SalaService } from '../../src/services/botc/SalaService';
 import type { DependenciasSala, ServicioGuiones } from '../../src/services/botc/puertos';
 import { MemoriaImagenRepository } from '../../src/repositories/ImagenRepository';
-import type { SalaDto, ResultadoAccion } from '../../src/views/botc/dto/sala';
+import type { SalaDto } from '../../src/views/dto/botc/sala/SalaDto';
+import type { ResultadoAccion } from '../../src/views/tipos/botc/sala/ResultadoAccion';
 import { conSemilla, guionDePrueba } from './guionDePrueba';
 
 /** Los guiones predeterminados de los tests (cada test dice qué guion resuelve cada uno). */

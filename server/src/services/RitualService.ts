@@ -53,11 +53,11 @@ const MAX_RANGE_DAYS = 120;
 
 export class RitualService {
   constructor(
-    private ritualRepository: RitualRepository,
-    private userRepository: UserRepository,
-    private villacuervosService: VillacuervosService,
-    private signupRepository: RitualSignupRepository,
-    private fotos: FotosRitual
+    private ritualRepository = new RitualRepository(),
+    private userRepository = new UserRepository(),
+    private villacuervosService = new VillacuervosService(),
+    private signupRepository = new RitualSignupRepository(),
+    private fotos = new FotosRitual()
   ) {}
 
   /**

@@ -1,11 +1,14 @@
 import { Response } from 'express';
 import { AuthRequest } from './middlewares/auth';
 import { EstadisticasService } from '../services/comun/EstadisticasService';
+import { Controlador, Get } from './rutas/decoradores';
 
+/** Estadísticas de las partidas de la sala (se guardan al revelar el grimorio). */
+@Controlador('/estadisticas')
 export class EstadisticasController {
-  constructor(private service: EstadisticasService) {}
+  constructor(private service = new EstadisticasService()) {}
 
-  /** Las del usuario de la sesión. */
+  @Get('/mias', { sesion: 'obligatoria', resumen: 'Las del usuario de la sesión', respuesta: 'ResumenEstadisticas' })
   mias = async (req: AuthRequest, res: Response): Promise<void> => {
     const resumen = await this.service.resumen(req.user!.id, req.user!.id);
     if (!resumen) {
@@ -15,7 +18,11 @@ export class EstadisticasController {
     res.json(resumen);
   };
 
-  /** Las de otro (si las tiene públicas; las propias, siempre). */
+  @Get('/:userId', {
+    sesion: 'opcional',
+    resumen: 'Las de otro (si las tiene públicas; las propias, siempre)',
+    respuesta: 'ResumenEstadisticas',
+  })
   deUsuario = async (req: AuthRequest, res: Response): Promise<void> => {
     const resumen = await this.service.resumen(String(req.params.userId), req.user?.id ?? null);
     if (!resumen) {
@@ -25,7 +32,11 @@ export class EstadisticasController {
     res.json(resumen);
   };
 
-  /** El historial de partidas de alguien (las propias, siempre; las de otro, si son públicas). */
+  @Get('/:userId/historial', {
+    sesion: 'opcional',
+    resumen: 'El historial de partidas de alguien (las propias, siempre; las de otro, si son públicas)',
+    respuesta: 'HistorialPartidas',
+  })
   historial = async (req: AuthRequest, res: Response): Promise<void> => {
     const historial = await this.service.historial(String(req.params.userId), req.user?.id ?? null);
     if (!historial) {
@@ -35,17 +46,7 @@ export class EstadisticasController {
     res.json(historial);
   };
 
-  /** El perfil público de alguien (su nombre, su avatar y si sus estadísticas son públicas). */
-  perfil = async (req: AuthRequest, res: Response): Promise<void> => {
-    const perfil = await this.service.perfil(String(req.params.userId));
-    if (!perfil) {
-      res.status(404).json({ error: 'Esa persona no existe.' });
-      return;
-    }
-    res.json(perfil);
-  };
-
-  /** Quienes tienen sus estadísticas públicas. */
+  @Get('/', { resumen: 'Quienes tienen sus estadísticas públicas', respuesta: 'JugadorPublico[]' })
   publicos = async (_req: AuthRequest, res: Response): Promise<void> => {
     res.json(await this.service.publicos());
   };

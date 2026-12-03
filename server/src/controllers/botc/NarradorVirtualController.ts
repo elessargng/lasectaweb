@@ -1,6 +1,7 @@
 import type { NarradorVirtualService } from '../../services/botc/NarradorVirtualService';
 import type { Responder } from '../../services/botc/SalaService';
-import type { ResultadoAccion, ResultadoGuionesNarrables } from '../../views/botc/dto/sala';
+import type { ResultadoAccion } from '../../views/tipos/botc/sala/ResultadoAccion';
+import type { ResultadoGuionesNarrables } from '../../views/tipos/botc/sala/ResultadoGuionesNarrables';
 import { campos, como, comoAsincrono, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 

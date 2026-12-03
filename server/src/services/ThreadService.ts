@@ -2,7 +2,7 @@ import { ThreadRepository } from '../repositories/ThreadRepository';
 import { Thread, Comment } from '../models/Thread';
 
 export class ThreadService {
-  constructor(private threadRepository: ThreadRepository) {}
+  constructor(private threadRepository = new ThreadRepository()) {}
 
   async createThread(title: string, content: string, authorId: string): Promise<Thread> {
     const thread: Thread = {

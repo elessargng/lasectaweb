@@ -35,8 +35,8 @@ const TIPOS_BASE = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
  */
 export class GuionService {
   constructor(
-    private personajes: PersonajeRepository,
-    private djinn: DjinnRepository,
+    private personajes = new PersonajeRepository(),
+    private djinn = new DjinnRepository(),
   ) {}
 
   async catalogo(): Promise<Personaje[]> {

@@ -1,15 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  MAX_PREGUNTA_LIBRE,
-  PREGUNTAS_PARTIDA,
-  TIPOS_PREGUNTABLES,
-  type PreguntaPartida,
-  type QuienPregunta,
-  type RespuestaPregunta,
-  type TipoPreguntable,
-  type TipoPreguntaPartida,
-} from '@views/preguntaPartida';
+import { MAX_PREGUNTA_LIBRE } from '@tipos/botc/preguntaPartida/PreguntaPartida';
+import { TIPOS_PREGUNTABLES } from '@tipos/botc/preguntaPartida/TipoPreguntable';
+import { PREGUNTAS_PARTIDA } from '@tipos/botc/preguntaPartida/TipoPreguntaPartida';
+import type { PreguntaPartida } from '@tipos/botc/preguntaPartida/PreguntaPartida';
+import type { QuienPregunta } from '@tipos/botc/preguntaPartida/QuienPregunta';
+import type { RespuestaPregunta } from '@tipos/botc/preguntaPartida/RespuestaPregunta';
+import type { TipoPreguntable } from '@tipos/botc/preguntaPartida/TipoPreguntable';
+import type { TipoPreguntaPartida } from '@tipos/botc/preguntaPartida/TipoPreguntaPartida';
 import { describirPreguntaPartida, RESPUESTAS_PREGUNTA } from './preguntaPartida';
 import Dialog from '../components/Dialog';
 import { useAriaLive } from './avisosConfig';

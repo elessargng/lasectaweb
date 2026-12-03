@@ -1,4 +1,5 @@
 import path from 'path';
+import { carpetaUploads, RUTA_UPLOADS } from './uploads';
 
 /**
  * Configuración del catálogo de personajes y sus traducciones: se lee del
@@ -24,13 +25,12 @@ const UNA_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 export function leerConfigPersonajes(env: NodeJS.ProcessEnv = process.env): ConfigPersonajes {
   // Una vez por semana (los lunes a las 4:30): los datos apenas cambian y así se molesta poco a la fuente
   const cron = (env.PERSONAJES_SYNC_CRON || '30 4 * * 1').trim();
-  const subidas = env.UPLOAD_DIR || './uploads';
-  const base = path.isAbsolute(subidas) ? subidas : path.resolve(process.cwd(), subidas);
+  const base = carpetaUploads(env);
   return {
     cronSincronizacion: DESHABILITADO.includes(cron.toLowerCase()) ? null : cron,
     vigenciaMs: UNA_SEMANA_MS,
     pausaEntrePeticionesMs: 1000,
     carpetaIconos: path.join(base, 'personajes'),
-    rutaPublicaIconos: '/uploads/personajes',
+    rutaPublicaIconos: `${RUTA_UPLOADS}/personajes`,
   };
 }

@@ -5,7 +5,7 @@ import { PODERES_BOLSA } from '../src/models/botc/personajes';
 
 /**
  * Las capas del servidor y quién puede usar a quién. El dominio (models) y los casos
- * de uso (services) no saben cómo se envían las cosas: los Dto (views/botc/dto) solo los
+ * de uso (services) no saben cómo se envían las cosas: los Dto (views/dto) solo los
  * montan las vistas (VistaPartida) y los usan los controladores.
  */
 
@@ -38,9 +38,28 @@ describe('arquitectura', () => {
     expect(fuera, 'Estos archivos usan views/: el Dto se monta en la vista, no aquí').toEqual([]);
   });
 
-  it('los Dto (views/botc/dto) son el contrato con el cliente: solo usan otros Dto, nada del dominio (lo comprueba views/botc/contrato.ts)', () => {
-    const fuera = archivos('views/botc/dto').filter((f) => importsDe(f).some((i) => !i.startsWith('views/botc/dto/')));
-    expect(fuera, 'Estos Dto usan algo de fuera del contrato: que copien el tipo y lo comprueben en contrato.ts').toEqual([]);
+  const CONTRATO = ['dto', 'interfaces', 'tipos'].map((c) => `views/${c}`);
+
+  it('el contrato con el cliente (views/dto, interfaces y tipos) no usa nada del dominio (lo comprueba views/botc/contrato.ts)', () => {
+    const fuera = CONTRATO.flatMap(archivos).filter((f) =>
+      importsDe(f).some((i) => !CONTRATO.some((c) => i.startsWith(`${c}/`))),
+    );
+    expect(fuera, 'Estos usan algo de fuera del contrato: que copien el tipo y lo comprueben en contrato.ts').toEqual([]);
+  });
+
+  it('en dto solo hay Dto, en interfaces solo interfaces y en tipos solo types: uno por archivo, que se llama como él, con sus constantes', () => {
+    const propio = (f: string) => path.posix.basename(f, '.ts');
+    /** La declaración del archivo (sin contar sus constantes), o null si no hay justo una. */
+    const declaracion = (f: string) => {
+      const d = [...fs.readFileSync(path.join(SRC, f), 'utf8').matchAll(/^export (interface|type|class|enum) (\w+)/gm)];
+      return d.length === 1 && d[0][2] === propio(f) ? { clase: d[0][1], nombre: d[0][2] } : null;
+    };
+    const mal = [
+      ...archivos('views/dto').filter((f) => declaracion(f)?.clase !== 'interface' || !propio(f).endsWith('Dto')),
+      ...archivos('views/interfaces').filter((f) => declaracion(f)?.clase !== 'interface' || propio(f).endsWith('Dto')),
+      ...archivos('views/tipos').filter((f) => declaracion(f)?.clase !== 'type'),
+    ];
+    expect(mal).toEqual([]);
   });
 
   it('los servicios y los controladores no conocen a ningún personaje: usan la lista de models/botc/personajes', () => {
@@ -49,6 +68,23 @@ describe('arquitectura', () => {
       importsDe(f).some((i) => i.startsWith('models/botc/personajes') && !comunes.includes(i)),
     );
     expect(fuera, 'Estos archivos usan un personaje concreto: que lo traiga su archivo y vaya en la lista').toEqual([]);
+  });
+
+  it('cada manejador HTTP de un controlador declara su ruta con un decorador (@Get, @Post…), y su controlador, su prefijo', () => {
+    const sinRuta = archivos('controllers')
+      .filter((f) => !/^controllers\/(rutas|middlewares)\//.test(f))
+      .flatMap((f) => {
+        const lineas = fs.readFileSync(path.join(SRC, f), 'utf8').split(/\r?\n/);
+        return lineas.flatMap((linea, i) => {
+          const m = /^ {2}(?:public )?(\w+) = (?:async )?\(_?req\b/.exec(linea);
+          if (!m) return [];
+          const anterior = lineas[i - 1] ?? '';
+          const decorado = /^\s*@(Get|Post|Put|Patch|Delete)\(.*\)\s*$/.test(anterior) || /^\s*\}\)\s*$/.test(anterior);
+          const conPrefijo = lineas.some((l) => l.startsWith('@Controlador('));
+          return decorado && conPrefijo ? [] : [`${f}: ${m[1]}`];
+        });
+      });
+    expect(sinRuta, 'Estos manejadores no tienen ruta: @Get(…) encima y @Controlador(…) en la clase').toEqual([]);
   });
 
   it('los controladores no usan los repositorios ni la infraestructura: piden todo a su servicio', () => {

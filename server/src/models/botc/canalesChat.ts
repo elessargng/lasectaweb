@@ -1,6 +1,6 @@
 /**
  * Los canales de los mensajes de texto de la sala.
- * Lo que viaja al cliente tiene su copia en el contrato (views/botc/dto, ver views/botc/contrato.ts).
+ * Lo que viaja al cliente tiene su copia en el contrato (views/{dto,interfaces,tipos,constantes}/botc, ver views/botc/contrato.ts).
  */
 
 export const CANAL_GENERAL = 'general';

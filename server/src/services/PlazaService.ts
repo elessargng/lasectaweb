@@ -9,6 +9,8 @@ import {
 } from '../models/ledger';
 import { ProposalTarget } from '../models/codice';
 import type { PlazaResultAnnouncement } from '../infra/mailer';
+import { CodiceService } from './CodiceService';
+import { AvisosPlazaService } from './AvisosPlazaService';
 import {
   Proposal,
   ProposalKind,
@@ -58,25 +60,23 @@ export class PlazaService {
     getSectionById(sectionId: string): Promise<{ number: number; title: string } | undefined>;
   };
 
-  constructor(private plazaRepository: PlazaRepository) {}
-
-  setCodiceService(
-    service: {
-      applyApprovedProposal(id: string): Promise<{ applied: boolean }>;
-    } & NonNullable<PlazaService['codiceReader']>
-  ): void {
-    this.codiceService = service;
-    this.codiceReader = service;
-  }
+  /** El Códice de esta Plaza (el vigilante lo usa para aplicar y verificar las leyes). */
+  readonly codice: CodiceService;
 
   /**
-   * Envío del resultado a la comunidad. Se inyecta en el arranque para no
-   * acoplar La Plaza al correo ni a la lista de usuarios.
+   * @param codice El Códice al que se aplican las votaciones; por defecto, uno
+   *   que verifica las votaciones con esta misma Plaza.
+   * @param resultNotifier Envío del resultado a la comunidad (por defecto, por correo).
    */
-  private resultNotifier?: (result: PlazaResultAnnouncement) => Promise<void>;
-
-  setResultNotifier(notifier: (result: PlazaResultAnnouncement) => Promise<void>): void {
-    this.resultNotifier = notifier;
+  constructor(
+    private plazaRepository = new PlazaRepository(),
+    codice?: CodiceService,
+    private resultNotifier?: (result: PlazaResultAnnouncement) => Promise<void>,
+  ) {
+    this.codice = codice ?? new CodiceService(undefined, plazaRepository, (id) => this.verifyProposal(id));
+    this.codiceService = this.codice;
+    this.codiceReader = this.codice;
+    this.resultNotifier ??= (result) => new AvisosPlazaService().anunciarResultado(result);
   }
 
   // ---------------------------------------------------------------- Propuestas

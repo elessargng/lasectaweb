@@ -7,7 +7,7 @@ import { sendConfirmationEmail, sendPasswordResetEmail } from '../infra/mailer';
 import { RoleRequestRepository } from '../repositories/RoleRequestRepository';
 import { RoleRequest } from '../models/RoleRequest';
 import { comprobarImagen, leerDataUrl } from '../models/imagenes';
-import { ImagenRepository } from '../repositories/ImagenRepository';
+import { ImagenDiscoRepository, ImagenRepository } from '../repositories/ImagenRepository';
 
 // Duración del token de sesión: un día por defecto, 30 con «Recordarme».
 const SESSION_TTL = '1d';
@@ -60,9 +60,9 @@ function coleccionDeFotos(ahora = new Date()): string {
 
 export class UserService {
   constructor(
-    private userRepository: UserRepository,
-    private roleRequestRepository: RoleRequestRepository,
-    private imagenRepository: ImagenRepository
+    private userRepository = new UserRepository(),
+    private roleRequestRepository = new RoleRequestRepository(),
+    private imagenRepository: ImagenRepository = new ImagenDiscoRepository()
   ) {}
 
   /**
@@ -244,6 +244,11 @@ export class UserService {
     await this.userRepository.resetPassword(user.id, passwordHash);
 
     return { message: 'Contraseña cambiada. Ya puedes iniciar sesión con la nueva.' };
+  }
+
+  /** Los roles de un usuario, o null si no existe. */
+  async rolesDe(userId: string): Promise<string[] | null> {
+    return (await this.userRepository.findById(userId))?.roles ?? null;
   }
 
   async getProfile(userId: string): Promise<Partial<User>> {

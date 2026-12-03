@@ -1,16 +1,12 @@
-import { CANAL_GENERAL, CANAL_VISITANTES, PREFIJO_PRIVADO } from '@views/chat';
-import { type MensajeChatDto } from '@views/chat';
+import { CANAL_GENERAL, CANAL_VISITANTES, PREFIJO_PRIVADO } from '@dto/botc/chat/MensajeChatDto';
+import type { MensajeChatDto } from '@dto/botc/chat/MensajeChatDto';
 import type { SalaDto, ParticipanteDto } from './useSala';
 
-// Los canales, los mensajes y sus límites son parte del contrato con el servidor (@views/chat)
-export {
-  CANAL_GENERAL,
-  CANAL_VISITANTES,
-  canalPrivado,
-  LARGO_MAXIMO_MENSAJE,
-  type MensajesPrivados,
-} from '@views/chat';
-export { type MensajeChatDto, type SusurroDto } from '@views/chat';
+// Los canales, los mensajes y sus límites son parte del contrato con el servidor (@dto/botc/chat/MensajeChatDto)
+export { CANAL_GENERAL, CANAL_VISITANTES, canalPrivado, LARGO_MAXIMO_MENSAJE } from '@dto/botc/chat/MensajeChatDto';
+export type { MensajesPrivados } from '@tipos/botc/MensajesPrivados';
+export type { MensajeChatDto } from '@dto/botc/chat/MensajeChatDto';
+export type { SusurroDto } from '@dto/botc/chat/SusurroDto';
 
 /**
  * Mensajes de texto de la sala, en el cliente. Las reglas las aplica el

@@ -26,8 +26,8 @@ import { AccessContext, canAccess } from '../models/libraryAccess';
 
 export class LibraryService {
   constructor(
-    private libraryRepository: LibraryRepository,
-    private userRepository: UserRepository
+    private libraryRepository = new LibraryRepository(),
+    private userRepository = new UserRepository()
   ) {}
 
   private async verifyAdmin(userId: string): Promise<void> {

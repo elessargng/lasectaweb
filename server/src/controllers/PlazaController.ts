@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { PlazaService } from '../services/PlazaService';
 import { AuthRequest } from './middlewares/auth';
+import { Controlador, Get, Post } from './rutas/decoradores';
 
 /**
  * Express 5 tipa req.params como string | string[]. Todas las rutas de La Plaza
@@ -12,12 +13,18 @@ function proposalId(req: Request | AuthRequest): string {
   return Array.isArray(raw) ? raw[0] : raw;
 }
 
+@Controlador('/plaza')
 export class PlazaController {
-  constructor(private plazaService: PlazaService) {}
+  constructor(private plazaService = new PlazaService()) {}
 
   // ---------------------------------------------------------------- Propuestas
 
   /** Cualquier persona registrada puede convocar una votación. */
+  @Post('/proposals', {
+    sesion: 'obligatoria',
+    resumen: 'Convocar una votación (cualquier persona registrada)',
+    respuesta: 'Proposal',
+  })
   createProposal = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const userId = req.user?.id;
@@ -57,6 +64,9 @@ export class PlazaController {
     }
   };
 
+  @Get('/proposals', {
+    resumen: 'Las votaciones. Lectura abierta: el registro y la verificación son públicos por diseño',
+  })
   listProposals = async (req: Request, res: Response): Promise<void> => {
     try {
       const status = typeof req.query.status === 'string' ? req.query.status : undefined;
@@ -66,6 +76,7 @@ export class PlazaController {
     }
   };
 
+  @Get('/proposals/:id', { sesion: 'opcional' })
   getProposal = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const id = proposalId(req);
@@ -82,6 +93,7 @@ export class PlazaController {
 
   // --------------------------------------------------------------------- Voto
 
+  @Post('/proposals/:id/vote', { sesion: 'obligatoria' })
   castVote = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const userId = req.user?.id;
@@ -108,6 +120,9 @@ export class PlazaController {
    * Comprueba un sello. En modo secreto, esta operación anula el voto, así que
    * el cliente debe haber pedido confirmación explícita antes de llamar.
    */
+  @Post('/proposals/:id/check-receipt', {
+    resumen: 'Comprobar un sello. No requiere identificarse: el sello es la credencial',
+  })
   checkReceipt = async (req: Request, res: Response): Promise<void> => {
     try {
       const { urnaToken } = req.body ?? {};
@@ -148,6 +163,9 @@ export class PlazaController {
    * Deliberadamente separada de checkReceipt y con otro token, para que el
    * servidor no pueda relacionar el voto destruido con la persona rehabilitada.
    */
+  @Post('/proposals/:id/release-turn', {
+    resumen: 'Segunda fase de la anulación, contra el censo. Sin autenticar y por separado a propósito: el token es la credencial, y así el servidor no puede relacionar quién recupera el turno con qué voto se destruyó',
+  })
   releaseTurn = async (req: Request, res: Response): Promise<void> => {
     try {
       const { censoToken } = req.body ?? {};
@@ -166,6 +184,7 @@ export class PlazaController {
   // ------------------------------------------------------- Registro y auditoría
 
   /** Archivo público de una votación cerrada. Descargable como JSON. */
+  @Get('/proposals/:id/record')
   getPublicRecord = async (req: Request, res: Response): Promise<void> => {
     try {
       const id = proposalId(req);
@@ -181,6 +200,7 @@ export class PlazaController {
   };
 
   /** Verificación de integridad. Cualquiera puede pedirla, sin autenticarse. */
+  @Get('/proposals/:id/verify')
   verifyProposal = async (req: Request, res: Response): Promise<void> => {
     try {
       const id = proposalId(req);
@@ -193,6 +213,7 @@ export class PlazaController {
 
   // --------------------------------------------------------------- Comentarios
 
+  @Post('/proposals/:id/comments', { sesion: 'obligatoria', respuesta: 'ProposalComment' })
   addComment = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const userId = req.user?.id;

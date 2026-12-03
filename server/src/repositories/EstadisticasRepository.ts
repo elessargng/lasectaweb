@@ -78,6 +78,23 @@ export interface PartidaGuardada {
  * Las partidas de la sala que han terminado (tabla sala_partidas) y lo de cada
  * jugador y narrador con cuenta en ellas (sala_partidas_participantes).
  */
+/** Quien tiene sus estadísticas públicas, con cuántas partidas lleva. */
+export interface JugadorPublico {
+  userId: string;
+  username: string;
+  profilePicture: string | null;
+  partidas: number;
+}
+
+/** El perfil público de alguien. */
+export interface PerfilPublico {
+  userId: string;
+  username: string;
+  profilePicture: string | null;
+  createdAt: string;
+  estadisticasPublicas: boolean;
+}
+
 export class EstadisticasRepository {
   /**
    * Guarda una partida terminada y lo de cada uno, de una vez. Si ya estaba guardada
@@ -208,7 +225,7 @@ export class EstadisticasRepository {
   }
 
   /** Quienes tienen las estadísticas públicas y alguna partida, por nombre. */
-  async publicos(): Promise<{ userId: string; username: string; profilePicture: string | null; partidas: number }[]> {
+  async publicos(): Promise<JugadorPublico[]> {
     const db = await DatabaseRepository.getInstance();
     return db.all(
       `SELECT u.id AS userId, u.username, u.profilePicture, COUNT(pp.partidaId) AS partidas
@@ -220,7 +237,7 @@ export class EstadisticasRepository {
   }
 
   /** Lo público de alguien (su perfil para los demás): nada de correo ni datos personales. */
-  async perfil(userId: string): Promise<{ userId: string; username: string; profilePicture: string | null; createdAt: string; estadisticasPublicas: boolean } | null> {
+  async perfil(userId: string): Promise<PerfilPublico | null> {
     const db = await DatabaseRepository.getInstance();
     const fila = await db.get<any>('SELECT id, username, profilePicture, createdAt, estadisticasPublicas FROM users WHERE id = ?', [userId]);
     return fila

@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { GUION_DE_LA_SALA, JUGADORES_NARRADOR_VIRTUAL, NARRADORES_VIRTUALES, type GuionNarrable, type IdNarradorVirtual } from '@views/narradorVirtual';
+import { JUGADORES_NARRADOR_VIRTUAL } from '@dto/botc/NarradorVirtualDto';
+import { GUION_DE_LA_SALA } from '@interfaces/botc/GuionNarrable';
+import { NARRADORES_VIRTUALES } from '@tipos/botc/narradorVirtual/IdNarradorVirtual';
+import type { GuionNarrable } from '@interfaces/botc/GuionNarrable';
+import type { IdNarradorVirtual } from '@tipos/botc/narradorVirtual/IdNarradorVirtual';
 import Dialog from '../components/Dialog';
 import { useAriaLive } from './avisosConfig';
 import { botonPrincipal, botonSecundario, campo } from './estilos';

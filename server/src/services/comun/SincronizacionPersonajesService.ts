@@ -1,5 +1,7 @@
 import path from 'path';
-import { AlmacenIconos } from '../../repositories/AlmacenIconos';
+import { AlmacenIconos, AlmacenIconosDisco } from '../../repositories/AlmacenIconos';
+import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
+import { VillacuervosFuentePersonajes } from '../../infra/villacuervos/VillacuervosFuentePersonajes';
 import { PersonajeGuardado, PersonajeRepository } from '../../repositories/PersonajeRepository';
 import { PersonajeDeFuente } from '../../models/catalogo/PersonajeDeFuente';
 import { FuentePersonajes } from './FuentePersonajes';
@@ -28,9 +30,9 @@ export class SincronizacionPersonajesService {
   private enCurso = false;
 
   constructor(
-    private fuente: FuentePersonajes,
-    private repositorio: PersonajeRepository,
-    private iconos: AlmacenIconos,
+    private fuente: FuentePersonajes = new VillacuervosFuentePersonajes(new VillacuervosRepository()),
+    private repositorio = new PersonajeRepository(),
+    private iconos: AlmacenIconos = new AlmacenIconosDisco(),
   ) {}
 
   /** Sincroniza si no hay catálogo o la última sincronización tiene más de `vigenciaMs`. */

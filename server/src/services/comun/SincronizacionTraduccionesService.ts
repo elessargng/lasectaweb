@@ -3,6 +3,9 @@ import { TraduccionRepository, VarianteTraducciones } from '../../repositories/T
 import { GENEROS, Genero } from '../../models/catalogo/Genero';
 import { Idioma } from '../../models/catalogo/Idioma';
 import { FuenteTraducciones } from './FuenteTraducciones';
+import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
+import { VillacuervosFuenteTraducciones } from '../../infra/villacuervos/VillacuervosFuenteTraducciones';
+import { leerConfigPersonajes } from '../../config/personajes';
 
 /** Resultado de una sincronización. */
 export interface ResultadoSincronizacionTraducciones {
@@ -30,10 +33,10 @@ export class SincronizacionTraduccionesService {
   private enCurso = false;
 
   constructor(
-    private fuente: FuenteTraducciones,
-    private idiomas: IdiomaRepository,
-    private traducciones: TraduccionRepository,
-    private pausaEntrePeticionesMs: number,
+    private fuente: FuenteTraducciones = new VillacuervosFuenteTraducciones(new VillacuervosRepository()),
+    private idiomas = new IdiomaRepository(),
+    private traducciones = new TraduccionRepository(),
+    private pausaEntrePeticionesMs = leerConfigPersonajes().pausaEntrePeticionesMs,
   ) {}
 
   /** Sincroniza si no hay idiomas o la última sincronización tiene más de `vigenciaMs`. */

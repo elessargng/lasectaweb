@@ -13,9 +13,12 @@ interface CacheEntry<T> {
   expiry: number;
 }
 
+/** La caché es una para todo el servidor: cada servicio crea su repositorio, pero no se pide dos veces lo mismo. */
+const cacheCompartida = new Map<string, CacheEntry<any>>();
+
 export class VillacuervosRepository {
   private readonly baseUrl = 'https://villacuervos.es/api/public';
-  private readonly cache = new Map<string, CacheEntry<any>>();
+  private readonly cache = cacheCompartida;
   private readonly cacheTTL = 24 * 60 * 60 * 1000; // 24 hours in ms
 
   private get apiToken(): string {

@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middlewares/auth';
 import { ConfiguracionError, SalaConfiguracionService } from '../../services/botc/SalaConfiguracionService';
+import { Controlador, Delete, Get, Post, Put } from '../rutas/decoradores';
 
 /** Si lo pedido no vale, un 400 con el motivo; si falla otra cosa, un 500 con `mensaje`. */
 function responderError(res: Response, error: unknown, mensaje: string): void {
@@ -8,10 +9,12 @@ function responderError(res: Response, error: unknown, mensaje: string): void {
   else res.status(500).json({ error: mensaje });
 }
 
+@Controlador('/sala')
 export class SalaConfiguracionController {
-  constructor(private salaConfiguracionService: SalaConfiguracionService) {}
+  constructor(private salaConfiguracionService = new SalaConfiguracionService()) {}
 
   /** La configuración actual y los perfiles del usuario. */
+  @Get('/configuracion', { sesion: 'obligatoria' })
   get = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       res.json(await this.salaConfiguracionService.obtener(req.user!.id));
@@ -20,6 +23,7 @@ export class SalaConfiguracionController {
     }
   };
 
+  @Put('/configuracion', { sesion: 'obligatoria' })
   guardarActual = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       await this.salaConfiguracionService.guardarActual(req.user!.id, req.body?.datos);
@@ -29,6 +33,7 @@ export class SalaConfiguracionController {
     }
   };
 
+  @Post('/perfiles', { sesion: 'obligatoria' })
   guardarPerfil = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const perfiles = await this.salaConfiguracionService.guardarPerfil(req.user!.id, req.body?.nombre, req.body?.datos);
@@ -38,6 +43,7 @@ export class SalaConfiguracionController {
     }
   };
 
+  @Delete('/perfiles/:id', { sesion: 'obligatoria' })
   borrarPerfil = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const perfiles = await this.salaConfiguracionService.borrarPerfil(req.user!.id, Number(req.params.id));

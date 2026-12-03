@@ -1,5 +1,7 @@
 import { DjinnRepository } from '../../repositories/DjinnRepository';
 import { FuenteDjinn } from './FuenteDjinn';
+import { VillacuervosRepository } from '../../repositories/VillacuervosRepository';
+import { VillacuervosFuenteDjinn } from '../../infra/villacuervos/VillacuervosFuenteDjinn';
 
 /** Resultado de una sincronización. */
 export interface ResultadoSincronizacionDjinn {
@@ -18,8 +20,8 @@ export class SincronizacionDjinnService {
   private enCurso = false;
 
   constructor(
-    private fuente: FuenteDjinn,
-    private repositorio: DjinnRepository,
+    private fuente: FuenteDjinn = new VillacuervosFuenteDjinn(new VillacuervosRepository()),
+    private repositorio = new DjinnRepository(),
   ) {}
 
   /** Sincroniza si no hay reglas o la última sincronización tiene más de `vigenciaMs`. */

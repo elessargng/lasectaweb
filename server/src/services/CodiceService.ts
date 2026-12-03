@@ -8,6 +8,7 @@ import {
 } from '../models/codice';
 import { VerificationResult } from '../models/plaza';
 import seed from '../infra/semillas/codiceSeed.json';
+import { PlazaService } from './PlazaService';
 
 /** Incidencia encontrada al verificar el Códice. */
 export interface CodiceProblem {
@@ -42,19 +43,22 @@ function sameBullets(a: string[] | undefined, b: string[] | undefined): boolean 
 
 export class CodiceService {
   /**
-   * Verificación de una votación. Se inyecta después de construir (La Plaza y
-   * el Códice dependen el uno del otro) y sin ella no se aplica nada: una
-   * votación que no se puede verificar no cambia las leyes.
+   * Verificación de una votación: sin ella no se aplica nada, porque una
+   * votación que no se puede verificar no cambia las leyes. La Plaza y el Códice
+   * dependen el uno del otro: la Plaza que crea su Códice le pasa su propia
+   * verificación; si no se pasa, el Códice crea una Plaza que lo usa a él.
    */
-  private verifyProposal?: (proposalId: string) => Promise<VerificationResult>;
+  private verifyProposal: (proposalId: string) => Promise<VerificationResult>;
+  private plaza?: PlazaService;
 
   constructor(
-    private codiceRepository: CodiceRepository,
-    private plazaRepository: PlazaRepository
-  ) {}
-
-  setProposalVerifier(verifier: (proposalId: string) => Promise<VerificationResult>): void {
-    this.verifyProposal = verifier;
+    private codiceRepository = new CodiceRepository(),
+    private plazaRepository = new PlazaRepository(),
+    verifyProposal?: (proposalId: string) => Promise<VerificationResult>
+  ) {
+    this.verifyProposal =
+      verifyProposal ??
+      ((proposalId) => (this.plaza ??= new PlazaService(this.plazaRepository, this)).verifyProposal(proposalId));
   }
 
   async getCodice(includeRepealed = false): Promise<SectionWithRules[]> {
@@ -126,9 +130,6 @@ export class CodiceService {
       return { applied: false, reason: 'La propuesta no fue aprobada.' };
     }
 
-    if (!this.verifyProposal) {
-      return { applied: false, reason: 'No se puede verificar la votación.' };
-    }
     const check = await this.verifyProposal(proposalId);
     if (!check.ok) {
       return {
@@ -407,7 +408,6 @@ export class CodiceService {
     if (!proposal) return 'la votación que lo aprobó ya no existe';
     if (proposal.status !== 'aprobada') return 'la votación que lo respalda no fue aprobada';
 
-    if (!this.verifyProposal) return 'no se puede verificar la votación que lo respalda';
     const check = await this.verifyProposal(proposalId);
     if (!check.ok) return `la votación que lo respalda no supera la verificación (${check.problem})`;
 

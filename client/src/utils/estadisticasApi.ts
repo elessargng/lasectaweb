@@ -1,4 +1,4 @@
-import type { EntradaDiario } from '@views/diario';
+import type { EntradaDiario } from '@tipos/botc/diario/EntradaDiario';
 import { parseApiResponse } from './api';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';

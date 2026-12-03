@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ResultadoBolsaAlAzar } from '../../src/views/botc/dto/sala';
+import type { ResultadoBolsaAlAzar } from '../../src/views/tipos/botc/sala/ResultadoBolsaAlAzar';
 import { Arnes, Cliente } from './arnes';
 import { conSemilla } from './guionDePrueba';
 

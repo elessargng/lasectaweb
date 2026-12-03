@@ -13,8 +13,8 @@ export interface TraduccionesDeIdioma {
 /** Los idiomas en los que se pueden ver los personajes y sus traducciones (de la copia local). */
 export class TraduccionService {
   constructor(
-    private idiomas: IdiomaRepository,
-    private traducciones: TraduccionRepository,
+    private idiomas = new IdiomaRepository(),
+    private traducciones = new TraduccionRepository(),
   ) {}
 
   /** El original (English) y después los demás, por nombre. */

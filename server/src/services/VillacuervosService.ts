@@ -12,8 +12,8 @@ import {
 
 export class VillacuervosService {
   constructor(
-    private villacuervosRepository: VillacuervosRepository,
-    private userRepository: UserRepository
+    private villacuervosRepository = new VillacuervosRepository(),
+    private userRepository = new UserRepository()
   ) {}
 
   private async checkNarradorPermission(userId: string): Promise<void> {

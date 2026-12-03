@@ -1,5 +1,6 @@
 import type { MensajeChat, Susurro } from '../../models/botc/chat';
-import type { MensajeChatDto, SusurroDto } from './dto/chat';
+import type { MensajeChatDto } from '../dto/botc/chat/MensajeChatDto';
+import type { SusurroDto } from '../dto/botc/chat/SusurroDto';
 
 /** Un mensaje de texto tal como se envía a quien puede leerlo. */
 export const mensajeChatDto = (m: MensajeChat): MensajeChatDto => ({

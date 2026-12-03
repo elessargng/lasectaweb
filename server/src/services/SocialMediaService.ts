@@ -3,8 +3,8 @@ import { InstagramRepository } from '../repositories/InstagramRepository';
 
 export class SocialMediaService {
   constructor(
-    private twitterRepository: TwitterRepository,
-    private instagramRepository: InstagramRepository
+    private twitterRepository = new TwitterRepository(),
+    private instagramRepository = new InstagramRepository()
   ) {}
 
   async publishToTwitter(message: string): Promise<boolean> {

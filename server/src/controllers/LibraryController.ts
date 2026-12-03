@@ -2,10 +2,13 @@ import { Request, Response } from 'express';
 import { LibraryService } from '../services/LibraryService';
 import { AuthRequest } from './middlewares/auth';
 import { parseAllowedRoles } from '../models/libraryAccess';
+import { Controlador, Delete, Get, Post, Put } from './rutas/decoradores';
 
+@Controlador('/library')
 export class LibraryController {
-  constructor(private libraryService: LibraryService) {}
+  constructor(private libraryService = new LibraryService()) {}
 
+  @Get('/tree', { sesion: 'opcional', respuesta: 'LibrarySection[]' })
   public getTree = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const tree = await this.libraryService.getTree(req.user?.id);
@@ -15,6 +18,7 @@ export class LibraryController {
     }
   };
 
+  @Post('/sections', { sesion: 'obligatoria', respuesta: 'LibrarySection' })
   public createSection = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -36,6 +40,7 @@ export class LibraryController {
     }
   };
 
+  @Put('/sections/:id', { sesion: 'obligatoria', respuesta: 'LibrarySection' })
   public updateSection = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -58,6 +63,7 @@ export class LibraryController {
     }
   };
 
+  @Delete('/sections/:id', { sesion: 'obligatoria' })
   public deleteSection = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -72,6 +78,7 @@ export class LibraryController {
     }
   };
 
+  @Post('/documents', { sesion: 'obligatoria', archivo: 'file', respuesta: 'LibraryDocument' })
   public createDocument = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -102,6 +109,7 @@ export class LibraryController {
     }
   };
 
+  @Put('/documents/:id', { sesion: 'obligatoria', respuesta: 'LibraryDocument' })
   public updateDocument = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -127,6 +135,7 @@ export class LibraryController {
     }
   };
 
+  @Delete('/documents/:id', { sesion: 'obligatoria' })
   public deleteDocument = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -142,6 +151,7 @@ export class LibraryController {
   };
 
   // --- ENLACES ---
+  @Post('/links', { sesion: 'obligatoria', respuesta: 'LibraryLink' })
   public createLink = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -167,6 +177,7 @@ export class LibraryController {
     }
   };
 
+  @Put('/links/:id', { sesion: 'obligatoria', respuesta: 'LibraryLink' })
   public updateLink = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -193,6 +204,7 @@ export class LibraryController {
     }
   };
 
+  @Delete('/links/:id', { sesion: 'obligatoria' })
   public deleteLink = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -208,6 +220,7 @@ export class LibraryController {
   };
 
   // --- PARTIDAS POV ---
+  @Get('/pov-matches/:id', { sesion: 'opcional', respuesta: 'LibraryPovMatch' })
   public getPovMatch = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
@@ -218,6 +231,7 @@ export class LibraryController {
     }
   };
 
+  @Post('/pov-matches', { sesion: 'obligatoria', respuesta: 'LibraryPovMatch' })
   public createPovMatch = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -242,6 +256,7 @@ export class LibraryController {
     }
   };
 
+  @Put('/pov-matches/:id', { sesion: 'obligatoria', respuesta: 'LibraryPovMatch' })
   public updatePovMatch = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -267,6 +282,7 @@ export class LibraryController {
     }
   };
 
+  @Delete('/pov-matches/:id', { sesion: 'obligatoria' })
   public deletePovMatch = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -281,6 +297,7 @@ export class LibraryController {
     }
   };
 
+  @Post('/documents/:id/versions', { sesion: 'obligatoria', archivo: 'file' })
   public addVersion = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -298,6 +315,7 @@ export class LibraryController {
     }
   };
 
+  @Delete('/versions/:id', { sesion: 'obligatoria' })
   public deleteVersion = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -312,6 +330,8 @@ export class LibraryController {
     }
   };
 
+  @Get('/versions/:id/download', { sesion: 'opcional' })
+  @Get('/versions/:id/download/:filename', { sesion: 'opcional' })
   public downloadVersion = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { id } = req.params; // versionId

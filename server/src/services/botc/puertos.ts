@@ -1,6 +1,6 @@
 /**
  * Lo que la sala de juego necesita de fuera, como interfaces: se le inyecta al
- * montarla (index.ts) y en los tests se le dan unas falsas. Así la sala no sabe
+ * montarla (las de verdad, en dependenciasSala.ts) y en los tests se le dan unas falsas. Así la sala no sabe
  * de sockets, de disco ni de bases de datos.
  */
 import type { ChatRepository } from '../../repositories/ChatRepository';

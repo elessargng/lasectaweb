@@ -9,10 +9,10 @@ import {
   type Ritual,
   type RitualPhoto
 } from '../models/rituals';
-import type { ImagenRepository } from '../repositories/ImagenRepository';
-import type { RitualPhotoRepository } from '../repositories/RitualPhotoRepository';
-import type { RitualRepository } from '../repositories/RitualRepository';
-import type { UserRepository } from '../repositories/UserRepository';
+import { ImagenDiscoRepository, type ImagenRepository } from '../repositories/ImagenRepository';
+import { RitualPhotoRepository } from '../repositories/RitualPhotoRepository';
+import { RitualRepository } from '../repositories/RitualRepository';
+import { UserRepository } from '../repositories/UserRepository';
 
 /** Una foto que llega, ya comprobada y por guardar. */
 interface FotoNueva {
@@ -31,10 +31,10 @@ const coleccion = (ritualId: string) => `rituales/${ritualId}`;
  */
 export class FotosRitual {
   constructor(
-    private readonly imagenes: ImagenRepository,
-    private readonly fotos: RitualPhotoRepository,
-    private readonly rituales: RitualRepository,
-    private readonly usuarios: UserRepository
+    private readonly imagenes: ImagenRepository = new ImagenDiscoRepository(),
+    private readonly fotos = new RitualPhotoRepository(),
+    private readonly rituales = new RitualRepository(),
+    private readonly usuarios = new UserRepository()
   ) {}
 
   /** A los eventos, las fotos que puede ver quien los pide (los demás rituales no llevan). */

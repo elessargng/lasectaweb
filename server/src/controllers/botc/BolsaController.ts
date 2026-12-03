@@ -1,6 +1,7 @@
 import type { BolsaService } from '../../services/botc/BolsaService';
 import type { Responder } from '../../services/botc/SalaService';
-import type { ResultadoAccion, ResultadoBolsaAlAzar } from '../../views/botc/dto/sala';
+import type { ResultadoAccion } from '../../views/tipos/botc/sala/ResultadoAccion';
+import type { ResultadoBolsaAlAzar } from '../../views/tipos/botc/sala/ResultadoBolsaAlAzar';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 

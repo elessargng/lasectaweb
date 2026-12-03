@@ -1,10 +1,13 @@
 import { Request, Response } from 'express';
 import { UserService } from '../services/UserService';
 import { AuthRequest } from './middlewares/auth';
+import { Controlador, Get, Post, Put } from './rutas/decoradores';
 
+@Controlador('/auth')
 export class AuthController {
-  constructor(private userService: UserService) {}
+  constructor(private userService = new UserService()) {}
 
+  @Post('/register')
   register = async (req: Request, res: Response) => {
     try {
       const { password, ...userData } = req.body;
@@ -15,6 +18,7 @@ export class AuthController {
     }
   };
 
+  @Post('/login')
   login = async (req: Request, res: Response) => {
     try {
       const { username, password, remember } = req.body;
@@ -25,6 +29,7 @@ export class AuthController {
     }
   };
 
+  @Get('/profile', { sesion: 'obligatoria' })
   getProfile = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -38,6 +43,7 @@ export class AuthController {
     }
   };
 
+  @Put('/profile', { sesion: 'obligatoria' })
   updateProfile = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -52,6 +58,7 @@ export class AuthController {
     }
   };
 
+  @Get('/confirm')
   confirm = async (req: Request, res: Response) => {
     try {
       const token = req.query.token as string;
@@ -62,6 +69,7 @@ export class AuthController {
     }
   };
 
+  @Post('/forgot-password')
   forgotPassword = async (req: Request, res: Response) => {
     try {
       const result = await this.userService.requestPasswordReset(req.body?.email);
@@ -71,6 +79,7 @@ export class AuthController {
     }
   };
 
+  @Post('/reset-password')
   resetPassword = async (req: Request, res: Response) => {
     try {
       const { token, password } = req.body ?? {};
@@ -81,6 +90,7 @@ export class AuthController {
     }
   };
 
+  @Post('/role-request', { sesion: 'obligatoria', respuesta: 'RoleRequest' })
   createRoleRequest = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -95,6 +105,7 @@ export class AuthController {
     }
   };
 
+  @Get('/role-requests/pending', { sesion: 'obligatoria', respuesta: 'RoleRequest[]' })
   listPendingRoleRequests = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -108,6 +119,7 @@ export class AuthController {
     }
   };
 
+  @Get('/role-requests/my', { sesion: 'obligatoria', respuesta: 'RoleRequest[]' })
   listMyRoleRequests = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -121,6 +133,7 @@ export class AuthController {
     }
   };
 
+  @Put('/role-requests/:requestId/resolve', { sesion: 'obligatoria' })
   resolveRoleRequest = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -136,6 +149,7 @@ export class AuthController {
     }
   };
 
+  @Get('/users', { sesion: 'obligatoria' })
   listUsers = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -149,6 +163,7 @@ export class AuthController {
     }
   };
 
+  @Put('/users/:userId/roles', { sesion: 'obligatoria' })
   updateUserRoles = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {

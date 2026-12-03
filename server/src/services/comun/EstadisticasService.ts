@@ -1,5 +1,5 @@
-import type { EstadisticasRepository, PartidaGuardada, Participacion } from '../../repositories/EstadisticasRepository';
-import type { PersonajeRepository } from '../../repositories/PersonajeRepository';
+import { EstadisticasRepository, type PartidaGuardada, type Participacion } from '../../repositories/EstadisticasRepository';
+import { PersonajeRepository } from '../../repositories/PersonajeRepository';
 import { CAUSAS_CON_VICTORIA, causaCuenta } from '../../models/botc/partida/causasFin';
 
 /** Cuántas veces sale algo (un rol, una causa, un guion), de más a menos. */
@@ -50,8 +50,8 @@ function contar(valores: (string | null)[]): Conteo[] {
  */
 export class EstadisticasService {
   constructor(
-    private estadisticas: EstadisticasRepository,
-    private personajes: PersonajeRepository,
+    private estadisticas = new EstadisticasRepository(),
+    private personajes = new PersonajeRepository(),
   ) {}
 
   /** El resumen de alguien, o null si no existe o no se pueden ver (son privadas y no es quien mira). */
@@ -111,7 +111,7 @@ export class EstadisticasService {
    * quienes tienen las estadísticas privadas no se dice nada (ni su nombre ni su
    * personaje: se cuentan aparte) y no se dan las nominaciones ni el diario (llevan nombres).
    */
-  async historial(userId: string, quienMira: string | null): Promise<{ partidas: HistorialPartida[] } | null> {
+  async historial(userId: string, quienMira: string | null): Promise<HistorialPartidas | null> {
     const usuario = await this.estadisticas.nombreDe(userId);
     if (!usuario) return null;
     if (!(await this.estadisticas.sonPublicas(userId)) && quienMira !== userId) return null;
@@ -132,6 +132,11 @@ export class EstadisticasService {
 
 type ParticipanteGuardado = PartidaGuardada['participantes'][number];
 type AsientoGuardado = NonNullable<PartidaGuardada['mesa']>[number];
+
+/** El historial de partidas de alguien. */
+export interface HistorialPartidas {
+  partidas: HistorialPartida[];
+}
 
 /** Una partida del historial, como la ve quien mira (ver EstadisticasService.historial). */
 export interface HistorialPartida extends Omit<PartidaGuardada, 'participantes' | 'mesa'> {

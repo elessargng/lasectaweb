@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
+import { carpetaUploads, RUTA_UPLOADS } from '../config/uploads';
 
 /**
  * Dónde se guardan las imágenes que se suben (avatares, fondos…), por colecciones
@@ -29,8 +30,8 @@ function nombreEn(rutaBase: string, coleccion: string, ruta: string): string | n
 /** Imágenes en una carpeta del disco (UPLOAD_DIR), servidas con una ruta pública (/uploads/…). */
 export class ImagenDiscoRepository implements ImagenRepository {
   constructor(
-    private readonly carpeta: string,
-    private readonly rutaBase: string,
+    private readonly carpeta: string = carpetaUploads(),
+    private readonly rutaBase: string = RUTA_UPLOADS,
   ) {}
 
   guardar(coleccion: string, extension: string, datos: Buffer): string {
