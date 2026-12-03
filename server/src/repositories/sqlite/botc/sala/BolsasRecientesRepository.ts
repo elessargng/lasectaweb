@@ -1,24 +1,19 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
+import type { IBolsasRecientesRepository } from '../../../../interfaces/repositories/botc/sala/IBolsasRecientesRepository';
 
-/** Las bolsas que se guardan de cada usuario. */
-export const BOLSAS_RECIENTES = 5;
-
-/**
- * Las bolsas que ha montado el narrador virtual en las últimas partidas de cada
- * usuario (las BOLSAS_RECIENTES últimas), para que no repita siempre la misma.
- */
-export class BolsasRecientesRepository extends BaseBDRepository {
-  /** Las suyas, la más reciente primero (cada una, sus personajes). */
-  async de(userId: string): Promise<string[][]> {
+/** Las bolsas que ha montado el narrador virtual en las últimas partidas de cada usuario. */
+export class BolsasRecientesRepository extends BaseBDRepository implements IBolsasRecientesRepository {
+  /** Las `cuantas` últimas suyas, la más reciente primero (cada una, sus personajes). */
+  async de(userId: string, cuantas: number): Promise<string[][]> {
     const filas = await this.bd.todas<{ personajes: string }>(
       'SELECT personajes FROM narrador_bolsas_recientes WHERE userId = ? ORDER BY id DESC LIMIT ?',
-      [userId, BOLSAS_RECIENTES],
+      [userId, cuantas],
     );
     return filas.map((f) => JSON.parse(f.personajes) as string[]);
   }
 
-  /** Apunta una y borra las que ya no están entre las últimas. */
-  async apuntar(userId: string, personajes: string[]): Promise<void> {
+  /** Apunta una y borra las que ya no están entre las `cuantas` últimas. */
+  async apuntar(userId: string, personajes: string[], cuantas: number): Promise<void> {
     await this.bd.ejecutar('INSERT INTO narrador_bolsas_recientes (userId, personajes, creadaEn) VALUES (?, ?, ?)', [
       userId,
       JSON.stringify(personajes),
@@ -27,7 +22,7 @@ export class BolsasRecientesRepository extends BaseBDRepository {
     await this.bd.ejecutar(
       `DELETE FROM narrador_bolsas_recientes WHERE userId = ? AND id NOT IN
          (SELECT id FROM narrador_bolsas_recientes WHERE userId = ? ORDER BY id DESC LIMIT ?)`,
-      [userId, userId, BOLSAS_RECIENTES],
+      [userId, userId, cuantas],
     );
   }
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { Participante } from '../../../models/botc/sala/Participantes';
-import { ChatRepository } from '../../../repositories/memoria/botc/sala/ChatRepository';
+import type { IChatRepository } from '../../../interfaces/repositories/botc/sala/IChatRepository';
+import { MensajesSalaModel } from '../../../models/botc/sala/MensajesSalaModel';
 import {
   CANAL_GENERAL,
   CANAL_VISITANTES,
@@ -41,19 +42,21 @@ export interface EnvioMensaje {
  *   entre jugadores (no los de un narrador con alguien): les llegan como a
  *   ellos, pero no escriben en ellos.
  *
- * Lee la sala (papeles, asientos, ajustes) de la sala y la partida y guarda en el repositorio.
+ * Lee la sala (papeles, asientos, ajustes) de la sala y la partida y guarda los mensajes en MensajesSalaModel.
  */
 export class ChatService {
   private readonly sala: Sala;
   private readonly partida: Partida;
+  private readonly mensajes: MensajesSalaModel;
 
   constructor(
-    private readonly repositorio: ChatRepository,
+    repositorio: IChatRepository,
     juego: SalaDeJuego,
     private readonly ahora: () => number = () => Date.now(),
   ) {
     this.sala = juego.sala;
     this.partida = juego.partida;
+    this.mensajes = new MensajesSalaModel(repositorio);
   }
 
   /** Si alguien puede leer (y escribir en) un canal. */
@@ -80,7 +83,7 @@ export class ChatService {
 
   /** Los mensajes que alguien puede leer, del más antiguo al más reciente. */
   historial(yo: Participante): MensajeChat[] {
-    return this.repositorio.deCanales((canal) => this.puedeLeer(yo, canal));
+    return this.mensajes.deCanales((canal) => this.puedeLeer(yo, canal));
   }
 
   /**
@@ -107,7 +110,7 @@ export class ChatService {
     }
 
     const mensaje: MensajeChat = { id: randomUUID(), canal, autor: yo.id, autorNombre: yo.nombre, texto: limpio, hora: this.ahora() };
-    this.repositorio.guardar(mensaje);
+    this.mensajes.guardar(mensaje);
     // En privado, los dos y, si son jugadores, los narradores
     const lectores = this.sala.participantes.participantes().filter((p) => this.puedeLeer(p, canal)).map((p) => p.id);
     return { mensaje, lectores, susurro: otro ? this.susurro(yo, otro, limpio) : null };

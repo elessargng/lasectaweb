@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canalPrivado } from '../../src/models/botc/canalesChat';
 import type { ParticipanteDto } from '../../src/views/dto/botc/ParticipanteDto';
-import type { ChatRepository } from '../../src/repositories/memoria/botc/sala/ChatRepository';
+import type { IChatRepository } from '../../src/interfaces/repositories/botc/sala/IChatRepository';
 import { ChatService } from '../../src/services/botc/sala/ChatService';
 import type { SalaDeJuego } from '../../src/models/botc/SalaDeJuego';
 
@@ -19,7 +19,7 @@ const juego = {
   sala: { participantes: { buscar: (id: string) => todos.find((p) => p.id === id) } },
   partida: { acceso: { de: (id: string) => todos.find((p) => p.id === id)?.accesoGrimorio ?? 'ninguno' } },
 } as unknown as SalaDeJuego;
-const chat = new ChatService({} as ChatRepository, juego);
+const chat = new ChatService({} as IChatRepository, juego);
 
 describe('quién lee los privados', () => {
   it('los privados entre jugadores: los dos, los narradores y los visitantes con el grimorio', () => {

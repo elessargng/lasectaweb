@@ -6,7 +6,7 @@ import { Controlador, Get, Post } from '../../rutas/decoradores';
 export class ThreadController {
   constructor(private threadService = new ThreadService()) {}
 
-  @Post('/', { respuesta: 'Thread' })
+  @Post('/', { respuesta: 'ThreadDto' })
   create = async (req: Request, res: Response) => {
     try {
       const { title, content, authorId } = req.body;
@@ -17,7 +17,7 @@ export class ThreadController {
     }
   };
 
-  @Get('/', { respuesta: 'Thread[]' })
+  @Get('/', { respuesta: 'ThreadDto[]' })
   getAll = async (req: Request, res: Response) => {
     try {
       const threads = await this.threadService.getAllThreads();
@@ -27,7 +27,7 @@ export class ThreadController {
     }
   };
 
-  @Post('/:threadId/comments', { respuesta: 'Comment' })
+  @Post('/:threadId/comments', { respuesta: 'CommentDto' })
   addComment = async (req: Request, res: Response) => {
     try {
       const { threadId } = req.params;

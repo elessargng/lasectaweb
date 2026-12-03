@@ -1,7 +1,7 @@
 import type { CambioAsientos } from '../../../models/botc/sala/Sala';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
-import type { ImagenesSala } from './ImagenesSala';
+import type { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaModel';
 import { UsosSala, type Permiso, type ResultadoUso } from './UsosSala';
 
 /** Lo que se puede hacer con quién está en la sala (son también los nombres que recibe el cliente para pintar sus botones). */
@@ -104,7 +104,7 @@ export class ParticipantesService {
     /** La sala ha cambiado: se manda a todos. */
     alCambiar: () => void,
     /** Las imágenes de la sala (los avatares). */
-    private readonly imagenes: ImagenesSala,
+    private readonly imagenes: ImagenesSalaModel,
     /** Cierra la conexión de quien ha sido expulsado. */
     private readonly cerrarConexion: (conexion: string) => void,
   ) {

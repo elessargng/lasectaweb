@@ -9,7 +9,7 @@ export class UsuarioController {
 
   @Get('/:userId/perfil', {
     resumen: 'El perfil público de alguien: su nombre, su avatar y si sus estadísticas son públicas',
-    respuesta: 'PerfilPublico',
+    respuesta: 'PerfilPublicoDto',
   })
   perfil = async (req: Request, res: Response): Promise<void> => {
     const perfil = await this.estadisticas.perfil(String(req.params.userId));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PerfilSala, SalaConfiguracionRepository } from '../../src/repositories/sqlite/botc/sala/SalaConfiguracionRepository';
+import type { ISalaConfiguracionRepository } from '../../src/interfaces/repositories/botc/sala/ISalaConfiguracionRepository';
+import type { PerfilSalaDto } from '../../src/dto/botc/sala/PerfilSalaDto';
 import { ConfiguracionError, SalaConfiguracionService } from '../../src/services/botc/sala/SalaConfiguracionService';
 import { MAX_PERFILES } from '../../src/models/botc/sala/configuracion';
 
@@ -7,17 +8,17 @@ import { MAX_PERFILES } from '../../src/models/botc/sala/configuracion';
 function repositorioFalso() {
   let actual: string | null = null;
   const perfiles = new Map<string, string>();
-  const repo = {
+  const repo: ISalaConfiguracionRepository = {
     getActual: async () => (actual ? JSON.parse(actual) : null),
     setActual: async (_u: string, datos: string) => void (actual = datos),
-    listPerfiles: async (): Promise<PerfilSala[]> =>
+    listPerfiles: async (): Promise<PerfilSalaDto[]> =>
       [...perfiles].map(([nombre, datos], i) => ({ id: i + 1, nombre, datos: JSON.parse(datos), actualizadoEn: '' })),
     contarPerfiles: async () => perfiles.size,
     existePerfil: async (_u: string, nombre: string) => perfiles.has(nombre),
     guardarPerfil: async (_u: string, nombre: string, datos: string) => void perfiles.set(nombre, datos),
     borrarPerfil: async (_u: string, id: number) => perfiles.delete([...perfiles.keys()][id - 1] ?? ''),
   };
-  return repo as unknown as SalaConfiguracionRepository;
+  return repo;
 }
 
 describe('configuración de la sala', () => {

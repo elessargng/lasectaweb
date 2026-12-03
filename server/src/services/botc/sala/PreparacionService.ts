@@ -5,7 +5,7 @@ import { leerDataUrl } from '../../../models/comun/imagenes';
 import { FONDO_SALA } from '../../../models/botc/sala/imagenes';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
-import type { ImagenesSala } from './ImagenesSala';
+import type { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaModel';
 import type { ImagenesBiblioteca, ServicioGuiones } from './puertos';
 import { UsosSala, type Permiso, type ResultadoUso } from './UsosSala';
 
@@ -32,7 +32,7 @@ export interface DependenciasPreparacion {
   guiones: ServicioGuiones;
   /** Las imágenes de la Biblioteca (para elegir un fondo de la sala). */
   imagenesBiblioteca: ImagenesBiblioteca;
-  imagenes: ImagenesSala;
+  imagenes: ImagenesSalaModel;
 }
 
 /** Solo un narrador (si no, `noPuede`). */

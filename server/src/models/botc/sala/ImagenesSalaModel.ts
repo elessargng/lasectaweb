@@ -1,6 +1,6 @@
-import { comprobarImagen, leerDataUrl, type ReglaImagen } from '../../../models/comun/imagenes';
-import { SALA_AVATARES } from '../../../models/botc/sala/Participantes';
-import { AVATAR_SALA, FONDO_SALA } from '../../../models/botc/sala/imagenes';
+import { comprobarImagen, leerDataUrl, type ReglaImagen } from '../../comun/imagenes';
+import { SALA_AVATARES } from './Participantes';
+import { AVATAR_SALA, FONDO_SALA } from './imagenes';
 import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
 
 /** Las colecciones en las que se guardan (las rutas ya guardadas siguen valiendo). */
@@ -10,8 +10,8 @@ const FONDOS = 'sala/fondos';
 /** Lo que se guarda o el porqué de que no. */
 export type Guardado = { ruta: string } | { error: string };
 
-/** Las imágenes que se suben a la sala: se comprueban (ver models/botc/sala/imagenes) y se guardan. */
-export class ImagenesSala {
+/** Las imágenes que se suben a la sala: se comprueban (ver imagenes.ts) y se guardan. */
+export class ImagenesSalaModel {
   constructor(private readonly repositorio: IImagenRepository) {}
 
   /** Un avatar propio para la sala: un JPEG o un GIF (animado o no) en data URL. */

@@ -3,7 +3,8 @@
  * montarla (las de verdad, en dependenciasSala.ts) y en los tests se le dan unas falsas. Así la sala no sabe
  * de sockets, de disco ni de bases de datos.
  */
-import type { ChatRepository } from '../../../repositories/memoria/botc/sala/ChatRepository';
+import type { IChatRepository } from '../../../interfaces/repositories/botc/sala/IChatRepository';
+import type { IBolsasRecientesRepository } from '../../../interfaces/repositories/botc/sala/IBolsasRecientesRepository';
 import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
 import type { GuionPredeterminado } from '../../../models/botc/catalogo/GuionPredeterminado';
 import type { GuionResuelto } from '../../../models/botc/catalogo/GuionResuelto';
@@ -74,7 +75,7 @@ export interface DependenciasSala {
   /** Dónde se guardan los avatares y los fondos que se suben a la sala. */
   imagenes: IImagenRepository;
   /** Dónde se guardan los mensajes de texto de la sala. */
-  mensajes: ChatRepository;
+  mensajes: IChatRepository;
   /** El servidor de vídeo (cámaras y micrófonos), o null si no está configurado. */
   video: ProveedorVideo | null;
   /** El avatar de la web de un usuario; sin esto, o si no tiene, ninguno. */
@@ -93,7 +94,7 @@ export interface DependenciasSala {
    */
   modelosIA?: (userId: string) => Promise<NarradorIARepository | null>;
   /** Las bolsas del narrador virtual en las últimas partidas de cada usuario; sin esto, no se tienen en cuenta. */
-  bolsasRecientes?: { de(userId: string): Promise<string[][]>; apuntar(userId: string, personajes: string[]): Promise<void> };
+  bolsasRecientes?: IBolsasRecientesRepository;
   /** Dónde se guarda la partida en curso para recuperarla tras un reinicio; sin esto, se pierde al reiniciar. */
   partidaEnCurso?: IPartidaEnCursoRepository;
 }

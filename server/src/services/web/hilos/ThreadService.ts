@@ -1,34 +1,26 @@
-import { ThreadRepository } from '../../../repositories/memoria/web/hilos/ThreadRepository';
-import { Thread, Comment } from '../../../models/web/hilos/Thread';
+import { MemoriaThreadRepository } from '../../../repositories/memoria/web/hilos/MemoriaThreadRepository';
+import type { IThreadRepository } from '../../../interfaces/repositories/web/hilos/IThreadRepository';
+import type { ThreadDto } from '../../../dto/web/hilos/ThreadDto';
+import type { CommentDto } from '../../../dto/web/hilos/CommentDto';
+import { HiloModel } from '../../../models/web/hilos/HiloModel';
 
 export class ThreadService {
-  constructor(private threadRepository = new ThreadRepository()) {}
+  private readonly hilos: HiloModel;
 
-  async createThread(title: string, content: string, authorId: string): Promise<Thread> {
-    const thread: Thread = {
-      id: Date.now().toString(),
-      title,
-      content,
-      authorId,
-      createdAt: new Date(),
-      comments: []
-    };
-    return this.threadRepository.create(thread);
+  constructor(hilos: IThreadRepository = new MemoriaThreadRepository()) {
+    this.hilos = new HiloModel(hilos);
   }
 
-  async getAllThreads(): Promise<Thread[]> {
-    return this.threadRepository.findAll();
+  async createThread(title: string, content: string, authorId: string): Promise<ThreadDto> {
+    return this.hilos.abrir(title, content, authorId);
   }
 
-  async addComment(threadId: string, content: string, authorId: string): Promise<Comment> {
-    const comment: Comment = {
-      id: Date.now().toString(),
-      threadId,
-      content,
-      authorId,
-      createdAt: new Date()
-    };
-    const saved = await this.threadRepository.addComment(threadId, comment);
+  async getAllThreads(): Promise<ThreadDto[]> {
+    return this.hilos.todos();
+  }
+
+  async addComment(threadId: string, content: string, authorId: string): Promise<CommentDto> {
+    const saved = await this.hilos.comentar(threadId, content, authorId);
     if (!saved) throw new Error('Thread not found');
     return saved;
   }

@@ -1,30 +1,13 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
 import type { AsientoPartida, RegistroPartida } from '../../../../models/botc/partida/proyecciones/resumenPartida';
+import type { IEstadisticasRepository } from '../../../../interfaces/repositories/botc/estadisticas/IEstadisticasRepository';
+import type { ParticipacionPartidaDto } from '../../../../dto/botc/estadisticas/ParticipacionPartidaDto';
+import type { PartidaJugadaDto } from '../../../../dto/botc/estadisticas/PartidaJugadaDto';
+import type { JugadorPublicoDto } from '../../../../dto/botc/estadisticas/JugadorPublicoDto';
+import type { PerfilPublicoDto } from '../../../../dto/botc/estadisticas/PerfilPublicoDto';
+import type { NombreUsuarioDto } from '../../../../dto/botc/estadisticas/NombreUsuarioDto';
 import type { RegistroVotacion } from '../../../../models/botc/partida/tiposPartida';
 import type { EntradaDiario } from '../../../../models/botc/partida/diario';
-
-/** Lo que ha hecho alguien en una partida (como jugador o como narrador), con la partida. */
-export interface Participacion {
-  partidaId: string;
-  fecha: string;
-  guion: string | null;
-  edicion: string | null;
-  ganador: 'bueno' | 'malvado';
-  dias: number;
-  jugadores: number;
-  papel: 'jugador' | 'narrador';
-  roles: string[];
-  rolFinal: string | null;
-  alineamientoInicial: 'bueno' | 'malvado' | null;
-  alineamientoFinal: 'bueno' | 'malvado' | null;
-  gano: boolean | null;
-  vivo: boolean | null;
-  causas: string[];
-  nominaciones: number;
-  nominado: number;
-  votos: number;
-  ejecutado: number;
-}
 
 const lista = (texto: string | null): string[] => {
   try {
@@ -46,56 +29,11 @@ const jsonLista = <T>(texto: string | null): T[] | null => {
   }
 };
 
-/** Alguien con cuenta en una partida del historial, con su nombre y si sus estadísticas son públicas. */
-export interface ParticipanteHistorial
-  extends Omit<Participacion, 'partidaId' | 'fecha' | 'guion' | 'edicion' | 'ganador' | 'dias' | 'jugadores'> {
-  userId: string;
-  username: string;
-  profilePicture: string | null;
-  estadisticasPublicas: boolean;
-}
-
-/** Una partida, con todo lo guardado de ella. */
-export interface PartidaGuardada {
-  partidaId: string;
-  fecha: string;
-  guion: string | null;
-  edicion: string | null;
-  ganador: 'bueno' | 'malvado';
-  dias: number;
-  causas: string[];
-  participantes: ParticipanteHistorial[];
-  /** null en las partidas de antes de guardar la mesa entera. */
-  mesa: AsientoPartida[] | null;
-  narradoresNombres: string[] | null;
-  npcs: string[] | null;
-  votaciones: RegistroVotacion[] | null;
-  /** null en las partidas de antes de guardar el diario. */
-  diario: EntradaDiario[] | null;
-}
-
 /**
  * Las partidas de la sala que han terminado (tabla sala_partidas) y lo de cada
  * jugador y narrador con cuenta en ellas (sala_partidas_participantes).
  */
-/** Quien tiene sus estadísticas públicas, con cuántas partidas lleva. */
-export interface JugadorPublico {
-  userId: string;
-  username: string;
-  profilePicture: string | null;
-  partidas: number;
-}
-
-/** El perfil público de alguien. */
-export interface PerfilPublico {
-  userId: string;
-  username: string;
-  profilePicture: string | null;
-  createdAt: string;
-  estadisticasPublicas: boolean;
-}
-
-export class EstadisticasRepository extends BaseBDRepository {
+export class EstadisticasRepository extends BaseBDRepository implements IEstadisticasRepository {
   /**
    * Guarda una partida terminada y lo de cada uno, de una vez. Si ya estaba guardada
    * (se deshizo la revelación y se volvió a revelar), la sustituye.
@@ -134,7 +72,7 @@ export class EstadisticasRepository extends BaseBDRepository {
   }
 
   /** Las partidas de alguien, de la más reciente a la más antigua. */
-  async participaciones(userId: string): Promise<Participacion[]> {
+  async participaciones(userId: string): Promise<ParticipacionPartidaDto[]> {
     const filas = await this.bd.todas<any>(
       `SELECT p.id AS partidaId, p.fecha, p.guion, p.edicion, p.ganador, p.dias, p.jugadores,
               pp.papel, pp.roles, pp.rolFinal, pp.alineamientoInicial, pp.alineamientoFinal, pp.gano, pp.vivo,
@@ -151,7 +89,7 @@ export class EstadisticasRepository extends BaseBDRepository {
    * Las partidas en las que ha estado alguien (jugando o narrando), de la más
    * reciente a la más antigua, con todo lo guardado y todos los que tenían cuenta.
    */
-  async historial(userId: string): Promise<PartidaGuardada[]> {
+  async historial(userId: string): Promise<PartidaJugadaDto[]> {
     const partidas = await this.bd.todas<any>(
       `SELECT p.* FROM sala_partidas p
         WHERE p.id IN (SELECT partidaId FROM sala_partidas_participantes WHERE userId = ?)
@@ -215,7 +153,7 @@ export class EstadisticasRepository extends BaseBDRepository {
   }
 
   /** Quienes tienen las estadísticas públicas y alguna partida, por nombre. */
-  async publicos(): Promise<JugadorPublico[]> {
+  async publicos(): Promise<JugadorPublicoDto[]> {
     return this.bd.todas(
       `SELECT u.id AS userId, u.username, u.profilePicture, COUNT(pp.partidaId) AS partidas
          FROM users u JOIN sala_partidas_participantes pp ON pp.userId = u.id
@@ -226,14 +164,14 @@ export class EstadisticasRepository extends BaseBDRepository {
   }
 
   /** Lo público de alguien (su perfil para los demás): nada de correo ni datos personales. */
-  async perfil(userId: string): Promise<PerfilPublico | null> {
+  async perfil(userId: string): Promise<PerfilPublicoDto | null> {
     const fila = await this.bd.una<any>('SELECT id, username, profilePicture, createdAt, estadisticasPublicas FROM users WHERE id = ?', [userId]);
     return fila
       ? { userId: fila.id, username: fila.username, profilePicture: fila.profilePicture ?? null, createdAt: fila.createdAt, estadisticasPublicas: fila.estadisticasPublicas === 1 }
       : null;
   }
 
-  async nombreDe(userId: string): Promise<{ username: string; profilePicture: string | null } | null> {
+  async nombreDe(userId: string): Promise<NombreUsuarioDto | null> {
     return (await this.bd.una<{ username: string; profilePicture: string | null }>('SELECT username, profilePicture FROM users WHERE id = ?', [userId])) ?? null;
   }
 }

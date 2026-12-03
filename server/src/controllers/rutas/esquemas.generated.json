@@ -34,6 +34,85 @@
     ],
     "description": "Un asiento tal como estaba al apuntarlo: su número en la plaza y quien se sentaba (null: libre); su id y la cuenta de quien se sentaba (no están en los diarios antiguos)."
   },
+  "AsientoHistorialDto": {
+    "type": "object",
+    "properties": {
+      "numero": {
+        "type": "number",
+        "description": "Su número en la plaza (1, el de las 12)."
+      },
+      "nombre": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Quien se sienta (su nombre en la sala), o null si está libre."
+      },
+      "userId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Su cuenta, si la tiene."
+      },
+      "personaje": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Quien es de verdad (su «Is The …» o su ficha)."
+      },
+      "ficha": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "La ficha que lleva, si no es quien es de verdad (el Borracho que se cree Lavandera)."
+      },
+      "alineamiento": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Alineamiento"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "muerto": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string",
+        "description": "Su id (no está en las partidas guardadas antes)."
+      },
+      "droison": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "envenenado",
+          "borracho",
+          null
+        ],
+        "description": "Si está envenenado o borracho (no está en las partidas guardadas antes)."
+      },
+      "oculto": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "alineamiento",
+      "ficha",
+      "muerto",
+      "nombre",
+      "numero",
+      "personaje",
+      "userId"
+    ],
+    "description": "Un asiento de la mesa en el historial; si quien se sentaba no se puede ver, va vacío y oculto."
+  },
   "CausaMuerte": {
     "type": "string",
     "description": "Por qué muere alguien: lo ejecuta la plaza, lo expulsa (un viajero), lo mata el narrador a mano o lo mata una habilidad (el id del personaje: el demonio, el Exterminador…)."
@@ -143,7 +222,7 @@
     ],
     "description": "Una versión del texto de una norma. Nunca se modifica: cambiar la norma añade otra."
   },
-  "Comment": {
+  "CommentDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -169,7 +248,24 @@
       "authorId",
       "content",
       "createdAt"
-    ]
+    ],
+    "description": "Un comentario de un hilo."
+  },
+  "ConteoDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "veces": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "veces"
+    ],
+    "description": "Cuántas veces sale algo (un rol, una causa, un guion)."
   },
   "Despertar": {
     "type": "object",
@@ -1836,7 +1932,7 @@
     ],
     "description": "Un guion por defecto que se puede elegir."
   },
-  "HistorialPartida": {
+  "HistorialPartidaDto": {
     "type": "object",
     "properties": {
       "partidaId": {
@@ -1929,131 +2025,18 @@
       "propia": {
         "anyOf": [
           {
-            "type": "object",
-            "properties": {
-              "logros": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "papel": {
-                "type": "string",
-                "enum": [
-                  "jugador",
-                  "narrador"
-                ]
-              },
-              "roles": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "rolFinal": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "alineamientoInicial": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "enum": [
-                  "bueno",
-                  "malvado",
-                  null
-                ]
-              },
-              "alineamientoFinal": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "enum": [
-                  "bueno",
-                  "malvado",
-                  null
-                ]
-              },
-              "gano": {
-                "type": [
-                  "boolean",
-                  "null"
-                ]
-              },
-              "vivo": {
-                "type": [
-                  "boolean",
-                  "null"
-                ]
-              },
-              "causas": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "nominaciones": {
-                "type": "number"
-              },
-              "nominado": {
-                "type": "number"
-              },
-              "votos": {
-                "type": "number"
-              },
-              "ejecutado": {
-                "type": "number"
-              },
-              "userId": {
-                "type": "string"
-              },
-              "username": {
-                "type": "string"
-              },
-              "profilePicture": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "estadisticasPublicas": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "alineamientoFinal",
-              "alineamientoInicial",
-              "causas",
-              "ejecutado",
-              "estadisticasPublicas",
-              "gano",
-              "logros",
-              "nominaciones",
-              "nominado",
-              "papel",
-              "profilePicture",
-              "rolFinal",
-              "roles",
-              "userId",
-              "username",
-              "vivo",
-              "votos"
-            ]
+            "$ref": "#/components/schemas/ParticipanteConLogrosDto"
           },
           {
             "type": "null"
           }
         ],
-        "description": "Lo de la persona cuyo historial es, con los logros que le cuentan (sus causas; las que exigen ganar, si ganó)."
+        "description": "Lo de la persona cuyo historial es."
       },
       "participantes": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/ParticipanteHistorial"
+          "$ref": "#/components/schemas/ParticipanteHistorialDto"
         },
         "description": "Los demás con cuenta que se pueden ver."
       },
@@ -2066,82 +2049,7 @@
           {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "oculto": {
-                  "type": "boolean"
-                },
-                "numero": {
-                  "type": "number",
-                  "description": "Su número en la plaza (1, el de las 12)."
-                },
-                "nombre": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "description": "Quien se sienta (su nombre en la sala), o null si está libre."
-                },
-                "userId": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "description": "Su cuenta, si la tiene."
-                },
-                "personaje": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "description": "Quien es de verdad (su «Is The …» o su ficha)."
-                },
-                "ficha": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "description": "La ficha que lleva, si no es quien es de verdad (el Borracho que se cree Lavandera)."
-                },
-                "alineamiento": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/Alineamiento"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "muerto": {
-                  "type": "boolean"
-                },
-                "id": {
-                  "type": "string",
-                  "description": "Su id (no está en las partidas guardadas antes)."
-                },
-                "droison": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "enum": [
-                    "envenenado",
-                    "borracho",
-                    null
-                  ],
-                  "description": "Si está envenenado o borracho (no está en las partidas guardadas antes)."
-                }
-              },
-              "required": [
-                "alineamiento",
-                "ficha",
-                "muerto",
-                "nombre",
-                "numero",
-                "personaje",
-                "userId"
-              ]
+              "$ref": "#/components/schemas/AsientoHistorialDto"
             }
           },
           {
@@ -2169,13 +2077,13 @@
     ],
     "description": "Una partida del historial, como la ve quien mira (ver EstadisticasService.historial)."
   },
-  "HistorialPartidas": {
+  "HistorialPartidasDto": {
     "type": "object",
     "properties": {
       "partidas": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/HistorialPartida"
+          "$ref": "#/components/schemas/HistorialPartidaDto"
         }
       }
     },
@@ -2228,7 +2136,7 @@
       "na"
     ]
   },
-  "JugadorPublico": {
+  "JugadorPublicoDto": {
     "type": "object",
     "properties": {
       "userId": {
@@ -2597,7 +2505,7 @@
     ],
     "description": "Una sección (carpeta) de La Biblioteca; en el árbol, con sus subsecciones y sus elementos."
   },
-  "Participacion": {
+  "ParticipacionPartidaDto": {
     "type": "object",
     "properties": {
       "partidaId": {
@@ -2726,7 +2634,124 @@
     ],
     "description": "Lo que ha hecho alguien en una partida (como jugador o como narrador), con la partida."
   },
-  "ParticipanteHistorial": {
+  "ParticipanteConLogrosDto": {
+    "type": "object",
+    "properties": {
+      "papel": {
+        "type": "string",
+        "enum": [
+          "jugador",
+          "narrador"
+        ]
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "rolFinal": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "alineamientoInicial": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "alineamientoFinal": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "gano": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "vivo": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "causas": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "nominaciones": {
+        "type": "number"
+      },
+      "nominado": {
+        "type": "number"
+      },
+      "votos": {
+        "type": "number"
+      },
+      "ejecutado": {
+        "type": "number"
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "estadisticasPublicas": {
+        "type": "boolean"
+      },
+      "logros": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "alineamientoFinal",
+      "alineamientoInicial",
+      "causas",
+      "ejecutado",
+      "estadisticasPublicas",
+      "gano",
+      "logros",
+      "nominaciones",
+      "nominado",
+      "papel",
+      "profilePicture",
+      "rolFinal",
+      "roles",
+      "userId",
+      "username",
+      "vivo",
+      "votos"
+    ],
+    "description": "La persona cuyo historial es, en una partida, con los logros que le cuentan (sus causas; las que exigen ganar, si ganó)."
+  },
+  "ParticipanteHistorialDto": {
     "type": "object",
     "properties": {
       "papel": {
@@ -2836,7 +2861,7 @@
     ],
     "description": "Alguien con cuenta en una partida del historial, con su nombre y si sus estadísticas son públicas."
   },
-  "PerfilPublico": {
+  "PerfilPublicoDto": {
     "type": "object",
     "properties": {
       "userId": {
@@ -3521,7 +3546,7 @@
     ],
     "description": "«broma»: a quien no es el Artista ni cree serlo, el narrador no le contesta en serio."
   },
-  "ResumenEstadisticas": {
+  "ResumenEstadisticasDto": {
     "type": "object",
     "properties": {
       "usuario": {
@@ -3636,39 +3661,13 @@
       "roles": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "veces": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "id",
-            "veces"
-          ],
-          "description": "Cuántas veces sale algo (un rol, una causa, un guion), de más a menos."
+          "$ref": "#/components/schemas/ConteoDto"
         }
       },
       "causas": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "veces": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "id",
-            "veces"
-          ],
-          "description": "Cuántas veces sale algo (un rol, una causa, un guion), de más a menos."
+          "$ref": "#/components/schemas/ConteoDto"
         }
       },
       "causasConVictoria": {
@@ -3681,20 +3680,7 @@
       "guiones": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "veces": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "id",
-            "veces"
-          ],
-          "description": "Cuántas veces sale algo (un rol, una causa, un guion), de más a menos."
+          "$ref": "#/components/schemas/ConteoDto"
         }
       },
       "personajes": {
@@ -3726,7 +3712,7 @@
       "ultimas": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/Participacion"
+          "$ref": "#/components/schemas/ParticipacionPartidaDto"
         },
         "description": "Las últimas partidas, de la más reciente a la más antigua."
       }
@@ -3751,7 +3737,8 @@
       "guiones",
       "personajes",
       "ultimas"
-    ]
+    ],
+    "description": "Las estadísticas de un jugador, calculadas de sus partidas guardadas."
   },
   "RitualAttendanceMode": {
     "type": "string",
@@ -4278,7 +4265,7 @@
       "teHaElegido"
     ]
   },
-  "Thread": {
+  "ThreadDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -4300,7 +4287,7 @@
       "comments": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/Comment"
+          "$ref": "#/components/schemas/CommentDto"
         }
       }
     },
@@ -4310,7 +4297,8 @@
       "content",
       "authorId",
       "createdAt"
-    ]
+    ],
+    "description": "Un hilo de conversación, con sus comentarios."
   },
   "TipoPersonaje": {
     "type": "string",

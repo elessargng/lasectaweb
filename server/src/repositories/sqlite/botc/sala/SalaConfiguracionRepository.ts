@@ -1,12 +1,6 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-
-/** Un perfil de configuración de la sala: un nombre y los datos (JSON). */
-export interface PerfilSala {
-  id: number;
-  nombre: string;
-  datos: unknown;
-  actualizadoEn: string;
-}
+import type { ISalaConfiguracionRepository } from '../../../../interfaces/repositories/botc/sala/ISalaConfiguracionRepository';
+import type { PerfilSalaDto } from '../../../../dto/botc/sala/PerfilSalaDto';
 
 const leerJson = (texto: string): unknown => {
   try {
@@ -16,7 +10,7 @@ const leerJson = (texto: string): unknown => {
   }
 };
 
-export class SalaConfiguracionRepository extends BaseBDRepository {
+export class SalaConfiguracionRepository extends BaseBDRepository implements ISalaConfiguracionRepository {
   /** La configuración que tiene puesta el usuario, o null si nunca ha guardado. */
   async getActual(userId: string): Promise<unknown> {
     const row = await this.bd.una<{ datos: string }>('SELECT datos FROM sala_configuracion WHERE userId = ?', [userId]);
@@ -32,7 +26,7 @@ export class SalaConfiguracionRepository extends BaseBDRepository {
   }
 
   /** Sus perfiles, por nombre. */
-  async listPerfiles(userId: string): Promise<PerfilSala[]> {
+  async listPerfiles(userId: string): Promise<PerfilSalaDto[]> {
     const rows = await this.bd.todas<{ id: number; nombre: string; datos: string; actualizadoEn: string }>(
       'SELECT id, nombre, datos, actualizadoEn FROM sala_perfiles WHERE userId = ? ORDER BY nombre COLLATE NOCASE',
       [userId]

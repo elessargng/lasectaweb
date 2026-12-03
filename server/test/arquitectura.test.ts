@@ -134,11 +134,8 @@ describe('arquitectura', () => {
     /** Lo que aún no cumple cada regla: cada tarea del cambio vacía su parte. */
     const PENDIENTES = {
       sinInterfaz: [
-        'BolsasRecientesRepository', 'EstadisticasRepository',
-        'MemoriaChatRepository',
         'NarradorJevRepository',
-        'SalaConfiguracionRepository',
-        'ThreadRepository', 'VillacuervosRepository',
+        'VillacuervosRepository',
       ],
       demasiadosParametros: [
         'NarradorJevRepository.siONo',
@@ -211,13 +208,8 @@ describe('arquitectura', () => {
       'services/botc/catalogo/SincronizacionDjinnService.ts',
       'services/botc/catalogo/SincronizacionPersonajesService.ts',
       'services/botc/catalogo/SincronizacionTraduccionesService.ts',
-      'services/botc/estadisticas/EstadisticasService.ts',
-      'services/botc/sala/ChatService.ts',
-      'services/botc/sala/ImagenesSala.ts',
       'services/botc/sala/NarradorIAService.ts',
-      'services/botc/sala/SalaConfiguracionService.ts',
       'services/comun/villacuervos/VillacuervosService.ts',
-      'services/web/hilos/ThreadService.ts',
     ];
 
     const modelos = archivos('models').filter((f) => /\/[A-Z]\w*Model\.ts$/.test(f));

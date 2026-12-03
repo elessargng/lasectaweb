@@ -18,7 +18,8 @@ import { DiaService } from './DiaService';
 import { PreparacionService } from './PreparacionService';
 import { GrimorioService } from './GrimorioService';
 import { ParticipantesService } from './ParticipantesService';
-import { ImagenesSala } from './ImagenesSala';
+import { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaModel';
+import { BolsasRecientesModel } from '../../../models/botc/sala/BolsasRecientesModel';
 import { dependenciasDeLaSala } from './dependenciasSala';
 import { VERSION_PARTIDA_GUARDADA, type DependenciasSala, type DifusorSala, type PartidaGuardada } from './puertos';
 
@@ -65,7 +66,7 @@ const SIN_DIFUSOR: DifusorSala = {
 export class SalaService {
   readonly juego: SalaDeJuego;
   private readonly chat: ChatService;
-  private readonly imagenes: ImagenesSala;
+  private readonly imagenes: ImagenesSalaModel;
   /** La bolsa de la partida (ver BolsaController). */
   readonly bolsa: BolsaService;
   /** El gong y el reloj del narrador (ver RelojController). */
@@ -124,7 +125,7 @@ export class SalaService {
       };
     }
     this.chat = new ChatService(deps.mensajes, this.juego);
-    this.imagenes = new ImagenesSala(deps.imagenes);
+    this.imagenes = new ImagenesSalaModel(deps.imagenes);
     // Lo que cambia cada parte de la sala se manda a todos (y el guion, si ha cambiado)
     const alCambiar = () => {
       this.mandarGuionSiCambia();
@@ -151,6 +152,7 @@ export class SalaService {
     this.versionGuionMandada = partida.guion.version();
 
     const cuentaDe = (participanteId: string) => sala.participantes.cuentaDe(participanteId);
+    const bolsasRecientes = deps.bolsasRecientes ? new BolsasRecientesModel(deps.bolsasRecientes) : null;
     this.narradorVirtual = new NarradorVirtualService(
       this.juego,
       // Actúa como un narrador más: por los mismos servicios (y permisos), y la sala se difunde
@@ -213,15 +215,15 @@ export class SalaService {
           }
         : null,
       // Las bolsas recientes, de la cuenta de quien lo añade
-      deps.bolsasRecientes
+      bolsasRecientes
         ? {
             de: async (participanteId) => {
               const cuenta = cuentaDe(participanteId);
-              return cuenta ? deps.bolsasRecientes!.de(cuenta) : [];
+              return cuenta ? bolsasRecientes.de(cuenta) : [];
             },
             apuntar: async (participanteId, personajes) => {
               const cuenta = cuentaDe(participanteId);
-              if (cuenta) await deps.bolsasRecientes!.apuntar(cuenta, personajes);
+              if (cuenta) await bolsasRecientes.apuntar(cuenta, personajes);
             },
           }
         : null,

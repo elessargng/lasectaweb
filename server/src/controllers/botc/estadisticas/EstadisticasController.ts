@@ -8,7 +8,7 @@ import { Controlador, Get } from '../../rutas/decoradores';
 export class EstadisticasController {
   constructor(private service = new EstadisticasService()) {}
 
-  @Get('/mias', { sesion: 'obligatoria', resumen: 'Las del usuario de la sesión', respuesta: 'ResumenEstadisticas' })
+  @Get('/mias', { sesion: 'obligatoria', resumen: 'Las del usuario de la sesión', respuesta: 'ResumenEstadisticasDto' })
   mias = async (req: AuthRequest, res: Response): Promise<void> => {
     const resumen = await this.service.resumen(req.user!.id, req.user!.id);
     if (!resumen) {
@@ -21,7 +21,7 @@ export class EstadisticasController {
   @Get('/:userId', {
     sesion: 'opcional',
     resumen: 'Las de otro (si las tiene públicas; las propias, siempre)',
-    respuesta: 'ResumenEstadisticas',
+    respuesta: 'ResumenEstadisticasDto',
   })
   deUsuario = async (req: AuthRequest, res: Response): Promise<void> => {
     const resumen = await this.service.resumen(String(req.params.userId), req.user?.id ?? null);
@@ -35,7 +35,7 @@ export class EstadisticasController {
   @Get('/:userId/historial', {
     sesion: 'opcional',
     resumen: 'El historial de partidas de alguien (las propias, siempre; las de otro, si son públicas)',
-    respuesta: 'HistorialPartidas',
+    respuesta: 'HistorialPartidasDto',
   })
   historial = async (req: AuthRequest, res: Response): Promise<void> => {
     const historial = await this.service.historial(String(req.params.userId), req.user?.id ?? null);
@@ -46,7 +46,7 @@ export class EstadisticasController {
     res.json(historial);
   };
 
-  @Get('/', { resumen: 'Quienes tienen sus estadísticas públicas', respuesta: 'JugadorPublico[]' })
+  @Get('/', { resumen: 'Quienes tienen sus estadísticas públicas', respuesta: 'JugadorPublicoDto[]' })
   publicos = async (_req: AuthRequest, res: Response): Promise<void> => {
     res.json(await this.service.publicos());
   };

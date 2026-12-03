@@ -9,6 +9,7 @@ import { NarradorJevRepository } from '../../../repositories/api/botc/narrador/N
 import { BolsasRecientesRepository } from '../../../repositories/sqlite/botc/sala/BolsasRecientesRepository';
 import { MemoriaChatRepository } from '../../../repositories/memoria/botc/sala/ChatRepository';
 import { EstadisticasRepository } from '../../../repositories/sqlite/botc/estadisticas/EstadisticasRepository';
+import { EstadisticasModel } from '../../../models/botc/estadisticas/EstadisticasModel';
 import { PartidaEnCursoRepository } from '../../../repositories/sqlite/botc/sala/PartidaEnCursoRepository';
 import { GuionService } from '../catalogo/GuionService';
 import { LibraryService } from '../../web/biblioteca/LibraryService';
@@ -17,7 +18,7 @@ import type { DependenciasSala } from './puertos';
 /** Lo que usa la sala de juego de verdad (en los tests, el arnés le pasa las suyas). */
 export function dependenciasDeLaSala(): DependenciasSala {
   const usuarios = new UserRepository();
-  const estadisticas = new EstadisticasRepository();
+  const estadisticas = new EstadisticasModel(new EstadisticasRepository());
   const biblioteca = new LibraryService();
   const configJev = leerConfigJev();
   const configVideollamada = leerConfigVideollamada();
