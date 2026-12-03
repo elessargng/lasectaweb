@@ -1,4 +1,4 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 
 /** Un perfil de configuración de la sala: un nombre y los datos (JSON). */
 export interface PerfilSala {
@@ -16,16 +16,16 @@ const leerJson = (texto: string): unknown => {
   }
 };
 
-export class SalaConfiguracionRepository {
+export class SalaConfiguracionRepository extends BaseBDRepository {
   /** La configuración que tiene puesta el usuario, o null si nunca ha guardado. */
   async getActual(userId: string): Promise<unknown> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<{ datos: string }>('SELECT datos FROM sala_configuracion WHERE userId = ?', [userId]);
     return row ? leerJson(row.datos) : null;
   }
 
   async setActual(userId: string, datos: string): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `INSERT INTO sala_configuracion (userId, datos, actualizadoEn) VALUES (?, ?, ?)
        ON CONFLICT(userId) DO UPDATE SET datos = excluded.datos, actualizadoEn = excluded.actualizadoEn`,
@@ -35,7 +35,7 @@ export class SalaConfiguracionRepository {
 
   /** Sus perfiles, por nombre. */
   async listPerfiles(userId: string): Promise<PerfilSala[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<{ id: number; nombre: string; datos: string; actualizadoEn: string }[]>(
       'SELECT id, nombre, datos, actualizadoEn FROM sala_perfiles WHERE userId = ? ORDER BY nombre COLLATE NOCASE',
       [userId]
@@ -44,19 +44,19 @@ export class SalaConfiguracionRepository {
   }
 
   async contarPerfiles(userId: string): Promise<number> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM sala_perfiles WHERE userId = ?', [userId]);
     return row?.n ?? 0;
   }
 
   async existePerfil(userId: string, nombre: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return !!(await db.get('SELECT 1 FROM sala_perfiles WHERE userId = ? AND nombre = ?', [userId, nombre]));
   }
 
   /** Guarda un perfil; si ya tiene uno con ese nombre (sin distinguir mayúsculas), lo sustituye. */
   async guardarPerfil(userId: string, nombre: string, datos: string): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `INSERT INTO sala_perfiles (userId, nombre, datos, actualizadoEn) VALUES (?, ?, ?, ?)
        ON CONFLICT(userId, nombre) DO UPDATE SET nombre = excluded.nombre, datos = excluded.datos,
@@ -67,7 +67,7 @@ export class SalaConfiguracionRepository {
 
   /** Borra uno de sus perfiles. Devuelve false si no era suyo o no existía. */
   async borrarPerfil(userId: string, id: number): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run('DELETE FROM sala_perfiles WHERE id = ? AND userId = ?', [id, userId]);
     return (result.changes ?? 0) > 0;
   }

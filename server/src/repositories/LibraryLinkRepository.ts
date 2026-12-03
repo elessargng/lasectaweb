@@ -1,9 +1,9 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { LibraryLink } from '../models/library';
 
-export class LibraryLinkRepository {
+export class LibraryLinkRepository extends BaseBDRepository {
   public async getLinkById(id: string): Promise<LibraryLink | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>(
       `SELECT i.id, i.sectionId, i.itemType, i.title, i.description, i.position, i.accessLevel, i.allowedRoles, i.createdAt,
               l.url, l.linkType, l.thumbnailUrl
@@ -20,7 +20,7 @@ export class LibraryLinkRepository {
   }
 
   public async getAllLinks(): Promise<LibraryLink[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       `SELECT i.id, i.sectionId, i.itemType, i.title, i.description, i.position, i.accessLevel, i.allowedRoles, i.createdAt,
               l.url, l.linkType, l.thumbnailUrl
@@ -47,9 +47,7 @@ export class LibraryLinkRepository {
     accessLevel: 'all' | 'registered' | 'roles' = 'all',
     allowedRoles: string[] = []
   ): Promise<LibraryLink> {
-    const db = await DatabaseRepository.getInstance();
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run(
         "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'link', ?, ?, ?, ?, ?)",
         [id, sectionId, title, description || null, position, accessLevel, JSON.stringify(allowedRoles)]
@@ -59,12 +57,7 @@ export class LibraryLinkRepository {
         'INSERT INTO library_links (itemId, url, linkType, thumbnailUrl) VALUES (?, ?, ?, ?)',
         [id, url, linkType, thumbnailUrl || null]
       );
-
-      await db.exec('COMMIT;');
-    } catch (error) {
-      await db.exec('ROLLBACK;');
-      throw error;
-    }
+    });
 
     const created = await this.getLinkById(id);
     return created!;
@@ -82,7 +75,6 @@ export class LibraryLinkRepository {
     accessLevel?: 'all' | 'registered' | 'roles',
     allowedRoles?: string[]
   ): Promise<LibraryLink | undefined> {
-    const db = await DatabaseRepository.getInstance();
     const current = await this.getLinkById(id);
     if (!current) return undefined;
 
@@ -97,8 +89,7 @@ export class LibraryLinkRepository {
     const newLinkType = linkType !== undefined ? linkType : current.linkType;
     const newThumbnailUrl = thumbnailUrl !== undefined ? thumbnailUrl : current.thumbnailUrl;
 
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run(
         "UPDATE library_items SET sectionId = ?, title = ?, description = ?, position = ?, accessLevel = ?, allowedRoles = ? WHERE id = ? AND itemType = 'link'",
         [newSectionId, newTitle, newDesc || null, newPos, newAccessLevel, JSON.stringify(newAllowedRoles), id]
@@ -108,18 +99,13 @@ export class LibraryLinkRepository {
         'UPDATE library_links SET url = ?, linkType = ?, thumbnailUrl = ? WHERE itemId = ?',
         [newUrl, newLinkType, newThumbnailUrl || null, id]
       );
-
-      await db.exec('COMMIT;');
-    } catch (error) {
-      await db.exec('ROLLBACK;');
-      throw error;
-    }
+    });
 
     return this.getLinkById(id);
   }
 
   public async deleteLink(id: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run("DELETE FROM library_items WHERE id = ? AND itemType = 'link'", [id]);
     return (result.changes ?? 0) > 0;
   }

@@ -1,9 +1,9 @@
 import { User } from '../models/User';
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 
-export class UserRepository {
+export class UserRepository extends BaseBDRepository {
   private async getUserRoles(userId: string): Promise<('editor' | 'narrador' | 'admin')[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<{ role: string }[]>('SELECT role FROM user_roles WHERE userId = ?', [userId]);
     return rows.map((r) => r.role as 'editor' | 'narrador' | 'admin');
   }
@@ -24,7 +24,7 @@ export class UserRepository {
   }
 
   async findByUsername(username: string): Promise<User | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const cleanUsername = (username || '').trim();
     const row = await db.get<any>('SELECT * FROM users WHERE LOWER(username) = LOWER(?)', [cleanUsername]);
     if (!row) return undefined;
@@ -33,14 +33,14 @@ export class UserRepository {
 
 
   async findById(id: string): Promise<User | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM users WHERE id = ?', [id]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
   async findByConfirmationToken(token: string): Promise<User | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM users WHERE confirmationToken = ?', [token]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
@@ -48,7 +48,7 @@ export class UserRepository {
 
   /** Puede haber varias cuentas con el mismo correo: se devuelven todas. */
   async findAllByEmail(email: string): Promise<User[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [(email || '').trim()]);
     const users: User[] = [];
     for (const row of rows) {
@@ -58,14 +58,14 @@ export class UserRepository {
   }
 
   async findByPasswordResetTokenHash(tokenHash: string): Promise<User | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM users WHERE passwordResetTokenHash = ?', [tokenHash]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
   async setPasswordReset(userId: string, tokenHash: string, expires: Date): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       'UPDATE users SET passwordResetTokenHash = ?, passwordResetExpires = ? WHERE id = ?',
       [tokenHash, expires.toISOString(), userId]
@@ -77,7 +77,7 @@ export class UserRepository {
    * demuestra que el correo es suyo, así que de paso la cuenta queda confirmada.
    */
   async resetPassword(userId: string, passwordHash: string): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `UPDATE users SET
          passwordHash = ?,
@@ -97,7 +97,7 @@ export class UserRepository {
    * datos que colgasen de la cuenta se van en cascada.
    */
   async deleteExpiredUnconfirmed(now: Date): Promise<number> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run(
       `DELETE FROM users
        WHERE isConfirmed = 0
@@ -109,7 +109,7 @@ export class UserRepository {
   }
 
   async listAll(): Promise<User[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>('SELECT * FROM users');
     const users: User[] = [];
     for (const row of rows) {
@@ -119,7 +119,7 @@ export class UserRepository {
   }
 
   async save(user: User): Promise<User> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `INSERT INTO users (id, username, realName, botcUsername, email, telegramUsername, passwordHash, profilePicture, isConfirmed, confirmationToken, confirmationTokenExpires, createdAt)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -149,7 +149,7 @@ export class UserRepository {
   }
 
   async update(user: User): Promise<User> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `UPDATE users SET
          username = ?,

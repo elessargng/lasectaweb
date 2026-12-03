@@ -1,4 +1,4 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { Personaje } from '../models/catalogo/Personaje';
 import { TipoPersonaje } from '../models/catalogo/TipoPersonaje';
 
@@ -14,23 +14,23 @@ export interface PersonajeGuardado extends Personaje {
  * El catálogo de personajes (tabla personajes). Solo guarda y lee: no sabe de
  * dónde vienen los datos ni cómo se sincronizan.
  */
-export class PersonajeRepository {
+export class PersonajeRepository extends BaseBDRepository {
   async listar(): Promise<PersonajeGuardado[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const filas = await db.all<any[]>('SELECT * FROM personajes ORDER BY id');
     return filas.map((f) => this.aModelo(f));
   }
 
   async buscarPorIds(ids: string[]): Promise<PersonajeGuardado[]> {
     if (ids.length === 0) return [];
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const marcas = ids.map(() => '?').join(', ');
     const filas = await db.all<any[]>(`SELECT * FROM personajes WHERE id IN (${marcas})`, ids);
     return filas.map((f) => this.aModelo(f));
   }
 
   async listarPorEdicion(edicion: string, tipos: readonly TipoPersonaje[]): Promise<PersonajeGuardado[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const marcas = tipos.map(() => '?').join(', ');
     const filas = await db.all<any[]>(
       `SELECT * FROM personajes WHERE edicion = ? AND tipo IN (${marcas}) ORDER BY id`,
@@ -41,14 +41,14 @@ export class PersonajeRepository {
 
   /** Cuándo se sincronizó por última vez (el más reciente), o null si no hay ninguno. */
   async ultimaSincronizacion(): Promise<Date | null> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const fila = await db.get<{ ultima: string | null }>('SELECT MAX(sincronizadoEn) AS ultima FROM personajes');
     return fila?.ultima ? new Date(fila.ultima) : null;
   }
 
   /** Guarda un personaje (o lo actualiza si ya existe). */
   async guardar(p: PersonajeGuardado): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `INSERT INTO personajes (id, nombre, tipo, edicion, habilidad, recordatorios, recordatoriosGlobales,
          primeraNocheOrden, primeraNocheRecordatorio, otrasNochesOrden, otrasNochesRecordatorio,

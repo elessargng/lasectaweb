@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { PODERES_BOLSA } from '../src/models/botc/personajes';
 
@@ -109,6 +110,76 @@ describe('arquitectura', () => {
       importsDe(f).some((i) => !valores.includes(i) && !i.startsWith('models/botc/partida/proyecciones/')),
     );
     expect(fuera, 'Estas proyecciones dependen de algo con estado').toEqual([]);
+  });
+
+  describe('el patrón repositorio', () => {
+    /** Las clases exportadas de un archivo: su nombre, lo que implementan y sus métodos públicos (con cuántos parámetros). */
+    const clasesDe = (archivo: string) => {
+      const sf = ts.createSourceFile(archivo, fs.readFileSync(path.join(SRC, archivo), 'utf8'), ts.ScriptTarget.Latest, true);
+      return sf.statements.filter(ts.isClassDeclaration).filter((c) => c.name && c.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)).map((c) => ({
+        nombre: c.name!.text,
+        extiende: c.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword)?.types.map((t) => t.expression.getText(sf)) ?? [],
+        implementa: c.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ImplementsKeyword)?.types.map((t) => t.expression.getText(sf)) ?? [],
+        metodos: c.members
+          .filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m))
+          .filter((m) => !m.modifiers?.some((x) => x.kind === ts.SyntaxKind.PrivateKeyword || x.kind === ts.SyntaxKind.ProtectedKeyword))
+          .map((m) => ({ nombre: m.name.getText(sf), parametros: m.parameters.length })),
+      }));
+    };
+    const repositorios = archivos('repositories').filter((f) => f !== 'repositories/BaseBDRepository.ts');
+    const clases = repositorios.flatMap((f) => clasesDe(f).map((c) => ({ ...c, archivo: f }))).filter((c) => !c.extiende.includes('Error'));
+
+    /** Lo que aún no cumple cada regla: cada tarea del cambio vacía su parte. */
+    const PENDIENTES = {
+      sinInterfaz: [
+        'AlmacenIconosDisco', 'BolsasRecientesRepository', 'CodiceRepository', 'DjinnRepository', 'EstadisticasRepository',
+        'IdiomaRepository', 'ImagenDiscoRepository', 'LibraryDocumentRepository', 'LibraryItemRepository', 'LibraryLinkRepository',
+        'LibraryPovMatchRepository', 'LibraryRepository', 'MemoriaChatRepository', 'MemoriaImagenRepository', 'MemoriaPartidaEnCurso',
+        'NarradorJevRepository', 'PartidaEnCursoRepository', 'PersonajeRepository', 'PlazaRepository', 'RitualPhotoRepository',
+        'RitualRepository', 'RitualSignupRepository', 'RoleRequestRepository', 'SalaConfiguracionRepository',
+        'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'UserRepository', 'VillacuervosRepository',
+      ],
+      demasiadosParametros: [
+        'LibraryDocumentRepository.createDocument', 'LibraryDocumentRepository.updateDocument', 'LibraryDocumentRepository.createVersion',
+        'LibraryItemRepository.createSection', 'LibraryItemRepository.updateSection',
+        'LibraryLinkRepository.createLink', 'LibraryLinkRepository.updateLink',
+        'LibraryPovMatchRepository.createPovMatch', 'LibraryPovMatchRepository.updatePovMatch',
+        'LibraryRepository.createSection', 'LibraryRepository.updateSection', 'LibraryRepository.createDocument',
+        'LibraryRepository.updateDocument', 'LibraryRepository.createVersion', 'LibraryRepository.createLink',
+        'LibraryRepository.updateLink', 'LibraryRepository.createPovMatch', 'LibraryRepository.updatePovMatch',
+        'NarradorJevRepository.siONo', 'PlazaRepository.recordVote', 'RitualRepository.create',
+      ],
+      usanOtroRepositorio: ['repositories/LibraryRepository.ts', 'repositories/NarradorJevRepository.ts'],
+      malNombre: ['AlmacenIconosDisco', 'MemoriaPartidaEnCurso'],
+    };
+
+    it('cada repositorio cumple su interfaz (interfaces/repositories/IXRepository.ts)', () => {
+      const tieneInterfaz = (c: (typeof clases)[number]) =>
+        c.implementa.some((i) => /^I\w+Repository$/.test(i) && fs.existsSync(path.join(SRC, 'interfaces/repositories', `${i}.ts`)));
+      expect(clases.filter((c) => !tieneInterfaz(c)).map((c) => c.nombre).sort()).toEqual([...PENDIENTES.sinInterfaz].sort());
+    });
+
+    it('ningún método público de un repositorio tiene más de 3 parámetros: los que forman un registro van en un DTO', () => {
+      const largos = clases.flatMap((c) => c.metodos.filter((m) => m.parametros > 3).map((m) => `${c.nombre}.${m.nombre}`));
+      expect(largos.sort()).toEqual([...PENDIENTES.demasiadosParametros].sort());
+    });
+
+    it('un repositorio no usa otro repositorio: los coordina el servicio', () => {
+      const permitido = (i: string) => i === 'repositories/BaseBDRepository';
+      const fuera = repositorios.filter((f) => importsDe(f).some((i) => i.startsWith('repositories/') && !permitido(i)));
+      expect(fuera.sort()).toEqual([...PENDIENTES.usanOtroRepositorio].sort());
+    });
+
+    it('los repositorios se llaman XRepository', () => {
+      expect(clases.filter((c) => !c.nombre.endsWith('Repository')).map((c) => c.nombre).sort()).toEqual([...PENDIENTES.malNombre].sort());
+    });
+
+    it('solo la base de los repositorios abre la base de datos (database/ConexionBD)', () => {
+      const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'infra']
+        .flatMap(archivos)
+        .filter((f) => f !== 'repositories/BaseBDRepository.ts' && importsDe(f).some((i) => i.startsWith('database/')));
+      expect(fuera).toEqual([]);
+    });
   });
 
   it('el dominio no usa los servicios, los controladores, los repositorios ni la infraestructura', () => {

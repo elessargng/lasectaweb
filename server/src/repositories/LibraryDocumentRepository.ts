@@ -1,9 +1,9 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { LibraryDocument, LibraryDocumentVersion } from '../models/library';
 
-export class LibraryDocumentRepository {
+export class LibraryDocumentRepository extends BaseBDRepository {
   public async getVersionsByDocumentId(documentId: string): Promise<LibraryDocumentVersion[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return db.all<LibraryDocumentVersion[]>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions WHERE documentId = ? ORDER BY createdAt ASC',
       [documentId]
@@ -11,14 +11,14 @@ export class LibraryDocumentRepository {
   }
 
   public async getAllVersions(): Promise<LibraryDocumentVersion[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return db.all<LibraryDocumentVersion[]>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions ORDER BY createdAt ASC'
     );
   }
 
   public async getVersionById(id: string): Promise<LibraryDocumentVersion | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return db.get<LibraryDocumentVersion>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions WHERE id = ?',
       [id]
@@ -26,7 +26,7 @@ export class LibraryDocumentRepository {
   }
 
   public async getDocumentById(id: string): Promise<LibraryDocument | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const item = await db.get<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ? AND itemType = 'document'",
       [id]
@@ -49,7 +49,7 @@ export class LibraryDocumentRepository {
     accessLevel: 'all' | 'registered' | 'roles' = 'all',
     allowedRoles: string[] = []
   ): Promise<LibraryDocument> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'document', ?, ?, ?, ?, ?)",
       [id, sectionId, title, description || null, position, accessLevel, JSON.stringify(allowedRoles)]
@@ -67,7 +67,7 @@ export class LibraryDocumentRepository {
     accessLevel?: 'all' | 'registered' | 'roles',
     allowedRoles?: string[]
   ): Promise<LibraryDocument | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const current = await this.getDocumentById(id);
     if (!current) return undefined;
 
@@ -86,7 +86,7 @@ export class LibraryDocumentRepository {
   }
 
   public async deleteDocument(id: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run("DELETE FROM library_items WHERE id = ? AND itemType = 'document'", [id]);
     return (result.changes ?? 0) > 0;
   }
@@ -100,7 +100,7 @@ export class LibraryDocumentRepository {
     mimeType: string,
     fileSize: number
   ): Promise<LibraryDocumentVersion> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       'INSERT INTO library_document_versions (id, documentId, label, filename, originalFilename, mimeType, fileSize) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [id, documentId, label, filename, originalFilename, mimeType, fileSize]
@@ -110,7 +110,7 @@ export class LibraryDocumentRepository {
   }
 
   public async deleteVersion(id: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run('DELETE FROM library_document_versions WHERE id = ?', [id]);
     return (result.changes ?? 0) > 0;
   }

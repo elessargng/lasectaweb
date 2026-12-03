@@ -1,9 +1,9 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { BaseLibraryItem, LibraryAccessLevel, LibraryItem, LibrarySection } from '../models/library';
 
 const SECTION_COLUMNS = 'id, name, parentId, position, icon, accessLevel, allowedRoles, createdAt';
 
-export class LibraryItemRepository {
+export class LibraryItemRepository extends BaseBDRepository {
   private mapSection(row: any): LibrarySection {
     return {
       ...row,
@@ -15,7 +15,7 @@ export class LibraryItemRepository {
 
   // --- SECCIONES ---
   public async getAllSections(): Promise<LibrarySection[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       `SELECT ${SECTION_COLUMNS} FROM library_sections ORDER BY position ASC, createdAt ASC`
     );
@@ -23,7 +23,7 @@ export class LibraryItemRepository {
   }
 
   public async getSectionById(id: string): Promise<LibrarySection | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>(
       `SELECT ${SECTION_COLUMNS} FROM library_sections WHERE id = ?`,
       [id]
@@ -40,7 +40,7 @@ export class LibraryItemRepository {
     allowedRoles: string[] = [],
     icon: string | null = null
   ): Promise<LibrarySection> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       'INSERT INTO library_sections (id, name, parentId, position, icon, accessLevel, allowedRoles) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [id, name, parentId, position, icon, accessLevel, JSON.stringify(allowedRoles || [])]
@@ -58,7 +58,7 @@ export class LibraryItemRepository {
     allowedRoles?: string[],
     icon?: string | null
   ): Promise<LibrarySection | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const current = await this.getSectionById(id);
     if (!current) return undefined;
 
@@ -77,13 +77,13 @@ export class LibraryItemRepository {
   }
 
   public async deleteSection(id: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run('DELETE FROM library_sections WHERE id = ?', [id]);
     return (result.changes ?? 0) > 0;
   }
 
   public async countSubItems(sectionId: string): Promise<number> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const query = `
       WITH RECURSIVE section_tree(id) AS (
         SELECT id FROM library_sections WHERE id = ?
@@ -101,7 +101,7 @@ export class LibraryItemRepository {
 
   // --- BASE LIBRARY ITEMS ---
   public async getAllRawItems(): Promise<BaseLibraryItem[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const items = await db.all<any[]>(
       'SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items ORDER BY position ASC, createdAt ASC'
     );
@@ -112,7 +112,7 @@ export class LibraryItemRepository {
   }
 
   public async getItemById(id: string): Promise<BaseLibraryItem | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const item = await db.get<any>(
       'SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ?',
       [id]
@@ -125,7 +125,7 @@ export class LibraryItemRepository {
   }
 
   public async deleteItem(id: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run('DELETE FROM library_items WHERE id = ?', [id]);
     return (result.changes ?? 0) > 0;
   }

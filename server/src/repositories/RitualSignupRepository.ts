@@ -1,13 +1,13 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { RitualAttendee } from '../models/rituals';
 
-export class RitualSignupRepository {
+export class RitualSignupRepository extends BaseBDRepository {
   /** La gente apuntada a esos rituales, en el orden en que se apuntó. */
   async listForRituals(ritualIds: string[]): Promise<Map<string, RitualAttendee[]>> {
     const byRitual = new Map<string, RitualAttendee[]>();
     if (ritualIds.length === 0) return byRitual;
 
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       `SELECT s.ritualId, s.occurrence, s.userId, s.createdAt, u.username, u.profilePicture
          FROM ritual_signups s
@@ -31,7 +31,7 @@ export class RitualSignupRepository {
 
   /** Apunta a alguien. Devuelve false si ya estaba apuntado. */
   async add(ritualId: string, occurrence: string, userId: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run(
       `INSERT OR IGNORE INTO ritual_signups (ritualId, occurrence, userId, createdAt) VALUES (?, ?, ?, ?)`,
       [ritualId, occurrence, userId, new Date().toISOString()]
@@ -41,7 +41,7 @@ export class RitualSignupRepository {
 
   /** Desapunta a alguien. Devuelve false si no estaba apuntado. */
   async remove(ritualId: string, occurrence: string, userId: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run(
       'DELETE FROM ritual_signups WHERE ritualId = ? AND occurrence = ? AND userId = ?',
       [ritualId, occurrence, userId]

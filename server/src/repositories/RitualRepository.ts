@@ -1,4 +1,4 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { Ritual, RitualInput } from '../models/rituals';
 
 const SELECT_RITUAL = `
@@ -8,7 +8,7 @@ const SELECT_RITUAL = `
     LEFT JOIN users cb ON r.createdBy = cb.id
 `;
 
-export class RitualRepository {
+export class RitualRepository extends BaseBDRepository {
   /**
    * Rituales que pueden caer en el intervalo [from, to): los que empiezan
    * dentro, las jornadas de varios días que empezaron antes y siguen abiertas,
@@ -16,7 +16,7 @@ export class RitualRepository {
    * repeticiones concretas las calcula quien las muestra.
    */
   async listBetween(from: string, to: string): Promise<Ritual[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       `${SELECT_RITUAL}
         WHERE r.startsAt < ?
@@ -33,7 +33,7 @@ export class RitualRepository {
 
   /** Los eventos con alguna foto, del más reciente al más antiguo (para la línea de tiempo). */
   async listWithPhotos(): Promise<Ritual[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       `${SELECT_RITUAL}
         WHERE r.type = 'jornada' AND EXISTS (SELECT 1 FROM ritual_photos p WHERE p.ritualId = r.id)
@@ -43,7 +43,7 @@ export class RitualRepository {
   }
 
   async findById(id: string): Promise<Ritual | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>(`${SELECT_RITUAL} WHERE r.id = ?`, [id]);
     return row ? this.mapRow(row) : undefined;
   }
@@ -54,7 +54,7 @@ export class RitualRepository {
     input: RitualInput,
     villacuervos?: { playId: number; slug: string }
   ): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `INSERT INTO rituals
          (id, type, managedBy, title, description, startsAt, endsAt, location, link,
@@ -88,7 +88,7 @@ export class RitualRepository {
   }
 
   async update(id: string, input: RitualInput): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       `UPDATE rituals
           SET type = ?, managedBy = ?, title = ?, description = ?, startsAt = ?, endsAt = ?,
@@ -119,7 +119,7 @@ export class RitualRepository {
   }
 
   async delete(id: string): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run('DELETE FROM rituals WHERE id = ?', [id]);
   }
 

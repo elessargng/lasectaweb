@@ -1,9 +1,9 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { LibraryPovMatch, LibraryPov, LibraryAccessLevel, InitialAlignment, CharacterType } from '../models/library';
 
-export class LibraryPovMatchRepository {
+export class LibraryPovMatchRepository extends BaseBDRepository {
   public async getPovsByMatchId(matchId: string): Promise<LibraryPov[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return db.all<LibraryPov[]>(
       'SELECT id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position FROM library_povs WHERE matchId = ? ORDER BY position ASC, createdAt ASC',
       [matchId]
@@ -11,14 +11,14 @@ export class LibraryPovMatchRepository {
   }
 
   public async getAllPovs(): Promise<LibraryPov[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return db.all<LibraryPov[]>(
       'SELECT id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position FROM library_povs ORDER BY position ASC, createdAt ASC'
     );
   }
 
   public async getPovMatchById(id: string): Promise<LibraryPovMatch | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const item = await db.get<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ? AND itemType = 'pov_match'",
       [id]
@@ -33,7 +33,7 @@ export class LibraryPovMatchRepository {
   }
 
   public async getAllPovMatches(): Promise<LibraryPovMatch[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE itemType = 'pov_match' ORDER BY position ASC, createdAt ASC"
     );
@@ -73,9 +73,7 @@ export class LibraryPovMatchRepository {
       position: number;
     }> = []
   ): Promise<LibraryPovMatch> {
-    const db = await DatabaseRepository.getInstance();
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run(
         "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'pov_match', ?, ?, ?, ?, ?)",
         [id, sectionId, title, description || null, position, accessLevel, JSON.stringify(allowedRoles)]
@@ -103,12 +101,7 @@ export class LibraryPovMatchRepository {
           ]
         );
       }
-
-      await db.exec('COMMIT;');
-    } catch (error) {
-      await db.exec('ROLLBACK;');
-      throw error;
-    }
+    });
 
     const created = await this.getPovMatchById(id);
     return created!;
@@ -134,7 +127,6 @@ export class LibraryPovMatchRepository {
       position: number;
     }>
   ): Promise<LibraryPovMatch | undefined> {
-    const db = await DatabaseRepository.getInstance();
     const current = await this.getPovMatchById(id);
     if (!current) return undefined;
 
@@ -145,8 +137,7 @@ export class LibraryPovMatchRepository {
     const newAccessLevel = accessLevel !== undefined ? accessLevel : (current.accessLevel || 'all');
     const newAllowedRoles = allowedRoles !== undefined ? allowedRoles : (current.allowedRoles || []);
 
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run(
         "UPDATE library_items SET sectionId = ?, title = ?, description = ?, position = ?, accessLevel = ?, allowedRoles = ? WHERE id = ? AND itemType = 'pov_match'",
         [newSectionId, newTitle, newDesc || null, newPos, newAccessLevel, JSON.stringify(newAllowedRoles), id]
@@ -172,18 +163,13 @@ export class LibraryPovMatchRepository {
           );
         }
       }
-
-      await db.exec('COMMIT;');
-    } catch (error) {
-      await db.exec('ROLLBACK;');
-      throw error;
-    }
+    });
 
     return this.getPovMatchById(id);
   }
 
   public async deletePovMatch(id: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const result = await db.run("DELETE FROM library_items WHERE id = ? AND itemType = 'pov_match'", [id]);
     return (result.changes ?? 0) > 0;
   }

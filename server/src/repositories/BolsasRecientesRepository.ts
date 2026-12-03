@@ -1,4 +1,4 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 
 /** Las bolsas que se guardan de cada usuario. */
 export const BOLSAS_RECIENTES = 5;
@@ -7,10 +7,10 @@ export const BOLSAS_RECIENTES = 5;
  * Las bolsas que ha montado el narrador virtual en las últimas partidas de cada
  * usuario (las BOLSAS_RECIENTES últimas), para que no repita siempre la misma.
  */
-export class BolsasRecientesRepository {
+export class BolsasRecientesRepository extends BaseBDRepository {
   /** Las suyas, la más reciente primero (cada una, sus personajes). */
   async de(userId: string): Promise<string[][]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const filas = await db.all<{ personajes: string }[]>(
       'SELECT personajes FROM narrador_bolsas_recientes WHERE userId = ? ORDER BY id DESC LIMIT ?',
       [userId, BOLSAS_RECIENTES],
@@ -20,7 +20,7 @@ export class BolsasRecientesRepository {
 
   /** Apunta una y borra las que ya no están entre las últimas. */
   async apuntar(userId: string, personajes: string[]): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run('INSERT INTO narrador_bolsas_recientes (userId, personajes, creadaEn) VALUES (?, ?, ?)', [
       userId,
       JSON.stringify(personajes),

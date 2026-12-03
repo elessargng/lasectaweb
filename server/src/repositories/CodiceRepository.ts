@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { computeVersionHash, verifyVersionChain, GENESIS_HASH } from '../models/ledger';
 import {
   CodiceSection,
@@ -12,11 +12,11 @@ import {
   VersionOrigin
 } from '../models/codice';
 
-export class CodiceRepository {
+export class CodiceRepository extends BaseBDRepository {
   // ----------------------------------------------------------------- Secciones
 
   async listSections(): Promise<CodiceSection[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       'SELECT * FROM codice_sections ORDER BY position ASC, number ASC'
     );
@@ -24,7 +24,7 @@ export class CodiceRepository {
   }
 
   async createSection(section: Omit<CodiceSection, 'id'>): Promise<CodiceSection> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const id = crypto.randomUUID();
     await db.run(
       'INSERT INTO codice_sections (id, number, title, icon, position) VALUES (?, ?, ?, ?, ?)',
@@ -34,7 +34,7 @@ export class CodiceRepository {
   }
 
   async findSectionByNumber(number: number): Promise<CodiceSection | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM codice_sections WHERE number = ?', [number]);
     return row ? this.mapSection(row) : undefined;
   }
@@ -48,7 +48,7 @@ export class CodiceRepository {
    * en vigor— pero su histórico sigue accesible por referencia.
    */
   async getCodice(includeRepealed = false): Promise<SectionWithRules[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const sections = await this.listSections();
 
     const rows = await db.all<any[]>(
@@ -80,13 +80,13 @@ export class CodiceRepository {
   }
 
   async findRuleById(id: string): Promise<CodiceRule | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM codice_rules WHERE id = ?', [id]);
     return row ? this.mapRule(row) : undefined;
   }
 
   async findRuleByReference(reference: string): Promise<CodiceRule | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM codice_rules WHERE reference = ?', [reference]);
     return row ? this.mapRule(row) : undefined;
   }
@@ -96,7 +96,7 @@ export class CodiceRepository {
    * aprobó cada versión.
    */
   async getRuleWithHistory(ruleId: string): Promise<RuleWithHistory | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
 
     const ruleRow = await db.get<any>(
       `SELECT r.*, s.number AS sectionNumber, s.title AS sectionTitle
@@ -153,13 +153,11 @@ export class CodiceRepository {
     proposalFinalHash?: string;
     changeNote?: string;
   }): Promise<{ rule: CodiceRule; version: CodiceVersion }> {
-    const db = await DatabaseRepository.getInstance();
     const ruleId = crypto.randomUUID();
     const versionId = crypto.randomUUID();
     const now = new Date();
 
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run(
         `INSERT INTO codice_rules (id, sectionId, reference, kind, position, currentVersionId, createdAt)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -198,12 +196,7 @@ export class CodiceRepository {
           params.proposalFinalHash ?? null
         ]
       );
-
-      await db.exec('COMMIT;');
-    } catch (err) {
-      await db.exec('ROLLBACK;');
-      throw err;
-    }
+    });
 
     const rule = await this.findRuleById(ruleId);
     const version = await this.findVersionById(versionId);
@@ -226,12 +219,10 @@ export class CodiceRepository {
     origin: VersionOrigin;
     changeNote?: string;
   }): Promise<CodiceVersion> {
-    const db = await DatabaseRepository.getInstance();
     const versionId = crypto.randomUUID();
     const now = new Date();
 
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       const last = await db.get<any>(
         'SELECT MAX(version) AS maxVersion FROM codice_versions WHERE ruleId = ?',
         [params.ruleId]
@@ -284,19 +275,14 @@ export class CodiceRepository {
         versionId,
         params.ruleId
       ]);
-
-      await db.exec('COMMIT;');
-    } catch (err) {
-      await db.exec('ROLLBACK;');
-      throw err;
-    }
+    });
 
     return (await this.findVersionById(versionId))!;
   }
 
   /** Deroga una norma. Su histórico se conserva íntegro. */
   async repealRule(ruleId: string, proposalId?: string): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     await db.run(
       'UPDATE codice_rules SET repealedAt = ?, repealedByProposalId = ? WHERE id = ?',
       [new Date().toISOString(), proposalId ?? null, ruleId]
@@ -310,7 +296,7 @@ export class CodiceRepository {
   async verifyRuleChain(
     ruleId: string
   ): Promise<{ ok: boolean; problem?: string; brokenAtVersion?: number; versionsChecked: number }> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       'SELECT * FROM codice_versions WHERE ruleId = ? ORDER BY version ASC',
       [ruleId]
@@ -334,27 +320,27 @@ export class CodiceRepository {
   }
 
   async listAllRuleIds(): Promise<string[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>('SELECT id FROM codice_rules');
     return rows.map((r) => r.id);
   }
 
   async findVersionById(id: string): Promise<CodiceVersion | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM codice_versions WHERE id = ?', [id]);
     return row ? this.mapVersion(row) : undefined;
   }
 
   /** La versión que aprobó una votación, si ya se aplicó. */
   async findVersionByProposalId(proposalId: string): Promise<CodiceVersion | undefined> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT * FROM codice_versions WHERE proposalId = ?', [proposalId]);
     return row ? this.mapVersion(row) : undefined;
   }
 
   /** Siguiente número libre dentro de una sección, por ejemplo '1.7'. */
   async nextReference(sectionNumber: number): Promise<string> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const rows = await db.all<any[]>(
       `SELECT r.reference FROM codice_rules r
          JOIN codice_sections s ON r.sectionId = s.id
@@ -372,7 +358,7 @@ export class CodiceRepository {
   }
 
   async countRules(): Promise<number> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const row = await db.get<any>('SELECT COUNT(*) AS count FROM codice_rules');
     return row?.count ?? 0;
   }

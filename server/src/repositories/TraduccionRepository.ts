@@ -1,4 +1,4 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { Genero } from '../models/catalogo/Genero';
 import { TraduccionPersonaje } from '../models/catalogo/TraduccionPersonaje';
 
@@ -13,10 +13,10 @@ export interface VarianteTraducciones {
  * traducciones_personajes; genero '' en los idiomas que no lo distinguen).
  * Solo guarda y lee.
  */
-export class TraduccionRepository {
+export class TraduccionRepository extends BaseBDRepository {
   /** Las de ese género o, si el idioma no distingue géneros, las únicas que tiene. */
   async deIdioma(idiomaId: string, genero: Genero): Promise<TraduccionPersonaje[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const filas = await db.all<any[]>(
       `SELECT * FROM traducciones_personajes WHERE idiomaId = ? AND genero IN ('', ?) ORDER BY personajeId`,
       [idiomaId, genero],
@@ -37,9 +37,7 @@ export class TraduccionRepository {
    * vez (si algo falla a medias, se quedan las anteriores).
    */
   async reemplazarDeIdioma(idiomaId: string, variantes: VarianteTraducciones[]): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run('DELETE FROM traducciones_personajes WHERE idiomaId = ?', [idiomaId]);
       for (const { genero, traducciones } of variantes) {
         for (const t of traducciones) {
@@ -62,10 +60,6 @@ export class TraduccionRepository {
           );
         }
       }
-      await db.exec('COMMIT;');
-    } catch (e) {
-      await db.exec('ROLLBACK;');
-      throw e;
-    }
+    });
   }
 }

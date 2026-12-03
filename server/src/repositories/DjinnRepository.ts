@@ -1,15 +1,15 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import { ReglaDjinn } from '../models/catalogo/ReglaDjinn';
 
 /**
  * Las reglas del Djinn (tabla reglas_djinn), copia local de las de la fuente.
  * Solo guarda y lee: no sabe de dónde vienen ni cómo se sincronizan.
  */
-export class DjinnRepository {
+export class DjinnRepository extends BaseBDRepository {
   /** Las reglas entre dos de estos personajes (las dos mitades del par, entre los ids). */
   async entrePersonajes(ids: string[]): Promise<ReglaDjinn[]> {
     if (ids.length < 2) return [];
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const marcas = ids.map(() => '?').join(', ');
     const filas = await db.all<any[]>(
       `SELECT * FROM reglas_djinn WHERE personajeA IN (${marcas}) AND personajeB IN (${marcas})
@@ -21,7 +21,7 @@ export class DjinnRepository {
 
   /** Cuándo se sincronizó por última vez, o null si no hay ninguna regla. */
   async ultimaSincronizacion(): Promise<Date | null> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const fila = await db.get<{ ultima: string | null }>('SELECT MAX(sincronizadoEn) AS ultima FROM reglas_djinn');
     return fila?.ultima ? new Date(fila.ultima) : null;
   }
@@ -31,9 +31,7 @@ export class DjinnRepository {
    * quedan las anteriores). Un par repetido se queda con la primera.
    */
   async reemplazarTodas(reglas: ReglaDjinn[], sincronizadoEn: string): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run('DELETE FROM reglas_djinn');
       for (const r of reglas) {
         await db.run(
@@ -42,10 +40,6 @@ export class DjinnRepository {
           [r.personajes[0], r.personajes[1], r.texto, sincronizadoEn],
         );
       }
-      await db.exec('COMMIT;');
-    } catch (e) {
-      await db.exec('ROLLBACK;');
-      throw e;
-    }
+    });
   }
 }

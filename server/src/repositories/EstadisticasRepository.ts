@@ -1,4 +1,4 @@
-import { DatabaseRepository } from './DatabaseRepository';
+import { BaseBDRepository } from './BaseBDRepository';
 import type { AsientoPartida, RegistroPartida } from '../models/botc/partida/proyecciones/resumenPartida';
 import type { RegistroVotacion } from '../models/botc/partida/tiposPartida';
 import type { EntradaDiario } from '../models/botc/partida/diario';
@@ -95,16 +95,14 @@ export interface PerfilPublico {
   estadisticasPublicas: boolean;
 }
 
-export class EstadisticasRepository {
+export class EstadisticasRepository extends BaseBDRepository {
   /**
    * Guarda una partida terminada y lo de cada uno, de una vez. Si ya estaba guardada
    * (se deshizo la revelación y se volvió a revelar), la sustituye.
    */
   async guardar(r: RegistroPartida): Promise<void> {
-    const db = await DatabaseRepository.getInstance();
     const { id } = r;
-    await db.exec('BEGIN TRANSACTION;');
-    try {
+    await this.transaccion(async (db) => {
       await db.run('DELETE FROM sala_partidas_participantes WHERE partidaId = ?', [id]);
       await db.run('DELETE FROM sala_partidas WHERE id = ?', [id]);
       await db.run(
@@ -132,16 +130,12 @@ export class EstadisticasRepository {
       for (const userId of r.narradores) {
         await db.run("INSERT OR IGNORE INTO sala_partidas_participantes (partidaId, userId, papel) VALUES (?, ?, 'narrador')", [id, userId]);
       }
-      await db.exec('COMMIT;');
-    } catch (err) {
-      await db.exec('ROLLBACK;');
-      throw err;
-    }
+    });
   }
 
   /** Las partidas de alguien, de la más reciente a la más antigua. */
   async participaciones(userId: string): Promise<Participacion[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const filas = await db.all<any[]>(
       `SELECT p.id AS partidaId, p.fecha, p.guion, p.edicion, p.ganador, p.dias, p.jugadores,
               pp.papel, pp.roles, pp.rolFinal, pp.alineamientoInicial, pp.alineamientoFinal, pp.gano, pp.vivo,
@@ -159,7 +153,7 @@ export class EstadisticasRepository {
    * reciente a la más antigua, con todo lo guardado y todos los que tenían cuenta.
    */
   async historial(userId: string): Promise<PartidaGuardada[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const partidas = await db.all<any[]>(
       `SELECT p.* FROM sala_partidas p
         WHERE p.id IN (SELECT partidaId FROM sala_partidas_participantes WHERE userId = ?)
@@ -212,21 +206,21 @@ export class EstadisticasRepository {
 
   /** Cuántas partidas ha jugado alguien (como jugador). */
   async contarPartidas(userId: string): Promise<number> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const fila = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM sala_partidas_participantes WHERE userId = ? AND papel = 'jugador'", [userId]);
     return fila?.n ?? 0;
   }
 
   /** Si alguien tiene sus estadísticas públicas. */
   async sonPublicas(userId: string): Promise<boolean> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const fila = await db.get<{ estadisticasPublicas: number }>('SELECT estadisticasPublicas FROM users WHERE id = ?', [userId]);
     return fila?.estadisticasPublicas === 1;
   }
 
   /** Quienes tienen las estadísticas públicas y alguna partida, por nombre. */
   async publicos(): Promise<JugadorPublico[]> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return db.all(
       `SELECT u.id AS userId, u.username, u.profilePicture, COUNT(pp.partidaId) AS partidas
          FROM users u JOIN sala_partidas_participantes pp ON pp.userId = u.id
@@ -238,7 +232,7 @@ export class EstadisticasRepository {
 
   /** Lo público de alguien (su perfil para los demás): nada de correo ni datos personales. */
   async perfil(userId: string): Promise<PerfilPublico | null> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     const fila = await db.get<any>('SELECT id, username, profilePicture, createdAt, estadisticasPublicas FROM users WHERE id = ?', [userId]);
     return fila
       ? { userId: fila.id, username: fila.username, profilePicture: fila.profilePicture ?? null, createdAt: fila.createdAt, estadisticasPublicas: fila.estadisticasPublicas === 1 }
@@ -246,7 +240,7 @@ export class EstadisticasRepository {
   }
 
   async nombreDe(userId: string): Promise<{ username: string; profilePicture: string | null } | null> {
-    const db = await DatabaseRepository.getInstance();
+    const db = await this.db();
     return (await db.get<{ username: string; profilePicture: string | null }>('SELECT username, profilePicture FROM users WHERE id = ?', [userId])) ?? null;
   }
 }
