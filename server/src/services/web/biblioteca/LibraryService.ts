@@ -34,6 +34,7 @@ import { DocumentoBibliotecaModel } from '../../../models/web/biblioteca/Documen
 import { EnlaceBibliotecaModel } from '../../../models/web/biblioteca/EnlaceBibliotecaModel';
 import { PartidaPovModel } from '../../../models/web/biblioteca/PartidaPovModel';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
+import { esAdmin } from '../../../models/web/usuarios/roles';
 
 /** El archivo que sube el middleware de subida (multer). */
 interface ArchivoSubido {
@@ -67,7 +68,7 @@ export class LibraryService {
 
   private async verifyAdmin(userId: string): Promise<void> {
     const user = await this.usuarios.buscar(userId);
-    if (!user || !user.roles || !user.roles.includes('admin')) {
+    if (!esAdmin(user)) {
       throw new Error('No tienes permisos de Administrador para realizar esta acción.');
     }
   }

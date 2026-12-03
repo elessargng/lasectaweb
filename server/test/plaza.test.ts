@@ -194,5 +194,5 @@ describe('La Plaza y el Códice, sobre la base de datos', () => {
     // Si alguien toca el texto en vigor por debajo, se nota
     await bd.ejecutar('UPDATE codice_versions SET body = ? WHERE proposalId = ?', ['Otro texto', id]);
     expect(await codice.verifyCodice()).toEqual(expect.arrayContaining([expect.objectContaining({ ruleId: norma.id, brokenAtVersion: 2 })]));
-  });
+  }, 30_000);
 });

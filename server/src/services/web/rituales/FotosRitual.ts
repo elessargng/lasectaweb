@@ -20,6 +20,7 @@ import type { IUserRepository } from '../../../interfaces/repositories/web/usuar
 import { FotoRitualModel } from '../../../models/web/rituales/FotoRitualModel';
 import { RitualModel } from '../../../models/web/rituales/RitualModel';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
+import { organiza } from '../../../models/web/usuarios/roles';
 
 /** Una foto que llega, ya comprobada y por guardar. */
 interface FotoNueva {
@@ -132,7 +133,7 @@ export class FotosRitual {
 
   private async organiza(userId: string): Promise<boolean> {
     const user = await this.usuarios.buscar(userId);
-    return !!user && (user.roles.includes('narrador') || user.roles.includes('admin'));
+    return organiza(user);
   }
 
   private borrarArchivo(ritualId: string, src: string): void {

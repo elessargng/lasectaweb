@@ -22,6 +22,7 @@ import {
   RITUAL_STATUSES,
   RITUAL_TYPES
 } from '../../../models/web/rituales/rituals';
+import { esNarrador, organiza } from '../../../models/web/usuarios/roles';
 
 function villacuervosPlayUrl(playId: number, slug: string): string {
   return `https://villacuervos.es/partidas/${process.env.VILLACUERVOS_CULT_SLUG}/${playId}/${slug}`;
@@ -108,7 +109,7 @@ export class RitualService {
     if (!user) {
       throw new Error('Usuario no encontrado.');
     }
-    if (!user.roles.includes('narrador') && !user.roles.includes('admin')) {
+    if (!organiza(user)) {
       throw new Error('Acceso denegado. Se requiere el rol de narrador.');
     }
   }
@@ -145,7 +146,7 @@ export class RitualService {
   async listStorytellers(userId: string): Promise<Array<{ id: string; username: string }>> {
     await this.checkOrganizerPermission(userId);
     return (await this.usuarios.todos())
-      .filter((u) => u.roles.includes('narrador'))
+      .filter(esNarrador)
       .map((u) => ({ id: u.id, username: u.username }))
       .sort((a, b) => a.username.localeCompare(b.username));
   }

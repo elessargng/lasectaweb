@@ -11,6 +11,7 @@ import type { TraduccionVillacuervosDto } from '../../../dto/comun/villacuervos/
 import type { PartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/PartidaPublicadaVillacuervosDto';
 import type { NuevaPartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
 import type { CambiosPartidaVillacuervosDto } from '../../../dto/comun/villacuervos/CambiosPartidaVillacuervosDto';
+import { esNarrador } from '../../../models/web/usuarios/roles';
 
 export class VillacuervosService {
   private readonly villacuervos: VillacuervosModel;
@@ -29,7 +30,7 @@ export class VillacuervosService {
     if (!user) {
       throw new Error('Usuario no encontrado.');
     }
-    if (!user.roles.includes('narrador')) {
+    if (!esNarrador(user)) {
       throw new Error('Acceso denegado. Se requiere el rol de narrador.');
     }
   }

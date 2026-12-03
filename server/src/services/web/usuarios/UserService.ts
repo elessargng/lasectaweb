@@ -15,6 +15,7 @@ import type { IImagenRepository } from '../../../interfaces/repositories/comun/I
 import { UserModel } from '../../../models/web/usuarios/UserModel';
 import { SolicitudRolModel } from '../../../models/web/usuarios/SolicitudRolModel';
 import { FotoPerfilModel } from '../../../models/web/usuarios/FotoPerfilModel';
+import { organiza, problemaAlCambiarRoles, veLasCuentas } from '../../../models/web/usuarios/roles';
 
 // Duración del token de sesión: un día por defecto, 30 con «Recordarme».
 const SESSION_TTL = '1d';
@@ -328,7 +329,7 @@ export class UserService {
       throw new Error('Usuario no encontrado.');
     }
 
-    if (!actor.roles.includes('admin') && !actor.roles.includes('narrador')) {
+    if (!organiza(actor)) {
       throw new Error('No tienes permisos para ver solicitudes de rol.');
     }
 
@@ -345,7 +346,7 @@ export class UserService {
       throw new Error('Actor no encontrado.');
     }
 
-    if (!actor.roles.includes('admin') && !actor.roles.includes('narrador')) {
+    if (!organiza(actor)) {
       throw new Error('No tienes permisos para resolver solicitudes de rol.');
     }
 
@@ -381,7 +382,7 @@ export class UserService {
       throw new Error('Actor no encontrado.');
     }
 
-    if (!actor.roles.includes('admin') && !actor.roles.includes('narrador') && !actor.roles.includes('editor')) {
+    if (!veLasCuentas(actor)) {
       throw new Error('No tienes permisos para listar usuarios.');
     }
 
@@ -400,22 +401,8 @@ export class UserService {
       throw new Error('Usuario destino no encontrado.');
     }
 
-    // Validar permisos del actor
-    const isActorAdmin = actor.roles.includes('admin');
-    const isActorNarrador = actor.roles.includes('narrador');
-
-    if (!isActorAdmin && !isActorNarrador) {
-      throw new Error('No tienes permisos para modificar roles.');
-    }
-
-    // Un narrador no puede asignar ni quitar el rol de administrador
-    if (!isActorAdmin && isActorNarrador) {
-      const hasAdminInNew = newRoles.includes('admin');
-      const hasAdminInOld = targetUser.roles.includes('admin');
-      if (hasAdminInNew !== hasAdminInOld) {
-        throw new Error('Los Narradores no pueden asignar ni revocar el rol de Administrador.');
-      }
-    }
+    const problema = problemaAlCambiarRoles(actor, { actuales: targetUser.roles, nuevos: newRoles });
+    if (problema) throw new Error(problema);
 
     targetUser.roles = newRoles;
     const updatedUser = await this.usuarios.actualizar(targetUser);

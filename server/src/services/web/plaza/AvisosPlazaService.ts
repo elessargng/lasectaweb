@@ -7,9 +7,7 @@ import { PlazaRepository } from '../../../repositories/sqlite/web/plaza/PlazaRep
 import type { IUserRepository } from '../../../interfaces/repositories/web/usuarios/IUserRepository';
 import type { IPlazaRepository } from '../../../interfaces/repositories/web/plaza/IPlazaRepository';
 import { sendPlazaIntegrityAlert, sendPlazaResultAnnouncement, type PlazaResultAnnouncement } from '../../../infra/mailer';
-
-/** Recibe los avisos del vigilante: siempre quien administra, y quien los active. */
-const recibeAvisos = (u: UserDto) => !!u.vigilanteAlerts || u.roles.includes('admin');
+import { recibeAvisosDelVigilante } from '../../../models/web/usuarios/roles';
 
 /** Los avisos de La Plaza a la comunidad, por correo. */
 export class AvisosPlazaService {
@@ -35,7 +33,7 @@ export class AvisosPlazaService {
   async anunciarResultado(resultado: PlazaResultAnnouncement): Promise<void> {
     const usuarios = await this.alcanzables();
     await sendPlazaResultAnnouncement(
-      usuarios.map((u) => ({ email: u.email, receivesAlerts: recibeAvisos(u) })),
+      usuarios.map((u) => ({ email: u.email, receivesAlerts: recibeAvisosDelVigilante(u) })),
       resultado,
     );
   }
@@ -47,7 +45,7 @@ export class AvisosPlazaService {
    * la verificación pública de cada votación y del Códice.
    */
   async avisarIncidencias(problemas: VerificationResult[]): Promise<void> {
-    const destinatarios = (await this.alcanzables()).filter(recibeAvisos).map((u) => u.email);
+    const destinatarios = (await this.alcanzables()).filter(recibeAvisosDelVigilante).map((u) => u.email);
     const incidencias = await Promise.all(
       problemas.map(async (p) => {
         const propuesta = await this.propuestas.buscar(p.proposalId);

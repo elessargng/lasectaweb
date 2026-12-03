@@ -1,5 +1,6 @@
 import type { LibraryAccessLevel } from './library';
 import type { LibrarySectionDto } from '../../../dto/web/biblioteca/LibrarySectionDto';
+import { esAdmin } from '../usuarios/roles';
 
 /**
  * Cualquier elemento de La Biblioteca (sección, documento o enlace) sobre el que
@@ -42,7 +43,7 @@ export function canAccess(target: AccessControlled, ctx: AccessContext): boolean
 export function contextoDeAcceso(roles?: string[]): AccessContext {
   return {
     isAuthenticated: !!roles,
-    isAdmin: roles?.includes('admin') || false,
+    isAdmin: esAdmin({ roles }),
     roles: roles || []
   };
 }
