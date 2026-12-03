@@ -13,7 +13,11 @@ import {
 import {
   apertura, diaDeParticipacion, entradaDeAnulacion, entradaDeCierre, entradaDeVoto, huellaDelEnunciado,
 } from '../src/models/web/plaza/cadena';
-import { siguienteReferencia, versionSiguiente } from '../src/models/web/codice/versiones';
+import { mismasCondiciones, posicionDeReferencia, siguienteReferencia, versionSiguiente, versionVigente } from '../src/models/web/codice/versiones';
+import { derogacion, motivoParaNoAplicar, problemaAlCrear, problemaAlModificar } from '../src/models/web/codice/aplicacion';
+import { anotarRespaldos, problemaDeAnclas, votacionesQueRespaldan } from '../src/models/web/codice/verificacion';
+import { normaFundacional, textosFundacionales } from '../src/models/web/codice/fundacional';
+import type { RuleWithHistoryDto } from '../src/dto/web/codice/RuleWithHistoryDto';
 import { bloqueaViaRapida, cierreQueToca, plazoDe } from '../src/models/web/plaza/cierre';
 import { comprobacionDeSello, comprobarConvocatoria, nuevaPropuesta } from '../src/models/web/plaza/propuesta';
 import { problemaDelCuadre, problemaDelEnunciado, problemaDelResultado } from '../src/models/web/plaza/verificacion';
@@ -22,20 +26,20 @@ import type { LedgerEntryDto } from '../src/dto/web/plaza/LedgerEntryDto';
 
 const DIA = 24 * 60 * 60 * 1000;
 const propuesta: ProposalDto = {
-  id: 'p1', authorId: 'u1', title: 'Título', description: 'Descripción', kind: 'edicto', mode: 'secreto',
+  id: 'p1', authorId: 'u1', title: 'TÃ­tulo', description: 'DescripciÃ³n', kind: 'edicto', mode: 'secreto',
   status: 'abierta', createdAt: new Date('2026-01-01T10:00:00Z'), deadlineAt: new Date('2026-01-15T10:00:00Z'), fastTrackBlocked: false,
 };
 const objetivo = { targetAction: 'modificar' as const, targetRuleId: 'r1', proposedBody: 'Texto', proposedBullets: ['a', 'b'] };
 
 describe('la cadena de La Plaza (models/web/plaza/cadena)', () => {
-  it('la apertura arranca de la huella génesis y sella el enunciado, con la clase y el modo', () => {
+  it('la apertura arranca de la huella gÃ©nesis y sella el enunciado, con la clase y el modo', () => {
     const entrada = apertura(propuesta, objetivo);
     expect(entrada).toMatchObject({ sequence: 1, kind: 'apertura', prevHash: GENESIS_HASH, choice: 'edicto:secreto' });
     expect(entrada.contentHash).toBe(computeProposalContentHash({ ...propuesta, ...objetivo }));
     expect(huellaDelEnunciado({ ...propuesta, title: 'Otro' }, objetivo)).not.toBe(entrada.contentHash);
   });
 
-  it('cada eslabón se encadena con el anterior, y la cadena entera verifica y cuenta', () => {
+  it('cada eslabÃ³n se encadena con el anterior, y la cadena entera verifica y cuenta', () => {
     const cadena: LedgerEntryDto[] = [apertura(propuesta, objetivo)];
     const sigue = (encadenar: (cola: { sequence: number; hash: string }) => LedgerEntryDto) =>
       cadena.push(encadenar(cadena[cadena.length - 1]));
@@ -56,7 +60,7 @@ describe('la cadena de La Plaza (models/web/plaza/cadena)', () => {
     expect(verifyChain(cadena)).toMatchObject({ ok: false, brokenAtSequence: 2 });
   });
 
-  it('la participación se apunta sin la hora, para que no se pueda emparejar con la urna', () => {
+  it('la participaciÃ³n se apunta sin la hora, para que no se pueda emparejar con la urna', () => {
     expect(diaDeParticipacion(new Date('2026-03-04T18:25:00Z')).toISOString()).toBe('2026-03-04T00:00:00.000Z');
   });
 });
@@ -64,7 +68,7 @@ describe('la cadena de La Plaza (models/web/plaza/cadena)', () => {
 describe('las reglas de La Plaza (models/web/plaza)', () => {
   const tras = (dias: number) => new Date(propuesta.createdAt.getTime() + dias * DIA);
 
-  it('vía rápida con 15 a favor, 1 en contra como mucho y 3 días; si no, al plazo, más síes que noes', () => {
+  it('vÃ­a rÃ¡pida con 15 a favor, 1 en contra como mucho y 3 dÃ­as; si no, al plazo, mÃ¡s sÃ­es que noes', () => {
     expect(plazoDe(propuesta.createdAt)).toEqual(propuesta.deadlineAt);
     expect(cierreQueToca(propuesta, { si: 15, no: 1 }, tras(3))).toEqual({ reason: 'via_rapida', approved: true });
     expect(cierreQueToca(propuesta, { si: 15, no: 1 }, tras(2.9))).toBeNull();
@@ -75,12 +79,12 @@ describe('las reglas de La Plaza (models/web/plaza)', () => {
     expect(bloqueaViaRapida({ ...propuesta, fastTrackBlocked: true }, { si: 0, no: 2 })).toBe(false);
   });
 
-  it('un acuerdo no toca el Códice y un edicto sí; la propuesta nueva abre con su plazo', () => {
+  it('un acuerdo no toca el CÃ³dice y un edicto sÃ­; la propuesta nueva abre con su plazo', () => {
     const datos = { authorId: 'u1', title: ' T ', description: ' D ', kind: 'edicto' as const, mode: 'normal' as const, target: objetivo };
     expect(() => comprobarConvocatoria(datos)).not.toThrow();
-    expect(() => comprobarConvocatoria({ ...datos, kind: 'acuerdo' })).toThrow('Un acuerdo puntual no modifica el Códice');
+    expect(() => comprobarConvocatoria({ ...datos, kind: 'acuerdo' })).toThrow('Un acuerdo puntual no modifica el CÃ³dice');
     expect(() => comprobarConvocatoria({ ...datos, target: undefined })).toThrow('Un edicto tiene que crear');
-    expect(() => comprobarConvocatoria({ ...datos, target: { targetAction: 'crear', proposedBody: 'x' } })).toThrow('en qué sección');
+    expect(() => comprobarConvocatoria({ ...datos, target: { targetAction: 'crear', proposedBody: 'x' } })).toThrow('en quÃ© secciÃ³n');
     expect(nuevaPropuesta(datos, 'id', propuesta.createdAt)).toMatchObject({
       id: 'id', title: 'T', description: 'D', status: 'abierta', deadlineAt: propuesta.deadlineAt, fastTrackBlocked: false,
     });
@@ -95,7 +99,7 @@ describe('las reglas de La Plaza (models/web/plaza)', () => {
     expect(comprobacionDeSello(propuesta, undefined)).toEqual({ anular: null, recibo: { found: false, annulled: false, canRevote: false } });
   });
 
-  it('la verificación detecta un enunciado cambiado, un resultado que no dan los votos y votos que no cuadran', () => {
+  it('la verificaciÃ³n detecta un enunciado cambiado, un resultado que no dan los votos y votos que no cuadran', () => {
     const inicio = apertura(propuesta, objetivo);
     expect(problemaDelEnunciado([inicio], propuesta, objetivo)).toBeUndefined();
     expect(problemaDelEnunciado([inicio], { ...propuesta, title: 'Otro' }, objetivo)).toMatch('ha cambiado');
@@ -111,8 +115,8 @@ describe('las reglas de La Plaza (models/web/plaza)', () => {
   });
 });
 
-describe('las versiones del Códice (models/web/codice/versiones)', () => {
-  it('la primera parte de la huella génesis, la siguiente de la anterior, y la cadena verifica', () => {
+describe('las versiones del CÃ³dice (models/web/codice/versiones)', () => {
+  it('la primera parte de la huella gÃ©nesis, la siguiente de la anterior, y la cadena verifica', () => {
     const datos = { id: 'v', ruleId: 'r1', body: 'Uno', bullets: [], origin: 'fundacional' as const, createdAt: new Date('2026-01-01T00:00:00Z') };
     const v1 = versionSiguiente(undefined, datos);
     const v2 = versionSiguiente({ version: v1.version, hash: v1.hash! }, { ...datos, body: 'Dos', origin: 'votacion' });
@@ -122,14 +126,70 @@ describe('las versiones del Códice (models/web/codice/versiones)', () => {
     expect(verifyVersionChain([sellada(v1), { ...sellada(v2), body: 'Otro' }])).toMatchObject({ ok: false, brokenAtVersion: 2 });
   });
 
-  it('la siguiente referencia de una sección es la mayor más uno', () => {
+  it('la siguiente referencia de una secciÃ³n es la mayor mÃ¡s uno', () => {
     expect(siguienteReferencia(1, ['1.2', '1.10', '1.3'])).toBe('1.11');
     expect(siguienteReferencia(4, [])).toBe('4.1');
+    expect(posicionDeReferencia('1.11')).toBe(11);
+  });
+
+  it('la vigente es la que marca la norma; las condiciones cuentan en orden', () => {
+    expect(versionVigente({ currentVersionId: 'b', versions: [{ id: 'a' }, { id: 'b' }] })).toEqual({ id: 'b' });
+    expect(mismasCondiciones(undefined, [])).toBe(true);
+    expect(mismasCondiciones(['a', 'b'], ['b', 'a'])).toBe(false);
+  });
+});
+
+describe('aplicar y verificar el CÃ³dice (models/web/codice)', () => {
+  const aprobada = { ...propuesta, status: 'aprobada' as const, finalHash: 'f' };
+  const norma = { id: 'r1', sectionId: 's1', reference: '1.1', kind: 'edicto' as const, position: 1, createdAt: new Date() };
+
+  it('solo se aplica lo aprobado que cambia el CÃ³dice y aÃºn no se ha aplicado; cada acciÃ³n pide lo suyo', () => {
+    expect(motivoParaNoAplicar(aprobada, {})).toBe('Esta votaciÃ³n no modifica el CÃ³dice.');
+    expect(motivoParaNoAplicar(aprobada, { ...objetivo, appliedAt: new Date() })).toBe('Ya se habÃ­a aplicado.');
+    expect(motivoParaNoAplicar(propuesta, objetivo)).toBe('La propuesta no fue aprobada.');
+    expect(motivoParaNoAplicar(aprobada, objetivo)).toBeNull();
+
+    expect(problemaAlCrear({ targetAction: 'crear', proposedBody: 'x' }, undefined)).toBe('Falta la secciÃ³n de la norma.');
+    expect(problemaAlCrear({ targetAction: 'crear', proposedBody: 'x', proposedSectionId: 's9' }, undefined)).toBe('La secciÃ³n no existe.');
+    expect(problemaAlModificar(objetivo, { ...norma, repealedAt: new Date() })).toBe('La norma estÃ¡ derogada.');
+    expect(problemaAlModificar(objetivo, norma)).toBeNull();
+
+    const derogar = { targetAction: 'derogar' as const, targetRuleId: 'r1' };
+    expect(derogacion(derogar, norma, 'p1')).toBe('derogar');
+    expect(derogacion(derogar, { ...norma, repealedAt: new Date(), repealedByProposalId: 'p1' }, 'p1')).toBe('hecha');
+    expect(derogacion(derogar, { ...norma, repealedAt: new Date(), repealedByProposalId: 'p2' }, 'p1')).toEqual({ problema: 'La norma ya estaba derogada por otra votaciÃ³n.' });
+  });
+
+  it('las fundacionales se anclan al CÃ³dice original y las votadas a su votaciÃ³n', () => {
+    const semilla = [{ number: 1, title: 'T', position: 1, articles: [{ reference: '1.1', body: 'Uno', position: 1 }] }];
+    const fundacionales = textosFundacionales(semilla);
+    expect(normaFundacional(semilla[0].articles[0], 's1')).toMatchObject({ kind: 'edicto', origin: 'fundacional', bullets: [] });
+
+    const v = (version: number, extra: object) => ({ id: 'v' + version, ruleId: 'r1', version, body: 'Uno', bullets: [], createdAt: new Date(), ...extra });
+    const conVersiones = (...versions: ReturnType<typeof v>[]): RuleWithHistoryDto => ({
+      ...norma, sectionNumber: 1, sectionTitle: 'T', currentVersionId: versions[0].id, versions: versions as unknown as RuleWithHistoryDto['versions'],
+    });
+    const base = { repetida: false, fundacionales, respaldos: new Map() };
+
+    expect(problemaDeAnclas(conVersiones(v(1, { origin: 'fundacional' })), base)).toBeUndefined();
+    expect(problemaDeAnclas(conVersiones(v(1, { origin: 'fundacional', body: 'Otro' })), base)?.text).toMatch('no coincide');
+
+    const votada = conVersiones(v(2, { origin: 'votacion', proposalId: 'p1', body: 'Texto', bullets: ['a', 'b'], proposalFinalHash: 'f' }), v(1, { origin: 'fundacional' }));
+    const respaldo = { propuesta: aprobada, objetivo, verificacion: { ok: true, proposalId: 'p1', entriesChecked: 3 } };
+    expect(votacionesQueRespaldan(votada)).toEqual(['p1']);
+    expect(problemaDeAnclas(votada, { ...base, respaldos: new Map([['p1', respaldo]]) })).toBeUndefined();
+    expect(problemaDeAnclas(votada, { ...base, respaldos: new Map([['p1', { ...respaldo, objetivo: { ...objetivo, proposedBody: 'Otro' } }]]) })?.text)
+      .toBe('VersiÃ³n 2: el texto en vigor no es el que se votÃ³.');
+    expect(problemaDeAnclas(votada, base)?.text).toBe('VersiÃ³n 2: la votaciÃ³n que lo aprobÃ³ ya no existe.');
+
+    const respaldadas = new Set(['p1']);
+    expect(anotarRespaldos(respaldadas, ['p2'])).toBe(false);
+    expect(anotarRespaldos(respaldadas, ['p1'])).toBe(true);
   });
 });
 
 /** De punta a punta, sobre una SQLite nueva: las huellas que se guardan son las que luego verifican. */
-describe('La Plaza y el Códice, sobre la base de datos', () => {
+describe('La Plaza y el CÃ³dice, sobre la base de datos', () => {
   const archivo = path.join(os.tmpdir(), `plaza-${process.pid}-${Date.now()}.sqlite`);
   const bd = new SqliteConexionBD(archivo);
   const plazaRepo = new PlazaRepository(bd);
@@ -150,7 +210,7 @@ describe('La Plaza y el Códice, sobre la base de datos', () => {
     try { fs.rmSync(archivo); } catch { /* Windows puede tenerlo abierto: es un temporal */ }
   });
 
-  it('se convoca, se vota, se anula y se revota, se cierra por plazo y el Códice cambia; todo verifica', async () => {
+  it('se convoca, se vota, se anula y se revota, se cierra por plazo y el CÃ³dice cambia; todo verifica', async () => {
     const [seccion] = await codice.getCodice();
     const norma = seccion.rules[0];
     expect(await codice.verifyCodice()).toEqual([]);
@@ -159,7 +219,7 @@ describe('La Plaza y el Códice, sobre la base de datos', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-02-01T12:00:00Z'));
     const { id } = await plaza.createProposal({
-      authorId: 'u1', title: 'Cambiar la norma', description: 'Porque sí', kind: 'edicto', mode: 'secreto',
+      authorId: 'u1', title: 'Cambiar la norma', description: 'Porque sÃ­', kind: 'edicto', mode: 'secreto',
       target: { targetAction: 'modificar', targetRuleId: norma.id, proposedBody: 'Texto nuevo', proposedBullets: ['uno', 'dos'] },
     });
 
