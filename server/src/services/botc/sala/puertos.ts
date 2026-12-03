@@ -16,7 +16,7 @@ import type { InstantaneaPartida } from '../../../models/botc/partida/Partida';
 import type { RegistroGuardado } from '../../../models/botc/partida/Registro';
 import type { NarradorVirtualGuardado } from './NarradorVirtualService';
 import type { Temporizador } from '../../../models/botc/narradorVirtual/puertos';
-import type { NarradorIARepository } from '../../../repositories/api/botc/narrador/NarradorIARepository';
+import type { INarradorIARepository } from '../../../interfaces/repositories/botc/narrador/INarradorIARepository';
 import type { IPartidaEnCursoRepository } from '../../../interfaces/repositories/botc/sala/IPartidaEnCursoRepository';
 import type { ProveedorVideo } from './ProveedorVideo';
 
@@ -92,7 +92,7 @@ export interface DependenciasSala {
    * Para Jarvis: el modelo de IA con el que decide para cada usuario (en los tests,
    * uno falso), o null si no tiene. Sin esto, no hay Jarvis.
    */
-  modelosIA?: (userId: string) => Promise<NarradorIARepository | null>;
+  modelosIA?: (userId: string) => Promise<INarradorIARepository | null>;
   /** Las bolsas del narrador virtual en las últimas partidas de cada usuario; sin esto, no se tienen en cuenta. */
   bolsasRecientes?: IBolsasRecientesRepository;
   /** Dónde se guarda la partida en curso para recuperarla tras un reinicio; sin esto, se pierde al reiniciar. */

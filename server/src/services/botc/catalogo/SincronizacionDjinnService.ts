@@ -1,9 +1,9 @@
 import { DjinnRepository } from '../../../repositories/sqlite/botc/catalogo/DjinnRepository';
 import type { IDjinnRepository } from '../../../interfaces/repositories/botc/catalogo/IDjinnRepository';
 import { ReglaDjinnModel } from '../../../models/botc/catalogo/ReglaDjinnModel';
-import { FuenteDjinn } from './FuenteDjinn';
-import { VillacuervosRepository } from '../../../repositories/api/comun/VillacuervosRepository';
-import { VillacuervosFuenteDjinn } from '../../../infra/villacuervos/VillacuervosFuenteDjinn';
+import { FuenteDjinnModel } from '../../../models/botc/catalogo/FuenteDjinnModel';
+import { VillacuervosDjinnRepository } from '../../../repositories/api/botc/catalogo/VillacuervosDjinnRepository';
+import type { IFuenteDjinnRepository } from '../../../interfaces/repositories/botc/catalogo/IFuenteDjinnRepository';
 
 /** Resultado de una sincronización. */
 export interface ResultadoSincronizacionDjinn {
@@ -21,12 +21,14 @@ export interface ResultadoSincronizacionDjinn {
 export class SincronizacionDjinnService {
   private enCurso = false;
   private readonly djinn: ReglaDjinnModel;
+  private readonly fuente: FuenteDjinnModel;
 
   constructor(
-    private fuente: FuenteDjinn = new VillacuervosFuenteDjinn(new VillacuervosRepository()),
+    fuente: IFuenteDjinnRepository = new VillacuervosDjinnRepository(),
     repositorio: IDjinnRepository = new DjinnRepository(),
   ) {
     this.djinn = new ReglaDjinnModel(repositorio);
+    this.fuente = new FuenteDjinnModel(fuente);
   }
 
   /** Sincroniza si no hay reglas o la última sincronización tiene más de `vigenciaMs`. */
@@ -39,7 +41,7 @@ export class SincronizacionDjinnService {
     if (this.enCurso) return { reglas: 0 };
     this.enCurso = true;
     try {
-      const reglas = await this.fuente.obtenerReglas();
+      const reglas = await this.fuente.reglas();
       if (reglas.length === 0) throw new Error('la fuente no ha devuelto reglas del Djinn');
       await this.djinn.reemplazarTodas(reglas, new Date().toISOString());
       return { reglas: reglas.length };

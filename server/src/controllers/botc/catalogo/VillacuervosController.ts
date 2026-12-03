@@ -7,7 +7,7 @@ import { Controlador, Get, Patch, Post } from '../../rutas/decoradores';
 export class VillacuervosController {
   constructor(private villacuervosService = new VillacuervosService()) {}
 
-  @Get('/roles', { respuesta: 'PublicRoleSchema[]' })
+  @Get('/roles', { respuesta: 'RolVillacuervosDto[]' })
   getRoles = async (req: Request, res: Response): Promise<void> => {
     try {
       const roles = await this.villacuervosService.getRoles();
@@ -17,7 +17,7 @@ export class VillacuervosController {
     }
   };
 
-  @Get('/roles/:key', { respuesta: 'PublicRoleSchema' })
+  @Get('/roles/:key', { respuesta: 'RolVillacuervosDto' })
   getRoleByKey = async (req: Request, res: Response): Promise<void> => {
     try {
       const { key } = req.params;
@@ -28,7 +28,7 @@ export class VillacuervosController {
     }
   };
 
-  @Get('/jinxes', { respuesta: 'PublicJinxSchema[]' })
+  @Get('/jinxes', { respuesta: 'JinxVillacuervosDto[]' })
   getJinxes = async (req: Request, res: Response): Promise<void> => {
     try {
       const jinxes = await this.villacuervosService.getJinxes();
@@ -38,7 +38,7 @@ export class VillacuervosController {
     }
   };
 
-  @Get('/translations', { respuesta: 'PublicPackSchema[]' })
+  @Get('/translations', { respuesta: 'PaqueteVillacuervosDto[]' })
   getTranslations = async (req: Request, res: Response): Promise<void> => {
     try {
       const packs = await this.villacuervosService.getTranslationPacks();
@@ -66,7 +66,7 @@ export class VillacuervosController {
     }
   };
 
-  @Get('/plays/pending', { respuesta: 'PublicPlaySchema[]' })
+  @Get('/plays/pending', { respuesta: 'PartidaPublicadaVillacuervosDto[]' })
   getPendingPlays = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const plays = await this.villacuervosService.getPendingPlays();
@@ -80,8 +80,8 @@ export class VillacuervosController {
   @Post('/plays', {
     sesion: 'obligatoria',
     resumen: 'Apuntar una partida (narradores)',
-    cuerpo: 'PublicPlayCreateSchema',
-    respuesta: 'PublicPlaySchema',
+    cuerpo: 'NuevaPartidaPublicadaVillacuervosDto',
+    respuesta: 'PartidaPublicadaVillacuervosDto',
   })
   createPlay = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -97,7 +97,7 @@ export class VillacuervosController {
     }
   };
 
-  @Patch('/plays/:playSlug', { sesion: 'obligatoria', cuerpo: 'PublicPlayUpdateSchema', respuesta: 'PublicPlaySchema' })
+  @Patch('/plays/:playSlug', { sesion: 'obligatoria', cuerpo: 'CambiosPartidaVillacuervosDto', respuesta: 'PartidaPublicadaVillacuervosDto' })
   updatePlay = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {

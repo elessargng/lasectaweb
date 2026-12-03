@@ -113,6 +113,90 @@
     ],
     "description": "Un asiento de la mesa en el historial; si quien se sentaba no se puede ver, va vacío y oculto."
   },
+  "CambiosPartidaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "date": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "text": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "script_id": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "link": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "address": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rules_explanation": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "roles_explanation": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "multiple_lists": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "difficulty": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "age_limit": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "public": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "in_person": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "description": "Lo que se cambia de una partida publicada en Villacuervos."
+  },
   "CausaMuerte": {
     "type": "string",
     "description": "Por qué muere alguien: lo ejecuta la plaza, lo expulsa (un viajero), lo mata el narrador a mano o lo mata una habilidad (el id del personaje: el demonio, el Exterminador…)."
@@ -2136,6 +2220,26 @@
       "na"
     ]
   },
+  "JinxVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "first_role": {
+        "type": "string"
+      },
+      "second_role": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "first_role",
+      "second_role",
+      "text"
+    ],
+    "description": "Una regla del Djinn («jinx») tal como la da la API de Villacuervos."
+  },
   "JugadorPublicoDto": {
     "type": "object",
     "properties": {
@@ -2505,6 +2609,160 @@
     ],
     "description": "Una sección (carpeta) de La Biblioteca; en el árbol, con sus subsecciones y sus elementos."
   },
+  "ListaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "name": {
+        "type": "string"
+      },
+      "order": {
+        "type": "number"
+      },
+      "max_players": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "player_count": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "order",
+      "max_players",
+      "player_count"
+    ],
+    "description": "Una lista de inscripción de una partida de Villacuervos."
+  },
+  "NuevaListaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "order": {
+        "type": "number"
+      },
+      "max_players": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "name",
+      "order"
+    ],
+    "description": "Una lista de inscripción para una partida nueva en Villacuervos."
+  },
+  "NuevaPartidaPublicadaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string"
+      },
+      "text": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "script_id": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "link": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "address": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rules_explanation": {
+        "type": "boolean"
+      },
+      "roles_explanation": {
+        "type": "boolean"
+      },
+      "multiple_lists": {
+        "type": "boolean"
+      },
+      "difficulty": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "age_limit": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "public": {
+        "type": "boolean"
+      },
+      "in_person": {
+        "type": "boolean"
+      },
+      "lists": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NuevaListaVillacuervosDto"
+        }
+      }
+    },
+    "required": [
+      "name",
+      "date",
+      "lists"
+    ],
+    "description": "Una partida nueva para publicar en Villacuervos."
+  },
+  "PaqueteVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "slug": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "language": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "has_genres": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "slug",
+      "name",
+      "language",
+      "has_genres"
+    ],
+    "description": "Un paquete de traducción (un idioma) de la API de Villacuervos."
+  },
   "ParticipacionPartidaDto": {
     "type": "object",
     "properties": {
@@ -2861,6 +3119,48 @@
     ],
     "description": "Alguien con cuenta en una partida del historial, con su nombre y si sus estadísticas son públicas."
   },
+  "PartidaPublicadaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string"
+      },
+      "script_name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "in_person": {
+        "type": "boolean"
+      },
+      "lists": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ListaVillacuervosDto"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "date",
+      "script_name",
+      "in_person",
+      "lists"
+    ],
+    "description": "Una partida publicada en Villacuervos."
+  },
   "PerfilPublicoDto": {
     "type": "object",
     "properties": {
@@ -3094,386 +3394,6 @@
       "abierta",
       "aprobada",
       "rechazada"
-    ]
-  },
-  "PublicJinxSchema": {
-    "type": "object",
-    "properties": {
-      "first_role": {
-        "type": "string"
-      },
-      "second_role": {
-        "type": "string"
-      },
-      "text": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "first_role",
-      "second_role",
-      "text"
-    ]
-  },
-  "PublicPackSchema": {
-    "type": "object",
-    "properties": {
-      "slug": {
-        "type": "string"
-      },
-      "name": {
-        "type": "string"
-      },
-      "language": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "has_genres": {
-        "type": "boolean"
-      }
-    },
-    "required": [
-      "slug",
-      "name",
-      "language",
-      "has_genres"
-    ]
-  },
-  "PublicPlayCreateSchema": {
-    "type": "object",
-    "properties": {
-      "name": {
-        "type": "string"
-      },
-      "date": {
-        "type": "string"
-      },
-      "text": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "script_id": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "link": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "address": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "rules_explanation": {
-        "type": "boolean"
-      },
-      "roles_explanation": {
-        "type": "boolean"
-      },
-      "multiple_lists": {
-        "type": "boolean"
-      },
-      "difficulty": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "age_limit": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "public": {
-        "type": "boolean"
-      },
-      "in_person": {
-        "type": "boolean"
-      },
-      "lists": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/PublicPlayListCreateSchema"
-        }
-      }
-    },
-    "required": [
-      "name",
-      "date",
-      "lists"
-    ]
-  },
-  "PublicPlayListCreateSchema": {
-    "type": "object",
-    "properties": {
-      "name": {
-        "type": "string"
-      },
-      "order": {
-        "type": "number"
-      },
-      "max_players": {
-        "type": [
-          "number",
-          "null"
-        ]
-      }
-    },
-    "required": [
-      "name",
-      "order"
-    ]
-  },
-  "PublicPlayListSchema": {
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "number"
-      },
-      "name": {
-        "type": "string"
-      },
-      "order": {
-        "type": "number"
-      },
-      "max_players": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "player_count": {
-        "type": "number"
-      }
-    },
-    "required": [
-      "id",
-      "name",
-      "order",
-      "max_players",
-      "player_count"
-    ]
-  },
-  "PublicPlaySchema": {
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "number"
-      },
-      "name": {
-        "type": "string"
-      },
-      "slug": {
-        "type": "string"
-      },
-      "date": {
-        "type": "string"
-      },
-      "script_name": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "in_person": {
-        "type": "boolean"
-      },
-      "lists": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/PublicPlayListSchema"
-        }
-      }
-    },
-    "required": [
-      "id",
-      "name",
-      "slug",
-      "date",
-      "script_name",
-      "in_person",
-      "lists"
-    ]
-  },
-  "PublicPlayUpdateSchema": {
-    "type": "object",
-    "properties": {
-      "name": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "date": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "text": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "script_id": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "link": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "address": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "rules_explanation": {
-        "type": [
-          "boolean",
-          "null"
-        ]
-      },
-      "roles_explanation": {
-        "type": [
-          "boolean",
-          "null"
-        ]
-      },
-      "multiple_lists": {
-        "type": [
-          "boolean",
-          "null"
-        ]
-      },
-      "difficulty": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "age_limit": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "public": {
-        "type": [
-          "boolean",
-          "null"
-        ]
-      },
-      "in_person": {
-        "type": [
-          "boolean",
-          "null"
-        ]
-      }
-    }
-  },
-  "PublicRoleSchema": {
-    "type": "object",
-    "properties": {
-      "key": {
-        "type": "string"
-      },
-      "name": {
-        "type": "string"
-      },
-      "type": {
-        "type": "string"
-      },
-      "edition": {
-        "type": "string"
-      },
-      "ability": {
-        "type": "string"
-      },
-      "reminders": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "global_reminders": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "first_night": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "other_nights": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "first_night_order": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "other_nights_order": {
-        "type": [
-          "number",
-          "null"
-        ]
-      },
-      "setup": {
-        "type": "boolean"
-      },
-      "special": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "image": {
-        "type": [
-          "string",
-          "null"
-        ]
-      }
-    },
-    "required": [
-      "key",
-      "name",
-      "type",
-      "edition",
-      "ability",
-      "reminders",
-      "global_reminders",
-      "first_night",
-      "other_nights",
-      "first_night_order",
-      "other_nights_order",
-      "setup",
-      "special",
-      "image"
     ]
   },
   "RegistroVotacion": {
@@ -3989,6 +3909,94 @@
       "partida_presencial",
       "jornada"
     ]
+  },
+  "RolVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "edition": {
+        "type": "string"
+      },
+      "ability": {
+        "type": "string"
+      },
+      "reminders": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "global_reminders": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "first_night": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "other_nights": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "first_night_order": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "other_nights_order": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "setup": {
+        "type": "boolean"
+      },
+      "special": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "image": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "name",
+      "type",
+      "edition",
+      "ability",
+      "reminders",
+      "global_reminders",
+      "first_night",
+      "other_nights",
+      "first_night_order",
+      "other_nights_order",
+      "setup",
+      "special",
+      "image"
+    ],
+    "description": "Un rol (personaje) tal como lo da la API de Villacuervos."
   },
   "RoleRequestDto": {
     "type": "object",

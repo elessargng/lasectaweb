@@ -1,5 +1,7 @@
 import { baseJev, type ConfigJev } from '../../../../config/jev';
-import type { NarradorIARepository } from './NarradorIARepository';
+import type { INarradorIARepository } from '../../../../interfaces/repositories/botc/narrador/INarradorIARepository';
+import type { PreguntaElegirDto } from '../../../../dto/botc/narrador/PreguntaElegirDto';
+import type { PreguntaSiONoDto } from '../../../../dto/botc/narrador/PreguntaSiONoDto';
 
 /** Lo que espera una respuesta del modelo (ms). */
 export const TOPE_JEV_MS = 15_000;
@@ -31,19 +33,19 @@ function detalle(cuerpo: unknown): string | null {
  * con lo de cada pregunta. Cada llamada tiene un tope de tiempo: si no contesta
  * a tiempo, falla (quien la usa reintenta o decide de otra forma).
  */
-export class NarradorJevRepository implements NarradorIARepository {
+export class NarradorJevRepository implements INarradorIARepository {
   constructor(
     private readonly config: ConfigJev,
     private readonly hacerFetch: typeof fetch = fetch,
   ) {}
 
-  async elegir(contexto: unknown, instrucciones: string, opciones: Record<string, string>): Promise<string> {
+  async elegir({ contexto, instrucciones, opciones }: PreguntaElegirDto): Promise<string> {
     const r = await this.preguntar(contexto, { type: 'choice', instructions: instrucciones, criteria: opciones });
     if (r?.type !== 'choice' || typeof r.choice !== 'string') throw new ErrorJev(NO_SE_ENTIENDE);
     return r.choice;
   }
 
-  async siONo(contexto: unknown, instrucciones: string, si: string, no: string): Promise<number> {
+  async siONo({ contexto, instrucciones, si, no }: PreguntaSiONoDto): Promise<number> {
     const r = await this.preguntar(contexto, { type: 'noul', instructions: instrucciones, criteria: { true: si, false: no } });
     if (r?.type !== 'noul' || typeof r.noul !== 'number') throw new ErrorJev(NO_SE_ENTIENDE);
     return r.noul;
@@ -52,7 +54,7 @@ export class NarradorJevRepository implements NarradorIARepository {
   /** Que responde de verdad: una pregunta mínima de sí o no. */
   async comprobar(): Promise<string | null> {
     try {
-      await this.siONo('Comprobación de La Secta: ¿respondes?', 'Contesta que sí.', 'Sí', 'No');
+      await this.siONo({ contexto: 'Comprobación de La Secta: ¿respondes?', instrucciones: 'Contesta que sí.', si: 'Sí', no: 'No' });
       return null;
     } catch (e) {
       return e instanceof ErrorJev ? e.message : 'No se ha podido comprobar el modelo.';

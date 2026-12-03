@@ -1,7 +1,9 @@
-import { PublicRoleSchema } from './esquemas';
-import type { PersonajeDeFuenteDto } from '../../dto/botc/catalogo/PersonajeDeFuenteDto';
-import { TIPOS_PERSONAJE, TipoPersonaje } from '../../models/botc/catalogo/TipoPersonaje';
-import { normalizarIdPersonaje } from '../../models/botc/personajes/idPersonaje';
+import { BaseVillacuervosRepository } from '../../comun/BaseVillacuervosRepository';
+import type { IFuentePersonajesRepository } from '../../../../interfaces/repositories/botc/catalogo/IFuentePersonajesRepository';
+import type { RolVillacuervosDto } from '../../../../dto/comun/villacuervos/RolVillacuervosDto';
+import type { PersonajeDeFuenteDto } from '../../../../dto/botc/catalogo/PersonajeDeFuenteDto';
+import { TIPOS_PERSONAJE, TipoPersonaje } from '../../../../models/botc/catalogo/TipoPersonaje';
+import { normalizarIdPersonaje } from '../../../../models/botc/personajes/idPersonaje';
 
 /**
  * Otra versión de un icono de Villacuervos: el mismo archivo dentro de una
@@ -45,7 +47,7 @@ export function iconosPorAlineamiento(
  * Traduce un rol de la API de Villacuervos a nuestro modelo. Es el único sitio
  * que conoce los dos formatos; null si el rol no sirve (sin id, nombre o tipo conocido).
  */
-export function personajeDesdeVillacuervos(rol: PublicRoleSchema): PersonajeDeFuenteDto | null {
+export function personajeDesdeVillacuervos(rol: RolVillacuervosDto): PersonajeDeFuenteDto | null {
   if (!rol?.key || !rol.name || !TIPOS_PERSONAJE.includes(rol.type as TipoPersonaje)) return null;
   const tipo = rol.type as TipoPersonaje;
   const { bueno, malvado } = iconosPorAlineamiento(tipo, rol.image);
@@ -65,4 +67,16 @@ export function personajeDesdeVillacuervos(rol: PublicRoleSchema): PersonajeDeFu
     iconoBuenoOrigen: bueno,
     iconoMalvadoOrigen: malvado,
   };
+}
+
+/** Villacuervos como fuente de personajes: pide sus roles (sin caché) y los traduce a nuestro modelo. */
+export class VillacuervosPersonajesRepository extends BaseVillacuervosRepository implements IFuentePersonajesRepository {
+  async obtenerPersonajes(): Promise<PersonajeDeFuenteDto[]> {
+    const roles = await this.fetchRoles();
+    return roles.map(personajeDesdeVillacuervos).filter((p): p is PersonajeDeFuenteDto => p !== null);
+  }
+
+  descargarIcono(url: string): Promise<Buffer | null> {
+    return this.descargarImagen(url);
+  }
 }

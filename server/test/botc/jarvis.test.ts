@@ -5,7 +5,8 @@ import { Jarvis } from '../../src/models/botc/narradorVirtual/estrategias/Jarvis
 import type { FotoPartida } from '../../src/models/botc/narradorVirtual/contexto/FotoPartida';
 import { contextoPara } from '../../src/models/botc/narradorVirtual/contexto/extractores';
 import type { AsientoGrimorio } from '../../src/models/botc/narradorVirtual/grimorio';
-import type { NarradorIARepository } from '../../src/repositories/api/botc/narrador/NarradorIARepository';
+import type { INarradorIARepository } from '../../src/interfaces/repositories/botc/narrador/INarradorIARepository';
+import { NarradorIAModel } from '../../src/models/botc/narradorVirtual/NarradorIAModel';
 import { NarradorIAService } from '../../src/services/botc/sala/NarradorIAService';
 import { Arnes, type Cliente } from './arnes';
 import { conSemilla, guionTroubleBrewing } from './guionDePrueba';
@@ -49,18 +50,18 @@ function modeloFalso({ elegir = (o) => Object.keys(o)[0], siONo = 0, falla = fal
     if (falla) throw new Error('Sin respuesta');
     return r;
   };
-  const modelo: NarradorIARepository = {
-    elegir: async (contexto, instrucciones, opciones) => {
+  const repositorio: INarradorIARepository = {
+    elegir: async ({ contexto, instrucciones, opciones }) => {
       llamadas.push({ contexto, instrucciones, opciones });
       return contestar(elegir(opciones));
     },
-    siONo: async (contexto, instrucciones) => {
+    siONo: async ({ contexto, instrucciones }) => {
       llamadas.push({ contexto, instrucciones });
       return contestar(siONo);
     },
     comprobar: async () => null,
   };
-  return { modelo, llamadas };
+  return { repositorio, modelo: new NarradorIAModel(repositorio), llamadas };
 }
 
 /** Un reloj que no espera. */
@@ -108,9 +109,9 @@ describe('Jarvis', () => {
 
   it('por NarradorIAService queda en el log la petición, la respuesta del modelo y lo que elige', async () => {
     const apuntes: string[] = [];
-    const { modelo } = modeloFalso({ elegir: () => 'a2' });
+    const { repositorio } = modeloFalso({ elegir: () => 'a2' });
     const apuntar = (t: string) => apuntes.push(t);
-    await new Jarvis(new NarradorIAService(modelo, apuntar), apuntar).elegir(DECISION, FOTO);
+    await new Jarvis(new NarradorIAService(repositorio, apuntar), apuntar).elegir(DECISION, FOTO);
     expect(apuntes).toHaveLength(3);
     expect(apuntes[0]).toMatch(/^\[JARVIS\] Petición \(elegir\):\n/);
     expect(JSON.parse(apuntes[0].slice(apuntes[0].indexOf('\n') + 1))).toMatchObject({
@@ -139,11 +140,11 @@ describe('extractores', () => {
 describe('NarradorIAService', () => {
   it('sin modelo, o si no responde, dice por qué; si responde, se usa', async () => {
     expect(await NarradorIAService.para(null)).toBe('Jarvis no está disponible en este servidor.');
-    const { modelo } = modeloFalso();
-    expect(await NarradorIAService.para({ ...modelo, comprobar: async () => 'La key no es válida.' })).toBe(
+    const { repositorio } = modeloFalso();
+    expect(await NarradorIAService.para({ ...repositorio, comprobar: async () => 'La key no es válida.' })).toBe(
       'El modelo de Jarvis no responde: La key no es válida.',
     );
-    expect(await NarradorIAService.para(modelo, () => undefined)).toBeInstanceOf(NarradorIAService);
+    expect(await NarradorIAService.para(repositorio, () => undefined)).toBeInstanceOf(NarradorIAService);
   });
 });
 
@@ -229,7 +230,7 @@ describe('añadir a Jarvis', () => {
       relojNarradorVirtual: { programar: (ms, hacer) => ((t) => () => clearTimeout(t))(setTimeout(hacer, ms / 1000)) },
       modelosIA: async (userId) =>
         opciones.conModelo !== false && userId === 'ana'
-          ? { ...modeloFalso({ falla: opciones.falla }).modelo, comprobar: async () => opciones.comprobar ?? null }
+          ? { ...modeloFalso({ falla: opciones.falla }).repositorio, comprobar: async () => opciones.comprobar ?? null }
           : null,
     });
 

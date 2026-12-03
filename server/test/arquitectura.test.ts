@@ -128,19 +128,16 @@ describe('arquitectura', () => {
           .map((m) => ({ nombre: m.name.getText(sf), parametros: m.parameters.length })),
       }));
     };
-    const repositorios = archivos('repositories').filter((f) => f !== 'repositories/BaseBDRepository.ts');
+    /** Las bases de las que heredan los repositorios (BaseBDRepository, BaseVillacuervosRepository): no son repositorios. */
+    const esBase = (f: string) => /(^|\/)Base\w*Repository(\.ts)?$/.test(f);
+    const repositorios = archivos('repositories').filter((f) => !esBase(f));
     const clases = repositorios.flatMap((f) => clasesDe(f).map((c) => ({ ...c, archivo: f }))).filter((c) => !c.extiende.includes('Error'));
 
-    /** Lo que aún no cumple cada regla: cada tarea del cambio vacía su parte. */
+    /** Lo que aún no cumple cada regla (si algún cambio lo necesita, que lo apunte aquí). */
     const PENDIENTES = {
-      sinInterfaz: [
-        'NarradorJevRepository',
-        'VillacuervosRepository',
-      ],
-      demasiadosParametros: [
-        'NarradorJevRepository.siONo',
-      ],
-      usanOtroRepositorio: ['repositories/api/botc/narrador/NarradorJevRepository.ts'],
+      sinInterfaz: [] as string[],
+      demasiadosParametros: [] as string[],
+      usanOtroRepositorio: [] as string[],
       malNombre: [] as string[],
     };
 
@@ -155,8 +152,8 @@ describe('arquitectura', () => {
       expect(largos.sort()).toEqual([...PENDIENTES.demasiadosParametros].sort());
     });
 
-    it('un repositorio no usa otro repositorio: los coordina el servicio', () => {
-      const permitido = (i: string) => i === 'repositories/BaseBDRepository';
+    it('un repositorio no usa otro repositorio (sí la base de la que hereda): los coordina el servicio', () => {
+      const permitido = (i: string) => esBase(i);
       const fuera = repositorios.filter((f) => importsDe(f).some((i) => i.startsWith('repositories/') && !permitido(i)));
       expect(fuera.sort()).toEqual([...PENDIENTES.usanOtroRepositorio].sort());
     });
@@ -202,15 +199,8 @@ describe('arquitectura', () => {
     const esRepositorio = (texto = '') => /\b\w*Repository\b/.test(texto);
     const conModificador = (p: ts.ParameterDeclaration) => !!p.modifiers?.some((m) => m.kind !== ts.SyntaxKind.Decorator);
 
-    /** Lo que aún guarda repositorios en el servicio: cada tarea del cambio 1 vacía su parte. */
-    const SERVICIOS_CON_REPOSITORIOS = [
-      // Guardan su fuente (Villacuervos): pasa a repositorio con la tarea de las APIs externas
-      'services/botc/catalogo/SincronizacionDjinnService.ts',
-      'services/botc/catalogo/SincronizacionPersonajesService.ts',
-      'services/botc/catalogo/SincronizacionTraduccionesService.ts',
-      'services/botc/sala/NarradorIAService.ts',
-      'services/comun/villacuervos/VillacuervosService.ts',
-    ];
+    /** Lo que aún guarda repositorios en el servicio (si algún cambio lo necesita, que lo apunte aquí). */
+    const SERVICIOS_CON_REPOSITORIOS = [] as string[];
 
     const modelos = archivos('models').filter((f) => /\/[A-Z]\w*Model\.ts$/.test(f));
 
@@ -300,7 +290,7 @@ describe('arquitectura', () => {
         controllers: ['web', 'botc', 'middlewares', 'rutas'],
         services: ['web', 'botc', 'comun'],
         models: ['web', 'botc', 'comun'],
-        dto: ['web', 'botc', 'database'],
+        dto: ['web', 'botc', 'comun', 'database'],
         'interfaces/repositories': ['web', 'botc', 'comun'],
         'repositories/sqlite': ['web', 'botc'],
         'repositories/memoria': ['web', 'botc'],

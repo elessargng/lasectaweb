@@ -1,31 +1,37 @@
 import type { ModeloNarrador } from '../../../models/botc/narradorVirtual/puertos';
-import type { NarradorIARepository } from '../../../repositories/api/botc/narrador/NarradorIARepository';
+import { NarradorIAModel } from '../../../models/botc/narradorVirtual/NarradorIAModel';
+import type { INarradorIARepository } from '../../../interfaces/repositories/botc/narrador/INarradorIARepository';
 
 /**
  * El narrador de IA (Jarvis) habla con su modelo siempre por aquí, sea cual sea
- * (ver NarradorIARepository): cada pregunta y lo que contesta quedan en el log
+ * (ver INarradorIARepository): cada pregunta y lo que contesta quedan en el log
  * del servidor. Antes de usarlo, se comprueba que responde (ver `para`).
  */
 export class NarradorIAService implements ModeloNarrador {
+  private readonly modelo: NarradorIAModel;
+
   constructor(
-    private readonly repositorio: NarradorIARepository,
+    repositorio: INarradorIARepository,
     /** Dónde se apunta cada pregunta y su respuesta (el log del servidor). */
     private readonly apuntar: (texto: string) => void = (texto) => console.log(texto),
-  ) {}
+  ) {
+    this.modelo = new NarradorIAModel(repositorio);
+  }
 
   /** El servicio con ese modelo, si responde; o por qué no se puede usar. */
-  static async para(repositorio: NarradorIARepository | null, apuntar?: (texto: string) => void): Promise<NarradorIAService | string> {
+  static async para(repositorio: INarradorIARepository | null, apuntar?: (texto: string) => void): Promise<NarradorIAService | string> {
     if (!repositorio) return 'Jarvis no está disponible en este servidor.';
-    const error = await repositorio.comprobar();
-    return error ? `El modelo de Jarvis no responde: ${error}` : new NarradorIAService(repositorio, apuntar);
+    const servicio = new NarradorIAService(repositorio, apuntar);
+    const error = await servicio.modelo.comprobar();
+    return error ? `El modelo de Jarvis no responde: ${error}` : servicio;
   }
 
   async elegir(contexto: unknown, instrucciones: string, opciones: Record<string, string>): Promise<string> {
-    return this.preguntar('elegir', { contexto, instrucciones, opciones }, () => this.repositorio.elegir(contexto, instrucciones, opciones));
+    return this.preguntar('elegir', { contexto, instrucciones, opciones }, () => this.modelo.elegir(contexto, instrucciones, opciones));
   }
 
   async siONo(contexto: unknown, instrucciones: string, si: string, no: string): Promise<number> {
-    return this.preguntar('sí o no', { contexto, instrucciones, si, no }, () => this.repositorio.siONo(contexto, instrucciones, si, no));
+    return this.preguntar('sí o no', { contexto, instrucciones, si, no }, () => this.modelo.siONo(contexto, instrucciones, si, no));
   }
 
   /** Le pregunta al modelo y apunta lo que se manda y lo que contesta (si falla, lo apunta ConRespaldo). */

@@ -6,9 +6,9 @@ import type { IdiomaDto } from '../../../dto/botc/catalogo/IdiomaDto';
 import type { VarianteTraduccionesDto } from '../../../dto/botc/catalogo/VarianteTraduccionesDto';
 import { GENEROS, Genero } from '../../../models/botc/catalogo/Genero';
 import { TraduccionModel } from '../../../models/botc/catalogo/TraduccionModel';
-import { FuenteTraducciones } from './FuenteTraducciones';
-import { VillacuervosRepository } from '../../../repositories/api/comun/VillacuervosRepository';
-import { VillacuervosFuenteTraducciones } from '../../../infra/villacuervos/VillacuervosFuenteTraducciones';
+import { FuenteTraduccionesModel } from '../../../models/botc/catalogo/FuenteTraduccionesModel';
+import { VillacuervosTraduccionesRepository } from '../../../repositories/api/botc/catalogo/VillacuervosTraduccionesRepository';
+import type { IFuenteTraduccionesRepository } from '../../../interfaces/repositories/botc/catalogo/IFuenteTraduccionesRepository';
 import { leerConfigPersonajes } from '../../../config/personajes';
 
 /** Resultado de una sincronización. */
@@ -36,14 +36,16 @@ const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resol
 export class SincronizacionTraduccionesService {
   private enCurso = false;
   private readonly traducciones: TraduccionModel;
+  private readonly fuente: FuenteTraduccionesModel;
 
   constructor(
-    private fuente: FuenteTraducciones = new VillacuervosFuenteTraducciones(new VillacuervosRepository()),
+    fuente: IFuenteTraduccionesRepository = new VillacuervosTraduccionesRepository(),
     idiomas: IIdiomaRepository = new IdiomaRepository(),
     traducciones: ITraduccionRepository = new TraduccionRepository(),
     private pausaEntrePeticionesMs = leerConfigPersonajes().pausaEntrePeticionesMs,
   ) {
     this.traducciones = new TraduccionModel(idiomas, traducciones);
+    this.fuente = new FuenteTraduccionesModel(fuente);
   }
 
   /** Sincroniza si no hay idiomas o la última sincronización tiene más de `vigenciaMs`. */
@@ -56,7 +58,7 @@ export class SincronizacionTraduccionesService {
     if (this.enCurso) return { idiomas: 0, traducciones: 0, fallidos: [] };
     this.enCurso = true;
     try {
-      const idiomas = await this.fuente.obtenerIdiomas();
+      const idiomas = await this.fuente.idiomas();
       if (idiomas.length === 0) throw new Error('la fuente no ha devuelto idiomas');
       const resultado: ResultadoSincronizacionTraducciones = { idiomas: 0, traducciones: 0, fallidos: [] };
       for (const idioma of idiomas) {
@@ -83,7 +85,7 @@ export class SincronizacionTraduccionesService {
     const variantes: VarianteTraduccionesDto[] = [];
     for (const genero of generos) {
       await esperar(this.pausaEntrePeticionesMs);
-      const traducciones = await this.fuente.obtenerTraducciones(idioma.id, genero);
+      const traducciones = await this.fuente.traducciones(idioma.id, genero);
       if (traducciones.length === 0) throw new Error(`sin traducciones${genero ? ` (${genero})` : ''}`);
       variantes.push({ genero, traducciones });
     }

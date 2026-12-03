@@ -14,7 +14,7 @@ import { FotosRitual } from './FotosRitual';
 import { RitualModel } from '../../../models/web/rituales/RitualModel';
 import { InscripcionRitualModel } from '../../../models/web/rituales/InscripcionRitualModel';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
-import { PublicPlayListSchema } from '../../../infra/villacuervos/esquemas';
+import type { ListaVillacuervosDto } from '../../../dto/comun/villacuervos/ListaVillacuervosDto';
 import {
   RitualAttendanceMode,
   MAX_RECURRENCE_DAYS,
@@ -27,7 +27,7 @@ function villacuervosPlayUrl(playId: number, slug: string): string {
   return `https://villacuervos.es/partidas/${process.env.VILLACUERVOS_CULT_SLUG}/${playId}/${slug}`;
 }
 
-function toSignupLists(lists: PublicPlayListSchema[]): RitualSignupListDto[] {
+function toSignupLists(lists: ListaVillacuervosDto[]): RitualSignupListDto[] {
   return [...lists]
     .sort((a, b) => a.order - b.order)
     .map((l) => ({

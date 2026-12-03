@@ -6,7 +6,7 @@ import { SincronizacionPersonajesService } from '../src/services/botc/catalogo/S
 import { RegistroSincronizacionesService } from '../src/services/botc/catalogo/RegistroSincronizacionesService';
 import { TraduccionService } from '../src/services/botc/catalogo/TraduccionService';
 import { GuionService } from '../src/services/botc/catalogo/GuionService';
-import type { FuentePersonajes } from '../src/services/botc/catalogo/FuentePersonajes';
+import type { IFuentePersonajesRepository } from '../src/interfaces/repositories/botc/catalogo/IFuentePersonajesRepository';
 import type { IPersonajeRepository } from '../src/interfaces/repositories/botc/catalogo/IPersonajeRepository';
 import type { IIconoPersonajeRepository } from '../src/interfaces/repositories/botc/catalogo/IIconoPersonajeRepository';
 import type { ISincronizacionRepository } from '../src/interfaces/repositories/botc/catalogo/ISincronizacionRepository';
@@ -14,6 +14,9 @@ import type { IIdiomaRepository } from '../src/interfaces/repositories/botc/cata
 import type { IDjinnRepository } from '../src/interfaces/repositories/botc/catalogo/IDjinnRepository';
 import type { PersonajeDeFuenteDto } from '../src/dto/botc/catalogo/PersonajeDeFuenteDto';
 import type { PersonajeGuardadoDto } from '../src/dto/botc/catalogo/PersonajeGuardadoDto';
+import { personajeDesdeVillacuervos } from '../src/repositories/api/botc/catalogo/VillacuervosPersonajesRepository';
+import { idiomaDesdeVillacuervos, traduccionDesdeVillacuervos } from '../src/repositories/api/botc/catalogo/VillacuervosTraduccionesRepository';
+import { reglaDesdeVillacuervos } from '../src/repositories/api/botc/catalogo/VillacuervosDjinnRepository';
 
 const deFuente = (id: string, extra: Partial<PersonajeDeFuenteDto> = {}): PersonajeDeFuenteDto => ({
   id, nombre: id, tipo: 'demon', edicion: 'troublebrewing', habilidad: '', recordatorios: null, recordatoriosGlobales: null,
@@ -42,13 +45,36 @@ describe('las reglas del catálogo (models/botc/catalogo)', () => {
   });
 });
 
+describe('lo que llega de Villacuervos, en nuestro formato (repositories/api/botc/catalogo)', () => {
+  it('un rol: el id del catálogo y sus iconos bueno y malvado según el tipo; sin tipo conocido no sirve', () => {
+    const rol = {
+      key: 'Imp', name: 'Imp', type: 'demon', edition: 'tb', ability: 'Mata', reminders: null, global_reminders: null,
+      first_night: null, other_nights: 'Despierta', first_night_order: null, other_nights_order: 30, setup: false, special: null,
+      image: 'https://villacuervos.es/media/demon/imp.png',
+    };
+    expect(personajeDesdeVillacuervos(rol)).toMatchObject({
+      id: 'imp', tipo: 'demon', otrasNoches: { orden: 30, recordatorio: 'Despierta' },
+      iconoBuenoOrigen: 'https://villacuervos.es/media/demon/alt/imp.png', iconoMalvadoOrigen: 'https://villacuervos.es/media/demon/imp.png',
+    });
+    expect(personajeDesdeVillacuervos({ ...rol, type: 'otro' })).toBeNull();
+  });
+
+  it('un idioma con su código corto; una traducción vacía no cuenta; un jinx necesita dos personajes distintos', () => {
+    expect(idiomaDesdeVillacuervos({ slug: 'es', name: ' Español ', language: 'spa', has_genres: true })).toEqual({ id: 'es', nombre: 'Español', codigo: 'es', tieneGeneros: true });
+    const vacia = { role: 'imp', name: ' ', ability: '', reminders: null, global_reminders: null, first_night: null, other_nights: null };
+    expect(traduccionDesdeVillacuervos(vacia)).toBeNull();
+    expect(traduccionDesdeVillacuervos({ ...vacia, name: 'Diablillo' })).toMatchObject({ personajeId: 'imp', nombre: 'Diablillo', habilidad: null });
+    expect(reglaDesdeVillacuervos({ first_role: 'Imp', second_role: 'imp', text: 'x' })).toBeNull();
+  });
+});
+
 describe('SincronizacionPersonajesService', () => {
   /** Un catálogo y una carpeta de iconos en memoria. */
   function montar(personajes: PersonajeDeFuenteDto[], ultima: Date | null = null) {
     const guardados = new Map<string, PersonajeGuardadoDto>();
     const archivos = new Set<string>();
     const descargas: string[] = [];
-    const fuente = falso<FuentePersonajes>({
+    const fuente = falso<IFuentePersonajesRepository>({
       obtenerPersonajes: async () => personajes,
       descargarIcono: async (url) => (descargas.push(url), Buffer.from('png')),
     });
