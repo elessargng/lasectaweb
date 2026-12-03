@@ -90,7 +90,7 @@ export class AuthController {
     }
   };
 
-  @Post('/role-request', { sesion: 'obligatoria', respuesta: 'RoleRequest' })
+  @Post('/role-request', { sesion: 'obligatoria', respuesta: 'RoleRequestDto' })
   createRoleRequest = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -105,7 +105,7 @@ export class AuthController {
     }
   };
 
-  @Get('/role-requests/pending', { sesion: 'obligatoria', respuesta: 'RoleRequest[]' })
+  @Get('/role-requests/pending', { sesion: 'obligatoria', respuesta: 'RoleRequestDto[]' })
   listPendingRoleRequests = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -119,7 +119,7 @@ export class AuthController {
     }
   };
 
-  @Get('/role-requests/my', { sesion: 'obligatoria', respuesta: 'RoleRequest[]' })
+  @Get('/role-requests/my', { sesion: 'obligatoria', respuesta: 'RoleRequestDto[]' })
   listMyRoleRequests = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {

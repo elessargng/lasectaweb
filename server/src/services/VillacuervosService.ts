@@ -1,5 +1,6 @@
 import { VillacuervosRepository } from '../repositories/VillacuervosRepository';
 import { UserRepository } from '../repositories/UserRepository';
+import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import {
   PublicRoleSchema,
   PublicJinxSchema,
@@ -13,7 +14,7 @@ import {
 export class VillacuervosService {
   constructor(
     private villacuervosRepository = new VillacuervosRepository(),
-    private userRepository = new UserRepository()
+    private userRepository: IUserRepository = new UserRepository()
   ) {}
 
   private async checkNarradorPermission(userId: string): Promise<void> {

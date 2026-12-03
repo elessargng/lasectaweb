@@ -1,14 +1,16 @@
-import { User } from '../models/User';
+import type { UserDto } from '../dto/usuarios/UserDto';
+import type { RestablecerClaveDto } from '../dto/usuarios/RestablecerClaveDto';
+import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import { BaseBDRepository } from './BaseBDRepository';
 
-export class UserRepository extends BaseBDRepository {
+export class UserRepository extends BaseBDRepository implements IUserRepository {
   private async getUserRoles(userId: string): Promise<('editor' | 'narrador' | 'admin')[]> {
     const db = await this.db();
     const rows = await db.all<{ role: string }[]>('SELECT role FROM user_roles WHERE userId = ?', [userId]);
     return rows.map((r) => r.role as 'editor' | 'narrador' | 'admin');
   }
 
-  private async mapRowToUser(row: any): Promise<User> {
+  private async mapRowToUser(row: any): Promise<UserDto> {
     const roles = await this.getUserRoles(row.id);
     return {
       ...row,
@@ -23,7 +25,7 @@ export class UserRepository extends BaseBDRepository {
     };
   }
 
-  async findByUsername(username: string): Promise<User | undefined> {
+  async findByUsername(username: string): Promise<UserDto | undefined> {
     const db = await this.db();
     const cleanUsername = (username || '').trim();
     const row = await db.get<any>('SELECT * FROM users WHERE LOWER(username) = LOWER(?)', [cleanUsername]);
@@ -32,14 +34,14 @@ export class UserRepository extends BaseBDRepository {
   }
 
 
-  async findById(id: string): Promise<User | undefined> {
+  async findById(id: string): Promise<UserDto | undefined> {
     const db = await this.db();
     const row = await db.get<any>('SELECT * FROM users WHERE id = ?', [id]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
-  async findByConfirmationToken(token: string): Promise<User | undefined> {
+  async findByConfirmationToken(token: string): Promise<UserDto | undefined> {
     const db = await this.db();
     const row = await db.get<any>('SELECT * FROM users WHERE confirmationToken = ?', [token]);
     if (!row) return undefined;
@@ -47,24 +49,24 @@ export class UserRepository extends BaseBDRepository {
   }
 
   /** Puede haber varias cuentas con el mismo correo: se devuelven todas. */
-  async findAllByEmail(email: string): Promise<User[]> {
+  async findAllByEmail(email: string): Promise<UserDto[]> {
     const db = await this.db();
     const rows = await db.all<any[]>('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [(email || '').trim()]);
-    const users: User[] = [];
+    const users: UserDto[] = [];
     for (const row of rows) {
       users.push(await this.mapRowToUser(row));
     }
     return users;
   }
 
-  async findByPasswordResetTokenHash(tokenHash: string): Promise<User | undefined> {
+  async findByPasswordResetTokenHash(tokenHash: string): Promise<UserDto | undefined> {
     const db = await this.db();
     const row = await db.get<any>('SELECT * FROM users WHERE passwordResetTokenHash = ?', [tokenHash]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
-  async setPasswordReset(userId: string, tokenHash: string, expires: Date): Promise<void> {
+  async setPasswordReset({ userId, tokenHash, expires }: RestablecerClaveDto): Promise<void> {
     const db = await this.db();
     await db.run(
       'UPDATE users SET passwordResetTokenHash = ?, passwordResetExpires = ? WHERE id = ?',
@@ -108,17 +110,17 @@ export class UserRepository extends BaseBDRepository {
     return result.changes ?? 0;
   }
 
-  async listAll(): Promise<User[]> {
+  async listAll(): Promise<UserDto[]> {
     const db = await this.db();
     const rows = await db.all<any[]>('SELECT * FROM users');
-    const users: User[] = [];
+    const users: UserDto[] = [];
     for (const row of rows) {
       users.push(await this.mapRowToUser(row));
     }
     return users;
   }
 
-  async save(user: User): Promise<User> {
+  async save(user: UserDto): Promise<UserDto> {
     const db = await this.db();
     await db.run(
       `INSERT INTO users (id, username, realName, botcUsername, email, telegramUsername, passwordHash, profilePicture, isConfirmed, confirmationToken, confirmationTokenExpires, createdAt)
@@ -148,7 +150,7 @@ export class UserRepository extends BaseBDRepository {
     return user;
   }
 
-  async update(user: User): Promise<User> {
+  async update(user: UserDto): Promise<UserDto> {
     const db = await this.db();
     await db.run(
       `UPDATE users SET

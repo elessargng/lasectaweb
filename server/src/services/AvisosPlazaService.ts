@@ -1,21 +1,22 @@
-import { User } from '../models/User';
+import type { UserDto } from '../dto/usuarios/UserDto';
 import { VerificationResult } from '../models/plaza';
 import { UserRepository } from '../repositories/UserRepository';
+import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import { PlazaRepository } from '../repositories/PlazaRepository';
 import { sendPlazaIntegrityAlert, sendPlazaResultAnnouncement, type PlazaResultAnnouncement } from '../infra/mailer';
 
 /** Recibe los avisos del vigilante: siempre quien administra, y quien los active. */
-const recibeAvisos = (u: User) => !!u.vigilanteAlerts || u.roles.includes('admin');
+const recibeAvisos = (u: UserDto) => !!u.vigilanteAlerts || u.roles.includes('admin');
 
 /** Los avisos de La Plaza a la comunidad, por correo. */
 export class AvisosPlazaService {
   constructor(
-    private usuarios = new UserRepository(),
+    private usuarios: IUserRepository = new UserRepository(),
     private plazaRepository = new PlazaRepository(),
   ) {}
 
-  private async alcanzables(): Promise<User[]> {
-    return (await this.usuarios.listAll()).filter((u: User) => u.isConfirmed && !!u.email);
+  private async alcanzables(): Promise<UserDto[]> {
+    return (await this.usuarios.listAll()).filter((u: UserDto) => u.isConfirmed && !!u.email);
   }
 
   /**

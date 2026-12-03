@@ -13,6 +13,7 @@ import { ImagenDiscoRepository, type ImagenRepository } from '../repositories/Im
 import { RitualPhotoRepository } from '../repositories/RitualPhotoRepository';
 import { RitualRepository } from '../repositories/RitualRepository';
 import { UserRepository } from '../repositories/UserRepository';
+import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 
 /** Una foto que llega, ya comprobada y por guardar. */
 interface FotoNueva {
@@ -34,7 +35,7 @@ export class FotosRitual {
     private readonly imagenes: ImagenRepository = new ImagenDiscoRepository(),
     private readonly fotos = new RitualPhotoRepository(),
     private readonly rituales = new RitualRepository(),
-    private readonly usuarios = new UserRepository()
+    private readonly usuarios: IUserRepository = new UserRepository()
   ) {}
 
   /** A los eventos, las fotos que puede ver quien los pide (los demás rituales no llevan). */

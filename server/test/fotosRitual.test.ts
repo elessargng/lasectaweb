@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { puedeVerFoto, type Ritual, type RitualPhoto } from '../src/models/rituals';
-import type { User } from '../src/models/User';
+import type { UserDto } from '../src/dto/usuarios/UserDto';
 import { MemoriaImagenRepository } from '../src/repositories/ImagenRepository';
 import type { RitualPhotoEn, RitualPhotoRepository } from '../src/repositories/RitualPhotoRepository';
 import type { RitualRepository } from '../src/repositories/RitualRepository';
-import type { UserRepository } from '../src/repositories/UserRepository';
+import type { IUserRepository } from '../src/interfaces/repositories/IUserRepository';
 import { FotosRitual } from '../src/services/FotosRitual';
+import { falso } from './falso';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
@@ -35,9 +36,9 @@ function montar() {
     findById: async (id: string) => rituales.find((r) => r.id === id),
     listWithPhotos: async () => rituales.filter((r) => guardadas.some((f) => f.ritualId === r.id)).map((r) => ({ ...r }))
   } as unknown as RitualRepository;
-  const usuarios = {
-    findById: async (id: string) => ({ id, roles: id === 'narradora' ? ['narrador'] : [] }) as unknown as User
-  } as unknown as UserRepository;
+  const usuarios = falso<IUserRepository>({
+    findById: async (id: string) => ({ id, roles: id === 'narradora' ? ['narrador'] : [] }) as unknown as UserDto
+  });
   const imagenes = new MemoriaImagenRepository();
   const servicio = new FotosRitual(imagenes, fotos, ritualRepo, usuarios);
   const verComo = async (userId?: string) => (await servicio.adjuntar([{ ...rituales[0] }], userId))[0].photos ?? [];

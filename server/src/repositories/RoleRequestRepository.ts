@@ -1,8 +1,9 @@
-import { RoleRequest } from '../models/RoleRequest';
+import type { RoleRequestDto } from '../dto/usuarios/RoleRequestDto';
+import type { IRoleRequestRepository } from '../interfaces/repositories/IRoleRequestRepository';
 import { BaseBDRepository } from './BaseBDRepository';
 
-export class RoleRequestRepository extends BaseBDRepository {
-  async save(req: RoleRequest): Promise<RoleRequest> {
+export class RoleRequestRepository extends BaseBDRepository implements IRoleRequestRepository {
+  async save(req: RoleRequestDto): Promise<RoleRequestDto> {
     const db = await this.db();
     await db.run(
       `INSERT INTO role_requests (id, userId, requestedRole, status, createdAt)
@@ -18,7 +19,7 @@ export class RoleRequestRepository extends BaseBDRepository {
     return req;
   }
 
-  async findById(id: string): Promise<RoleRequest | undefined> {
+  async findById(id: string): Promise<RoleRequestDto | undefined> {
     const db = await this.db();
     const row = await db.get<any>('SELECT * FROM role_requests WHERE id = ?', [id]);
     if (!row) return undefined;
@@ -28,7 +29,7 @@ export class RoleRequestRepository extends BaseBDRepository {
     };
   }
 
-  async listPending(): Promise<RoleRequest[]> {
+  async listPending(): Promise<RoleRequestDto[]> {
     const db = await this.db();
     const rows = await db.all<any[]>(
       `SELECT r.*, u.username, u.realName
@@ -48,7 +49,7 @@ export class RoleRequestRepository extends BaseBDRepository {
     }));
   }
 
-  async listAllForUser(userId: string): Promise<RoleRequest[]> {
+  async listAllForUser(userId: string): Promise<RoleRequestDto[]> {
     const db = await this.db();
     const rows = await db.all<any[]>(
       `SELECT * FROM role_requests WHERE userId = ? ORDER BY createdAt DESC`,
@@ -63,7 +64,7 @@ export class RoleRequestRepository extends BaseBDRepository {
     }));
   }
 
-  async update(req: RoleRequest): Promise<RoleRequest> {
+  async update(req: RoleRequestDto): Promise<RoleRequestDto> {
     const db = await this.db();
     await db.run(
       `UPDATE role_requests SET status = ? WHERE id = ?`,

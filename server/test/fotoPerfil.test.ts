@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { User } from '../src/models/User';
+import type { UserDto } from '../src/dto/usuarios/UserDto';
 import { MemoriaImagenRepository } from '../src/repositories/ImagenRepository';
-import type { RoleRequestRepository } from '../src/repositories/RoleRequestRepository';
-import type { UserRepository } from '../src/repositories/UserRepository';
+import type { IRoleRequestRepository } from '../src/interfaces/repositories/IRoleRequestRepository';
+import type { IUserRepository } from '../src/interfaces/repositories/IUserRepository';
 import { UserService } from '../src/services/UserService';
+import { falso } from './falso';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
@@ -11,12 +12,12 @@ const dataUrl = (tipo: string, datos: Buffer) => `data:image/${tipo};base64,${da
 
 /** Un usuario en memoria y el servicio que lo edita. */
 function montar() {
-  let usuario = { id: 'u1', username: 'ana', profilePicture: '/avatar.png', roles: [] } as unknown as User;
-  const usuarios = {
+  let usuario = { id: 'u1', username: 'ana', profilePicture: '/avatar.png', roles: [] } as unknown as UserDto;
+  const usuarios = falso<IUserRepository>({
     findById: async () => usuario,
-    update: async (u: User) => (usuario = u),
-  } as unknown as UserRepository;
-  const servicio = new UserService(usuarios, {} as RoleRequestRepository, new MemoriaImagenRepository());
+    update: async (u: UserDto) => (usuario = u),
+  });
+  const servicio = new UserService(usuarios, falso<IRoleRequestRepository>({}), new MemoriaImagenRepository());
   return { servicio, foto: () => usuario.profilePicture };
 }
 

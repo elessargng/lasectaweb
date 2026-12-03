@@ -48,7 +48,7 @@ describe('arquitectura', () => {
     expect(fuera, 'Estos usan algo de fuera del contrato: que copien el tipo y lo comprueben en contrato.ts').toEqual([]);
   });
 
-  it('en dto solo hay Dto, en interfaces solo interfaces y en tipos solo types: uno por archivo, que se llama como él, con sus constantes', () => {
+  it('en dto solo hay Dto, en interfaces solo interfaces (las de los repositorios, IXRepository) y en tipos solo types: uno por archivo, que se llama como él, con sus constantes', () => {
     const propio = (f: string) => path.posix.basename(f, '.ts');
     /** La declaración del archivo (sin contar sus constantes), o null si no hay justo una. */
     const declaracion = (f: string) => {
@@ -56,7 +56,8 @@ describe('arquitectura', () => {
       return d.length === 1 && d[0][2] === propio(f) ? { clase: d[0][1], nombre: d[0][2] } : null;
     };
     const mal = [
-      ...archivos('views/dto').filter((f) => declaracion(f)?.clase !== 'interface' || !propio(f).endsWith('Dto')),
+      ...['views/dto', 'dto'].flatMap(archivos).filter((f) => declaracion(f)?.clase !== 'interface' || !propio(f).endsWith('Dto')),
+      ...archivos('interfaces/repositories').filter((f) => declaracion(f)?.clase !== 'interface' || !/^I\w+Repository$/.test(propio(f))),
       ...archivos('views/interfaces').filter((f) => declaracion(f)?.clase !== 'interface' || propio(f).endsWith('Dto')),
       ...archivos('views/tipos').filter((f) => declaracion(f)?.clase !== 'type'),
     ];
@@ -136,8 +137,8 @@ describe('arquitectura', () => {
         'IdiomaRepository', 'ImagenDiscoRepository', 'LibraryDocumentRepository', 'LibraryItemRepository', 'LibraryLinkRepository',
         'LibraryPovMatchRepository', 'LibraryRepository', 'MemoriaChatRepository', 'MemoriaImagenRepository', 'MemoriaPartidaEnCurso',
         'NarradorJevRepository', 'PartidaEnCursoRepository', 'PersonajeRepository', 'PlazaRepository', 'RitualPhotoRepository',
-        'RitualRepository', 'RitualSignupRepository', 'RoleRequestRepository', 'SalaConfiguracionRepository',
-        'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'UserRepository', 'VillacuervosRepository',
+        'RitualRepository', 'RitualSignupRepository', 'SalaConfiguracionRepository',
+        'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'VillacuervosRepository',
       ],
       demasiadosParametros: [
         'LibraryDocumentRepository.createDocument', 'LibraryDocumentRepository.updateDocument', 'LibraryDocumentRepository.createVersion',

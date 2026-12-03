@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { RitualRepository } from '../repositories/RitualRepository';
 import { RitualSignupRepository } from '../repositories/RitualSignupRepository';
 import { UserRepository } from '../repositories/UserRepository';
+import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import { VillacuervosService } from './VillacuervosService';
 import { FotosRitual } from './FotosRitual';
 import { PublicPlayListSchema } from '../infra/villacuervos/esquemas';
@@ -54,7 +55,7 @@ const MAX_RANGE_DAYS = 120;
 export class RitualService {
   constructor(
     private ritualRepository = new RitualRepository(),
-    private userRepository = new UserRepository(),
+    private userRepository: IUserRepository = new UserRepository(),
     private villacuervosService = new VillacuervosService(),
     private signupRepository = new RitualSignupRepository(),
     private fotos = new FotosRitual()

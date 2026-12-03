@@ -1,8 +1,8 @@
 import bcrypt from 'bcrypt';
-import { UserRepository } from '../../repositories/UserRepository';
-import { User } from '../../models/User';
+import type { IUserRepository } from '../../interfaces/repositories/IUserRepository';
+import type { UserDto } from '../../dto/usuarios/UserDto';
 
-export async function seedAdminUser(userRepository: UserRepository): Promise<void> {
+export async function seedAdminUser(userRepository: IUserRepository): Promise<void> {
   const adminUsername = process.env.ADMIN_USERNAME;
   const adminPassword = process.env.ADMIN_PASSWORD;
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@lasecta.com';
@@ -30,7 +30,7 @@ export async function seedAdminUser(userRepository: UserRepository): Promise<voi
       return;
     }
 
-    const adminUser: User = {
+    const adminUser: UserDto = {
       id: 'admin-' + Date.now(),
       username: adminUsername,
       realName: adminRealName,

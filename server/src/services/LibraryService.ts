@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { LibraryRepository } from '../repositories/LibraryRepository';
 import { UserRepository } from '../repositories/UserRepository';
+import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import {
   LibrarySection,
   LibraryDocument,
@@ -27,7 +28,7 @@ import { AccessContext, canAccess } from '../models/libraryAccess';
 export class LibraryService {
   constructor(
     private libraryRepository = new LibraryRepository(),
-    private userRepository = new UserRepository()
+    private userRepository: IUserRepository = new UserRepository()
   ) {}
 
   private async verifyAdmin(userId: string): Promise<void> {
