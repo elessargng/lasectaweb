@@ -2261,7 +2261,7 @@
       "roles"
     ]
   },
-  "LibraryDocument": {
+  "LibraryDocumentDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -2298,7 +2298,7 @@
       "versions": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/LibraryDocumentVersion"
+          "$ref": "#/components/schemas/LibraryDocumentVersionDto"
         }
       }
     },
@@ -2312,7 +2312,7 @@
       "versions"
     ]
   },
-  "LibraryDocumentVersion": {
+  "LibraryDocumentVersionDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -2349,22 +2349,24 @@
       "mimeType",
       "fileSize",
       "createdAt"
-    ]
+    ],
+    "description": "Una versión (un archivo) de un documento."
   },
   "LibraryItem": {
     "anyOf": [
       {
-        "$ref": "#/components/schemas/LibraryDocument"
+        "$ref": "#/components/schemas/LibraryDocumentDto"
       },
       {
-        "$ref": "#/components/schemas/LibraryLink"
+        "$ref": "#/components/schemas/LibraryLinkDto"
       },
       {
-        "$ref": "#/components/schemas/LibraryPovMatch"
+        "$ref": "#/components/schemas/LibraryPovMatchDto"
       }
-    ]
+    ],
+    "description": "Un elemento de La Biblioteca, de cualquiera de sus tres clases."
   },
-  "LibraryLink": {
+  "LibraryLinkDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -2423,7 +2425,7 @@
       "url"
     ]
   },
-  "LibraryPov": {
+  "LibraryPovDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -2472,9 +2474,10 @@
       "characterType",
       "youtubeUrl",
       "position"
-    ]
+    ],
+    "description": "El vídeo de un jugador en una partida POV."
   },
-  "LibraryPovMatch": {
+  "LibraryPovMatchDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -2511,7 +2514,7 @@
       "povs": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/LibraryPov"
+          "$ref": "#/components/schemas/LibraryPovDto"
         }
       }
     },
@@ -2525,7 +2528,7 @@
       "title"
     ]
   },
-  "LibrarySection": {
+  "LibrarySectionDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -2564,7 +2567,7 @@
       "subsections": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/LibrarySection"
+          "$ref": "#/components/schemas/LibrarySectionDto"
         }
       },
       "items": {
@@ -2576,7 +2579,7 @@
       "documents": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/LibraryDocument"
+          "$ref": "#/components/schemas/LibraryDocumentDto"
         }
       },
       "hasSubDocuments": {
@@ -2589,7 +2592,8 @@
       "parentId",
       "position",
       "createdAt"
-    ]
+    ],
+    "description": "Una sección (carpeta) de La Biblioteca; en el árbol, con sus subsecciones y sus elementos."
   },
   "Participacion": {
     "type": "object",

@@ -1,10 +1,14 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import { BaseLibraryItem, LibraryAccessLevel, LibraryItem, LibrarySection } from '../../../../models/web/biblioteca/library';
+import type { ILibraryItemRepository } from '../../../../interfaces/repositories/web/biblioteca/ILibraryItemRepository';
+import type { LibrarySectionDto } from '../../../../dto/web/biblioteca/LibrarySectionDto';
+import type { BaseLibraryItemDto } from '../../../../dto/web/biblioteca/BaseLibraryItemDto';
+import type { NuevaSeccionDto } from '../../../../dto/web/biblioteca/NuevaSeccionDto';
+import type { UpdateSectionDto } from '../../../../dto/web/biblioteca/UpdateSectionDto';
 
 const SECTION_COLUMNS = 'id, name, parentId, position, icon, accessLevel, allowedRoles, createdAt';
 
-export class LibraryItemRepository extends BaseBDRepository {
-  private mapSection(row: any): LibrarySection {
+export class LibraryItemRepository extends BaseBDRepository implements ILibraryItemRepository {
+  private mapSection(row: any): LibrarySectionDto {
     return {
       ...row,
       icon: row.icon || null,
@@ -14,14 +18,14 @@ export class LibraryItemRepository extends BaseBDRepository {
   }
 
   // --- SECCIONES ---
-  public async getAllSections(): Promise<LibrarySection[]> {
+  public async getAllSections(): Promise<LibrarySectionDto[]> {
     const rows = await this.bd.todas<any>(
       `SELECT ${SECTION_COLUMNS} FROM library_sections ORDER BY position ASC, createdAt ASC`
     );
     return rows.map(r => this.mapSection(r));
   }
 
-  public async getSectionById(id: string): Promise<LibrarySection | undefined> {
+  public async getSectionById(id: string): Promise<LibrarySectionDto | undefined> {
     const row = await this.bd.una<any>(
       `SELECT ${SECTION_COLUMNS} FROM library_sections WHERE id = ?`,
       [id]
@@ -29,15 +33,7 @@ export class LibraryItemRepository extends BaseBDRepository {
     return row ? this.mapSection(row) : undefined;
   }
 
-  public async createSection(
-    id: string,
-    name: string,
-    parentId: string | null,
-    position: number,
-    accessLevel: LibraryAccessLevel = 'all',
-    allowedRoles: string[] = [],
-    icon: string | null = null
-  ): Promise<LibrarySection> {
+  public async createSection({ id, name, parentId, position, accessLevel, allowedRoles, icon }: NuevaSeccionDto): Promise<LibrarySectionDto> {
     await this.bd.ejecutar(
       'INSERT INTO library_sections (id, name, parentId, position, icon, accessLevel, allowedRoles) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [id, name, parentId, position, icon, accessLevel, JSON.stringify(allowedRoles || [])]
@@ -48,13 +44,8 @@ export class LibraryItemRepository extends BaseBDRepository {
 
   public async updateSection(
     id: string,
-    name?: string,
-    parentId?: string | null,
-    position?: number,
-    accessLevel?: LibraryAccessLevel,
-    allowedRoles?: string[],
-    icon?: string | null
-  ): Promise<LibrarySection | undefined> {
+    { name, parentId, position, accessLevel, allowedRoles, icon }: UpdateSectionDto
+  ): Promise<LibrarySectionDto | undefined> {
     const current = await this.getSectionById(id);
     if (!current) return undefined;
 
@@ -94,7 +85,7 @@ export class LibraryItemRepository extends BaseBDRepository {
   }
 
   // --- BASE LIBRARY ITEMS ---
-  public async getAllRawItems(): Promise<BaseLibraryItem[]> {
+  public async getAllRawItems(): Promise<BaseLibraryItemDto[]> {
     const items = await this.bd.todas<any>(
       'SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items ORDER BY position ASC, createdAt ASC'
     );
@@ -102,22 +93,5 @@ export class LibraryItemRepository extends BaseBDRepository {
       ...i,
       allowedRoles: i.allowedRoles ? JSON.parse(i.allowedRoles) : []
     }));
-  }
-
-  public async getItemById(id: string): Promise<BaseLibraryItem | undefined> {
-    const item = await this.bd.una<any>(
-      'SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ?',
-      [id]
-    );
-    if (!item) return undefined;
-    return {
-      ...item,
-      allowedRoles: item.allowedRoles ? JSON.parse(item.allowedRoles) : []
-    };
-  }
-
-  public async deleteItem(id: string): Promise<boolean> {
-    const result = await this.bd.ejecutar('DELETE FROM library_items WHERE id = ?', [id]);
-    return result.cambios > 0;
   }
 }

@@ -1,21 +1,48 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import { LibraryPovMatch, LibraryPov, LibraryAccessLevel, InitialAlignment, CharacterType } from '../../../../models/web/biblioteca/library';
+import type { IConexionBD } from '../../../../interfaces/database/IConexionBD';
+import type { ILibraryPovMatchRepository } from '../../../../interfaces/repositories/web/biblioteca/ILibraryPovMatchRepository';
+import type { LibraryPovMatchDto } from '../../../../dto/web/biblioteca/LibraryPovMatchDto';
+import type { LibraryPovDto } from '../../../../dto/web/biblioteca/LibraryPovDto';
+import type { NuevaPartidaPovDto } from '../../../../dto/web/biblioteca/NuevaPartidaPovDto';
+import type { CambiosPartidaPovDto } from '../../../../dto/web/biblioteca/CambiosPartidaPovDto';
+import type { NuevoPovDto } from '../../../../dto/web/biblioteca/NuevoPovDto';
 
-export class LibraryPovMatchRepository extends BaseBDRepository {
-  public async getPovsByMatchId(matchId: string): Promise<LibraryPov[]> {
-    return this.bd.todas<LibraryPov>(
+/** Guarda los POV de una partida, dentro de la transacción que la crea o la cambia. */
+async function insertarPovs(bd: IConexionBD, matchId: string, povs: NuevoPovDto[]): Promise<void> {
+  for (const pov of povs) {
+    await bd.ejecutar(
+      'INSERT INTO library_povs (id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        pov.id,
+        matchId,
+        pov.name,
+        pov.sectaUserId || null,
+        pov.initialAlignment,
+        pov.character,
+        pov.characterType,
+        pov.youtubeUrl,
+        pov.youtubeId || null,
+        pov.position
+      ]
+    );
+  }
+}
+
+export class LibraryPovMatchRepository extends BaseBDRepository implements ILibraryPovMatchRepository {
+  public async getPovsByMatchId(matchId: string): Promise<LibraryPovDto[]> {
+    return this.bd.todas<LibraryPovDto>(
       'SELECT id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position FROM library_povs WHERE matchId = ? ORDER BY position ASC, createdAt ASC',
       [matchId]
     );
   }
 
-  public async getAllPovs(): Promise<LibraryPov[]> {
-    return this.bd.todas<LibraryPov>(
+  public async getAllPovs(): Promise<LibraryPovDto[]> {
+    return this.bd.todas<LibraryPovDto>(
       'SELECT id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position FROM library_povs ORDER BY position ASC, createdAt ASC'
     );
   }
 
-  public async getPovMatchById(id: string): Promise<LibraryPovMatch | undefined> {
+  public async getPovMatchById(id: string): Promise<LibraryPovMatchDto | undefined> {
     const item = await this.bd.una<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ? AND itemType = 'pov_match'",
       [id]
@@ -29,12 +56,12 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
     };
   }
 
-  public async getAllPovMatches(): Promise<LibraryPovMatch[]> {
+  public async getAllPovMatches(): Promise<LibraryPovMatchDto[]> {
     const rows = await this.bd.todas<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE itemType = 'pov_match' ORDER BY position ASC, createdAt ASC"
     );
     const allPovs = await this.getAllPovs();
-    const povsByMatch = new Map<string, LibraryPov[]>();
+    const povsByMatch = new Map<string, LibraryPovDto[]>();
     for (const pov of allPovs) {
       if (!povsByMatch.has(pov.matchId)) {
         povsByMatch.set(pov.matchId, []);
@@ -49,26 +76,9 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
     }));
   }
 
-  public async createPovMatch(
-    id: string,
-    sectionId: string,
-    title: string,
-    description: string | undefined,
-    position: number = 0,
-    accessLevel: LibraryAccessLevel = 'all',
-    allowedRoles: string[] = [],
-    povs: Array<{
-      id: string;
-      name: string;
-      sectaUserId?: string | null;
-      initialAlignment: InitialAlignment;
-      character: string;
-      characterType: CharacterType;
-      youtubeUrl: string;
-      youtubeId?: string | null;
-      position: number;
-    }> = []
-  ): Promise<LibraryPovMatch> {
+  public async createPovMatch({
+    id, sectionId, title, description, position, accessLevel, allowedRoles, povs
+  }: NuevaPartidaPovDto): Promise<LibraryPovMatchDto> {
     await this.bd.transaccion(async (bd) => {
       await bd.ejecutar(
         "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'pov_match', ?, ?, ?, ?, ?)",
@@ -80,23 +90,7 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
         [id]
       );
 
-      for (const pov of povs) {
-        await bd.ejecutar(
-          'INSERT INTO library_povs (id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [
-            pov.id,
-            id,
-            pov.name,
-            pov.sectaUserId || null,
-            pov.initialAlignment,
-            pov.character,
-            pov.characterType,
-            pov.youtubeUrl,
-            pov.youtubeId || null,
-            pov.position
-          ]
-        );
-      }
+      await insertarPovs(bd, id, povs);
     });
 
     const created = await this.getPovMatchById(id);
@@ -105,24 +99,8 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
 
   public async updatePovMatch(
     id: string,
-    sectionId?: string,
-    title?: string,
-    description?: string,
-    position?: number,
-    accessLevel?: LibraryAccessLevel,
-    allowedRoles?: string[],
-    povs?: Array<{
-      id: string;
-      name: string;
-      sectaUserId?: string | null;
-      initialAlignment: InitialAlignment;
-      character: string;
-      characterType: CharacterType;
-      youtubeUrl: string;
-      youtubeId?: string | null;
-      position: number;
-    }>
-  ): Promise<LibraryPovMatch | undefined> {
+    { sectionId, title, description, position, accessLevel, allowedRoles, povs }: CambiosPartidaPovDto
+  ): Promise<LibraryPovMatchDto | undefined> {
     const current = await this.getPovMatchById(id);
     if (!current) return undefined;
 
@@ -141,23 +119,7 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
 
       if (povs !== undefined) {
         await bd.ejecutar('DELETE FROM library_povs WHERE matchId = ?', [id]);
-        for (const pov of povs) {
-          await bd.ejecutar(
-            'INSERT INTO library_povs (id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              pov.id,
-              id,
-              pov.name,
-              pov.sectaUserId || null,
-              pov.initialAlignment,
-              pov.character,
-              pov.characterType,
-              pov.youtubeUrl,
-              pov.youtubeId || null,
-              pov.position
-            ]
-          );
-        }
+        await insertarPovs(bd, id, povs);
       }
     });
 

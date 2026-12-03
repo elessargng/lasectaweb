@@ -8,7 +8,7 @@ import { Controlador, Delete, Get, Post, Put } from '../../rutas/decoradores';
 export class LibraryController {
   constructor(private libraryService = new LibraryService()) {}
 
-  @Get('/tree', { sesion: 'opcional', respuesta: 'LibrarySection[]' })
+  @Get('/tree', { sesion: 'opcional', respuesta: 'LibrarySectionDto[]' })
   public getTree = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const tree = await this.libraryService.getTree(req.user?.id);
@@ -18,7 +18,7 @@ export class LibraryController {
     }
   };
 
-  @Post('/sections', { sesion: 'obligatoria', respuesta: 'LibrarySection' })
+  @Post('/sections', { sesion: 'obligatoria', respuesta: 'LibrarySectionDto' })
   public createSection = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -40,7 +40,7 @@ export class LibraryController {
     }
   };
 
-  @Put('/sections/:id', { sesion: 'obligatoria', respuesta: 'LibrarySection' })
+  @Put('/sections/:id', { sesion: 'obligatoria', respuesta: 'LibrarySectionDto' })
   public updateSection = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -78,7 +78,7 @@ export class LibraryController {
     }
   };
 
-  @Post('/documents', { sesion: 'obligatoria', archivo: 'file', respuesta: 'LibraryDocument' })
+  @Post('/documents', { sesion: 'obligatoria', archivo: 'file', respuesta: 'LibraryDocumentDto' })
   public createDocument = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -109,7 +109,7 @@ export class LibraryController {
     }
   };
 
-  @Put('/documents/:id', { sesion: 'obligatoria', respuesta: 'LibraryDocument' })
+  @Put('/documents/:id', { sesion: 'obligatoria', respuesta: 'LibraryDocumentDto' })
   public updateDocument = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -151,7 +151,7 @@ export class LibraryController {
   };
 
   // --- ENLACES ---
-  @Post('/links', { sesion: 'obligatoria', respuesta: 'LibraryLink' })
+  @Post('/links', { sesion: 'obligatoria', respuesta: 'LibraryLinkDto' })
   public createLink = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -177,7 +177,7 @@ export class LibraryController {
     }
   };
 
-  @Put('/links/:id', { sesion: 'obligatoria', respuesta: 'LibraryLink' })
+  @Put('/links/:id', { sesion: 'obligatoria', respuesta: 'LibraryLinkDto' })
   public updateLink = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -220,7 +220,7 @@ export class LibraryController {
   };
 
   // --- PARTIDAS POV ---
-  @Get('/pov-matches/:id', { sesion: 'opcional', respuesta: 'LibraryPovMatch' })
+  @Get('/pov-matches/:id', { sesion: 'opcional', respuesta: 'LibraryPovMatchDto' })
   public getPovMatch = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { id } = req.params;
@@ -231,7 +231,7 @@ export class LibraryController {
     }
   };
 
-  @Post('/pov-matches', { sesion: 'obligatoria', respuesta: 'LibraryPovMatch' })
+  @Post('/pov-matches', { sesion: 'obligatoria', respuesta: 'LibraryPovMatchDto' })
   public createPovMatch = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -256,7 +256,7 @@ export class LibraryController {
     }
   };
 
-  @Put('/pov-matches/:id', { sesion: 'obligatoria', respuesta: 'LibraryPovMatch' })
+  @Put('/pov-matches/:id', { sesion: 'obligatoria', respuesta: 'LibraryPovMatchDto' })
   public updatePovMatch = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {

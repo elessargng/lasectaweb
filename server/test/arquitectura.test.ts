@@ -135,26 +135,16 @@ describe('arquitectura', () => {
     const PENDIENTES = {
       sinInterfaz: [
         'AlmacenIconosDisco', 'BolsasRecientesRepository', 'CodiceRepository', 'DjinnRepository', 'EstadisticasRepository',
-        'IdiomaRepository', 'LibraryDocumentRepository', 'LibraryItemRepository', 'LibraryLinkRepository',
-        'LibraryPovMatchRepository', 'LibraryRepository', 'MemoriaChatRepository',
+        'IdiomaRepository', 'MemoriaChatRepository',
         'NarradorJevRepository', 'PersonajeRepository', 'PlazaRepository',
         'SalaConfiguracionRepository',
         'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'VillacuervosRepository',
       ],
       demasiadosParametros: [
-        'LibraryDocumentRepository.createDocument', 'LibraryDocumentRepository.updateDocument', 'LibraryDocumentRepository.createVersion',
-        'LibraryItemRepository.createSection', 'LibraryItemRepository.updateSection',
-        'LibraryLinkRepository.createLink', 'LibraryLinkRepository.updateLink',
-        'LibraryPovMatchRepository.createPovMatch', 'LibraryPovMatchRepository.updatePovMatch',
-        'LibraryRepository.createSection', 'LibraryRepository.updateSection', 'LibraryRepository.createDocument',
-        'LibraryRepository.updateDocument', 'LibraryRepository.createVersion', 'LibraryRepository.createLink',
-        'LibraryRepository.updateLink', 'LibraryRepository.createPovMatch', 'LibraryRepository.updatePovMatch',
         'NarradorJevRepository.siONo', 'PlazaRepository.recordVote',
       ],
-      usanOtroRepositorio: ['repositories/sqlite/web/biblioteca/LibraryRepository.ts', 'repositories/api/botc/narrador/NarradorJevRepository.ts'],
+      usanOtroRepositorio: ['repositories/api/botc/narrador/NarradorJevRepository.ts'],
       malNombre: ['AlmacenIconosDisco'],
-      // La fachada de la biblioteca no habla con la base: reparte entre los otros cuatro (se va en la tarea 4).
-      fachadaEnSqlite: ['repositories/sqlite/web/biblioteca/LibraryRepository.ts'],
     };
 
     it('cada repositorio cumple su interfaz (interfaces/repositories/<web|botc>/<área>/IXRepository.ts)', () => {
@@ -180,9 +170,7 @@ describe('arquitectura', () => {
 
     it('los repositorios de base de datos (los que heredan de BaseBDRepository) son los de SQLite: están todos en repositories/sqlite, y allí no hay otros', () => {
       const deBD = clases.filter((c) => c.extiende.includes('BaseBDRepository')).map((c) => c.archivo);
-      const enSqlite = clases
-        .filter((c) => c.archivo.startsWith('repositories/sqlite/') && !PENDIENTES.fachadaEnSqlite.includes(c.archivo))
-        .map((c) => c.archivo);
+      const enSqlite = clases.filter((c) => c.archivo.startsWith('repositories/sqlite/')).map((c) => c.archivo);
       expect(deBD.sort()).toEqual(enSqlite.sort());
       expect(deBD.length).toBeGreaterThan(0);
     });
@@ -231,7 +219,6 @@ describe('arquitectura', () => {
       'services/botc/sala/NarradorIAService.ts',
       'services/botc/sala/SalaConfiguracionService.ts',
       'services/comun/villacuervos/VillacuervosService.ts',
-      'services/web/biblioteca/LibraryService.ts',
       'services/web/codice/CodiceService.ts',
       'services/web/hilos/ThreadService.ts',
       'services/web/plaza/AvisosPlazaService.ts',

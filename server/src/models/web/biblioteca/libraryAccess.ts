@@ -1,4 +1,5 @@
-import { LibraryAccessLevel } from './library';
+import type { LibraryAccessLevel } from './library';
+import type { LibrarySectionDto } from '../../../dto/web/biblioteca/LibrarySectionDto';
 
 /**
  * Cualquier elemento de La Biblioteca (sección, documento o enlace) sobre el que
@@ -35,6 +36,51 @@ export function canAccess(target: AccessControlled, ctx: AccessContext): boolean
   }
 
   return false;
+}
+
+/** Lo que puede ver quien tiene esos roles (sin roles: sin sesión). */
+export function contextoDeAcceso(roles?: string[]): AccessContext {
+  return {
+    isAuthenticated: !!roles,
+    isAdmin: roles?.includes('admin') || false,
+    roles: roles || []
+  };
+}
+
+/**
+ * Las secciones visibles, en cascada restrictiva: una sección solo es visible si
+ * ella y todos sus ancestros lo son.
+ */
+export function seccionesVisibles(sections: LibrarySectionDto[], ctx: AccessContext): Set<string> {
+  const sectionById = new Map(sections.map(s => [s.id, s]));
+  const visible = new Set<string>();
+  const resolved = new Map<string, boolean>();
+
+  const isVisible = (id: string, seen: Set<string>): boolean => {
+    if (resolved.has(id)) return resolved.get(id)!;
+    // Protección frente a ciclos de parentId en datos corruptos
+    if (seen.has(id)) return false;
+    seen.add(id);
+
+    const section = sectionById.get(id);
+    if (!section) return false;
+
+    let result = canAccess(section, ctx);
+    if (result && section.parentId && sectionById.has(section.parentId)) {
+      result = isVisible(section.parentId, seen);
+    }
+
+    resolved.set(id, result);
+    return result;
+  };
+
+  for (const sec of sections) {
+    if (isVisible(sec.id, new Set())) {
+      visible.add(sec.id);
+    }
+  }
+
+  return visible;
 }
 
 /**

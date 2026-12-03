@@ -1,28 +1,33 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import { LibraryDocument, LibraryDocumentVersion } from '../../../../models/web/biblioteca/library';
+import type { ILibraryDocumentRepository } from '../../../../interfaces/repositories/web/biblioteca/ILibraryDocumentRepository';
+import type { LibraryDocumentDto } from '../../../../dto/web/biblioteca/LibraryDocumentDto';
+import type { LibraryDocumentVersionDto } from '../../../../dto/web/biblioteca/LibraryDocumentVersionDto';
+import type { NuevoDocumentoDto } from '../../../../dto/web/biblioteca/NuevoDocumentoDto';
+import type { UpdateDocumentDto } from '../../../../dto/web/biblioteca/UpdateDocumentDto';
+import type { NuevaVersionDto } from '../../../../dto/web/biblioteca/NuevaVersionDto';
 
-export class LibraryDocumentRepository extends BaseBDRepository {
-  public async getVersionsByDocumentId(documentId: string): Promise<LibraryDocumentVersion[]> {
-    return this.bd.todas<LibraryDocumentVersion>(
+export class LibraryDocumentRepository extends BaseBDRepository implements ILibraryDocumentRepository {
+  public async getVersionsByDocumentId(documentId: string): Promise<LibraryDocumentVersionDto[]> {
+    return this.bd.todas<LibraryDocumentVersionDto>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions WHERE documentId = ? ORDER BY createdAt ASC',
       [documentId]
     );
   }
 
-  public async getAllVersions(): Promise<LibraryDocumentVersion[]> {
-    return this.bd.todas<LibraryDocumentVersion>(
+  public async getAllVersions(): Promise<LibraryDocumentVersionDto[]> {
+    return this.bd.todas<LibraryDocumentVersionDto>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions ORDER BY createdAt ASC'
     );
   }
 
-  public async getVersionById(id: string): Promise<LibraryDocumentVersion | undefined> {
-    return this.bd.una<LibraryDocumentVersion>(
+  public async getVersionById(id: string): Promise<LibraryDocumentVersionDto | undefined> {
+    return this.bd.una<LibraryDocumentVersionDto>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions WHERE id = ?',
       [id]
     );
   }
 
-  public async getDocumentById(id: string): Promise<LibraryDocument | undefined> {
+  public async getDocumentById(id: string): Promise<LibraryDocumentDto | undefined> {
     const item = await this.bd.una<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ? AND itemType = 'document'",
       [id]
@@ -36,15 +41,7 @@ export class LibraryDocumentRepository extends BaseBDRepository {
     };
   }
 
-  public async createDocument(
-    id: string,
-    sectionId: string,
-    title: string,
-    description: string | undefined,
-    position: number,
-    accessLevel: 'all' | 'registered' | 'roles' = 'all',
-    allowedRoles: string[] = []
-  ): Promise<LibraryDocument> {
+  public async createDocument({ id, sectionId, title, description, position, accessLevel, allowedRoles }: NuevoDocumentoDto): Promise<LibraryDocumentDto> {
     await this.bd.ejecutar(
       "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'document', ?, ?, ?, ?, ?)",
       [id, sectionId, title, description || null, position, accessLevel, JSON.stringify(allowedRoles)]
@@ -55,13 +52,8 @@ export class LibraryDocumentRepository extends BaseBDRepository {
 
   public async updateDocument(
     id: string,
-    sectionId?: string,
-    title?: string,
-    description?: string,
-    position?: number,
-    accessLevel?: 'all' | 'registered' | 'roles',
-    allowedRoles?: string[]
-  ): Promise<LibraryDocument | undefined> {
+    { sectionId, title, description, position, accessLevel, allowedRoles }: UpdateDocumentDto
+  ): Promise<LibraryDocumentDto | undefined> {
     const current = await this.getDocumentById(id);
     if (!current) return undefined;
 
@@ -84,15 +76,7 @@ export class LibraryDocumentRepository extends BaseBDRepository {
     return result.cambios > 0;
   }
 
-  public async createVersion(
-    id: string,
-    documentId: string,
-    label: string,
-    filename: string,
-    originalFilename: string,
-    mimeType: string,
-    fileSize: number
-  ): Promise<LibraryDocumentVersion> {
+  public async createVersion({ id, documentId, label, filename, originalFilename, mimeType, fileSize }: NuevaVersionDto): Promise<LibraryDocumentVersionDto> {
     await this.bd.ejecutar(
       'INSERT INTO library_document_versions (id, documentId, label, filename, originalFilename, mimeType, fileSize) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [id, documentId, label, filename, originalFilename, mimeType, fileSize]

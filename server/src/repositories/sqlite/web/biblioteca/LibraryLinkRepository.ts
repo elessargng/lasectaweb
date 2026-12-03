@@ -1,8 +1,11 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import { LibraryLink } from '../../../../models/web/biblioteca/library';
+import type { ILibraryLinkRepository } from '../../../../interfaces/repositories/web/biblioteca/ILibraryLinkRepository';
+import type { LibraryLinkDto } from '../../../../dto/web/biblioteca/LibraryLinkDto';
+import type { NuevoEnlaceDto } from '../../../../dto/web/biblioteca/NuevoEnlaceDto';
+import type { CambiosEnlaceDto } from '../../../../dto/web/biblioteca/CambiosEnlaceDto';
 
-export class LibraryLinkRepository extends BaseBDRepository {
-  public async getLinkById(id: string): Promise<LibraryLink | undefined> {
+export class LibraryLinkRepository extends BaseBDRepository implements ILibraryLinkRepository {
+  public async getLinkById(id: string): Promise<LibraryLinkDto | undefined> {
     const row = await this.bd.una<any>(
       `SELECT i.id, i.sectionId, i.itemType, i.title, i.description, i.position, i.accessLevel, i.allowedRoles, i.createdAt,
               l.url, l.linkType, l.thumbnailUrl
@@ -18,7 +21,7 @@ export class LibraryLinkRepository extends BaseBDRepository {
     };
   }
 
-  public async getAllLinks(): Promise<LibraryLink[]> {
+  public async getAllLinks(): Promise<LibraryLinkDto[]> {
     const rows = await this.bd.todas<any>(
       `SELECT i.id, i.sectionId, i.itemType, i.title, i.description, i.position, i.accessLevel, i.allowedRoles, i.createdAt,
               l.url, l.linkType, l.thumbnailUrl
@@ -33,18 +36,9 @@ export class LibraryLinkRepository extends BaseBDRepository {
     }));
   }
 
-  public async createLink(
-    id: string,
-    sectionId: string,
-    title: string,
-    url: string,
-    linkType: 'normal' | 'youtube',
-    thumbnailUrl?: string,
-    description?: string,
-    position: number = 0,
-    accessLevel: 'all' | 'registered' | 'roles' = 'all',
-    allowedRoles: string[] = []
-  ): Promise<LibraryLink> {
+  public async createLink({
+    id, sectionId, title, url, linkType, thumbnailUrl, description, position, accessLevel, allowedRoles
+  }: NuevoEnlaceDto): Promise<LibraryLinkDto> {
     await this.bd.transaccion(async (bd) => {
       await bd.ejecutar(
         "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'link', ?, ?, ?, ?, ?)",
@@ -63,16 +57,8 @@ export class LibraryLinkRepository extends BaseBDRepository {
 
   public async updateLink(
     id: string,
-    sectionId?: string,
-    title?: string,
-    url?: string,
-    linkType?: 'normal' | 'youtube',
-    thumbnailUrl?: string,
-    description?: string,
-    position?: number,
-    accessLevel?: 'all' | 'registered' | 'roles',
-    allowedRoles?: string[]
-  ): Promise<LibraryLink | undefined> {
+    { sectionId, title, url, linkType, thumbnailUrl, description, position, accessLevel, allowedRoles }: CambiosEnlaceDto
+  ): Promise<LibraryLinkDto | undefined> {
     const current = await this.getLinkById(id);
     if (!current) return undefined;
 

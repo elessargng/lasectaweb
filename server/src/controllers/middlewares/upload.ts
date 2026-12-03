@@ -2,13 +2,11 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { Request } from 'express';
+import { carpetaBiblioteca } from '../../config/uploads';
 
 // Garantizar que exista la carpeta de almacenamiento para La Biblioteca
 const getLibraryUploadPath = (): string => {
-  const libraryDirSetting = process.env.LIBRARY_STORAGE_PATH || './uploads/library';
-  const fullPath = path.isAbsolute(libraryDirSetting)
-    ? libraryDirSetting
-    : path.resolve(process.cwd(), libraryDirSetting);
+  const fullPath = carpetaBiblioteca();
 
   if (!fs.existsSync(fullPath)) {
     fs.mkdirSync(fullPath, { recursive: true });
