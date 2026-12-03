@@ -57,7 +57,7 @@
     ],
     "description": "Motivo por el que se cerró una votación. Entra en la huella del cierre."
   },
-  "CodiceSection": {
+  "CodiceSectionDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -81,9 +81,10 @@
       "number",
       "title",
       "position"
-    ]
+    ],
+    "description": "Una sección del Códice."
   },
-  "CodiceVersion": {
+  "CodiceVersionDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -139,7 +140,8 @@
       "bullets",
       "origin",
       "createdAt"
-    ]
+    ],
+    "description": "Una versión del texto de una norma. Nunca se modifica: cambiar la norma añade otra."
   },
   "Comment": {
     "type": "object",
@@ -2950,7 +2952,39 @@
     ],
     "description": "Un personaje del catálogo (copia local sincronizada desde la fuente)."
   },
-  "Proposal": {
+  "ProposalCommentDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "proposalId": {
+        "type": "string"
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "proposalId",
+      "userId",
+      "body",
+      "createdAt"
+    ],
+    "description": "Comentario en una propuesta. Público y con nombre: es debate, no voto."
+  },
+  "ProposalDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -3010,39 +3044,8 @@
       "createdAt",
       "deadlineAt",
       "fastTrackBlocked"
-    ]
-  },
-  "ProposalComment": {
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "proposalId": {
-        "type": "string"
-      },
-      "userId": {
-        "type": "string"
-      },
-      "username": {
-        "type": "string"
-      },
-      "body": {
-        "type": "string"
-      },
-      "createdAt": {
-        "type": "string",
-        "format": "date-time"
-      }
-    },
-    "required": [
-      "id",
-      "proposalId",
-      "userId",
-      "body",
-      "createdAt"
     ],
-    "description": "Comentario en una propuesta. Público y con nombre: es debate, no voto."
+    "description": "Una propuesta de La Plaza: lo que se somete a votación y en qué estado está."
   },
   "ProposalKind": {
     "type": "string",
@@ -4054,7 +4057,7 @@
     ],
     "description": "Tipos del Códice: las normas de La Secta, versionadas.\n\nModelo: una norma (CodiceRule) tiene identidad estable y numeración visible; su contenido vive en versiones (CodiceVersion) que nunca se modifican. Cambiar una norma añade una versión nueva y traslada la vigencia, de forma que el histórico queda completo.\n\nLas normas anteriores a La Plaza tienen su primera versión marcada como 'fundacional' y sin votación asociada: la votación solo es obligatoria para las normas nuevas y las modificaciones."
   },
-  "RuleWithCurrent": {
+  "RuleWithCurrentDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -4088,7 +4091,7 @@
         "format": "date-time"
       },
       "current": {
-        "$ref": "#/components/schemas/CodiceVersion"
+        "$ref": "#/components/schemas/CodiceVersionDto"
       },
       "historyCount": {
         "type": "number",
@@ -4106,7 +4109,7 @@
     ],
     "description": "Una norma con su versión vigente resuelta, para mostrarla en el Códice."
   },
-  "RuleWithHistory": {
+  "RuleWithHistoryDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -4228,7 +4231,7 @@
     ],
     "description": "Norma con su histórico completo, para la vista de detalle."
   },
-  "SectionWithRules": {
+  "SectionWithRulesDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -4249,7 +4252,7 @@
       "rules": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/RuleWithCurrent"
+          "$ref": "#/components/schemas/RuleWithCurrentDto"
         }
       }
     },

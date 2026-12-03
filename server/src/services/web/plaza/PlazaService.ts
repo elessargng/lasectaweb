@@ -1,26 +1,25 @@
 import crypto from 'crypto';
 import { PlazaRepository } from '../../../repositories/sqlite/web/plaza/PlazaRepository';
-import {
-  computeTally,
-  verifyChain,
-  deriveTokens,
-  hashToken,
-  computeProposalContentHash
-} from '../../../models/web/plaza/ledger';
-import { ProposalTarget } from '../../../models/web/codice/codice';
+import type { IPlazaRepository } from '../../../interfaces/repositories/web/plaza/IPlazaRepository';
+import { computeTally, verifyChain } from '../../../models/web/plaza/ledger';
+import { huellaDelEnunciado } from '../../../models/web/plaza/cadena';
+import { PropuestaModel } from '../../../models/web/plaza/PropuestaModel';
+import { VotacionModel } from '../../../models/web/plaza/VotacionModel';
+import { ComentarioPlazaModel } from '../../../models/web/plaza/ComentarioPlazaModel';
+import type { ProposalDto } from '../../../dto/web/plaza/ProposalDto';
+import type { ProposalTargetDto } from '../../../dto/web/plaza/ProposalTargetDto';
+import type { ProposalCommentDto } from '../../../dto/web/plaza/ProposalCommentDto';
+import type { LedgerEntryDto } from '../../../dto/web/plaza/LedgerEntryDto';
 import type { PlazaResultAnnouncement } from '../../../infra/mailer';
 import { CodiceService } from '../codice/CodiceService';
 import { AvisosPlazaService } from './AvisosPlazaService';
 import {
-  Proposal,
   ProposalKind,
   ProposalMode,
   VoteChoice,
   Tally,
   ReceiptLookup,
-  VerificationResult,
-  ProposalComment,
-  LedgerEntry
+  VerificationResult
 } from '../../../models/web/plaza/plaza';
 
 /**
@@ -63,17 +62,25 @@ export class PlazaService {
   /** El Códice de esta Plaza (el vigilante lo usa para aplicar y verificar las leyes). */
   readonly codice: CodiceService;
 
+  private readonly propuestas: PropuestaModel;
+  private readonly votacion: VotacionModel;
+  private readonly comentarios: ComentarioPlazaModel;
+
   /**
+   * @param plaza Las votaciones guardadas.
    * @param codice El Códice al que se aplican las votaciones; por defecto, uno
    *   que verifica las votaciones con esta misma Plaza.
    * @param resultNotifier Envío del resultado a la comunidad (por defecto, por correo).
    */
   constructor(
-    private plazaRepository = new PlazaRepository(),
+    plaza: IPlazaRepository = new PlazaRepository(),
     codice?: CodiceService,
     private resultNotifier?: (result: PlazaResultAnnouncement) => Promise<void>,
   ) {
-    this.codice = codice ?? new CodiceService(undefined, plazaRepository, (id) => this.verifyProposal(id));
+    this.propuestas = new PropuestaModel(plaza);
+    this.votacion = new VotacionModel(plaza);
+    this.comentarios = new ComentarioPlazaModel(plaza);
+    this.codice = codice ?? new CodiceService(undefined, plaza, (id) => this.verifyProposal(id));
     this.codiceService = this.codice;
     this.codiceReader = this.codice;
     this.resultNotifier ??= (result) => new AvisosPlazaService().anunciarResultado(result);
@@ -92,8 +99,8 @@ export class PlazaService {
     kind: ProposalKind;
     mode: ProposalMode;
     /** Qué cambia en el Códice, si cambia algo. */
-    target?: ProposalTarget;
-  }): Promise<Proposal> {
+    target?: ProposalTargetDto;
+  }): Promise<ProposalDto> {
     const title = params.title?.trim();
     if (!title) throw new Error('La propuesta necesita un título.');
     if (params.kind !== 'edicto' && params.kind !== 'acuerdo') {
@@ -104,7 +111,7 @@ export class PlazaService {
     }
 
     const createdAt = new Date();
-    const proposal: Proposal = {
+    const proposal: ProposalDto = {
       id: crypto.randomUUID(),
       authorId: params.authorId,
       title,
@@ -150,11 +157,11 @@ export class PlazaService {
       }
     }
 
-    return this.plazaRepository.createProposal(proposal, target);
+    return this.propuestas.convocar(proposal, target);
   }
 
   async listProposals(status?: string) {
-    return this.plazaRepository.listProposals(status);
+    return this.propuestas.listar(status);
   }
 
   /**
@@ -163,11 +170,11 @@ export class PlazaService {
    * aporta nada a la comprobación.
    */
   async getProposalDetail(proposalId: string, viewerId?: string) {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) return undefined;
 
     const tally = await this.getTally(proposalId);
-    const comments = await this.plazaRepository.listComments(proposalId);
+    const comments = await this.comentarios.deLaPropuesta(proposalId);
     const closed = proposal.status !== 'abierta';
 
     return {
@@ -178,10 +185,10 @@ export class PlazaService {
       // el título y la explicación dicen qué se pretende, pero no el texto que
       // quedará escrito si se aprueba.
       change: await this.getProposedChange(proposalId),
-      voters: closed ? await this.plazaRepository.listVoters(proposalId) : undefined,
+      voters: closed ? await this.votacion.votantes(proposalId) : undefined,
       // Cada persona ve su propio estado de participación. Es un dato que solo
       // ve ella, y le permite detectar que consta como votante sin haberlo sido.
-      hasVoted: viewerId ? await this.plazaRepository.hasParticipated(proposalId, viewerId) : undefined,
+      hasVoted: viewerId ? await this.votacion.haParticipado(proposalId, viewerId) : undefined,
       // Tras anular un voto en modo secreto la persona sigue constando como
       // participante, pero puede —y debe poder— votar de nuevo. Sin este dato
       // la interfaz le ocultaría los botones y se quedaría fuera de la votación.
@@ -197,13 +204,13 @@ export class PlazaService {
    * para que la interfaz no ofrezca algo que el servidor vaya a rechazar.
    */
   private async canUserVote(proposalId: string, userId: string): Promise<boolean> {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal || proposal.status !== 'abierta') return false;
 
-    const participated = await this.plazaRepository.hasParticipated(proposalId, userId);
+    const participated = await this.votacion.haParticipado(proposalId, userId);
     if (!participated) return true;
 
-    return this.plazaRepository.hasPendingRevote(proposalId, userId);
+    return this.votacion.puedeRevotar(proposalId, userId);
   }
 
   /**
@@ -217,7 +224,7 @@ export class PlazaService {
    * siendo con lo que dice el Códice de verdad.
    */
   private async getProposedChange(proposalId: string) {
-    const target = await this.plazaRepository.getProposalTarget(proposalId);
+    const target = await this.propuestas.objetivo(proposalId);
     if (!target.targetAction) return undefined;
 
     const base = {
@@ -279,11 +286,11 @@ export class PlazaService {
       throw new Error('Falta el sello del voto. Prueba a recargar la página.');
     }
 
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) throw new Error('La propuesta no existe.');
     if (proposal.status !== 'abierta') throw new Error('Esta votación ya está cerrada.');
 
-    const alreadyParticipated = await this.plazaRepository.hasParticipated(proposalId, userId);
+    const alreadyParticipated = await this.votacion.haParticipado(proposalId, userId);
 
     let isRevote = false;
     if (alreadyParticipated) {
@@ -291,18 +298,13 @@ export class PlazaService {
       // voto el que se anuló. El turno se anota en su participación, no en el
       // registro, porque el registro no tiene identidades y comparar totales
       // permitiría que una persona gastase el turno de otra.
-      if (!(await this.plazaRepository.hasPendingRevote(proposalId, userId))) {
+      if (!(await this.votacion.puedeRevotar(proposalId, userId))) {
         throw new Error('Ya has votado en esta propuesta.');
       }
       isRevote = true;
     }
 
-    const tokens = deriveTokens(seal);
-
-    await this.plazaRepository.recordVote(proposalId, userId, choice, isRevote, {
-      urnaHash: hashToken(tokens.urna),
-      censoHash: hashToken(tokens.censo)
-    });
+    await this.votacion.votar({ proposalId, userId, choice, isRevote, seal });
 
     // Los umbrales se evalúan en cada voto, no en una pasada diaria: en cuanto
     // se cumplen las condiciones de la vía rápida, la votación se cierra.
@@ -323,10 +325,10 @@ export class PlazaService {
    * hace por separado con el otro token.
    */
   async checkReceipt(proposalId: string, urnaToken: string): Promise<ReceiptLookup> {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) throw new Error('La propuesta no existe.');
 
-    const found = await this.plazaRepository.findVoteByUrnaToken(proposalId, urnaToken);
+    const found = await this.votacion.buscarVoto(proposalId, urnaToken);
     if (!found || found.entry.kind !== 'voto') {
       return { found: false, annulled: false, canRevote: false };
     }
@@ -350,7 +352,7 @@ export class PlazaService {
     const shouldAnnul = proposal.mode === 'secreto' && isOpen;
 
     if (shouldAnnul) {
-      await this.plazaRepository.recordAnnulment(proposalId, found.entry.id);
+      await this.votacion.anular(proposalId, found.entry.id);
     }
 
     return {
@@ -373,20 +375,20 @@ export class PlazaService {
    * El cliente la invoca tras anular, separada en el tiempo de la primera.
    */
   async releaseTurn(proposalId: string, censoToken: string): Promise<boolean> {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) throw new Error('La propuesta no existe.');
     // Con la votación cerrada no hay turno que devolver.
     if (proposal.status !== 'abierta') return false;
 
-    return this.plazaRepository.releaseCensoTurn(proposalId, censoToken);
+    return this.votacion.devolverTurno(proposalId, censoToken);
   }
 
   // ---------------------------------------------------------------- Recuento
 
   async getTally(proposalId: string): Promise<Tally> {
-    const entries = await this.plazaRepository.getLedger(proposalId);
+    const entries = await this.votacion.registro(proposalId);
     const counts = computeTally(entries);
-    const participantes = await this.plazaRepository.countParticipants(proposalId);
+    const participantes = await this.votacion.participantes(proposalId);
     return { ...counts, participantes };
   }
 
@@ -396,7 +398,7 @@ export class PlazaService {
    * Devuelve true si la votación ha quedado cerrada en esta llamada.
    */
   async evaluateThresholds(proposalId: string, now = new Date()): Promise<boolean> {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal || proposal.status !== 'abierta') return false;
 
     const tally = await this.getTally(proposalId);
@@ -406,7 +408,7 @@ export class PlazaService {
     // Se marca aunque después se anule, para que no se pueda jugar con los
     // tiempos anulando y revotando.
     if (!proposal.fastTrackBlocked && tally.no > VIA_RAPIDA_MAX_NEGATIVOS) {
-      await this.plazaRepository.markFastTrackBlocked(proposalId);
+      await this.propuestas.bloquearViaRapida(proposalId);
       proposal.fastTrackBlocked = true;
     }
 
@@ -419,7 +421,7 @@ export class PlazaService {
       tally.no <= VIA_RAPIDA_MAX_NEGATIVOS &&
       diasTranscurridos >= VIA_RAPIDA_MIN_DIAS
     ) {
-      await this.plazaRepository.closeProposal(proposalId, 'via_rapida', true);
+      await this.votacion.cerrar(proposalId, { reason: 'via_rapida', approved: true });
       await this.applyToCodice(proposalId);
       this.announceInBackground(proposalId);
       return true;
@@ -428,7 +430,7 @@ export class PlazaService {
     // Plazo ordinario: al vencer, se aprueba si hay más positivos que negativos.
     if (now >= proposal.deadlineAt) {
       const approved = tally.si > tally.no;
-      await this.plazaRepository.closeProposal(proposalId, 'plazo', approved);
+      await this.votacion.cerrar(proposalId, { reason: 'plazo', approved });
       if (approved) await this.applyToCodice(proposalId);
       this.announceInBackground(proposalId);
       return true;
@@ -477,10 +479,10 @@ export class PlazaService {
    */
   async announceResult(proposalId: string): Promise<boolean> {
     if (!this.resultNotifier) return false;
-    if (!(await this.plazaRepository.claimAnnouncement(proposalId))) return false;
+    if (!(await this.propuestas.reservarAnuncio(proposalId))) return false;
 
     try {
-      const proposal = await this.plazaRepository.findProposalById(proposalId);
+      const proposal = await this.propuestas.buscar(proposalId);
       if (!proposal || proposal.status === 'abierta' || !proposal.finalHash) {
         throw new Error('La votación no está cerrada.');
       }
@@ -488,7 +490,7 @@ export class PlazaService {
       const tally = await this.getTally(proposalId);
       // Se anuncia aunque no verifique, pero avisándolo: callarlo sería peor.
       const verification = await this.verifyProposal(proposalId);
-      const target = await this.plazaRepository.getProposalTarget(proposalId);
+      const target = await this.propuestas.objetivo(proposalId);
 
       let change: PlazaResultAnnouncement['change'];
       if (target.targetAction) {
@@ -524,7 +526,7 @@ export class PlazaService {
       });
       return true;
     } catch (error) {
-      await this.plazaRepository.releaseAnnouncement(proposalId);
+      await this.propuestas.liberarAnuncio(proposalId);
       throw error;
     }
   }
@@ -532,7 +534,7 @@ export class PlazaService {
   /** Reintenta los anuncios que no llegaron a salir. Lo llama el vigilante. */
   async announcePendingResults(): Promise<string[]> {
     const announced: string[] = [];
-    for (const id of await this.plazaRepository.listUnannouncedClosedProposalIds()) {
+    for (const id of await this.propuestas.sinAnunciar()) {
       try {
         if (await this.announceResult(id)) announced.push(id);
       } catch (error) {
@@ -544,7 +546,7 @@ export class PlazaService {
 
   /** Cierra las propuestas cuyo plazo ha vencido. Lo llama el vigilante. */
   async closeExpiredProposals(now = new Date()): Promise<string[]> {
-    const expired = await this.plazaRepository.listExpiredOpenProposals(now);
+    const expired = await this.propuestas.vencidas(now);
     const closed: string[] = [];
     for (const proposal of expired) {
       const didClose = await this.evaluateThresholds(proposal.id, now);
@@ -563,7 +565,7 @@ export class PlazaService {
    * descargado y el script de verificación.
    */
   async verifyProposal(proposalId: string): Promise<VerificationResult> {
-    const entries = await this.plazaRepository.getLedger(proposalId);
+    const entries = await this.votacion.registro(proposalId);
     const chain = verifyChain(entries);
 
     const result: VerificationResult = {
@@ -592,7 +594,7 @@ export class PlazaService {
     }
 
     // Cuadre: votos vigentes = participantes - anulaciones sin revoto.
-    const participantes = await this.plazaRepository.countParticipants(proposalId);
+    const participantes = await this.votacion.participantes(proposalId);
     const esperados = participantes - counts.anulacionesSinRevoto;
 
     if (counts.total !== esperados) {
@@ -618,28 +620,18 @@ export class PlazaService {
    */
   private async verifyProposalContent(
     proposalId: string,
-    entries: LedgerEntry[]
+    entries: LedgerEntryDto[]
   ): Promise<string | undefined> {
     const opening = entries.find((e) => e.kind === 'apertura');
     if (!opening?.contentHash) {
       return 'La votación no tiene sellado su enunciado.';
     }
 
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) return 'La propuesta no existe.';
 
-    const target = await this.plazaRepository.getProposalTarget(proposalId);
-    const recomputed = computeProposalContentHash({
-      title: proposal.title,
-      description: proposal.description,
-      kind: proposal.kind,
-      mode: proposal.mode,
-      targetAction: target.targetAction,
-      targetRuleId: target.targetRuleId,
-      proposedBody: target.proposedBody,
-      proposedBullets: target.proposedBullets,
-      proposedSectionId: target.proposedSectionId
-    });
+    const target = await this.propuestas.objetivo(proposalId);
+    const recomputed = huellaDelEnunciado(proposal, target);
 
     if (recomputed !== opening.contentHash) {
       return 'El enunciado de la votación ha cambiado desde que se convocó: el texto que se está votando no es el que se sometió a votación.';
@@ -657,10 +649,10 @@ export class PlazaService {
    */
   private async verifyProposalOutcome(
     proposalId: string,
-    entries: LedgerEntry[],
+    entries: LedgerEntryDto[],
     counts: { si: number; no: number }
   ): Promise<string | undefined> {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) return 'La propuesta no existe.';
 
     const opening = entries[0];
@@ -729,7 +721,7 @@ export class PlazaService {
   }
 
   async verifyAllProposals(): Promise<VerificationResult[]> {
-    const ids = await this.plazaRepository.listAllProposalIds();
+    const ids = await this.propuestas.ids();
     const results: VerificationResult[] = [];
     for (const id of ids) {
       results.push(await this.verifyProposal(id));
@@ -746,16 +738,16 @@ export class PlazaService {
    * esquema evita.
    */
   async getPublicRecord(proposalId: string) {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) throw new Error('La propuesta no existe.');
     if (proposal.status === 'abierta') {
       throw new Error('El registro se publica al cerrarse la votación.');
     }
 
-    const entries = await this.plazaRepository.getLedger(proposalId);
+    const entries = await this.votacion.registro(proposalId);
     const counts = computeTally(entries);
-    const voters = await this.plazaRepository.listVoters(proposalId);
-    const target = await this.plazaRepository.getProposalTarget(proposalId);
+    const voters = await this.votacion.votantes(proposalId);
+    const target = await this.propuestas.objetivo(proposalId);
 
     return {
       // El enunciado completo, para que el verificador independiente pueda
@@ -818,20 +810,14 @@ export class PlazaService {
 
   // --------------------------------------------------------------- Comentarios
 
-  async addComment(proposalId: string, userId: string, body: string): Promise<ProposalComment> {
+  async addComment(proposalId: string, userId: string, body: string): Promise<ProposalCommentDto> {
     const text = body?.trim();
     if (!text) throw new Error('El comentario está vacío.');
 
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) throw new Error('La propuesta no existe.');
 
-    return this.plazaRepository.addComment({
-      id: crypto.randomUUID(),
-      proposalId,
-      userId,
-      body: text,
-      createdAt: new Date()
-    });
+    return this.comentarios.comentar(proposalId, userId, text);
   }
 
   // ------------------------------------------------------------------ Interno

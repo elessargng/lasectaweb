@@ -12,7 +12,7 @@ export class CodiceController {
   constructor(private codiceService = new CodiceService()) {}
 
   /** El Códice completo. Lectura pública: las normas son de todos. */
-  @Get('/', { resumen: 'El Códice completo (?derogadas=1 incluye las derogadas)', respuesta: 'SectionWithRules[]' })
+  @Get('/', { resumen: 'El Códice completo (?derogadas=1 incluye las derogadas)', respuesta: 'SectionWithRulesDto[]' })
   getCodice = async (req: Request, res: Response): Promise<void> => {
     try {
       const includeRepealed = req.query.derogadas === '1';
@@ -22,7 +22,7 @@ export class CodiceController {
     }
   };
 
-  @Get('/sections', { respuesta: 'CodiceSection[]' })
+  @Get('/sections', { respuesta: 'CodiceSectionDto[]' })
   listSections = async (_req: Request, res: Response): Promise<void> => {
     try {
       res.json(await this.codiceService.listSections());
@@ -49,7 +49,7 @@ export class CodiceController {
   };
 
   /** Histórico de una norma, con la votación que aprobó cada versión. */
-  @Get('/rules/:id/history', { respuesta: 'RuleWithHistory' })
+  @Get('/rules/:id/history', { respuesta: 'RuleWithHistoryDto' })
   getRuleHistory = async (req: Request, res: Response): Promise<void> => {
     try {
       const history = await this.codiceService.getRuleHistory(ruleId(req));

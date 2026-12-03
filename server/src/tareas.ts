@@ -1,10 +1,9 @@
 import { leerConfigPersonajes } from './config/personajes';
 import { TareaProgramada } from './infra/TareaProgramada';
 import { seedAdminUser } from './infra/semillas/seeder';
-import { seedCodice } from './infra/semillas/codiceSeeder';
 import { UserRepository } from './repositories/sqlite/web/usuarios/UserRepository';
-import { CodiceRepository } from './repositories/sqlite/web/codice/CodiceRepository';
 import { UserService } from './services/web/usuarios/UserService';
+import { CodiceService } from './services/web/codice/CodiceService';
 import { PlazaVigilanteService } from './services/web/plaza/PlazaVigilanteService';
 import { SincronizacionCatalogoService } from './services/botc/catalogo/SincronizacionCatalogoService';
 
@@ -22,7 +21,7 @@ export async function arrancarTareas(): Promise<void> {
   setInterval(purgarRegistros, 60 * 60 * 1000).unref();
 
   // El Códice fundacional y el vigilante de La Plaza
-  await seedCodice(new CodiceRepository());
+  await new CodiceService().cargarFundacional();
   new PlazaVigilanteService().start();
 
   // El catálogo: una vez por semana y, al arrancar, lo que esté caducado o no haya

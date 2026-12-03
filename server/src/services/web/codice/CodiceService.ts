@@ -1,11 +1,13 @@
 import { CodiceRepository } from '../../../repositories/sqlite/web/codice/CodiceRepository';
 import { PlazaRepository } from '../../../repositories/sqlite/web/plaza/PlazaRepository';
-import {
-  SectionWithRules,
-  RuleWithHistory,
-  TargetAction,
-  CodiceSection
-} from '../../../models/web/codice/codice';
+import type { ICodiceRepository } from '../../../interfaces/repositories/web/codice/ICodiceRepository';
+import type { IPlazaRepository } from '../../../interfaces/repositories/web/plaza/IPlazaRepository';
+import { CodiceModel } from '../../../models/web/codice/CodiceModel';
+import { PropuestaModel } from '../../../models/web/plaza/PropuestaModel';
+import type { TargetAction } from '../../../models/web/codice/codice';
+import type { SectionWithRulesDto } from '../../../dto/web/codice/SectionWithRulesDto';
+import type { RuleWithHistoryDto } from '../../../dto/web/codice/RuleWithHistoryDto';
+import type { CodiceSectionDto } from '../../../dto/web/codice/CodiceSectionDto';
 import { VerificationResult } from '../../../models/web/plaza/plaza';
 import seed from '../../../infra/semillas/codiceSeed.json';
 import { PlazaService } from '../plaza/PlazaService';
@@ -51,27 +53,82 @@ export class CodiceService {
   private verifyProposal: (proposalId: string) => Promise<VerificationResult>;
   private plaza?: PlazaService;
 
+  private readonly codice: CodiceModel;
+  private readonly propuestas: PropuestaModel;
+
   constructor(
-    private codiceRepository = new CodiceRepository(),
-    private plazaRepository = new PlazaRepository(),
+    codice: ICodiceRepository = new CodiceRepository(),
+    plaza: IPlazaRepository = new PlazaRepository(),
     verifyProposal?: (proposalId: string) => Promise<VerificationResult>
   ) {
+    this.codice = new CodiceModel(codice);
+    this.propuestas = new PropuestaModel(plaza);
     this.verifyProposal =
       verifyProposal ??
-      ((proposalId) => (this.plaza ??= new PlazaService(this.plazaRepository, this)).verifyProposal(proposalId));
+      ((proposalId) => (this.plaza ??= new PlazaService(plaza, this)).verifyProposal(proposalId));
   }
 
-  async getCodice(includeRepealed = false): Promise<SectionWithRules[]> {
-    return this.codiceRepository.getCodice(includeRepealed);
+  /**
+   * Carga el Códice vigente la primera vez que arranca (lo llama tareas.ts).
+   *
+   * Sus normas son anteriores a La Plaza y no se votaron: su primera versión se
+   * marca como 'fundacional', sin votación. La votación solo es obligatoria
+   * para las normas nuevas y para modificar las existentes; lo que ya estaba en
+   * vigor sigue en vigor.
+   *
+   * Es idempotente: si ya hay normas cargadas, no hace nada.
+   */
+  async cargarFundacional(): Promise<void> {
+    if ((await this.codice.cuantas()) > 0) return;
+
+    console.log('[CODICE SEED] Cargando el Códice vigente en base de datos...');
+    let secciones = 0;
+    let normas = 0;
+
+    for (const section of seed) {
+      let guardada = await this.codice.seccionPorNumero(section.number);
+      if (!guardada) {
+        guardada = await this.codice.crearSeccion({
+          number: section.number,
+          title: section.title,
+          icon: section.icon ?? undefined,
+          position: section.position
+        });
+        secciones++;
+      }
+
+      for (const article of section.articles) {
+        if (await this.codice.normaPorReferencia(article.reference)) continue;
+        await this.codice.crearNorma({
+          sectionId: guardada.id,
+          reference: article.reference,
+          // Todo el Códice heredado son normas permanentes, es decir edictos.
+          // Los acuerdos puntuales nacen ya en La Plaza.
+          kind: 'edicto',
+          position: article.position,
+          body: article.body,
+          bullets: article.bullets ?? [],
+          origin: 'fundacional',
+          changeNote: 'Norma vigente desde antes de La Plaza.'
+        });
+        normas++;
+      }
+    }
+
+    console.log(`[CODICE SEED] Códice cargado: ${secciones} secciones y ${normas} normas fundacionales.`);
   }
 
-  async listSections(): Promise<CodiceSection[]> {
-    return this.codiceRepository.listSections();
+  async getCodice(includeRepealed = false): Promise<SectionWithRulesDto[]> {
+    return this.codice.completo(includeRepealed);
+  }
+
+  async listSections(): Promise<CodiceSectionDto[]> {
+    return this.codice.secciones();
   }
 
   /** Una norma con su histórico y la votación que aprobó cada versión. */
-  async getRuleHistory(ruleId: string): Promise<RuleWithHistory | undefined> {
-    return this.codiceRepository.getRuleWithHistory(ruleId);
+  async getRuleHistory(ruleId: string): Promise<RuleWithHistoryDto | undefined> {
+    return this.codice.historial(ruleId);
   }
 
   /**
@@ -81,7 +138,7 @@ export class CodiceService {
    * norma dice ahora mismo.
    */
   async getRuleWithCurrent(ruleId: string) {
-    const history = await this.codiceRepository.getRuleWithHistory(ruleId);
+    const history = await this.codice.historial(ruleId);
     if (!history) return undefined;
 
     // La vigente es la que marca la norma, igual que en el Códice completo:
@@ -96,7 +153,7 @@ export class CodiceService {
   }
 
   async getSectionById(sectionId: string) {
-    const sections = await this.codiceRepository.listSections();
+    const sections = await this.codice.secciones();
     return sections.find((s) => s.id === sectionId);
   }
 
@@ -115,10 +172,10 @@ export class CodiceService {
    * duplicadas, aunque alguien haya vaciado appliedAt.
    */
   async applyApprovedProposal(proposalId: string): Promise<{ applied: boolean; reason?: string }> {
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) return { applied: false, reason: 'La propuesta no existe.' };
 
-    const target = await this.plazaRepository.getProposalTarget(proposalId);
+    const target = await this.propuestas.objetivo(proposalId);
 
     if (!target.targetAction) {
       return { applied: false, reason: 'Esta votación no modifica el Códice.' };
@@ -148,7 +205,7 @@ export class CodiceService {
       case 'modificar': {
         // Si la versión ya existe, la votación se aplicó y solo faltaba
         // anotarlo.
-        if (await this.codiceRepository.findVersionByProposalId(proposalId)) break;
+        if (await this.codice.versionDeLaVotacion(proposalId)) break;
 
         if (!target.proposedBody) {
           return { applied: false, reason: 'Falta el texto de la norma.' };
@@ -158,13 +215,13 @@ export class CodiceService {
           if (!target.proposedSectionId) {
             return { applied: false, reason: 'Falta la sección de la norma.' };
           }
-          const section = (await this.codiceRepository.listSections()).find(
+          const section = (await this.codice.secciones()).find(
             (s) => s.id === target.proposedSectionId
           );
           if (!section) return { applied: false, reason: 'La sección no existe.' };
 
-          const reference = await this.codiceRepository.nextReference(section.number);
-          await this.codiceRepository.createRule({
+          const reference = await this.codice.siguienteReferencia(section.number);
+          await this.codice.crearNorma({
             sectionId: section.id,
             reference,
             kind: proposal.kind,
@@ -182,12 +239,12 @@ export class CodiceService {
         if (!target.targetRuleId) {
           return { applied: false, reason: 'Falta la norma a modificar.' };
         }
-        const rule = await this.codiceRepository.findRuleById(target.targetRuleId);
+        const rule = await this.codice.norma(target.targetRuleId);
         if (!rule) return { applied: false, reason: 'La norma no existe.' };
         if (rule.repealedAt) return { applied: false, reason: 'La norma está derogada.' };
 
         // Añade una versión nueva y la pone en vigor. La anterior se conserva.
-        await this.codiceRepository.addVersion({
+        await this.codice.nuevaVersion({
           ruleId: target.targetRuleId,
           body: target.proposedBody,
           bullets: target.proposedBullets ?? [],
@@ -203,7 +260,7 @@ export class CodiceService {
         if (!target.targetRuleId) {
           return { applied: false, reason: 'Falta la norma a derogar.' };
         }
-        const rule = await this.codiceRepository.findRuleById(target.targetRuleId);
+        const rule = await this.codice.norma(target.targetRuleId);
         if (!rule) return { applied: false, reason: 'La norma no existe.' };
 
         if (rule.repealedAt) {
@@ -212,7 +269,7 @@ export class CodiceService {
           }
           break;
         }
-        await this.codiceRepository.repealRule(target.targetRuleId, proposalId);
+        await this.codice.derogar(target.targetRuleId, proposalId);
         break;
       }
 
@@ -220,7 +277,7 @@ export class CodiceService {
         return { applied: false, reason: 'Acción desconocida.' };
     }
 
-    await this.plazaRepository.markProposalApplied(proposalId);
+    await this.propuestas.marcarAplicada(proposalId);
     return { applied: true };
   }
 
@@ -242,9 +299,9 @@ export class CodiceService {
     /** Votaciones que respaldan algún cambio del Códice. */
     const backing = new Set<string>();
 
-    for (const ruleId of await this.codiceRepository.listAllRuleIds()) {
-      const chain = await this.codiceRepository.verifyRuleChain(ruleId);
-      const rule = await this.codiceRepository.getRuleWithHistory(ruleId);
+    for (const ruleId of await this.codice.idsDeNormas()) {
+      const chain = await this.codice.comprobarCadena(ruleId);
+      const rule = await this.codice.historial(ruleId);
 
       if (!chain.ok) {
         problems.push({
@@ -275,13 +332,13 @@ export class CodiceService {
     // Al revés: toda votación aplicada debe haber dejado su rastro. Borrar la
     // última versión de una norma (o una derogación) no rompe ninguna cadena;
     // solo se delata porque la votación que la aprobó se queda sin respaldo.
-    for (const proposalId of await this.plazaRepository.listAppliedProposalIds()) {
+    for (const proposalId of await this.propuestas.aplicadas()) {
       if (backing.has(proposalId)) continue;
 
-      const proposal = await this.plazaRepository.findProposalById(proposalId);
-      const target = await this.plazaRepository.getProposalTarget(proposalId);
+      const proposal = await this.propuestas.buscar(proposalId);
+      const target = await this.propuestas.objetivo(proposalId);
       const rule = target.targetRuleId
-        ? await this.codiceRepository.findRuleById(target.targetRuleId)
+        ? await this.codice.norma(target.targetRuleId)
         : undefined;
 
       problems.push({
@@ -303,7 +360,7 @@ export class CodiceService {
    * Anota en `backing` las votaciones que respaldan algo de esta norma.
    */
   private async checkRuleAnchors(
-    rule: RuleWithHistory,
+    rule: RuleWithHistoryDto,
     backing: Set<string>
   ): Promise<{ text: string; version?: number } | undefined> {
     // El histórico viene de la más reciente a la más antigua.
@@ -356,8 +413,8 @@ export class CodiceService {
 
       const expectedAction: TargetAction = version.version === 1 ? 'crear' : 'modificar';
       const problem = await this.checkBackingProposal(version.proposalId, async (proposalId) => {
-        const target = await this.plazaRepository.getProposalTarget(proposalId);
-        const proposal = await this.plazaRepository.findProposalById(proposalId);
+        const target = await this.propuestas.objetivo(proposalId);
+        const proposal = await this.propuestas.buscar(proposalId);
 
         if (target.targetAction !== expectedAction) {
           return `la votación no era para ${expectedAction === 'crear' ? 'crear esta norma' : 'modificarla'}`;
@@ -381,7 +438,7 @@ export class CodiceService {
 
     if (rule.repealedAt) {
       const problem = await this.checkBackingProposal(rule.repealedByProposalId, async (proposalId) => {
-        const target = await this.plazaRepository.getProposalTarget(proposalId);
+        const target = await this.propuestas.objetivo(proposalId);
         if (target.targetAction !== 'derogar' || target.targetRuleId !== rule.id) {
           return 'la votación no era para derogar esta norma';
         }
@@ -404,7 +461,7 @@ export class CodiceService {
   ): Promise<string | undefined> {
     if (!proposalId) return 'no hay ninguna votación que lo respalde';
 
-    const proposal = await this.plazaRepository.findProposalById(proposalId);
+    const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) return 'la votación que lo aprobó ya no existe';
     if (proposal.status !== 'aprobada') return 'la votación que lo respalda no fue aprobada';
 
@@ -420,7 +477,7 @@ export class CodiceService {
    * aplicarse en su momento no se quede sin efecto.
    */
   async applyPendingProposals(): Promise<string[]> {
-    const pending = await this.plazaRepository.listApprovedUnappliedProposals();
+    const pending = await this.propuestas.aprobadasSinAplicar();
     const applied: string[] = [];
     for (const id of pending) {
       const result = await this.applyApprovedProposal(id);

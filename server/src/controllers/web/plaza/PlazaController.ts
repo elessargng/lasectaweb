@@ -23,7 +23,7 @@ export class PlazaController {
   @Post('/proposals', {
     sesion: 'obligatoria',
     resumen: 'Convocar una votación (cualquier persona registrada)',
-    respuesta: 'Proposal',
+    respuesta: 'ProposalDto',
   })
   createProposal = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -213,7 +213,7 @@ export class PlazaController {
 
   // --------------------------------------------------------------- Comentarios
 
-  @Post('/proposals/:id/comments', { sesion: 'obligatoria', respuesta: 'ProposalComment' })
+  @Post('/proposals/:id/comments', { sesion: 'obligatoria', respuesta: 'ProposalCommentDto' })
   addComment = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const userId = req.user?.id;

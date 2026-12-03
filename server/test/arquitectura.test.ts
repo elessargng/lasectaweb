@@ -134,14 +134,14 @@ describe('arquitectura', () => {
     /** Lo que aún no cumple cada regla: cada tarea del cambio vacía su parte. */
     const PENDIENTES = {
       sinInterfaz: [
-        'AlmacenIconosDisco', 'BolsasRecientesRepository', 'CodiceRepository', 'DjinnRepository', 'EstadisticasRepository',
+        'AlmacenIconosDisco', 'BolsasRecientesRepository', 'DjinnRepository', 'EstadisticasRepository',
         'IdiomaRepository', 'MemoriaChatRepository',
-        'NarradorJevRepository', 'PersonajeRepository', 'PlazaRepository',
+        'NarradorJevRepository', 'PersonajeRepository',
         'SalaConfiguracionRepository',
         'SincronizacionRepository', 'ThreadRepository', 'TraduccionRepository', 'VillacuervosRepository',
       ],
       demasiadosParametros: [
-        'NarradorJevRepository.siONo', 'PlazaRepository.recordVote',
+        'NarradorJevRepository.siONo',
       ],
       usanOtroRepositorio: ['repositories/api/botc/narrador/NarradorJevRepository.ts'],
       malNombre: ['AlmacenIconosDisco'],
@@ -219,10 +219,7 @@ describe('arquitectura', () => {
       'services/botc/sala/NarradorIAService.ts',
       'services/botc/sala/SalaConfiguracionService.ts',
       'services/comun/villacuervos/VillacuervosService.ts',
-      'services/web/codice/CodiceService.ts',
       'services/web/hilos/ThreadService.ts',
-      'services/web/plaza/AvisosPlazaService.ts',
-      'services/web/plaza/PlazaService.ts',
     ];
 
     const modelos = archivos('models').filter((f) => /\/[A-Z]\w*Model\.ts$/.test(f));

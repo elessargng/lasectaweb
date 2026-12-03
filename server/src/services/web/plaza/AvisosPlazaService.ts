@@ -1,8 +1,11 @@
 import type { UserDto } from '../../../dto/web/usuarios/UserDto';
 import { VerificationResult } from '../../../models/web/plaza/plaza';
+import { UserModel } from '../../../models/web/usuarios/UserModel';
+import { PropuestaModel } from '../../../models/web/plaza/PropuestaModel';
 import { UserRepository } from '../../../repositories/sqlite/web/usuarios/UserRepository';
-import type { IUserRepository } from '../../../interfaces/repositories/web/usuarios/IUserRepository';
 import { PlazaRepository } from '../../../repositories/sqlite/web/plaza/PlazaRepository';
+import type { IUserRepository } from '../../../interfaces/repositories/web/usuarios/IUserRepository';
+import type { IPlazaRepository } from '../../../interfaces/repositories/web/plaza/IPlazaRepository';
 import { sendPlazaIntegrityAlert, sendPlazaResultAnnouncement, type PlazaResultAnnouncement } from '../../../infra/mailer';
 
 /** Recibe los avisos del vigilante: siempre quien administra, y quien los active. */
@@ -10,13 +13,19 @@ const recibeAvisos = (u: UserDto) => !!u.vigilanteAlerts || u.roles.includes('ad
 
 /** Los avisos de La Plaza a la comunidad, por correo. */
 export class AvisosPlazaService {
+  private readonly usuarios: UserModel;
+  private readonly propuestas: PropuestaModel;
+
   constructor(
-    private usuarios: IUserRepository = new UserRepository(),
-    private plazaRepository = new PlazaRepository(),
-  ) {}
+    usuarios: IUserRepository = new UserRepository(),
+    plaza: IPlazaRepository = new PlazaRepository(),
+  ) {
+    this.usuarios = new UserModel(usuarios);
+    this.propuestas = new PropuestaModel(plaza);
+  }
 
   private async alcanzables(): Promise<UserDto[]> {
-    return (await this.usuarios.listAll()).filter((u: UserDto) => u.isConfirmed && !!u.email);
+    return (await this.usuarios.todos()).filter((u: UserDto) => u.isConfirmed && !!u.email);
   }
 
   /**
@@ -41,7 +50,7 @@ export class AvisosPlazaService {
     const destinatarios = (await this.alcanzables()).filter(recibeAvisos).map((u) => u.email);
     const incidencias = await Promise.all(
       problemas.map(async (p) => {
-        const propuesta = await this.plazaRepository.findProposalById(p.proposalId);
+        const propuesta = await this.propuestas.buscar(p.proposalId);
         return { proposalId: p.proposalId, title: propuesta?.title, problem: p.problem };
       }),
     );

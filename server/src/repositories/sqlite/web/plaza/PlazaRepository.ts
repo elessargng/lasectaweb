@@ -1,21 +1,15 @@
-import crypto from 'crypto';
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import {
-  computeHash,
-  computeProposalContentHash,
-  GENESIS_HASH,
-  hashToken
-} from '../../../../models/web/plaza/ledger';
-import { ProposalTarget } from '../../../../models/web/codice/codice';
-import {
-  Proposal,
-  ProposalComment,
-  LedgerEntry,
-  VoteChoice,
-  CloseReason,
-  LedgerKind,
-  ProposalStatus
-} from '../../../../models/web/plaza/plaza';
+import type { IConexionBD } from '../../../../interfaces/database/IConexionBD';
+import type { IPlazaRepository } from '../../../../interfaces/repositories/web/plaza/IPlazaRepository';
+import type { ProposalDto } from '../../../../dto/web/plaza/ProposalDto';
+import type { ProposalListItemDto } from '../../../../dto/web/plaza/ProposalListItemDto';
+import type { ProposalTargetDto } from '../../../../dto/web/plaza/ProposalTargetDto';
+import type { ProposalCommentDto } from '../../../../dto/web/plaza/ProposalCommentDto';
+import type { LedgerEntryDto } from '../../../../dto/web/plaza/LedgerEntryDto';
+import type { ColaCadenaDto } from '../../../../dto/web/plaza/ColaCadenaDto';
+import type { NuevaPropuestaDto } from '../../../../dto/web/plaza/NuevaPropuestaDto';
+import type { ParticipacionDto } from '../../../../dto/web/plaza/ParticipacionDto';
+import type { VotoEnUrnaDto } from '../../../../dto/web/plaza/VotoEnUrnaDto';
 
 /**
  * Acceso a datos de La Plaza.
@@ -25,44 +19,16 @@ import {
  * participación responde "¿ya votó esta persona?" y el registro responde "¿qué
  * se votó?"; cruzarlas revelaría el voto de cada cual, que es precisamente lo
  * que el diseño evita.
+ *
+ * Las huellas no se calculan aquí: cada entrada llega sellada por la regla del
+ * modelo (models/web/plaza/cadena), que se aplica dentro de la transacción sobre el
+ * último eslabón.
  */
-export class PlazaRepository extends BaseBDRepository {
+export class PlazaRepository extends BaseBDRepository implements IPlazaRepository {
   // ---------------------------------------------------------------- Propuestas
 
-  async createProposal(proposal: Proposal, target?: ProposalTarget): Promise<Proposal> {
-    // La apertura es la primera entrada de la cadena y ancla TODO lo que se
-    // somete a votación: el modo, la clase y el contenido (título, descripción
-    // y texto propuesto). Editar cualquiera de esas cosas después de convocar
-    // rompe la cadena desde el primer eslabón, así que el enunciado de una
-    // propuesta es inmutable en cuanto se abre la votación.
-    const contentHash = computeProposalContentHash({
-      title: proposal.title,
-      description: proposal.description,
-      kind: proposal.kind,
-      mode: proposal.mode,
-      targetAction: target?.targetAction,
-      targetRuleId: target?.targetRuleId,
-      proposedBody: target?.proposedBody,
-      proposedBullets: target?.proposedBullets,
-      proposedSectionId: target?.proposedSectionId
-    });
-
-    const openingId = crypto.randomUUID();
-    const opening = {
-      id: openingId,
-      proposalId: proposal.id,
-      sequence: 1,
-      kind: 'apertura' as LedgerKind,
-      // El modo y la clase viajan en el campo choice de la apertura: es la
-      // forma de meterlos en la huella sin añadir columnas que solo usaría
-      // esta entrada.
-      choice: `${proposal.kind}:${proposal.mode}` as any,
-      contentHash,
-      createdAt: proposal.createdAt,
-      prevHash: GENESIS_HASH
-    };
-    const openingHash = computeHash(opening);
-
+  async createProposal(nueva: NuevaPropuestaDto): Promise<ProposalDto> {
+    const { proposal, target, opening } = nueva;
     await this.bd.transaccion(async (bd) => {
       await bd.ejecutar(
         `INSERT INTO plaza_proposals
@@ -86,44 +52,18 @@ export class PlazaRepository extends BaseBDRepository {
           target?.proposedSectionId ?? null
         ]
       );
-
-      await bd.ejecutar(
-        `INSERT INTO plaza_ledger
-           (id, proposalId, sequence, kind, choice, isRevote, contentHash, createdAt, prevHash, hash)
-         VALUES (?, ?, 1, 'apertura', ?, 0, ?, ?, ?, ?)`,
-        [
-          openingId,
-          proposal.id,
-          opening.choice,
-          contentHash,
-          proposal.createdAt.toISOString(),
-          GENESIS_HASH,
-          openingHash
-        ]
-      );
+      await this.insertarEntrada(bd, opening);
     });
 
     return proposal;
   }
 
-  async findProposalById(id: string): Promise<Proposal | undefined> {
+  async findProposalById(id: string): Promise<ProposalDto | undefined> {
     const row = await this.bd.una<any>('SELECT * FROM plaza_proposals WHERE id = ?', [id]);
     return row ? this.mapProposal(row) : undefined;
   }
 
-  async listProposals(
-    status?: string
-  ): Promise<
-    Array<
-      Proposal & {
-        authorUsername: string;
-        commentCount: number;
-        /** Qué hace con el Códice, para distinguirlo en el listado. */
-        targetAction?: string;
-        targetReference?: string;
-      }
-    >
-  > {
+  async listProposals(status?: string): Promise<ProposalListItemDto[]> {
     const rows = await this.bd.todas<any>(
       `SELECT p.*, u.username AS authorUsername,
               (SELECT COUNT(*) FROM plaza_comments c WHERE c.proposalId = p.id) AS commentCount,
@@ -145,17 +85,12 @@ export class PlazaRepository extends BaseBDRepository {
   }
 
   /** Propuestas abiertas cuyo plazo ordinario ya ha vencido. */
-  async listExpiredOpenProposals(now: Date): Promise<Proposal[]> {
+  async listExpiredOpenProposals(now: Date): Promise<ProposalDto[]> {
     const rows = await this.bd.todas<any>(
       `SELECT * FROM plaza_proposals WHERE status = 'abierta' AND deadlineAt <= ?`,
       [now.toISOString()]
     );
     return rows.map((row) => this.mapProposal(row));
-  }
-
-  async listOpenProposalIds(): Promise<string[]> {
-    const rows = await this.bd.todas<any>(`SELECT id FROM plaza_proposals WHERE status = 'abierta'`);
-    return rows.map((r) => r.id);
   }
 
   async listAllProposalIds(): Promise<string[]> {
@@ -169,7 +104,7 @@ export class PlazaRepository extends BaseBDRepository {
 
   // ------------------------------------------------------------------ Registro
 
-  async getLedger(proposalId: string): Promise<LedgerEntry[]> {
+  async getLedger(proposalId: string): Promise<LedgerEntryDto[]> {
     const rows = await this.bd.todas<any>(
       'SELECT * FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence ASC',
       [proposalId]
@@ -195,7 +130,7 @@ export class PlazaRepository extends BaseBDRepository {
   }
 
   /**
-   * Rehabilita en el CENSO a quien presente su token de censo.
+   * Rehabilita en el CENSO a quien presente su token de censo (llega su huella).
    *
    * Esta es la segunda mitad de la anulación, y va deliberadamente por separado:
    * solo toca plaza_participation, no sabe qué voto se destruyó en la urna, y
@@ -204,12 +139,12 @@ export class PlazaRepository extends BaseBDRepository {
    *
    * Devuelve false si el token no corresponde a ninguna participación.
    */
-  async releaseCensoTurn(proposalId: string, censoToken: string): Promise<boolean> {
+  async releaseCensoTurn(proposalId: string, censoTokenHash: string): Promise<boolean> {
     const result = await this.bd.ejecutar(
       `UPDATE plaza_participation
           SET voteAnnulled = 1
         WHERE proposalId = ? AND censoTokenHash = ?`,
-      [proposalId, hashToken(censoToken)]
+      [proposalId, censoTokenHash]
     );
     return result.cambios > 0;
   }
@@ -220,96 +155,43 @@ export class PlazaRepository extends BaseBDRepository {
    *
    * `isRevote` indica que sustituye a un voto anulado de la misma persona; en
    * ese caso la participación ya existe y no se vuelve a insertar.
-   *
-   * Devuelve el sello para mostrarlo en pantalla. No se envía por correo a
-   * propósito: un sello guardado en una bandeja de entrada es una copia que la
-   * persona no controla.
    */
-  async recordVote(
-    proposalId: string,
-    userId: string,
-    choice: VoteChoice,
-    isRevote: boolean,
-    tokens: { urnaHash: string; censoHash: string }
-  ): Promise<{ entryId: string }> {
+  async recordVote(participacion: ParticipacionDto, encadenar: (cola: ColaCadenaDto) => LedgerEntryDto): Promise<{ entryId: string }> {
+    const { proposalId, userId, censoTokenHash } = participacion;
     return this.bd.transaccion(async (bd) => {
-      const tail = await bd.una<any>(
-        'SELECT sequence, hash FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence DESC LIMIT 1',
-        [proposalId]
-      );
-      if (!tail) throw new Error(`La propuesta ${proposalId} no tiene entrada de apertura.`);
+      const entrada = encadenar(await this.cola(bd, proposalId));
+      await this.insertarEntrada(bd, entrada);
 
-      const entryId = crypto.randomUUID();
-      const createdAt = new Date();
-      const draft = {
-        id: entryId,
-        proposalId,
-        sequence: tail.sequence + 1,
-        kind: 'voto' as LedgerKind,
-        choice,
-        isRevote,
-        createdAt,
-        prevHash: tail.hash
-      };
-      const hash = computeHash(draft);
-
-      // Solo se guarda la huella del token de urna. El sello en claro nunca
-      // llega al servidor: lo genera y lo guarda quien vota.
-      await bd.ejecutar(
-        `INSERT INTO plaza_ledger
-           (id, proposalId, sequence, kind, choice, isRevote, urnaTokenHash, createdAt, prevHash, hash)
-         VALUES (?, ?, ?, 'voto', ?, ?, ?, ?, ?, ?)`,
-        [
-          entryId,
-          proposalId,
-          draft.sequence,
-          choice,
-          isRevote ? 1 : 0,
-          tokens.urnaHash,
-          createdAt.toISOString(),
-          tail.hash,
-          hash
-        ]
-      );
-
-      if (isRevote) {
+      if (participacion.isRevote) {
         // El voto vuelve a estar vigente y el sello es nuevo: se sustituye la
         // huella de censo y se limpia la marca de anulación.
         await bd.ejecutar(
           `UPDATE plaza_participation
               SET censoTokenHash = ?, voteAnnulled = 0
             WHERE proposalId = ? AND userId = ?`,
-          [tokens.censoHash, proposalId, userId]
+          [censoTokenHash, proposalId, userId]
         );
       } else {
-        // La fecha de participación se guarda truncada al día. Con la hora
-        // exacta, el orden de participación podría correlacionarse con el de
-        // las entradas del registro y se rompería el secreto del voto.
-        const day = new Date(createdAt);
-        day.setUTCHours(0, 0, 0, 0);
         await bd.ejecutar(
           `INSERT INTO plaza_participation (proposalId, userId, votedAt, censoTokenHash)
            VALUES (?, ?, ?, ?)`,
-          [proposalId, userId, day.toISOString(), tokens.censoHash]
+          [proposalId, userId, participacion.votedAt.toISOString(), censoTokenHash]
         );
       }
 
-      return { entryId };
+      return { entryId: entrada.id };
     });
   }
 
   /**
-   * Busca en la URNA el voto que corresponde a un token.
+   * Busca en la URNA el voto que corresponde a la huella de un token.
    *
    * Solo consulta plaza_ledger: no sabe ni puede saber de quién es el voto.
    */
-  async findVoteByUrnaToken(
-    proposalId: string,
-    urnaToken: string
-  ): Promise<{ entry: LedgerEntry; annulled: boolean } | undefined> {
+  async findVoteByUrnaToken(proposalId: string, urnaTokenHash: string): Promise<VotoEnUrnaDto | undefined> {
     const row = await this.bd.una<any>(
       'SELECT * FROM plaza_ledger WHERE proposalId = ? AND urnaTokenHash = ?',
-      [proposalId, hashToken(urnaToken)]
+      [proposalId, urnaTokenHash]
     );
     if (!row) return undefined;
 
@@ -328,88 +210,64 @@ export class PlazaRepository extends BaseBDRepository {
    * (releaseCensoTurn) que se hace contra el censo y con otro token, para que el
    * servidor no pueda relacionar ambas.
    */
-  async recordAnnulment(proposalId: string, voteEntryId: string): Promise<void> {
+  async recordAnnulment(proposalId: string, encadenar: (cola: ColaCadenaDto) => LedgerEntryDto): Promise<void> {
     await this.bd.transaccion(async (bd) => {
-      const tail = await bd.una<any>(
-        'SELECT sequence, hash FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence DESC LIMIT 1',
-        [proposalId]
-      );
-      if (!tail) throw new Error(`La propuesta ${proposalId} no tiene entrada de apertura.`);
-
-      const id = crypto.randomUUID();
-      const createdAt = new Date();
-      const draft = {
-        id,
-        proposalId,
-        sequence: tail.sequence + 1,
-        kind: 'anulacion' as LedgerKind,
-        refId: voteEntryId,
-        createdAt,
-        prevHash: tail.hash
-      };
-      const hash = computeHash(draft);
-
-      await bd.ejecutar(
-        `INSERT INTO plaza_ledger
-           (id, proposalId, sequence, kind, refId, isRevote, createdAt, prevHash, hash)
-         VALUES (?, ?, ?, 'anulacion', ?, 0, ?, ?, ?)`,
-        [id, proposalId, draft.sequence, voteEntryId, createdAt.toISOString(), tail.hash, hash]
-      );
+      await this.insertarEntrada(bd, encadenar(await this.cola(bd, proposalId)));
     });
   }
 
   /**
-   * Cierra la votación: añade la entrada de cierre a la cadena y guarda su
-   * huella como huella final. El motivo del cierre entra en la huella, para que
-   * el archivo público refleje por qué se cerró cuando se cerró.
+   * Cierra la votación: añade la entrada de cierre a la cadena (con el
+   * resultado en choice y el motivo) y guarda su huella como huella final.
    */
-  async closeProposal(
-    proposalId: string,
-    reason: CloseReason,
-    approved: boolean
-  ): Promise<string> {
+  async closeProposal(proposalId: string, encadenar: (cola: ColaCadenaDto) => LedgerEntryDto): Promise<string> {
     return this.bd.transaccion(async (bd) => {
-      const tail = await bd.una<any>(
-        'SELECT sequence, hash FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence DESC LIMIT 1',
-        [proposalId]
-      );
-      if (!tail) throw new Error(`La propuesta ${proposalId} no tiene entrada de apertura.`);
-
-      const id = crypto.randomUUID();
-      const createdAt = new Date();
-      const outcome: ProposalStatus = approved ? 'aprobada' : 'rechazada';
-      const draft = {
-        id,
-        proposalId,
-        sequence: tail.sequence + 1,
-        kind: 'cierre' as LedgerKind,
-        // El resultado viaja en el campo choice del cierre, igual que el modo
-        // en la apertura: así entra en la huella. Sin esto, el estado de la
-        // propuesta sería una columna suelta y bastaría un UPDATE para dar por
-        // aprobada una votación rechazada.
-        choice: outcome as any,
-        closeReason: reason,
-        createdAt,
-        prevHash: tail.hash
-      };
-      const hash = computeHash(draft);
-
-      await bd.ejecutar(
-        `INSERT INTO plaza_ledger
-           (id, proposalId, sequence, kind, choice, closeReason, isRevote, createdAt, prevHash, hash)
-         VALUES (?, ?, ?, 'cierre', ?, ?, 0, ?, ?, ?)`,
-        [id, proposalId, draft.sequence, outcome, reason, createdAt.toISOString(), tail.hash, hash]
-      );
+      const cierre = encadenar(await this.cola(bd, proposalId));
+      await this.insertarEntrada(bd, cierre);
 
       await bd.ejecutar(
         `UPDATE plaza_proposals
             SET status = ?, closedAt = ?, closeReason = ?, finalHash = ?
           WHERE id = ?`,
-        [outcome, createdAt.toISOString(), reason, hash, proposalId]
+        [cierre.choice, cierre.createdAt.toISOString(), cierre.closeReason, cierre.hash, proposalId]
       );
 
-      return hash;
+      return cierre.hash;
     });
+  }
+
+  /** El último eslabón de la cadena de una propuesta. */
+  private async cola(bd: IConexionBD, proposalId: string): Promise<ColaCadenaDto> {
+    const tail = await bd.una<ColaCadenaDto>(
+      'SELECT sequence, hash FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence DESC LIMIT 1',
+      [proposalId]
+    );
+    if (!tail) throw new Error(`La propuesta ${proposalId} no tiene entrada de apertura.`);
+    return tail;
+  }
+
+  private async insertarEntrada(bd: IConexionBD, e: LedgerEntryDto): Promise<void> {
+    await bd.ejecutar(
+      `INSERT INTO plaza_ledger
+         (id, proposalId, sequence, kind, choice, refId, closeReason, isRevote, urnaTokenHash, contentHash,
+          createdAt, prevHash, hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        e.id,
+        e.proposalId,
+        e.sequence,
+        e.kind,
+        e.choice ?? null,
+        e.refId ?? null,
+        e.closeReason ?? null,
+        e.isRevote ? 1 : 0,
+        e.urnaTokenHash ?? null,
+        e.contentHash ?? null,
+        e.createdAt.toISOString(),
+        e.prevHash,
+        e.hash
+      ]
+    );
   }
 
   // -------------------------------------------------------------- Participación
@@ -443,7 +301,7 @@ export class PlazaRepository extends BaseBDRepository {
   // ------------------------------------------------------- Vínculo con el Códice
 
   /** Qué pretende cambiar esta propuesta en el Códice, si es que cambia algo. */
-  async getProposalTarget(proposalId: string): Promise<ProposalTarget> {
+  async getProposalTarget(proposalId: string): Promise<ProposalTargetDto> {
     const row = await this.bd.una<any>(
       `SELECT targetRuleId, targetAction, proposedBody, proposedBullets, proposedSectionId, appliedAt
          FROM plaza_proposals WHERE id = ?`,
@@ -538,7 +396,7 @@ export class PlazaRepository extends BaseBDRepository {
 
   // ---------------------------------------------------------------- Comentarios
 
-  async addComment(comment: ProposalComment): Promise<ProposalComment> {
+  async addComment(comment: ProposalCommentDto): Promise<ProposalCommentDto> {
     await this.bd.ejecutar(
       'INSERT INTO plaza_comments (id, proposalId, userId, body, createdAt) VALUES (?, ?, ?, ?, ?)',
       [
@@ -552,7 +410,7 @@ export class PlazaRepository extends BaseBDRepository {
     return comment;
   }
 
-  async listComments(proposalId: string): Promise<ProposalComment[]> {
+  async listComments(proposalId: string): Promise<ProposalCommentDto[]> {
     const rows = await this.bd.todas<any>(
       `SELECT c.*, u.username
          FROM plaza_comments c
@@ -573,7 +431,7 @@ export class PlazaRepository extends BaseBDRepository {
 
   // -------------------------------------------------------------------- Mapeo
 
-  private mapProposal(row: any): Proposal {
+  private mapProposal(row: any): ProposalDto {
     return {
       id: row.id,
       authorId: row.authorId,
@@ -591,7 +449,7 @@ export class PlazaRepository extends BaseBDRepository {
     };
   }
 
-  private mapLedgerEntry(row: any): LedgerEntry {
+  private mapLedgerEntry(row: any): LedgerEntryDto {
     return {
       id: row.id,
       proposalId: row.proposalId,

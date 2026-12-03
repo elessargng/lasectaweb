@@ -1,37 +1,40 @@
-import crypto from 'crypto';
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import { computeVersionHash, verifyVersionChain, GENESIS_HASH } from '../../../../models/web/plaza/ledger';
-import {
-  CodiceSection,
-  CodiceVersion,
-  CodiceRule,
-  RuleWithCurrent,
-  SectionWithRules,
-  RuleWithHistory,
-  RuleKind,
-  VersionOrigin
-} from '../../../../models/web/codice/codice';
+import type { ICodiceRepository } from '../../../../interfaces/repositories/web/codice/ICodiceRepository';
+import type { IConexionBD } from '../../../../interfaces/database/IConexionBD';
+import type { CodiceSectionDto } from '../../../../dto/web/codice/CodiceSectionDto';
+import type { CodiceVersionDto } from '../../../../dto/web/codice/CodiceVersionDto';
+import type { CodiceRuleDto } from '../../../../dto/web/codice/CodiceRuleDto';
+import type { RuleWithCurrentDto } from '../../../../dto/web/codice/RuleWithCurrentDto';
+import type { SectionWithRulesDto } from '../../../../dto/web/codice/SectionWithRulesDto';
+import type { RuleWithHistoryDto } from '../../../../dto/web/codice/RuleWithHistoryDto';
+import type { NormaConVersionDto } from '../../../../dto/web/codice/NormaConVersionDto';
+import type { ColaVersionesDto } from '../../../../dto/web/codice/ColaVersionesDto';
+import type { VersionEncadenadaDto } from '../../../../dto/web/codice/VersionEncadenadaDto';
 
-export class CodiceRepository extends BaseBDRepository {
+/**
+ * Las normas del Códice. Las huellas de las versiones no se calculan aquí:
+ * llegan selladas por la regla del modelo (models/web/codice/versiones), que se aplica
+ * dentro de la transacción sobre la última versión.
+ */
+export class CodiceRepository extends BaseBDRepository implements ICodiceRepository {
   // ----------------------------------------------------------------- Secciones
 
-  async listSections(): Promise<CodiceSection[]> {
+  async listSections(): Promise<CodiceSectionDto[]> {
     const rows = await this.bd.todas<any>(
       'SELECT * FROM codice_sections ORDER BY position ASC, number ASC'
     );
     return rows.map(this.mapSection);
   }
 
-  async createSection(section: Omit<CodiceSection, 'id'>): Promise<CodiceSection> {
-    const id = crypto.randomUUID();
+  async createSection(section: CodiceSectionDto): Promise<CodiceSectionDto> {
     await this.bd.ejecutar(
       'INSERT INTO codice_sections (id, number, title, icon, position) VALUES (?, ?, ?, ?, ?)',
-      [id, section.number, section.title, section.icon ?? null, section.position]
+      [section.id, section.number, section.title, section.icon ?? null, section.position]
     );
-    return { id, ...section };
+    return section;
   }
 
-  async findSectionByNumber(number: number): Promise<CodiceSection | undefined> {
+  async findSectionByNumber(number: number): Promise<CodiceSectionDto | undefined> {
     const row = await this.bd.una<any>('SELECT * FROM codice_sections WHERE number = ?', [number]);
     return row ? this.mapSection(row) : undefined;
   }
@@ -44,7 +47,7 @@ export class CodiceRepository extends BaseBDRepository {
    * Las normas derogadas se excluyen por defecto —el Códice muestra lo que está
    * en vigor— pero su histórico sigue accesible por referencia.
    */
-  async getCodice(includeRepealed = false): Promise<SectionWithRules[]> {
+  async getCodice(includeRepealed = false): Promise<SectionWithRulesDto[]> {
     const sections = await this.listSections();
 
     const rows = await this.bd.todas<any>(
@@ -61,7 +64,7 @@ export class CodiceRepository extends BaseBDRepository {
         ORDER BY r.position ASC, r.reference ASC`
     );
 
-    const bySection = new Map<string, RuleWithCurrent[]>();
+    const bySection = new Map<string, RuleWithCurrentDto[]>();
     for (const row of rows) {
       const rule = this.mapRuleWithCurrent(row);
       const list = bySection.get(row.sectionId) ?? [];
@@ -75,12 +78,12 @@ export class CodiceRepository extends BaseBDRepository {
     }));
   }
 
-  async findRuleById(id: string): Promise<CodiceRule | undefined> {
+  async findRuleById(id: string): Promise<CodiceRuleDto | undefined> {
     const row = await this.bd.una<any>('SELECT * FROM codice_rules WHERE id = ?', [id]);
     return row ? this.mapRule(row) : undefined;
   }
 
-  async findRuleByReference(reference: string): Promise<CodiceRule | undefined> {
+  async findRuleByReference(reference: string): Promise<CodiceRuleDto | undefined> {
     const row = await this.bd.una<any>('SELECT * FROM codice_rules WHERE reference = ?', [reference]);
     return row ? this.mapRule(row) : undefined;
   }
@@ -89,7 +92,7 @@ export class CodiceRepository extends BaseBDRepository {
    * Una norma con todo su histórico, incluidos los datos de la votación que
    * aprobó cada versión.
    */
-  async getRuleWithHistory(ruleId: string): Promise<RuleWithHistory | undefined> {
+  async getRuleWithHistory(ruleId: string): Promise<RuleWithHistoryDto | undefined> {
     const ruleRow = await this.bd.una<any>(
       `SELECT r.*, s.number AS sectionNumber, s.title AS sectionTitle
          FROM codice_rules r
@@ -126,73 +129,19 @@ export class CodiceRepository extends BaseBDRepository {
     };
   }
 
-  /**
-   * Crea una norma con su primera versión.
-   *
-   * `origin` distingue las normas fundacionales (anteriores a La Plaza, sin
-   * votación) de las aprobadas en votación.
-   */
-  async createRule(params: {
-    sectionId: string;
-    reference: string;
-    kind: RuleKind;
-    position: number;
-    body: string;
-    bullets: string[];
-    origin: VersionOrigin;
-    proposalId?: string;
-    /** Huella final de la votación, para ligar la versión a su origen. */
-    proposalFinalHash?: string;
-    changeNote?: string;
-  }): Promise<{ rule: CodiceRule; version: CodiceVersion }> {
-    const ruleId = crypto.randomUUID();
-    const versionId = crypto.randomUUID();
-    const now = new Date();
-
+  /** Crea una norma con su primera versión, que ya llega sellada. */
+  async createRule(norma: NormaConVersionDto): Promise<NormaConVersionDto> {
+    const { rule } = norma;
     await this.bd.transaccion(async (bd) => {
       await bd.ejecutar(
         `INSERT INTO codice_rules (id, sectionId, reference, kind, position, currentVersionId, createdAt)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [ruleId, params.sectionId, params.reference, params.kind, params.position, versionId, now.toISOString()]
+        [rule.id, rule.sectionId, rule.reference, rule.kind, rule.position, norma.version.id, rule.createdAt.toISOString()]
       );
-
-      const bullets = params.bullets ?? [];
-      const hash = computeVersionHash({
-        ruleId,
-        version: 1,
-        body: params.body,
-        bullets,
-        origin: params.origin,
-        proposalId: params.proposalId,
-        proposalFinalHash: params.proposalFinalHash,
-        createdAt: now,
-        prevHash: GENESIS_HASH
-      });
-
-      await bd.ejecutar(
-        `INSERT INTO codice_versions
-           (id, ruleId, version, body, bullets, proposalId, origin, changeNote, createdAt,
-            prevHash, hash, proposalFinalHash)
-         VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          versionId,
-          ruleId,
-          params.body,
-          JSON.stringify(bullets),
-          params.proposalId ?? null,
-          params.origin,
-          params.changeNote ?? null,
-          now.toISOString(),
-          GENESIS_HASH,
-          hash,
-          params.proposalFinalHash ?? null
-        ]
-      );
+      await this.insertarVersion(bd, norma.version);
     });
 
-    const rule = await this.findRuleById(ruleId);
-    const version = await this.findVersionById(versionId);
-    return { rule: rule!, version: version! };
+    return { rule: (await this.findRuleById(rule.id))!, version: (await this.findVersionById(norma.version.id))! };
   }
 
   /**
@@ -201,75 +150,42 @@ export class CodiceRepository extends BaseBDRepository {
    * La versión anterior no se toca: es lo que permite mostrar el histórico y
    * ver qué decía la norma antes de cada cambio.
    */
-  async addVersion(params: {
-    ruleId: string;
-    body: string;
-    bullets: string[];
-    proposalId?: string;
-    /** Huella final de la votación, para ligar la versión a su origen. */
-    proposalFinalHash?: string;
-    origin: VersionOrigin;
-    changeNote?: string;
-  }): Promise<CodiceVersion> {
-    const versionId = crypto.randomUUID();
-    const now = new Date();
-
-    await this.bd.transaccion(async (bd) => {
-      const last = await bd.una<any>(
-        'SELECT MAX(version) AS maxVersion FROM codice_versions WHERE ruleId = ?',
-        [params.ruleId]
+  async addVersion(ruleId: string, encadenar: (cola: ColaVersionesDto | undefined) => CodiceVersionDto): Promise<CodiceVersionDto> {
+    const version = await this.bd.transaccion(async (bd) => {
+      const cola = await bd.una<ColaVersionesDto>(
+        'SELECT version, hash FROM codice_versions WHERE ruleId = ? ORDER BY version DESC LIMIT 1',
+        [ruleId]
       );
-      const nextVersion = (last?.maxVersion ?? 0) + 1;
-
-      // Se encadena con la versión anterior de esta misma norma: alterar un
-      // texto ya publicado rompe la cadena de versiones.
-      const previous = await bd.una<any>(
-        'SELECT hash FROM codice_versions WHERE ruleId = ? ORDER BY version DESC LIMIT 1',
-        [params.ruleId]
-      );
-      const prevHash = previous?.hash ?? GENESIS_HASH;
-
-      const bullets = params.bullets ?? [];
-      const hash = computeVersionHash({
-        ruleId: params.ruleId,
-        version: nextVersion,
-        body: params.body,
-        bullets,
-        origin: params.origin,
-        proposalId: params.proposalId,
-        proposalFinalHash: params.proposalFinalHash,
-        createdAt: now,
-        prevHash
-      });
-
-      await bd.ejecutar(
-        `INSERT INTO codice_versions
-           (id, ruleId, version, body, bullets, proposalId, origin, changeNote, createdAt,
-            prevHash, hash, proposalFinalHash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          versionId,
-          params.ruleId,
-          nextVersion,
-          params.body,
-          JSON.stringify(bullets),
-          params.proposalId ?? null,
-          params.origin,
-          params.changeNote ?? null,
-          now.toISOString(),
-          prevHash,
-          hash,
-          params.proposalFinalHash ?? null
-        ]
-      );
-
-      await bd.ejecutar('UPDATE codice_rules SET currentVersionId = ? WHERE id = ?', [
-        versionId,
-        params.ruleId
-      ]);
+      const nueva = encadenar(cola);
+      await this.insertarVersion(bd, nueva);
+      await bd.ejecutar('UPDATE codice_rules SET currentVersionId = ? WHERE id = ?', [nueva.id, ruleId]);
+      return nueva;
     });
 
-    return (await this.findVersionById(versionId))!;
+    return (await this.findVersionById(version.id))!;
+  }
+
+  private async insertarVersion(bd: IConexionBD, v: CodiceVersionDto): Promise<void> {
+    await bd.ejecutar(
+      `INSERT INTO codice_versions
+         (id, ruleId, version, body, bullets, proposalId, origin, changeNote, createdAt,
+          prevHash, hash, proposalFinalHash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        v.id,
+        v.ruleId,
+        v.version,
+        v.body,
+        JSON.stringify(v.bullets),
+        v.proposalId ?? null,
+        v.origin,
+        v.changeNote ?? null,
+        v.createdAt.toISOString(),
+        v.prevHash,
+        v.hash,
+        v.proposalFinalHash ?? null
+      ]
+    );
   }
 
   /** Deroga una norma. Su histórico se conserva íntegro. */
@@ -280,19 +196,14 @@ export class CodiceRepository extends BaseBDRepository {
     );
   }
 
-  /**
-   * Recorre el histórico de una norma y comprueba que su cadena de versiones
-   * encaja: nadie ha editado el texto de una ley por debajo.
-   */
-  async verifyRuleChain(
-    ruleId: string
-  ): Promise<{ ok: boolean; problem?: string; brokenAtVersion?: number; versionsChecked: number }> {
+  /** Las versiones de una norma tal y como entraron en su huella, de la primera a la última. */
+  async listVersionChain(ruleId: string): Promise<VersionEncadenadaDto[]> {
     const rows = await this.bd.todas<any>(
       'SELECT * FROM codice_versions WHERE ruleId = ? ORDER BY version ASC',
       [ruleId]
     );
 
-    const versions = rows.map((row) => ({
+    return rows.map((row) => ({
       ruleId: row.ruleId,
       version: row.version,
       body: row.body,
@@ -304,9 +215,6 @@ export class CodiceRepository extends BaseBDRepository {
       prevHash: row.prevHash ?? '',
       hash: row.hash ?? ''
     }));
-
-    const result = verifyVersionChain(versions);
-    return { ...result, versionsChecked: versions.length };
   }
 
   async listAllRuleIds(): Promise<string[]> {
@@ -314,33 +222,26 @@ export class CodiceRepository extends BaseBDRepository {
     return rows.map((r) => r.id);
   }
 
-  async findVersionById(id: string): Promise<CodiceVersion | undefined> {
+  async findVersionById(id: string): Promise<CodiceVersionDto | undefined> {
     const row = await this.bd.una<any>('SELECT * FROM codice_versions WHERE id = ?', [id]);
     return row ? this.mapVersion(row) : undefined;
   }
 
   /** La versión que aprobó una votación, si ya se aplicó. */
-  async findVersionByProposalId(proposalId: string): Promise<CodiceVersion | undefined> {
+  async findVersionByProposalId(proposalId: string): Promise<CodiceVersionDto | undefined> {
     const row = await this.bd.una<any>('SELECT * FROM codice_versions WHERE proposalId = ?', [proposalId]);
     return row ? this.mapVersion(row) : undefined;
   }
 
-  /** Siguiente número libre dentro de una sección, por ejemplo '1.7'. */
-  async nextReference(sectionNumber: number): Promise<string> {
+  /** Las referencias de las normas de una sección, por ejemplo '1.7'. */
+  async listReferences(sectionNumber: number): Promise<string[]> {
     const rows = await this.bd.todas<any>(
       `SELECT r.reference FROM codice_rules r
          JOIN codice_sections s ON r.sectionId = s.id
         WHERE s.number = ?`,
       [sectionNumber]
     );
-
-    let max = 0;
-    for (const row of rows) {
-      const parts = String(row.reference).split('.');
-      const n = parseInt(parts[1] ?? '0', 10);
-      if (!Number.isNaN(n) && n > max) max = n;
-    }
-    return `${sectionNumber}.${max + 1}`;
+    return rows.map((row) => String(row.reference));
   }
 
   async countRules(): Promise<number> {
@@ -350,7 +251,7 @@ export class CodiceRepository extends BaseBDRepository {
 
   // --------------------------------------------------------------------- Mapeo
 
-  private mapSection = (row: any): CodiceSection => ({
+  private mapSection = (row: any): CodiceSectionDto => ({
     id: row.id,
     number: row.number,
     title: row.title,
@@ -358,7 +259,7 @@ export class CodiceRepository extends BaseBDRepository {
     position: row.position ?? 0
   });
 
-  private mapRule = (row: any): CodiceRule => ({
+  private mapRule = (row: any): CodiceRuleDto => ({
     id: row.id,
     sectionId: row.sectionId,
     reference: row.reference,
@@ -370,7 +271,7 @@ export class CodiceRepository extends BaseBDRepository {
     createdAt: new Date(row.createdAt)
   });
 
-  private mapVersion = (row: any): CodiceVersion => ({
+  private mapVersion = (row: any): CodiceVersionDto => ({
     id: row.id,
     ruleId: row.ruleId,
     version: row.version,
@@ -385,7 +286,7 @@ export class CodiceRepository extends BaseBDRepository {
     proposalFinalHash: row.proposalFinalHash ?? undefined
   });
 
-  private mapRuleWithCurrent = (row: any): RuleWithCurrent => ({
+  private mapRuleWithCurrent = (row: any): RuleWithCurrentDto => ({
     ...this.mapRule(row),
     current: row.v_id
       ? {

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
-import { LedgerEntry, VoteChoice, CloseReason, LedgerKind } from './plaza';
+import type { VoteChoice, CloseReason, LedgerKind } from './plaza';
+import type { LedgerEntryDto } from '../../../dto/web/plaza/LedgerEntryDto';
 
 /**
  * Núcleo criptográfico del registro sellado de La Plaza.
@@ -355,7 +356,7 @@ export function normalizeSeal(input: string): string {
  * Es la misma comprobación que ejecuta el vigilante y que puede ejecutar
  * cualquiera con el archivo público descargado.
  */
-export function verifyChain(entries: LedgerEntry[]): {
+export function verifyChain(entries: LedgerEntryDto[]): {
   ok: boolean;
   problem?: string;
   brokenAtSequence?: number;
@@ -404,7 +405,7 @@ export function verifyChain(entries: LedgerEntry[]): {
  * recuento publicado y el que cualquiera obtiene del archivo descargado
  * proceden de la misma fuente y del mismo código.
  */
-export function computeTally(entries: LedgerEntry[]): {
+export function computeTally(entries: LedgerEntryDto[]): {
   si: number;
   no: number;
   total: number;
