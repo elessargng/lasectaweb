@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { puedeVerFoto, type Ritual, type RitualPhoto } from '../src/models/rituals';
+import { puedeVerFoto } from '../src/models/rituals';
+import type { RitualDto } from '../src/dto/rituales/RitualDto';
+import type { RitualPhotoDto } from '../src/dto/rituales/RitualPhotoDto';
+import type { RitualPhotoEnDto } from '../src/dto/rituales/RitualPhotoEnDto';
 import type { UserDto } from '../src/dto/usuarios/UserDto';
 import { MemoriaImagenRepository } from '../src/repositories/ImagenRepository';
-import type { RitualPhotoEn, RitualPhotoRepository } from '../src/repositories/sqlite/RitualPhotoRepository';
-import type { RitualRepository } from '../src/repositories/sqlite/RitualRepository';
+import type { IRitualPhotoRepository } from '../src/interfaces/repositories/IRitualPhotoRepository';
+import type { IRitualRepository } from '../src/interfaces/repositories/IRitualRepository';
 import type { IUserRepository } from '../src/interfaces/repositories/IUserRepository';
 import { FotosRitual } from '../src/services/FotosRitual';
 import { falso } from './falso';
@@ -15,27 +18,27 @@ const nueva = (alt: string, isPublic = false) => ({ src: dataUrl('jpeg', JPG), a
 
 /** Un evento (y una partida) con sus fotos en memoria, y el servicio que las lleva. */
 function montar() {
-  const rituales: Ritual[] = [
+  const rituales: RitualDto[] = [
     { id: 'ev', type: 'jornada', title: 'Jornadas', startsAt: '2099-01-01T10:00:00Z', status: 'programado', createdBy: 'n', createdAt: '', source: 'secta' },
     { id: 'pa', type: 'partida_presencial', title: 'Partida', startsAt: '2099-01-01T10:00:00Z', status: 'programado', createdBy: 'n', createdAt: '', source: 'secta' }
   ];
-  const guardadas: RitualPhotoEn[] = [];
-  const fotos = {
+  const guardadas: RitualPhotoEnDto[] = [];
+  const fotos = falso<IRitualPhotoRepository>({
     listForRituals: async (ids: string[]) => {
-      const m = new Map<string, RitualPhoto[]>();
+      const m = new Map<string, RitualPhotoDto[]>();
       for (const f of guardadas.filter((g) => ids.includes(g.ritualId))) m.set(f.ritualId, [...(m.get(f.ritualId) ?? []), f]);
       return m;
     },
     findById: async (id: string) => guardadas.find((f) => f.id === id),
     countByUser: async (ritualId: string, userId: string) => guardadas.filter((f) => f.ritualId === ritualId && f.uploadedBy === userId).length,
-    add: async (ritualId: string, nuevas: RitualPhoto[]) => void guardadas.push(...nuevas.map((f) => ({ ...f, ritualId }))),
+    add: async (ritualId: string, nuevas: RitualPhotoDto[]) => void guardadas.push(...nuevas.map((f) => ({ ...f, ritualId }))),
     setPublic: async (id: string, p: boolean) => void (guardadas.find((f) => f.id === id)!.public = p),
     delete: async (id: string) => void guardadas.splice(guardadas.findIndex((f) => f.id === id), 1)
-  } as unknown as RitualPhotoRepository;
-  const ritualRepo = {
+  });
+  const ritualRepo = falso<IRitualRepository>({
     findById: async (id: string) => rituales.find((r) => r.id === id),
     listWithPhotos: async () => rituales.filter((r) => guardadas.some((f) => f.ritualId === r.id)).map((r) => ({ ...r }))
-  } as unknown as RitualRepository;
+  });
   const usuarios = falso<IUserRepository>({
     findById: async (id: string) => ({ id, roles: id === 'narradora' ? ['narrador'] : [] }) as unknown as UserDto
   });
@@ -65,7 +68,7 @@ describe('fotos de un evento', () => {
     expect((await verComo()).map((f) => f.alt)).toEqual(['Pública']);
     expect((await verComo('bea')).map((f) => f.alt)).toEqual(['Pública']);
     expect((await verComo('ana')).map((f) => f.alt)).toEqual(['Pública', 'Privada']);
-    expect(puedeVerFoto({ public: false, uploadedBy: 'ana' } as RitualPhoto)).toBe(false);
+    expect(puedeVerFoto({ public: false, uploadedBy: 'ana' } as RitualPhotoDto)).toBe(false);
   });
 
   it('la línea de tiempo trae los eventos con fotos que se pueden ver', async () => {

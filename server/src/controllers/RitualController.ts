@@ -31,7 +31,7 @@ export class RitualController {
   @Get('/', {
     sesion: 'opcional',
     resumen: 'Los rituales entre dos fechas (from y to; 120 días como mucho). La agenda es pública',
-    respuesta: 'Ritual[]',
+    respuesta: 'RitualDto[]',
   })
   list = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -57,7 +57,7 @@ export class RitualController {
   };
 
   /** Las fotos de los eventos, en una línea de tiempo: las públicas y las privadas de quien la pide. */
-  @Get('/photos', { sesion: 'opcional', respuesta: 'Ritual[]' })
+  @Get('/photos', { sesion: 'opcional', respuesta: 'RitualDto[]' })
   photoTimeline = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       res.json(await this.fotos.lineaDeTiempo(req.user?.id));
@@ -70,7 +70,7 @@ export class RitualController {
   @Post('/:id/photos', {
     sesion: 'obligatoria',
     resumen: 'Subir fotos del evento (cualquier persona registrada)',
-    respuesta: 'Ritual',
+    respuesta: 'RitualDto',
   })
   uploadPhotos = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -86,7 +86,7 @@ export class RitualController {
   };
 
   /** Quien subió una foto la hace pública o privada. */
-  @Patch('/:id/photos/:photoId', { sesion: 'obligatoria', respuesta: 'Ritual' })
+  @Patch('/:id/photos/:photoId', { sesion: 'obligatoria', respuesta: 'RitualDto' })
   updatePhoto = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -101,7 +101,7 @@ export class RitualController {
   };
 
   /** Quien subió una foto la borra (o un narrador o administrador). */
-  @Delete('/:id/photos/:photoId', { sesion: 'obligatoria', respuesta: 'Ritual' })
+  @Delete('/:id/photos/:photoId', { sesion: 'obligatoria', respuesta: 'RitualDto' })
   deletePhoto = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -115,7 +115,7 @@ export class RitualController {
     }
   };
 
-  @Get('/:id', { sesion: 'opcional', respuesta: 'Ritual' })
+  @Get('/:id', { sesion: 'opcional', respuesta: 'RitualDto' })
   get = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const ritual = await this.ritualService.getById(ritualId(req), req.user?.id);
@@ -129,7 +129,7 @@ export class RitualController {
     }
   };
 
-  @Post('/', { sesion: 'obligatoria', resumen: 'Convocar un ritual (narradores)', respuesta: 'Ritual' })
+  @Post('/', { sesion: 'obligatoria', resumen: 'Convocar un ritual (narradores)', respuesta: 'RitualDto' })
   create = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -142,7 +142,7 @@ export class RitualController {
     }
   };
 
-  @Put('/:id', { sesion: 'obligatoria', respuesta: 'Ritual' })
+  @Put('/:id', { sesion: 'obligatoria', respuesta: 'RitualDto' })
   update = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -159,7 +159,7 @@ export class RitualController {
   @Post('/:id/signups', {
     sesion: 'obligatoria',
     resumen: 'Apuntarse (cualquier persona registrada)',
-    respuesta: 'Ritual',
+    respuesta: 'RitualDto',
   })
   signUp = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -173,7 +173,7 @@ export class RitualController {
     }
   };
 
-  @Delete('/:id/signups', { sesion: 'obligatoria', resumen: 'Desapuntarse', respuesta: 'Ritual' })
+  @Delete('/:id/signups', { sesion: 'obligatoria', resumen: 'Desapuntarse', respuesta: 'RitualDto' })
   leave = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {

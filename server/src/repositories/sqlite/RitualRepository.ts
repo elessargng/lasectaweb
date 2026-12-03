@@ -1,5 +1,8 @@
 import { BaseBDRepository } from '../BaseBDRepository';
-import { Ritual, RitualInput } from '../../models/rituals';
+import type { RitualDto } from '../../dto/rituales/RitualDto';
+import type { RitualInputDto } from '../../dto/rituales/RitualInputDto';
+import type { NuevoRitualDto } from '../../dto/rituales/NuevoRitualDto';
+import type { IRitualRepository } from '../../interfaces/repositories/IRitualRepository';
 
 const SELECT_RITUAL = `
   SELECT r.*, st.username AS storytellerUsername, cb.username AS createdByUsername
@@ -8,14 +11,14 @@ const SELECT_RITUAL = `
     LEFT JOIN users cb ON r.createdBy = cb.id
 `;
 
-export class RitualRepository extends BaseBDRepository {
+export class RitualRepository extends BaseBDRepository implements IRitualRepository {
   /**
    * Rituales que pueden caer en el intervalo [from, to): los que empiezan
    * dentro, las jornadas de varios días que empezaron antes y siguen abiertas,
    * y las series periódicas que ya empezaron y no han terminado. Las
    * repeticiones concretas las calcula quien las muestra.
    */
-  async listBetween(from: string, to: string): Promise<Ritual[]> {
+  async listBetween(from: string, to: string): Promise<RitualDto[]> {
     const rows = await this.bd.todas<any>(
       `${SELECT_RITUAL}
         WHERE r.startsAt < ?
@@ -31,7 +34,7 @@ export class RitualRepository extends BaseBDRepository {
   }
 
   /** Los eventos con alguna foto, del más reciente al más antiguo (para la línea de tiempo). */
-  async listWithPhotos(): Promise<Ritual[]> {
+  async listWithPhotos(): Promise<RitualDto[]> {
     const rows = await this.bd.todas<any>(
       `${SELECT_RITUAL}
         WHERE r.type = 'jornada' AND EXISTS (SELECT 1 FROM ritual_photos p WHERE p.ritualId = r.id)
@@ -40,17 +43,13 @@ export class RitualRepository extends BaseBDRepository {
     return rows.map((row) => this.mapRow(row));
   }
 
-  async findById(id: string): Promise<Ritual | undefined> {
+  async findById(id: string): Promise<RitualDto | undefined> {
     const row = await this.bd.una<any>(`${SELECT_RITUAL} WHERE r.id = ?`, [id]);
     return row ? this.mapRow(row) : undefined;
   }
 
-  async create(
-    id: string,
-    createdBy: string,
-    input: RitualInput,
-    villacuervos?: { playId: number; slug: string }
-  ): Promise<void> {
+  async create(ritual: NuevoRitualDto): Promise<void> {
+    const { id, createdBy, villacuervos, ...input } = ritual;
     await this.bd.ejecutar(
       `INSERT INTO rituals
          (id, type, managedBy, title, description, startsAt, endsAt, location, link,
@@ -83,7 +82,7 @@ export class RitualRepository extends BaseBDRepository {
     );
   }
 
-  async update(id: string, input: RitualInput): Promise<void> {
+  async update(id: string, input: RitualInputDto): Promise<void> {
     await this.bd.ejecutar(
       `UPDATE rituals
           SET type = ?, managedBy = ?, title = ?, description = ?, startsAt = ?, endsAt = ?,
@@ -117,7 +116,7 @@ export class RitualRepository extends BaseBDRepository {
     await this.bd.ejecutar('DELETE FROM rituals WHERE id = ?', [id]);
   }
 
-  private mapRow(row: any): Ritual {
+  private mapRow(row: any): RitualDto {
     return {
       id: row.id,
       type: row.type,

@@ -1,16 +1,19 @@
 import crypto from 'crypto';
 import { RitualRepository } from '../repositories/sqlite/RitualRepository';
 import { RitualSignupRepository } from '../repositories/sqlite/RitualSignupRepository';
+import type { IRitualRepository } from '../interfaces/repositories/IRitualRepository';
+import type { IRitualSignupRepository } from '../interfaces/repositories/IRitualSignupRepository';
+import type { RitualDto } from '../dto/rituales/RitualDto';
+import type { RitualInputDto } from '../dto/rituales/RitualInputDto';
+import type { RitualSignupListDto } from '../dto/rituales/RitualSignupListDto';
+import type { PartidaVillacuervosDto } from '../dto/rituales/PartidaVillacuervosDto';
 import { UserRepository } from '../repositories/sqlite/UserRepository';
 import type { IUserRepository } from '../interfaces/repositories/IUserRepository';
 import { VillacuervosService } from './VillacuervosService';
 import { FotosRitual } from './FotosRitual';
 import { PublicPlayListSchema } from '../infra/villacuervos/esquemas';
 import {
-  Ritual,
   RitualAttendanceMode,
-  RitualInput,
-  RitualSignupList,
   MAX_RECURRENCE_DAYS,
   MAX_RECURRENCE_MONTHS,
   RITUAL_STATUSES,
@@ -21,7 +24,7 @@ function villacuervosPlayUrl(playId: number, slug: string): string {
   return `https://villacuervos.es/partidas/${process.env.VILLACUERVOS_CULT_SLUG}/${playId}/${slug}`;
 }
 
-function toSignupLists(lists: PublicPlayListSchema[]): RitualSignupList[] {
+function toSignupLists(lists: PublicPlayListSchema[]): RitualSignupListDto[] {
   return [...lists]
     .sort((a, b) => a.order - b.order)
     .map((l) => ({
@@ -43,7 +46,7 @@ function laSectaRitualUrl(id: string, startsAt: string): string {
   return `${base}/rituales?dia=${dia}&ritual=${encodeURIComponent(id)}`;
 }
 
-function withVillacuervosUrl(ritual: Ritual): Ritual {
+function withVillacuervosUrl(ritual: RitualDto): RitualDto {
   if (ritual.villacuervosPlayId && ritual.villacuervosSlug) {
     ritual.villacuervosUrl = villacuervosPlayUrl(ritual.villacuervosPlayId, ritual.villacuervosSlug);
   }
@@ -54,10 +57,10 @@ const MAX_RANGE_DAYS = 120;
 
 export class RitualService {
   constructor(
-    private ritualRepository = new RitualRepository(),
+    private ritualRepository: IRitualRepository = new RitualRepository(),
     private userRepository: IUserRepository = new UserRepository(),
     private villacuervosService = new VillacuervosService(),
-    private signupRepository = new RitualSignupRepository(),
+    private signupRepository: IRitualSignupRepository = new RitualSignupRepository(),
     private fotos = new FotosRitual()
   ) {}
 
@@ -67,7 +70,7 @@ export class RitualService {
    * Villacuervos, porque allí ya tienen sus listas. En las presenciales y los
    * eventos solo se avisa de que se piensa ir.
    */
-  private attendanceModeOf(ritual: Ritual): RitualAttendanceMode | undefined {
+  private attendanceModeOf(ritual: RitualDto): RitualAttendanceMode | undefined {
     if (ritual.source !== 'secta') return undefined;
     if (ritual.type === 'partida_online') {
       // Publicada en Villacuervos: allí tiene sus listas, salvo que se lleve la inscripción aquí.
@@ -77,7 +80,7 @@ export class RitualService {
     return 'intencion';
   }
 
-  private async withAttendees(rituals: Ritual[]): Promise<Ritual[]> {
+  private async withAttendees(rituals: RitualDto[]): Promise<RitualDto[]> {
     const open = rituals.filter((r) => this.attendanceModeOf(r));
     const attendees = await this.signupRepository.listForRituals(open.map((r) => r.id));
     for (const r of open) {
@@ -106,7 +109,7 @@ export class RitualService {
    * también para las partidas de aquí publicadas allí. Si Villacuervos no
    * responde, la agenda se sirve igualmente, sin sus partidas ni sus listas.
    */
-  async listBetween(from: string, to: string, viewerId?: string): Promise<Ritual[]> {
+  async listBetween(from: string, to: string, viewerId?: string): Promise<RitualDto[]> {
     const fromDate = new Date(from);
     const toDate = new Date(to);
     if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime()) || toDate <= fromDate) {
@@ -137,7 +140,7 @@ export class RitualService {
   }
 
   /** Un ritual, con las fotos que puede ver quien lo pide. */
-  async getById(id: string, viewerId?: string): Promise<Ritual | undefined> {
+  async getById(id: string, viewerId?: string): Promise<RitualDto | undefined> {
     const ritual = await this.ritualRepository.findById(id);
     if (!ritual) return undefined;
     return (await this.fotos.adjuntar(await this.withAttendees([withVillacuervosUrl(ritual)]), viewerId))[0];
@@ -147,7 +150,7 @@ export class RitualService {
    * Comprueba que se puede apuntar o desapuntar de esa partida (o de esa
    * repetición, en una serie) y devuelve la clave de la repetición.
    */
-  private async signupTarget(id: string, rawOccurrence: unknown): Promise<{ ritual: Ritual; occurrence: string }> {
+  private async signupTarget(id: string, rawOccurrence: unknown): Promise<{ ritual: RitualDto; occurrence: string }> {
     const ritual = await this.getById(id);
     if (!ritual) {
       throw new Error('El ritual no existe.');
@@ -192,9 +195,9 @@ export class RitualService {
    * Apunta a alguien a una partida, o anota que quiere asistir a una presencial
    * o a un evento. Las plazas no limitan: se apunta igual.
    */
-  async signUp(userId: string, id: string, rawOccurrence: unknown): Promise<Ritual> {
+  async signUp(userId: string, id: string, rawOccurrence: unknown): Promise<RitualDto> {
     const { ritual, occurrence } = await this.signupTarget(id, rawOccurrence);
-    if (!(await this.signupRepository.add(id, occurrence, userId))) {
+    if (!(await this.signupRepository.add({ ritualId: id, occurrence, userId }))) {
       throw new Error(
         ritual.attendanceMode === 'intencion' ? 'Ya habías dicho que quieres asistir.' : 'Ya estás apuntado a esta partida.'
       );
@@ -202,9 +205,9 @@ export class RitualService {
     return (await this.getById(id, userId))!;
   }
 
-  async leave(userId: string, id: string, rawOccurrence: unknown): Promise<Ritual> {
+  async leave(userId: string, id: string, rawOccurrence: unknown): Promise<RitualDto> {
     const { ritual, occurrence } = await this.signupTarget(id, rawOccurrence);
-    if (!(await this.signupRepository.remove(id, occurrence, userId))) {
+    if (!(await this.signupRepository.remove({ ritualId: id, occurrence, userId }))) {
       throw new Error(
         ritual.attendanceMode === 'intencion' ? 'No habías dicho que quisieras asistir.' : 'No estabas apuntado a esta partida.'
       );
@@ -217,13 +220,13 @@ export class RitualService {
    * Villacuervos: se crea allí primero, y si Villacuervos la rechaza no se
    * guarda nada, para que no quede una mitad sin la otra.
    */
-  async create(userId: string, raw: any): Promise<Ritual> {
+  async create(userId: string, raw: any): Promise<RitualDto> {
     await this.checkOrganizerPermission(userId);
     const input = await this.validate(raw);
     // El id, antes de publicarla en Villacuervos: su descripción enlaza aquí
     const id = crypto.randomUUID();
 
-    let villacuervos: { playId: number; slug: string } | undefined;
+    let villacuervos: PartidaVillacuervosDto | undefined;
     if (raw?.alsoInVillacuervos === true) {
       if (input.type !== 'partida_online') {
         throw new Error('Solo las partidas online se pueden crear también en Villacuervos.');
@@ -249,11 +252,11 @@ export class RitualService {
     // Llevar la inscripción aquí solo tiene sentido si la partida se publica en Villacuervos.
     input.signupsInLaSecta = !!villacuervos && raw?.signupsInLaSecta === true;
 
-    await this.ritualRepository.create(id, userId, input, villacuervos);
+    await this.ritualRepository.create({ ...input, id, createdBy: userId, villacuervos });
     return (await this.getById(id, userId))!;
   }
 
-  async update(userId: string, id: string, raw: any): Promise<Ritual> {
+  async update(userId: string, id: string, raw: any): Promise<RitualDto> {
     await this.checkOrganizerPermission(userId);
     if (!(await this.ritualRepository.findById(id))) {
       throw new Error('El ritual no existe.');
@@ -273,7 +276,7 @@ export class RitualService {
     await this.ritualRepository.delete(id);
   }
 
-  private async validate(raw: any): Promise<RitualInput> {
+  private async validate(raw: any): Promise<RitualInputDto> {
     const text = (value: unknown): string | null => {
       if (value === undefined || value === null) return null;
       const trimmed = String(value).trim();
@@ -386,7 +389,7 @@ export class RitualService {
     };
   }
 
-  private async listVillacuervosPlays(from: string, to: string, own: Ritual[]): Promise<Ritual[]> {
+  private async listVillacuervosPlays(from: string, to: string, own: RitualDto[]): Promise<RitualDto[]> {
     let plays;
     try {
       plays = await this.villacuervosService.getPendingPlays();
@@ -407,7 +410,7 @@ export class RitualService {
 
     return plays
       .filter((play) => !linked.has(play.id))
-      .map((play): Ritual | null => {
+      .map((play): RitualDto | null => {
         const date = new Date(play.date);
         if (isNaN(date.getTime())) return null;
         const link = villacuervosPlayUrl(play.id, play.slug);
@@ -427,6 +430,6 @@ export class RitualService {
           source: 'villacuervos'
         };
       })
-      .filter((r): r is Ritual => !!r && r.startsAt >= from && r.startsAt < to);
+      .filter((r): r is RitualDto => !!r && r.startsAt >= from && r.startsAt < to);
   }
 }

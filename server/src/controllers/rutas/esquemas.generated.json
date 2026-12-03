@@ -3746,7 +3746,43 @@
       "ultimas"
     ]
   },
-  "Ritual": {
+  "RitualAttendanceMode": {
+    "type": "string",
+    "enum": [
+      "inscripcion",
+      "intencion"
+    ],
+    "description": "Qué significa apuntarse: en las partidas online de La Secta, inscribirse (cuenta el orden, frente a las plazas); en las presenciales y los eventos, solo avisar de que se piensa ir, sin orden ni prioridad."
+  },
+  "RitualAttendeeDto": {
+    "type": "object",
+    "properties": {
+      "occurrence": {
+        "type": "string",
+        "description": "Repetición de la serie a la que se apuntó; vacío en una partida suelta."
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": "string"
+      },
+      "signedUpAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "occurrence",
+      "userId",
+      "username",
+      "signedUpAt"
+    ],
+    "description": "Una persona apuntada a una partida de La Secta."
+  },
+  "RitualDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -3813,7 +3849,7 @@
       "signupLists": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/RitualSignupList"
+          "$ref": "#/components/schemas/RitualSignupListDto"
         },
         "description": "Listas de inscripción, leídas de Villacuervos en cada consulta: las de sus partidas y las de las partidas de aquí publicadas también allí."
       },
@@ -3832,14 +3868,14 @@
       "attendees": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/RitualAttendee"
+          "$ref": "#/components/schemas/RitualAttendeeDto"
         },
         "description": "Gente apuntada, en el orden en que se apuntó. En una serie periódica van las de todas sus repeticiones, cada una con su occurrence."
       },
       "photos": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/RitualPhoto"
+          "$ref": "#/components/schemas/RitualPhotoDto"
         },
         "description": "Solo en los eventos: las fotos que puede ver quien lo pide, en el orden en que se subieron."
       },
@@ -3876,43 +3912,8 @@
       "createdBy",
       "createdAt",
       "source"
-    ]
-  },
-  "RitualAttendanceMode": {
-    "type": "string",
-    "enum": [
-      "inscripcion",
-      "intencion"
     ],
-    "description": "Qué significa apuntarse: en las partidas online de La Secta, inscribirse (cuenta el orden, frente a las plazas); en las presenciales y los eventos, solo avisar de que se piensa ir, sin orden ni prioridad."
-  },
-  "RitualAttendee": {
-    "type": "object",
-    "properties": {
-      "occurrence": {
-        "type": "string",
-        "description": "Repetición de la serie a la que se apuntó; vacío en una partida suelta."
-      },
-      "userId": {
-        "type": "string"
-      },
-      "username": {
-        "type": "string"
-      },
-      "profilePicture": {
-        "type": "string"
-      },
-      "signedUpAt": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "occurrence",
-      "userId",
-      "username",
-      "signedUpAt"
-    ],
-    "description": "Una persona apuntada a una partida de La Secta."
+    "description": "Un ritual (partida online, presencial o evento): los de aquí y los de Villacuervos."
   },
   "RitualManager": {
     "type": "string",
@@ -3921,7 +3922,7 @@
       "villacuervos"
     ]
   },
-  "RitualPhoto": {
+  "RitualPhotoDto": {
     "type": "object",
     "properties": {
       "id": {
@@ -3956,7 +3957,7 @@
     ],
     "description": "Una foto de un evento, que sube cualquier persona registrada (antes, durante o después): lo que se ve en ella (para quien no la ve) y si la ve todo el mundo o solo quien la subió."
   },
-  "RitualSignupList": {
+  "RitualSignupListDto": {
     "type": "object",
     "properties": {
       "name": {

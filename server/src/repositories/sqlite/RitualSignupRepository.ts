@@ -1,10 +1,12 @@
 import { BaseBDRepository } from '../BaseBDRepository';
-import { RitualAttendee } from '../../models/rituals';
+import type { RitualAttendeeDto } from '../../dto/rituales/RitualAttendeeDto';
+import type { InscripcionRitualDto } from '../../dto/rituales/InscripcionRitualDto';
+import type { IRitualSignupRepository } from '../../interfaces/repositories/IRitualSignupRepository';
 
-export class RitualSignupRepository extends BaseBDRepository {
+export class RitualSignupRepository extends BaseBDRepository implements IRitualSignupRepository {
   /** La gente apuntada a esos rituales, en el orden en que se apuntó. */
-  async listForRituals(ritualIds: string[]): Promise<Map<string, RitualAttendee[]>> {
-    const byRitual = new Map<string, RitualAttendee[]>();
+  async listForRituals(ritualIds: string[]): Promise<Map<string, RitualAttendeeDto[]>> {
+    const byRitual = new Map<string, RitualAttendeeDto[]>();
     if (ritualIds.length === 0) return byRitual;
 
     const rows = await this.bd.todas<any>(
@@ -29,7 +31,7 @@ export class RitualSignupRepository extends BaseBDRepository {
   }
 
   /** Apunta a alguien. Devuelve false si ya estaba apuntado. */
-  async add(ritualId: string, occurrence: string, userId: string): Promise<boolean> {
+  async add({ ritualId, occurrence, userId }: InscripcionRitualDto): Promise<boolean> {
     const result = await this.bd.ejecutar(
       `INSERT OR IGNORE INTO ritual_signups (ritualId, occurrence, userId, createdAt) VALUES (?, ?, ?, ?)`,
       [ritualId, occurrence, userId, new Date().toISOString()]
@@ -38,7 +40,7 @@ export class RitualSignupRepository extends BaseBDRepository {
   }
 
   /** Desapunta a alguien. Devuelve false si no estaba apuntado. */
-  async remove(ritualId: string, occurrence: string, userId: string): Promise<boolean> {
+  async remove({ ritualId, occurrence, userId }: InscripcionRitualDto): Promise<boolean> {
     const result = await this.bd.ejecutar(
       'DELETE FROM ritual_signups WHERE ritualId = ? AND occurrence = ? AND userId = ?',
       [ritualId, occurrence, userId]

@@ -6,9 +6,11 @@ import {
   MAX_PHOTOS_PER_UPLOAD,
   MAX_RITUAL_PHOTO_ALT,
   puedeVerFoto,
-  type Ritual,
-  type RitualPhoto
 } from '../models/rituals';
+import type { RitualDto } from '../dto/rituales/RitualDto';
+import type { RitualPhotoDto } from '../dto/rituales/RitualPhotoDto';
+import type { IRitualRepository } from '../interfaces/repositories/IRitualRepository';
+import type { IRitualPhotoRepository } from '../interfaces/repositories/IRitualPhotoRepository';
 import { ImagenDiscoRepository, type ImagenRepository } from '../repositories/ImagenRepository';
 import { RitualPhotoRepository } from '../repositories/sqlite/RitualPhotoRepository';
 import { RitualRepository } from '../repositories/sqlite/RitualRepository';
@@ -33,13 +35,13 @@ const coleccion = (ritualId: string) => `rituales/${ritualId}`;
 export class FotosRitual {
   constructor(
     private readonly imagenes: ImagenRepository = new ImagenDiscoRepository(),
-    private readonly fotos = new RitualPhotoRepository(),
-    private readonly rituales = new RitualRepository(),
+    private readonly fotos: IRitualPhotoRepository = new RitualPhotoRepository(),
+    private readonly rituales: IRitualRepository = new RitualRepository(),
     private readonly usuarios: IUserRepository = new UserRepository()
   ) {}
 
   /** A los eventos, las fotos que puede ver quien los pide (los demás rituales no llevan). */
-  async adjuntar(rituals: Ritual[], viewerId?: string): Promise<Ritual[]> {
+  async adjuntar(rituals: RitualDto[], viewerId?: string): Promise<RitualDto[]> {
     const eventos = rituals.filter((r) => r.type === 'jornada' && r.source === 'secta');
     const porEvento = await this.fotos.listForRituals(eventos.map((r) => r.id));
     for (const r of eventos) {
@@ -50,7 +52,7 @@ export class FotosRitual {
   }
 
   /** Los eventos con fotos que puede ver quien la pide, del más reciente al más antiguo. */
-  async lineaDeTiempo(viewerId?: string): Promise<Ritual[]> {
+  async lineaDeTiempo(viewerId?: string): Promise<RitualDto[]> {
     return (await this.adjuntar(await this.rituales.listWithPhotos(), viewerId)).filter((r) => r.photos);
   }
 
@@ -66,7 +68,7 @@ export class FotosRitual {
     }
 
     const ahora = new Date().toISOString();
-    const guardadas: RitualPhoto[] = [];
+    const guardadas: RitualPhotoDto[] = [];
     try {
       for (const f of nuevas) {
         guardadas.push({
@@ -113,7 +115,7 @@ export class FotosRitual {
   }
 
   /** La foto de ese evento, si quien la pide puede verla (si no, como si no existiera). */
-  private async foto(ritualId: string, photoId: string, userId: string): Promise<RitualPhoto> {
+  private async foto(ritualId: string, photoId: string, userId: string): Promise<RitualPhotoDto> {
     const foto = await this.fotos.findById(photoId);
     if (!foto || foto.ritualId !== ritualId || !puedeVerFoto(foto, userId)) throw new Error('La foto no existe.');
     return foto;

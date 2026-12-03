@@ -1,8 +1,7 @@
 import { BaseBDRepository } from '../BaseBDRepository';
-import { RitualPhoto } from '../../models/rituals';
-
-/** Una foto con el evento al que pertenece. */
-export type RitualPhotoEn = RitualPhoto & { ritualId: string };
+import type { RitualPhotoDto } from '../../dto/rituales/RitualPhotoDto';
+import type { RitualPhotoEnDto } from '../../dto/rituales/RitualPhotoEnDto';
+import type { IRitualPhotoRepository } from '../../interfaces/repositories/IRitualPhotoRepository';
 
 const SELECT_PHOTO = `
   SELECT p.*, u.username AS uploadedByUsername
@@ -10,10 +9,10 @@ const SELECT_PHOTO = `
     LEFT JOIN users u ON u.id = p.uploadedBy
 `;
 
-export class RitualPhotoRepository extends BaseBDRepository {
+export class RitualPhotoRepository extends BaseBDRepository implements IRitualPhotoRepository {
   /** Las fotos de esos eventos, en el orden en que se subieron. */
-  async listForRituals(ritualIds: string[]): Promise<Map<string, RitualPhoto[]>> {
-    const byRitual = new Map<string, RitualPhoto[]>();
+  async listForRituals(ritualIds: string[]): Promise<Map<string, RitualPhotoDto[]>> {
+    const byRitual = new Map<string, RitualPhotoDto[]>();
     if (ritualIds.length === 0) return byRitual;
 
     const rows = await this.bd.todas<any>(
@@ -27,7 +26,7 @@ export class RitualPhotoRepository extends BaseBDRepository {
     return byRitual;
   }
 
-  async findById(id: string): Promise<RitualPhotoEn | undefined> {
+  async findById(id: string): Promise<RitualPhotoEnDto | undefined> {
     const row = await this.bd.una<any>(`${SELECT_PHOTO} WHERE p.id = ?`, [id]);
     return row ? { ...this.mapRow(row), ritualId: row.ritualId } : undefined;
   }
@@ -38,7 +37,7 @@ export class RitualPhotoRepository extends BaseBDRepository {
     return row?.n ?? 0;
   }
 
-  async add(ritualId: string, photos: RitualPhoto[]): Promise<void> {
+  async add(ritualId: string, photos: RitualPhotoDto[]): Promise<void> {
     await this.bd.transaccion(async (bd) => {
       for (const p of photos) {
         await bd.ejecutar(
@@ -57,7 +56,7 @@ export class RitualPhotoRepository extends BaseBDRepository {
     await this.bd.ejecutar('DELETE FROM ritual_photos WHERE id = ?', [id]);
   }
 
-  private mapRow(row: any): RitualPhoto {
+  private mapRow(row: any): RitualPhotoDto {
     return {
       id: row.id,
       src: row.src,
