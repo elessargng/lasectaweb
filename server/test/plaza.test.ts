@@ -14,6 +14,9 @@ import {
   apertura, diaDeParticipacion, entradaDeAnulacion, entradaDeCierre, entradaDeVoto, huellaDelEnunciado,
 } from '../src/models/web/plaza/cadena';
 import { siguienteReferencia, versionSiguiente } from '../src/models/web/codice/versiones';
+import { bloqueaViaRapida, cierreQueToca, plazoDe } from '../src/models/web/plaza/cierre';
+import { comprobacionDeSello, comprobarConvocatoria, nuevaPropuesta } from '../src/models/web/plaza/propuesta';
+import { problemaDelCuadre, problemaDelEnunciado, problemaDelResultado } from '../src/models/web/plaza/verificacion';
 import type { ProposalDto } from '../src/dto/web/plaza/ProposalDto';
 import type { LedgerEntryDto } from '../src/dto/web/plaza/LedgerEntryDto';
 
@@ -55,6 +58,56 @@ describe('la cadena de La Plaza (models/web/plaza/cadena)', () => {
 
   it('la participación se apunta sin la hora, para que no se pueda emparejar con la urna', () => {
     expect(diaDeParticipacion(new Date('2026-03-04T18:25:00Z')).toISOString()).toBe('2026-03-04T00:00:00.000Z');
+  });
+});
+
+describe('las reglas de La Plaza (models/web/plaza)', () => {
+  const tras = (dias: number) => new Date(propuesta.createdAt.getTime() + dias * DIA);
+
+  it('vía rápida con 15 a favor, 1 en contra como mucho y 3 días; si no, al plazo, más síes que noes', () => {
+    expect(plazoDe(propuesta.createdAt)).toEqual(propuesta.deadlineAt);
+    expect(cierreQueToca(propuesta, { si: 15, no: 1 }, tras(3))).toEqual({ reason: 'via_rapida', approved: true });
+    expect(cierreQueToca(propuesta, { si: 15, no: 1 }, tras(2.9))).toBeNull();
+    expect(cierreQueToca({ ...propuesta, fastTrackBlocked: true }, { si: 15, no: 1 }, tras(3))).toBeNull();
+    expect(cierreQueToca(propuesta, { si: 2, no: 2 }, tras(14))).toEqual({ reason: 'plazo', approved: false });
+    expect(cierreQueToca(propuesta, { si: 3, no: 2 }, tras(14))).toEqual({ reason: 'plazo', approved: true });
+    expect(bloqueaViaRapida(propuesta, { si: 0, no: 2 })).toBe(true);
+    expect(bloqueaViaRapida({ ...propuesta, fastTrackBlocked: true }, { si: 0, no: 2 })).toBe(false);
+  });
+
+  it('un acuerdo no toca el Códice y un edicto sí; la propuesta nueva abre con su plazo', () => {
+    const datos = { authorId: 'u1', title: ' T ', description: ' D ', kind: 'edicto' as const, mode: 'normal' as const, target: objetivo };
+    expect(() => comprobarConvocatoria(datos)).not.toThrow();
+    expect(() => comprobarConvocatoria({ ...datos, kind: 'acuerdo' })).toThrow('Un acuerdo puntual no modifica el Códice');
+    expect(() => comprobarConvocatoria({ ...datos, target: undefined })).toThrow('Un edicto tiene que crear');
+    expect(() => comprobarConvocatoria({ ...datos, target: { targetAction: 'crear', proposedBody: 'x' } })).toThrow('en qué sección');
+    expect(nuevaPropuesta(datos, 'id', propuesta.createdAt)).toMatchObject({
+      id: 'id', title: 'T', description: 'D', status: 'abierta', deadlineAt: propuesta.deadlineAt, fastTrackBlocked: false,
+    });
+  });
+
+  it('comprobar un sello en secreto y abierta anula el voto; cerrada o ya anulado, solo informa', () => {
+    const voto = { entry: { ...apertura(propuesta, objetivo), id: 'v1', kind: 'voto' as const, choice: 'si' as const }, annulled: false };
+    expect(comprobacionDeSello(propuesta, voto)).toMatchObject({ anular: 'v1', recibo: { found: true, annulled: true, canRevote: true } });
+    expect(comprobacionDeSello({ ...propuesta, status: 'aprobada' }, voto)).toMatchObject({ anular: null, recibo: { annulled: false } });
+    expect(comprobacionDeSello({ ...propuesta, mode: 'normal' }, voto).anular).toBeNull();
+    expect(comprobacionDeSello(propuesta, { ...voto, annulled: true })).toMatchObject({ anular: null, recibo: { annulled: true, canRevote: true } });
+    expect(comprobacionDeSello(propuesta, undefined)).toEqual({ anular: null, recibo: { found: false, annulled: false, canRevote: false } });
+  });
+
+  it('la verificación detecta un enunciado cambiado, un resultado que no dan los votos y votos que no cuadran', () => {
+    const inicio = apertura(propuesta, objetivo);
+    expect(problemaDelEnunciado([inicio], propuesta, objetivo)).toBeUndefined();
+    expect(problemaDelEnunciado([inicio], { ...propuesta, title: 'Otro' }, objetivo)).toMatch('ha cambiado');
+
+    const cierre = { ...entradaDeCierre('p1', { reason: 'plazo', approved: true })(inicio), createdAt: tras(14) };
+    const cerrada = { ...propuesta, status: 'aprobada' as const, finalHash: cierre.hash, closeReason: 'plazo' as const };
+    expect(problemaDelResultado(cerrada, [inicio, cierre], { si: 3, no: 1 })).toBeUndefined();
+    expect(problemaDelResultado(cerrada, [inicio, cierre], { si: 1, no: 1 })).toMatch('no es el que dan los votos');
+    expect(problemaDelResultado({ ...cerrada, deadlineAt: tras(10) }, [inicio, cierre], { si: 3, no: 1 })).toMatch('El plazo');
+
+    expect(problemaDelCuadre({ total: 4, anulacionesSinRevoto: 1 }, 5)).toBeUndefined();
+    expect(problemaDelCuadre({ total: 5, anulacionesSinRevoto: 1 }, 5)).toMatch('5 votos vigentes frente a 4 esperados');
   });
 });
 

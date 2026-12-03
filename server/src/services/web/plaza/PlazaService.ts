@@ -2,39 +2,20 @@ import crypto from 'crypto';
 import { PlazaRepository } from '../../../repositories/sqlite/web/plaza/PlazaRepository';
 import type { IPlazaRepository } from '../../../interfaces/repositories/web/plaza/IPlazaRepository';
 import { computeTally, verifyChain } from '../../../models/web/plaza/ledger';
-import { huellaDelEnunciado } from '../../../models/web/plaza/cadena';
+import { bloqueaViaRapida, cierreQueToca } from '../../../models/web/plaza/cierre';
+import { comprobacionDeSello, comprobarConvocatoria, comprobarVoto, nuevaPropuesta } from '../../../models/web/plaza/propuesta';
+import { problemaDelCuadre, problemaDelEnunciado, problemaDelResultado } from '../../../models/web/plaza/verificacion';
+import { archivoPublico, comprobarPublicable } from '../../../models/web/plaza/archivoPublico';
 import { PropuestaModel } from '../../../models/web/plaza/PropuestaModel';
 import { VotacionModel } from '../../../models/web/plaza/VotacionModel';
 import { ComentarioPlazaModel } from '../../../models/web/plaza/ComentarioPlazaModel';
 import type { ProposalDto } from '../../../dto/web/plaza/ProposalDto';
-import type { ProposalTargetDto } from '../../../dto/web/plaza/ProposalTargetDto';
 import type { ProposalCommentDto } from '../../../dto/web/plaza/ProposalCommentDto';
-import type { LedgerEntryDto } from '../../../dto/web/plaza/LedgerEntryDto';
+import type { ConvocatoriaDto } from '../../../dto/web/plaza/ConvocatoriaDto';
 import type { PlazaResultAnnouncement } from '../../../infra/mailer';
 import { CodiceService } from '../codice/CodiceService';
 import { AvisosPlazaService } from './AvisosPlazaService';
-import {
-  ProposalKind,
-  ProposalMode,
-  VoteChoice,
-  Tally,
-  ReceiptLookup,
-  VerificationResult
-} from '../../../models/web/plaza/plaza';
-
-/**
- * Reglas de aprobación acordadas por la comunidad.
- *
- * Plazo ordinario (14 días): más votos positivos que negativos.
- * Vía rápida (antes de 14 días): al menos 15 positivos, como máximo 1 negativo,
- * y al menos 3 días desde la propuesta. Las tres condiciones a la vez.
- */
-export const PLAZO_DIAS = 14;
-export const VIA_RAPIDA_MIN_POSITIVOS = 15;
-export const VIA_RAPIDA_MAX_NEGATIVOS = 1;
-export const VIA_RAPIDA_MIN_DIAS = 3;
-
-const DIA_MS = 24 * 60 * 60 * 1000;
+import type { VoteChoice, Tally, ReceiptLookup, VerificationResult } from '../../../models/web/plaza/plaza';
 
 export class PlazaService {
   /**
@@ -92,72 +73,10 @@ export class PlazaService {
    * Crea una propuesta. Cualquier persona registrada puede convocar: La Plaza
    * es horizontal y no hay ningún rol con permiso especial para proponer.
    */
-  async createProposal(params: {
-    authorId: string;
-    title: string;
-    description: string;
-    kind: ProposalKind;
-    mode: ProposalMode;
-    /** Qué cambia en el Códice, si cambia algo. */
-    target?: ProposalTargetDto;
-  }): Promise<ProposalDto> {
-    const title = params.title?.trim();
-    if (!title) throw new Error('La propuesta necesita un título.');
-    if (params.kind !== 'edicto' && params.kind !== 'acuerdo') {
-      throw new Error('La clase de propuesta debe ser edicto o acuerdo.');
-    }
-    if (params.mode !== 'normal' && params.mode !== 'secreto') {
-      throw new Error('El modo debe ser normal o secreto.');
-    }
-
-    const createdAt = new Date();
-    const proposal: ProposalDto = {
-      id: crypto.randomUUID(),
-      authorId: params.authorId,
-      title,
-      description: params.description?.trim() ?? '',
-      kind: params.kind,
-      mode: params.mode,
-      status: 'abierta',
-      createdAt,
-      deadlineAt: new Date(createdAt.getTime() + PLAZO_DIAS * DIA_MS),
-      fastTrackBlocked: false
-    };
-
-    // La clase y el efecto sobre el Códice no son independientes: un acuerdo es
-    // una decisión puntual que no toca las normas, y un edicto existe
-    // precisamente para cambiarlas. Cualquier otra combinación es incoherente y
-    // se rechaza aquí, no solo en la interfaz.
-    const target = params.target;
-
-    if (params.kind === 'acuerdo' && target?.targetAction) {
-      throw new Error(
-        'Un acuerdo puntual no modifica el Códice. Si quieres cambiar una norma, propón un edicto.'
-      );
-    }
-
-    if (params.kind === 'edicto' && !target?.targetAction) {
-      throw new Error(
-        'Un edicto tiene que crear, modificar o derogar una norma del Códice. Si tu propuesta no cambia ninguna norma, es un acuerdo puntual.'
-      );
-    }
-
-    // Una propuesta que modifica o deroga necesita saber sobre qué norma actúa;
-    // una que crea, en qué sección va y con qué texto.
-    if (target?.targetAction) {
-      const needsRule = target.targetAction === 'modificar' || target.targetAction === 'derogar';
-      if (needsRule && !target.targetRuleId) {
-        throw new Error('Indica qué norma del Códice quieres cambiar.');
-      }
-      if (target.targetAction !== 'derogar' && !target.proposedBody?.trim()) {
-        throw new Error('Escribe el texto que propones para la norma.');
-      }
-      if (target.targetAction === 'crear' && !target.proposedSectionId) {
-        throw new Error('Indica en qué sección del Códice debe ir la norma nueva.');
-      }
-    }
-
-    return this.propuestas.convocar(proposal, target);
+  async createProposal(params: ConvocatoriaDto): Promise<ProposalDto> {
+    comprobarConvocatoria(params);
+    const proposal = nuevaPropuesta(params, crypto.randomUUID(), new Date());
+    return this.propuestas.convocar(proposal, params.target);
   }
 
   async listProposals(status?: string) {
@@ -279,12 +198,7 @@ export class PlazaService {
      */
     seal: string
   ): Promise<{ closed: boolean }> {
-    if (choice !== 'si' && choice !== 'no') {
-      throw new Error('El voto debe ser sí o no.');
-    }
-    if (!seal?.trim()) {
-      throw new Error('Falta el sello del voto. Prueba a recargar la página.');
-    }
+    comprobarVoto(choice, seal);
 
     const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) throw new Error('La propuesta no existe.');
@@ -328,40 +242,9 @@ export class PlazaService {
     const proposal = await this.propuestas.buscar(proposalId);
     if (!proposal) throw new Error('La propuesta no existe.');
 
-    const found = await this.votacion.buscarVoto(proposalId, urnaToken);
-    if (!found || found.entry.kind !== 'voto') {
-      return { found: false, annulled: false, canRevote: false };
-    }
-
-    const isOpen = proposal.status === 'abierta';
-
-    // Un voto ya anulado no se vuelve a anular: se informa de su estado.
-    if (found.annulled) {
-      return {
-        found: true,
-        choice: found.entry.choice,
-        sealedAt: found.entry.createdAt,
-        annulled: true,
-        canRevote: isOpen
-      };
-    }
-
-    // La anulación solo tiene sentido mientras se pueda volver a votar. Si la
-    // votación ya está cerrada, comprobar no destruye nada: el resultado es
-    // definitivo y anular solo restaría un voto ya contado.
-    const shouldAnnul = proposal.mode === 'secreto' && isOpen;
-
-    if (shouldAnnul) {
-      await this.votacion.anular(proposalId, found.entry.id);
-    }
-
-    return {
-      found: true,
-      choice: found.entry.choice,
-      sealedAt: found.entry.createdAt,
-      annulled: shouldAnnul,
-      canRevote: shouldAnnul
-    };
+    const { recibo, anular } = comprobacionDeSello(proposal, await this.votacion.buscarVoto(proposalId, urnaToken));
+    if (anular) await this.votacion.anular(proposalId, anular);
+    return recibo;
   }
 
   /**
@@ -403,40 +286,18 @@ export class PlazaService {
 
     const tally = await this.getTally(proposalId);
 
-    // Un segundo voto negativo desactiva la vía rápida de forma permanente:
-    // la propuesta ha demostrado que hay discusión y espera el plazo completo.
-    // Se marca aunque después se anule, para que no se pueda jugar con los
-    // tiempos anulando y revotando.
-    if (!proposal.fastTrackBlocked && tally.no > VIA_RAPIDA_MAX_NEGATIVOS) {
+    if (bloqueaViaRapida(proposal, tally)) {
       await this.propuestas.bloquearViaRapida(proposalId);
       proposal.fastTrackBlocked = true;
     }
 
-    const diasTranscurridos = (now.getTime() - proposal.createdAt.getTime()) / DIA_MS;
+    const cierre = cierreQueToca(proposal, tally, now);
+    if (!cierre) return false;
 
-    // Vía rápida: las tres condiciones a la vez.
-    if (
-      !proposal.fastTrackBlocked &&
-      tally.si >= VIA_RAPIDA_MIN_POSITIVOS &&
-      tally.no <= VIA_RAPIDA_MAX_NEGATIVOS &&
-      diasTranscurridos >= VIA_RAPIDA_MIN_DIAS
-    ) {
-      await this.votacion.cerrar(proposalId, { reason: 'via_rapida', approved: true });
-      await this.applyToCodice(proposalId);
-      this.announceInBackground(proposalId);
-      return true;
-    }
-
-    // Plazo ordinario: al vencer, se aprueba si hay más positivos que negativos.
-    if (now >= proposal.deadlineAt) {
-      const approved = tally.si > tally.no;
-      await this.votacion.cerrar(proposalId, { reason: 'plazo', approved });
-      if (approved) await this.applyToCodice(proposalId);
-      this.announceInBackground(proposalId);
-      return true;
-    }
-
-    return false;
+    await this.votacion.cerrar(proposalId, cierre);
+    if (cierre.approved) await this.applyToCodice(proposalId);
+    this.announceInBackground(proposalId);
+    return true;
   }
 
   /**
@@ -577,9 +438,11 @@ export class PlazaService {
     };
     if (!chain.ok) return result;
 
-    // El enunciado no se puede haber editado después de convocar: se recalcula
-    // la huella del contenido actual y se compara con la sellada en la apertura.
-    const contentProblem = await this.verifyProposalContent(proposalId, entries);
+    const proposal = await this.propuestas.buscar(proposalId);
+
+    // El enunciado no se puede haber editado después de convocar.
+    const target = proposal ? await this.propuestas.objetivo(proposalId) : undefined;
+    const contentProblem = problemaDelEnunciado(entries, proposal, target);
     if (contentProblem) {
       return { ...result, ok: false, contentTampered: true, problem: contentProblem };
     }
@@ -588,136 +451,17 @@ export class PlazaService {
 
     // El estado de la propuesta (abierta, aprobada, rechazada) tiene que ser el
     // que dicta la cadena, y el resultado sellado el que dan los votos.
-    const outcomeProblem = await this.verifyProposalOutcome(proposalId, entries, counts);
+    const outcomeProblem = problemaDelResultado(proposal, entries, counts);
     if (outcomeProblem) {
       return { ...result, ok: false, outcomeTampered: true, problem: outcomeProblem };
     }
 
-    // Cuadre: votos vigentes = participantes - anulaciones sin revoto.
-    const participantes = await this.votacion.participantes(proposalId);
-    const esperados = participantes - counts.anulacionesSinRevoto;
-
-    if (counts.total !== esperados) {
-      return {
-        ...result,
-        ok: false,
-        countMismatch: true,
-        problem:
-          `El número de votos no cuadra con el de participantes: ` +
-          `${counts.total} votos vigentes frente a ${esperados} esperados ` +
-          `(${participantes} participantes menos ${counts.anulacionesSinRevoto} anulaciones sin revoto).`
-      };
+    const countProblem = problemaDelCuadre(counts, await this.votacion.participantes(proposalId));
+    if (countProblem) {
+      return { ...result, ok: false, countMismatch: true, problem: countProblem };
     }
 
     return result;
-  }
-
-  /**
-   * Comprueba que el contenido de la propuesta sigue siendo el que se selló al
-   * convocarla.
-   *
-   * Devuelve el problema si algo no cuadra, o undefined si todo está en orden.
-   */
-  private async verifyProposalContent(
-    proposalId: string,
-    entries: LedgerEntryDto[]
-  ): Promise<string | undefined> {
-    const opening = entries.find((e) => e.kind === 'apertura');
-    if (!opening?.contentHash) {
-      return 'La votación no tiene sellado su enunciado.';
-    }
-
-    const proposal = await this.propuestas.buscar(proposalId);
-    if (!proposal) return 'La propuesta no existe.';
-
-    const target = await this.propuestas.objetivo(proposalId);
-    const recomputed = huellaDelEnunciado(proposal, target);
-
-    if (recomputed !== opening.contentHash) {
-      return 'El enunciado de la votación ha cambiado desde que se convocó: el texto que se está votando no es el que se sometió a votación.';
-    }
-
-    return undefined;
-  }
-
-  /**
-   * Comprueba que el resultado de la votación es el que se selló al cerrarla y
-   * que ese resultado se sigue de los votos del registro.
-   *
-   * Sin esto, el estado sería una columna suelta: bastaría un UPDATE para dar
-   * por aprobada una votación rechazada, y el Códice la aplicaría.
-   */
-  private async verifyProposalOutcome(
-    proposalId: string,
-    entries: LedgerEntryDto[],
-    counts: { si: number; no: number }
-  ): Promise<string | undefined> {
-    const proposal = await this.propuestas.buscar(proposalId);
-    if (!proposal) return 'La propuesta no existe.';
-
-    const opening = entries[0];
-    const closings = entries.filter((e) => e.kind === 'cierre');
-    const closing = closings[0];
-
-    // El plazo se deriva de la apertura, que está sellada: no se puede acortar
-    // para cerrar antes de tiempo.
-    const expectedDeadline = new Date(opening.createdAt).getTime() + PLAZO_DIAS * DIA_MS;
-    if (proposal.deadlineAt.getTime() !== expectedDeadline) {
-      return 'El plazo de la votación no es el que corresponde a su fecha de convocatoria.';
-    }
-
-    if (closings.length > 1) {
-      return 'La votación tiene más de una entrada de cierre.';
-    }
-
-    if (proposal.status === 'abierta') {
-      if (closing) return 'La votación figura como abierta, pero el registro dice que se cerró.';
-      return undefined;
-    }
-
-    if (!closing) {
-      return `La votación figura como ${proposal.status}, pero el registro no tiene entrada de cierre.`;
-    }
-    if (closing !== entries[entries.length - 1]) {
-      return 'Hay entradas en el registro posteriores al cierre de la votación.';
-    }
-    if (proposal.finalHash !== closing.hash) {
-      return 'La huella final publicada no es la de la entrada de cierre.';
-    }
-    if (proposal.closeReason !== closing.closeReason) {
-      return 'El motivo de cierre publicado no es el que se selló en el registro.';
-    }
-
-    const sealedOutcome = closing.choice as unknown as string;
-    if (sealedOutcome !== proposal.status) {
-      return `La votación figura como ${proposal.status}, pero el resultado sellado al cerrarla es "${sealedOutcome ?? 'ninguno'}".`;
-    }
-
-    // El resultado sellado debe seguirse de los votos y de las reglas de cierre.
-    const approved = sealedOutcome === 'aprobada';
-    const elapsedMs =
-      new Date(closing.createdAt).getTime() - new Date(opening.createdAt).getTime();
-
-    if (closing.closeReason === 'via_rapida') {
-      const fulfils =
-        counts.si >= VIA_RAPIDA_MIN_POSITIVOS &&
-        counts.no <= VIA_RAPIDA_MAX_NEGATIVOS &&
-        elapsedMs >= VIA_RAPIDA_MIN_DIAS * DIA_MS;
-      if (!approved || !fulfils) {
-        return `El cierre por vía rápida no se sostiene con los votos del registro (${counts.si} a favor, ${counts.no} en contra).`;
-      }
-    } else if (closing.closeReason === 'plazo') {
-      if (elapsedMs < PLAZO_DIAS * DIA_MS) {
-        return 'La votación se cerró por plazo antes de que venciera.';
-      }
-      if (approved !== counts.si > counts.no) {
-        return `El resultado sellado (${sealedOutcome}) no es el que dan los votos del registro (${counts.si} a favor, ${counts.no} en contra).`;
-      }
-    } else {
-      return 'La entrada de cierre no tiene un motivo válido.';
-    }
-
-    return undefined;
   }
 
   async verifyAllProposals(): Promise<VerificationResult[]> {
@@ -729,83 +473,15 @@ export class PlazaService {
     return results;
   }
 
-  /**
-   * Archivo público de una votación cerrada: el registro completo y la lista de
-   * votantes, en dos estructuras separadas.
-   *
-   * Van separadas a propósito. Publicar ambas permite cuadrar cifras; unirlas
-   * en una sola estructura reintroduciría la relación persona-voto que el
-   * esquema evita.
-   */
+  /** Archivo público de una votación cerrada (models/web/plaza/archivoPublico). */
   async getPublicRecord(proposalId: string) {
     const proposal = await this.propuestas.buscar(proposalId);
-    if (!proposal) throw new Error('La propuesta no existe.');
-    if (proposal.status === 'abierta') {
-      throw new Error('El registro se publica al cerrarse la votación.');
-    }
+    comprobarPublicable(proposal);
 
     const entries = await this.votacion.registro(proposalId);
-    const counts = computeTally(entries);
     const voters = await this.votacion.votantes(proposalId);
     const target = await this.propuestas.objetivo(proposalId);
-
-    return {
-      // El enunciado completo, para que el verificador independiente pueda
-      // recalcular su huella y comprobar que nadie lo editó tras convocar.
-      enunciado: {
-        titulo: proposal.title,
-        descripcion: proposal.description,
-        clase: proposal.kind,
-        modo: proposal.mode,
-        accionCodice: target.targetAction ?? null,
-        normaAfectada: target.targetRuleId ?? null,
-        textoPropuesto: target.proposedBody ?? null,
-        condicionesPropuestas: target.proposedBullets ?? [],
-        seccionDestino: target.proposedSectionId ?? null
-      },
-      propuesta: {
-        id: proposal.id,
-        titulo: proposal.title,
-        clase: proposal.kind,
-        modo: proposal.mode,
-        estado: proposal.status,
-        convocada: proposal.createdAt.toISOString(),
-        cerrada: proposal.closedAt?.toISOString(),
-        motivoCierre: proposal.closeReason,
-        huellaFinal: proposal.finalHash
-      },
-      recuento: {
-        si: counts.si,
-        no: counts.no,
-        votosVigentes: counts.total,
-        anulacionesSinRevoto: counts.anulacionesSinRevoto,
-        participantes: voters.length
-      },
-      // El registro sellado. Sin identidades.
-      registro: entries.map((e) => ({
-        // El id es un UUID aleatorio sin relación con ningún usuario. Se
-        // publica porque el verificador independiente lo necesita para
-        // recalcular la huella y para emparejar las anulaciones con el voto
-        // al que se refieren.
-        id: e.id,
-        posicion: e.sequence,
-        tipo: e.kind,
-        opcion: e.choice ?? null,
-        anula: e.refId ?? null,
-        motivoCierre: e.closeReason ?? null,
-        esRevoto: e.isRevote ? true : undefined,
-        // El sello no se guarda: solo su huella. Se publica para que cada cual
-        // pueda localizar su propio voto en el archivo derivándola de su sello.
-        huellaSello: e.urnaTokenHash ?? null,
-        // Solo en la apertura: huella del enunciado sometido a votación.
-        huellaEnunciado: e.contentHash ?? null,
-        fecha: e.createdAt.toISOString(),
-        huellaAnterior: e.prevHash,
-        huella: e.hash
-      })),
-      // La lista de votantes. Sin fechas ni opciones.
-      votantes: voters
-    };
+    return archivoPublico(proposal, target, { entries, voters });
   }
 
   // --------------------------------------------------------------- Comentarios
@@ -819,7 +495,4 @@ export class PlazaService {
 
     return this.comentarios.comentar(proposalId, userId, text);
   }
-
-  // ------------------------------------------------------------------ Interno
-
 }
