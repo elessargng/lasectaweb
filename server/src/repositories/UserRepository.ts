@@ -5,8 +5,7 @@ import { BaseBDRepository } from './BaseBDRepository';
 
 export class UserRepository extends BaseBDRepository implements IUserRepository {
   private async getUserRoles(userId: string): Promise<('editor' | 'narrador' | 'admin')[]> {
-    const db = await this.db();
-    const rows = await db.all<{ role: string }[]>('SELECT role FROM user_roles WHERE userId = ?', [userId]);
+    const rows = await this.bd.todas<{ role: string }>('SELECT role FROM user_roles WHERE userId = ?', [userId]);
     return rows.map((r) => r.role as 'editor' | 'narrador' | 'admin');
   }
 
@@ -26,32 +25,28 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
   }
 
   async findByUsername(username: string): Promise<UserDto | undefined> {
-    const db = await this.db();
     const cleanUsername = (username || '').trim();
-    const row = await db.get<any>('SELECT * FROM users WHERE LOWER(username) = LOWER(?)', [cleanUsername]);
+    const row = await this.bd.una<any>('SELECT * FROM users WHERE LOWER(username) = LOWER(?)', [cleanUsername]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
 
   async findById(id: string): Promise<UserDto | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM users WHERE id = ?', [id]);
+    const row = await this.bd.una<any>('SELECT * FROM users WHERE id = ?', [id]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
   async findByConfirmationToken(token: string): Promise<UserDto | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM users WHERE confirmationToken = ?', [token]);
+    const row = await this.bd.una<any>('SELECT * FROM users WHERE confirmationToken = ?', [token]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
   /** Puede haber varias cuentas con el mismo correo: se devuelven todas. */
   async findAllByEmail(email: string): Promise<UserDto[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [(email || '').trim()]);
+    const rows = await this.bd.todas<any>('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [(email || '').trim()]);
     const users: UserDto[] = [];
     for (const row of rows) {
       users.push(await this.mapRowToUser(row));
@@ -60,15 +55,13 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
   }
 
   async findByPasswordResetTokenHash(tokenHash: string): Promise<UserDto | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM users WHERE passwordResetTokenHash = ?', [tokenHash]);
+    const row = await this.bd.una<any>('SELECT * FROM users WHERE passwordResetTokenHash = ?', [tokenHash]);
     if (!row) return undefined;
     return this.mapRowToUser(row);
   }
 
   async setPasswordReset({ userId, tokenHash, expires }: RestablecerClaveDto): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       'UPDATE users SET passwordResetTokenHash = ?, passwordResetExpires = ? WHERE id = ?',
       [tokenHash, expires.toISOString(), userId]
     );
@@ -79,8 +72,7 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
    * demuestra que el correo es suyo, así que de paso la cuenta queda confirmada.
    */
   async resetPassword(userId: string, passwordHash: string): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `UPDATE users SET
          passwordHash = ?,
          passwordResetTokenHash = NULL,
@@ -99,20 +91,18 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
    * datos que colgasen de la cuenta se van en cascada.
    */
   async deleteExpiredUnconfirmed(now: Date): Promise<number> {
-    const db = await this.db();
-    const result = await db.run(
+    const result = await this.bd.ejecutar(
       `DELETE FROM users
        WHERE isConfirmed = 0
          AND confirmationTokenExpires IS NOT NULL
          AND confirmationTokenExpires < ?`,
       [now.toISOString()]
     );
-    return result.changes ?? 0;
+    return result.cambios;
   }
 
   async listAll(): Promise<UserDto[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>('SELECT * FROM users');
+    const rows = await this.bd.todas<any>('SELECT * FROM users');
     const users: UserDto[] = [];
     for (const row of rows) {
       users.push(await this.mapRowToUser(row));
@@ -121,8 +111,7 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
   }
 
   async save(user: UserDto): Promise<UserDto> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `INSERT INTO users (id, username, realName, botcUsername, email, telegramUsername, passwordHash, profilePicture, isConfirmed, confirmationToken, confirmationTokenExpires, createdAt)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -144,15 +133,14 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
     // Guardar roles
     if (user.roles && user.roles.length > 0) {
       for (const role of user.roles) {
-        await db.run('INSERT INTO user_roles (userId, role) VALUES (?, ?)', [user.id, role]);
+        await this.bd.ejecutar('INSERT INTO user_roles (userId, role) VALUES (?, ?)', [user.id, role]);
       }
     }
     return user;
   }
 
   async update(user: UserDto): Promise<UserDto> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `UPDATE users SET
          username = ?,
          realName = ?,
@@ -183,10 +171,10 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
     );
 
     // Actualizar roles (borrar existentes e insertar actuales)
-    await db.run('DELETE FROM user_roles WHERE userId = ?', [user.id]);
+    await this.bd.ejecutar('DELETE FROM user_roles WHERE userId = ?', [user.id]);
     if (user.roles && user.roles.length > 0) {
       for (const role of user.roles) {
-        await db.run('INSERT INTO user_roles (userId, role) VALUES (?, ?)', [user.id, role]);
+        await this.bd.ejecutar('INSERT INTO user_roles (userId, role) VALUES (?, ?)', [user.id, role]);
       }
     }
     return user;

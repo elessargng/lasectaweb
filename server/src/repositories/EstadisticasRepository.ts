@@ -102,10 +102,10 @@ export class EstadisticasRepository extends BaseBDRepository {
    */
   async guardar(r: RegistroPartida): Promise<void> {
     const { id } = r;
-    await this.transaccion(async (db) => {
-      await db.run('DELETE FROM sala_partidas_participantes WHERE partidaId = ?', [id]);
-      await db.run('DELETE FROM sala_partidas WHERE id = ?', [id]);
-      await db.run(
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar('DELETE FROM sala_partidas_participantes WHERE partidaId = ?', [id]);
+      await bd.ejecutar('DELETE FROM sala_partidas WHERE id = ?', [id]);
+      await bd.ejecutar(
         `INSERT INTO sala_partidas (id, fecha, guion, edicion, ganador, dias, jugadores, causas, mesa, narradoresNombres, npcs, votaciones, diario)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
@@ -115,7 +115,7 @@ export class EstadisticasRepository extends BaseBDRepository {
         ]
       );
       for (const j of r.jugadores) {
-        await db.run(
+        await bd.ejecutar(
           `INSERT OR IGNORE INTO sala_partidas_participantes
              (partidaId, userId, papel, roles, rolFinal, alineamientoInicial, alineamientoFinal, gano, vivo, causas, nominaciones, nominado, votos, ejecutado)
            VALUES (?, ?, 'jugador', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -128,15 +128,14 @@ export class EstadisticasRepository extends BaseBDRepository {
       }
       // Quien narraba (si no jugaba también en ella, que no debería)
       for (const userId of r.narradores) {
-        await db.run("INSERT OR IGNORE INTO sala_partidas_participantes (partidaId, userId, papel) VALUES (?, ?, 'narrador')", [id, userId]);
+        await bd.ejecutar("INSERT OR IGNORE INTO sala_partidas_participantes (partidaId, userId, papel) VALUES (?, ?, 'narrador')", [id, userId]);
       }
     });
   }
 
   /** Las partidas de alguien, de la más reciente a la más antigua. */
   async participaciones(userId: string): Promise<Participacion[]> {
-    const db = await this.db();
-    const filas = await db.all<any[]>(
+    const filas = await this.bd.todas<any>(
       `SELECT p.id AS partidaId, p.fecha, p.guion, p.edicion, p.ganador, p.dias, p.jugadores,
               pp.papel, pp.roles, pp.rolFinal, pp.alineamientoInicial, pp.alineamientoFinal, pp.gano, pp.vivo,
               pp.causas, pp.nominaciones, pp.nominado, pp.votos, pp.ejecutado
@@ -153,8 +152,7 @@ export class EstadisticasRepository extends BaseBDRepository {
    * reciente a la más antigua, con todo lo guardado y todos los que tenían cuenta.
    */
   async historial(userId: string): Promise<PartidaGuardada[]> {
-    const db = await this.db();
-    const partidas = await db.all<any[]>(
+    const partidas = await this.bd.todas<any>(
       `SELECT p.* FROM sala_partidas p
         WHERE p.id IN (SELECT partidaId FROM sala_partidas_participantes WHERE userId = ?)
         ORDER BY p.fecha DESC`,
@@ -162,7 +160,7 @@ export class EstadisticasRepository extends BaseBDRepository {
     );
     if (partidas.length === 0) return [];
     const marcas = partidas.map(() => '?').join(', ');
-    const filas = await db.all<any[]>(
+    const filas = await this.bd.todas<any>(
       `SELECT pp.*, u.username, u.profilePicture, u.estadisticasPublicas
          FROM sala_partidas_participantes pp JOIN users u ON u.id = pp.userId
         WHERE pp.partidaId IN (${marcas})`,
@@ -206,22 +204,19 @@ export class EstadisticasRepository extends BaseBDRepository {
 
   /** Cuántas partidas ha jugado alguien (como jugador). */
   async contarPartidas(userId: string): Promise<number> {
-    const db = await this.db();
-    const fila = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM sala_partidas_participantes WHERE userId = ? AND papel = 'jugador'", [userId]);
+    const fila = await this.bd.una<{ n: number }>("SELECT COUNT(*) AS n FROM sala_partidas_participantes WHERE userId = ? AND papel = 'jugador'", [userId]);
     return fila?.n ?? 0;
   }
 
   /** Si alguien tiene sus estadísticas públicas. */
   async sonPublicas(userId: string): Promise<boolean> {
-    const db = await this.db();
-    const fila = await db.get<{ estadisticasPublicas: number }>('SELECT estadisticasPublicas FROM users WHERE id = ?', [userId]);
+    const fila = await this.bd.una<{ estadisticasPublicas: number }>('SELECT estadisticasPublicas FROM users WHERE id = ?', [userId]);
     return fila?.estadisticasPublicas === 1;
   }
 
   /** Quienes tienen las estadísticas públicas y alguna partida, por nombre. */
   async publicos(): Promise<JugadorPublico[]> {
-    const db = await this.db();
-    return db.all(
+    return this.bd.todas(
       `SELECT u.id AS userId, u.username, u.profilePicture, COUNT(pp.partidaId) AS partidas
          FROM users u JOIN sala_partidas_participantes pp ON pp.userId = u.id
         WHERE u.estadisticasPublicas = 1
@@ -232,15 +227,13 @@ export class EstadisticasRepository extends BaseBDRepository {
 
   /** Lo público de alguien (su perfil para los demás): nada de correo ni datos personales. */
   async perfil(userId: string): Promise<PerfilPublico | null> {
-    const db = await this.db();
-    const fila = await db.get<any>('SELECT id, username, profilePicture, createdAt, estadisticasPublicas FROM users WHERE id = ?', [userId]);
+    const fila = await this.bd.una<any>('SELECT id, username, profilePicture, createdAt, estadisticasPublicas FROM users WHERE id = ?', [userId]);
     return fila
       ? { userId: fila.id, username: fila.username, profilePicture: fila.profilePicture ?? null, createdAt: fila.createdAt, estadisticasPublicas: fila.estadisticasPublicas === 1 }
       : null;
   }
 
   async nombreDe(userId: string): Promise<{ username: string; profilePicture: string | null } | null> {
-    const db = await this.db();
-    return (await db.get<{ username: string; profilePicture: string | null }>('SELECT username, profilePicture FROM users WHERE id = ?', [userId])) ?? null;
+    return (await this.bd.una<{ username: string; profilePicture: string | null }>('SELECT username, profilePicture FROM users WHERE id = ?', [userId])) ?? null;
   }
 }

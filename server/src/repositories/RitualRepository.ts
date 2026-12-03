@@ -16,8 +16,7 @@ export class RitualRepository extends BaseBDRepository {
    * repeticiones concretas las calcula quien las muestra.
    */
   async listBetween(from: string, to: string): Promise<Ritual[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `${SELECT_RITUAL}
         WHERE r.startsAt < ?
           AND (
@@ -33,8 +32,7 @@ export class RitualRepository extends BaseBDRepository {
 
   /** Los eventos con alguna foto, del más reciente al más antiguo (para la línea de tiempo). */
   async listWithPhotos(): Promise<Ritual[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `${SELECT_RITUAL}
         WHERE r.type = 'jornada' AND EXISTS (SELECT 1 FROM ritual_photos p WHERE p.ritualId = r.id)
         ORDER BY r.startsAt DESC`
@@ -43,8 +41,7 @@ export class RitualRepository extends BaseBDRepository {
   }
 
   async findById(id: string): Promise<Ritual | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>(`${SELECT_RITUAL} WHERE r.id = ?`, [id]);
+    const row = await this.bd.una<any>(`${SELECT_RITUAL} WHERE r.id = ?`, [id]);
     return row ? this.mapRow(row) : undefined;
   }
 
@@ -54,8 +51,7 @@ export class RitualRepository extends BaseBDRepository {
     input: RitualInput,
     villacuervos?: { playId: number; slug: string }
   ): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `INSERT INTO rituals
          (id, type, managedBy, title, description, startsAt, endsAt, location, link,
           scriptName, maxPlayers, storytellerId, recurrenceDays, recurrenceMonths, recurrenceUntil,
@@ -88,8 +84,7 @@ export class RitualRepository extends BaseBDRepository {
   }
 
   async update(id: string, input: RitualInput): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `UPDATE rituals
           SET type = ?, managedBy = ?, title = ?, description = ?, startsAt = ?, endsAt = ?,
               location = ?, link = ?, scriptName = ?, maxPlayers = ?, storytellerId = ?,
@@ -119,8 +114,7 @@ export class RitualRepository extends BaseBDRepository {
   }
 
   async delete(id: string): Promise<void> {
-    const db = await this.db();
-    await db.run('DELETE FROM rituals WHERE id = ?', [id]);
+    await this.bd.ejecutar('DELETE FROM rituals WHERE id = ?', [id]);
   }
 
   private mapRow(row: any): Ritual {

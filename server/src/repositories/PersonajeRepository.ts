@@ -16,23 +16,20 @@ export interface PersonajeGuardado extends Personaje {
  */
 export class PersonajeRepository extends BaseBDRepository {
   async listar(): Promise<PersonajeGuardado[]> {
-    const db = await this.db();
-    const filas = await db.all<any[]>('SELECT * FROM personajes ORDER BY id');
+    const filas = await this.bd.todas<any>('SELECT * FROM personajes ORDER BY id');
     return filas.map((f) => this.aModelo(f));
   }
 
   async buscarPorIds(ids: string[]): Promise<PersonajeGuardado[]> {
     if (ids.length === 0) return [];
-    const db = await this.db();
     const marcas = ids.map(() => '?').join(', ');
-    const filas = await db.all<any[]>(`SELECT * FROM personajes WHERE id IN (${marcas})`, ids);
+    const filas = await this.bd.todas<any>(`SELECT * FROM personajes WHERE id IN (${marcas})`, ids);
     return filas.map((f) => this.aModelo(f));
   }
 
   async listarPorEdicion(edicion: string, tipos: readonly TipoPersonaje[]): Promise<PersonajeGuardado[]> {
-    const db = await this.db();
     const marcas = tipos.map(() => '?').join(', ');
-    const filas = await db.all<any[]>(
+    const filas = await this.bd.todas<any>(
       `SELECT * FROM personajes WHERE edicion = ? AND tipo IN (${marcas}) ORDER BY id`,
       [edicion, ...tipos],
     );
@@ -41,15 +38,13 @@ export class PersonajeRepository extends BaseBDRepository {
 
   /** Cuándo se sincronizó por última vez (el más reciente), o null si no hay ninguno. */
   async ultimaSincronizacion(): Promise<Date | null> {
-    const db = await this.db();
-    const fila = await db.get<{ ultima: string | null }>('SELECT MAX(sincronizadoEn) AS ultima FROM personajes');
+    const fila = await this.bd.una<{ ultima: string | null }>('SELECT MAX(sincronizadoEn) AS ultima FROM personajes');
     return fila?.ultima ? new Date(fila.ultima) : null;
   }
 
   /** Guarda un personaje (o lo actualiza si ya existe). */
   async guardar(p: PersonajeGuardado): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `INSERT INTO personajes (id, nombre, tipo, edicion, habilidad, recordatorios, recordatoriosGlobales,
          primeraNocheOrden, primeraNocheRecordatorio, otrasNochesOrden, otrasNochesRecordatorio,
          preparacion, especial, icono, iconoOrigen, iconoBueno, iconoBuenoOrigen, iconoMalvado, iconoMalvadoOrigen,

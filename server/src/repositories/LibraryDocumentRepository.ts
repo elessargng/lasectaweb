@@ -3,31 +3,27 @@ import { LibraryDocument, LibraryDocumentVersion } from '../models/library';
 
 export class LibraryDocumentRepository extends BaseBDRepository {
   public async getVersionsByDocumentId(documentId: string): Promise<LibraryDocumentVersion[]> {
-    const db = await this.db();
-    return db.all<LibraryDocumentVersion[]>(
+    return this.bd.todas<LibraryDocumentVersion>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions WHERE documentId = ? ORDER BY createdAt ASC',
       [documentId]
     );
   }
 
   public async getAllVersions(): Promise<LibraryDocumentVersion[]> {
-    const db = await this.db();
-    return db.all<LibraryDocumentVersion[]>(
+    return this.bd.todas<LibraryDocumentVersion>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions ORDER BY createdAt ASC'
     );
   }
 
   public async getVersionById(id: string): Promise<LibraryDocumentVersion | undefined> {
-    const db = await this.db();
-    return db.get<LibraryDocumentVersion>(
+    return this.bd.una<LibraryDocumentVersion>(
       'SELECT id, documentId, label, filename, originalFilename, mimeType, fileSize, createdAt FROM library_document_versions WHERE id = ?',
       [id]
     );
   }
 
   public async getDocumentById(id: string): Promise<LibraryDocument | undefined> {
-    const db = await this.db();
-    const item = await db.get<any>(
+    const item = await this.bd.una<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ? AND itemType = 'document'",
       [id]
     );
@@ -49,8 +45,7 @@ export class LibraryDocumentRepository extends BaseBDRepository {
     accessLevel: 'all' | 'registered' | 'roles' = 'all',
     allowedRoles: string[] = []
   ): Promise<LibraryDocument> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'document', ?, ?, ?, ?, ?)",
       [id, sectionId, title, description || null, position, accessLevel, JSON.stringify(allowedRoles)]
     );
@@ -67,7 +62,6 @@ export class LibraryDocumentRepository extends BaseBDRepository {
     accessLevel?: 'all' | 'registered' | 'roles',
     allowedRoles?: string[]
   ): Promise<LibraryDocument | undefined> {
-    const db = await this.db();
     const current = await this.getDocumentById(id);
     if (!current) return undefined;
 
@@ -78,7 +72,7 @@ export class LibraryDocumentRepository extends BaseBDRepository {
     const newAccessLevel = accessLevel !== undefined ? accessLevel : (current.accessLevel || 'all');
     const newAllowedRoles = allowedRoles !== undefined ? allowedRoles : (current.allowedRoles || []);
 
-    await db.run(
+    await this.bd.ejecutar(
       'UPDATE library_items SET sectionId = ?, title = ?, description = ?, position = ?, accessLevel = ?, allowedRoles = ? WHERE id = ? AND itemType = \'document\'',
       [newSectionId, newTitle, newDesc || null, newPos, newAccessLevel, JSON.stringify(newAllowedRoles), id]
     );
@@ -86,9 +80,8 @@ export class LibraryDocumentRepository extends BaseBDRepository {
   }
 
   public async deleteDocument(id: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run("DELETE FROM library_items WHERE id = ? AND itemType = 'document'", [id]);
-    return (result.changes ?? 0) > 0;
+    const result = await this.bd.ejecutar("DELETE FROM library_items WHERE id = ? AND itemType = 'document'", [id]);
+    return result.cambios > 0;
   }
 
   public async createVersion(
@@ -100,8 +93,7 @@ export class LibraryDocumentRepository extends BaseBDRepository {
     mimeType: string,
     fileSize: number
   ): Promise<LibraryDocumentVersion> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       'INSERT INTO library_document_versions (id, documentId, label, filename, originalFilename, mimeType, fileSize) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [id, documentId, label, filename, originalFilename, mimeType, fileSize]
     );
@@ -110,8 +102,7 @@ export class LibraryDocumentRepository extends BaseBDRepository {
   }
 
   public async deleteVersion(id: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run('DELETE FROM library_document_versions WHERE id = ?', [id]);
-    return (result.changes ?? 0) > 0;
+    const result = await this.bd.ejecutar('DELETE FROM library_document_versions WHERE id = ?', [id]);
+    return result.cambios > 0;
   }
 }

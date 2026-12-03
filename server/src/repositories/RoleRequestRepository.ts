@@ -4,8 +4,7 @@ import { BaseBDRepository } from './BaseBDRepository';
 
 export class RoleRequestRepository extends BaseBDRepository implements IRoleRequestRepository {
   async save(req: RoleRequestDto): Promise<RoleRequestDto> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `INSERT INTO role_requests (id, userId, requestedRole, status, createdAt)
        VALUES (?, ?, ?, ?, ?)`,
       [
@@ -20,8 +19,7 @@ export class RoleRequestRepository extends BaseBDRepository implements IRoleRequ
   }
 
   async findById(id: string): Promise<RoleRequestDto | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM role_requests WHERE id = ?', [id]);
+    const row = await this.bd.una<any>('SELECT * FROM role_requests WHERE id = ?', [id]);
     if (!row) return undefined;
     return {
       ...row,
@@ -30,8 +28,7 @@ export class RoleRequestRepository extends BaseBDRepository implements IRoleRequ
   }
 
   async listPending(): Promise<RoleRequestDto[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT r.*, u.username, u.realName
        FROM role_requests r
        JOIN users u ON r.userId = u.id
@@ -50,8 +47,7 @@ export class RoleRequestRepository extends BaseBDRepository implements IRoleRequ
   }
 
   async listAllForUser(userId: string): Promise<RoleRequestDto[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT * FROM role_requests WHERE userId = ? ORDER BY createdAt DESC`,
       [userId]
     );
@@ -65,8 +61,7 @@ export class RoleRequestRepository extends BaseBDRepository implements IRoleRequ
   }
 
   async update(req: RoleRequestDto): Promise<RoleRequestDto> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `UPDATE role_requests SET status = ? WHERE id = ?`,
       [req.status, req.id]
     );

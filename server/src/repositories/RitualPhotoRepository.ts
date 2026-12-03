@@ -16,8 +16,7 @@ export class RitualPhotoRepository extends BaseBDRepository {
     const byRitual = new Map<string, RitualPhoto[]>();
     if (ritualIds.length === 0) return byRitual;
 
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `${SELECT_PHOTO} WHERE p.ritualId IN (${ritualIds.map(() => '?').join(', ')}) ORDER BY p.createdAt ASC, p.id ASC`,
       ritualIds
     );
@@ -29,22 +28,20 @@ export class RitualPhotoRepository extends BaseBDRepository {
   }
 
   async findById(id: string): Promise<RitualPhotoEn | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>(`${SELECT_PHOTO} WHERE p.id = ?`, [id]);
+    const row = await this.bd.una<any>(`${SELECT_PHOTO} WHERE p.id = ?`, [id]);
     return row ? { ...this.mapRow(row), ritualId: row.ritualId } : undefined;
   }
 
   /** Cuántas ha subido alguien a un evento. */
   async countByUser(ritualId: string, userId: string): Promise<number> {
-    const db = await this.db();
-    const row = await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM ritual_photos WHERE ritualId = ? AND uploadedBy = ?', [ritualId, userId]);
+    const row = await this.bd.una<{ n: number }>('SELECT COUNT(*) AS n FROM ritual_photos WHERE ritualId = ? AND uploadedBy = ?', [ritualId, userId]);
     return row?.n ?? 0;
   }
 
   async add(ritualId: string, photos: RitualPhoto[]): Promise<void> {
-    await this.transaccion(async (db) => {
+    await this.bd.transaccion(async (bd) => {
       for (const p of photos) {
-        await db.run(
+        await bd.ejecutar(
           'INSERT INTO ritual_photos (id, ritualId, src, alt, public, uploadedBy, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
           [p.id, ritualId, p.src, p.alt, p.public ? 1 : 0, p.uploadedBy, p.uploadedAt]
         );
@@ -53,13 +50,11 @@ export class RitualPhotoRepository extends BaseBDRepository {
   }
 
   async setPublic(id: string, isPublic: boolean): Promise<void> {
-    const db = await this.db();
-    await db.run('UPDATE ritual_photos SET public = ? WHERE id = ?', [isPublic ? 1 : 0, id]);
+    await this.bd.ejecutar('UPDATE ritual_photos SET public = ? WHERE id = ?', [isPublic ? 1 : 0, id]);
   }
 
   async delete(id: string): Promise<void> {
-    const db = await this.db();
-    await db.run('DELETE FROM ritual_photos WHERE id = ?', [id]);
+    await this.bd.ejecutar('DELETE FROM ritual_photos WHERE id = ?', [id]);
   }
 
   private mapRow(row: any): RitualPhoto {

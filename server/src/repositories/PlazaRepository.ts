@@ -63,8 +63,8 @@ export class PlazaRepository extends BaseBDRepository {
     };
     const openingHash = computeHash(opening);
 
-    await this.transaccion(async (db) => {
-      await db.run(
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar(
         `INSERT INTO plaza_proposals
            (id, authorId, title, description, kind, mode, status, createdAt, deadlineAt, fastTrackBlocked,
             targetRuleId, targetAction, proposedBody, proposedBullets, proposedSectionId)
@@ -87,7 +87,7 @@ export class PlazaRepository extends BaseBDRepository {
         ]
       );
 
-      await db.run(
+      await bd.ejecutar(
         `INSERT INTO plaza_ledger
            (id, proposalId, sequence, kind, choice, isRevote, contentHash, createdAt, prevHash, hash)
          VALUES (?, ?, 1, 'apertura', ?, 0, ?, ?, ?, ?)`,
@@ -107,8 +107,7 @@ export class PlazaRepository extends BaseBDRepository {
   }
 
   async findProposalById(id: string): Promise<Proposal | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM plaza_proposals WHERE id = ?', [id]);
+    const row = await this.bd.una<any>('SELECT * FROM plaza_proposals WHERE id = ?', [id]);
     return row ? this.mapProposal(row) : undefined;
   }
 
@@ -125,8 +124,7 @@ export class PlazaRepository extends BaseBDRepository {
       }
     >
   > {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT p.*, u.username AS authorUsername,
               (SELECT COUNT(*) FROM plaza_comments c WHERE c.proposalId = p.id) AS commentCount,
               r.reference AS targetReference
@@ -148,8 +146,7 @@ export class PlazaRepository extends BaseBDRepository {
 
   /** Propuestas abiertas cuyo plazo ordinario ya ha vencido. */
   async listExpiredOpenProposals(now: Date): Promise<Proposal[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT * FROM plaza_proposals WHERE status = 'abierta' AND deadlineAt <= ?`,
       [now.toISOString()]
     );
@@ -157,27 +154,23 @@ export class PlazaRepository extends BaseBDRepository {
   }
 
   async listOpenProposalIds(): Promise<string[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(`SELECT id FROM plaza_proposals WHERE status = 'abierta'`);
+    const rows = await this.bd.todas<any>(`SELECT id FROM plaza_proposals WHERE status = 'abierta'`);
     return rows.map((r) => r.id);
   }
 
   async listAllProposalIds(): Promise<string[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>('SELECT id FROM plaza_proposals');
+    const rows = await this.bd.todas<any>('SELECT id FROM plaza_proposals');
     return rows.map((r) => r.id);
   }
 
   async markFastTrackBlocked(proposalId: string): Promise<void> {
-    const db = await this.db();
-    await db.run('UPDATE plaza_proposals SET fastTrackBlocked = 1 WHERE id = ?', [proposalId]);
+    await this.bd.ejecutar('UPDATE plaza_proposals SET fastTrackBlocked = 1 WHERE id = ?', [proposalId]);
   }
 
   // ------------------------------------------------------------------ Registro
 
   async getLedger(proposalId: string): Promise<LedgerEntry[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       'SELECT * FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence ASC',
       [proposalId]
     );
@@ -185,8 +178,7 @@ export class PlazaRepository extends BaseBDRepository {
   }
 
   async hasParticipated(proposalId: string, userId: string): Promise<boolean> {
-    const db = await this.db();
-    const row = await db.get<any>(
+    const row = await this.bd.una<any>(
       'SELECT 1 FROM plaza_participation WHERE proposalId = ? AND userId = ?',
       [proposalId, userId]
     );
@@ -195,8 +187,7 @@ export class PlazaRepository extends BaseBDRepository {
 
   /** ¿Tiene esta persona su voto anulado y pendiente de reemplazar? */
   async hasPendingRevote(proposalId: string, userId: string): Promise<boolean> {
-    const db = await this.db();
-    const row = await db.get<any>(
+    const row = await this.bd.una<any>(
       'SELECT voteAnnulled FROM plaza_participation WHERE proposalId = ? AND userId = ?',
       [proposalId, userId]
     );
@@ -214,14 +205,13 @@ export class PlazaRepository extends BaseBDRepository {
    * Devuelve false si el token no corresponde a ninguna participación.
    */
   async releaseCensoTurn(proposalId: string, censoToken: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run(
+    const result = await this.bd.ejecutar(
       `UPDATE plaza_participation
           SET voteAnnulled = 1
         WHERE proposalId = ? AND censoTokenHash = ?`,
       [proposalId, hashToken(censoToken)]
     );
-    return (result.changes ?? 0) > 0;
+    return result.cambios > 0;
   }
 
   /**
@@ -242,8 +232,8 @@ export class PlazaRepository extends BaseBDRepository {
     isRevote: boolean,
     tokens: { urnaHash: string; censoHash: string }
   ): Promise<{ entryId: string }> {
-    return this.transaccion(async (db) => {
-      const tail = await db.get<any>(
+    return this.bd.transaccion(async (bd) => {
+      const tail = await bd.una<any>(
         'SELECT sequence, hash FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence DESC LIMIT 1',
         [proposalId]
       );
@@ -265,7 +255,7 @@ export class PlazaRepository extends BaseBDRepository {
 
       // Solo se guarda la huella del token de urna. El sello en claro nunca
       // llega al servidor: lo genera y lo guarda quien vota.
-      await db.run(
+      await bd.ejecutar(
         `INSERT INTO plaza_ledger
            (id, proposalId, sequence, kind, choice, isRevote, urnaTokenHash, createdAt, prevHash, hash)
          VALUES (?, ?, ?, 'voto', ?, ?, ?, ?, ?, ?)`,
@@ -285,7 +275,7 @@ export class PlazaRepository extends BaseBDRepository {
       if (isRevote) {
         // El voto vuelve a estar vigente y el sello es nuevo: se sustituye la
         // huella de censo y se limpia la marca de anulación.
-        await db.run(
+        await bd.ejecutar(
           `UPDATE plaza_participation
               SET censoTokenHash = ?, voteAnnulled = 0
             WHERE proposalId = ? AND userId = ?`,
@@ -297,7 +287,7 @@ export class PlazaRepository extends BaseBDRepository {
         // las entradas del registro y se rompería el secreto del voto.
         const day = new Date(createdAt);
         day.setUTCHours(0, 0, 0, 0);
-        await db.run(
+        await bd.ejecutar(
           `INSERT INTO plaza_participation (proposalId, userId, votedAt, censoTokenHash)
            VALUES (?, ?, ?, ?)`,
           [proposalId, userId, day.toISOString(), tokens.censoHash]
@@ -317,15 +307,13 @@ export class PlazaRepository extends BaseBDRepository {
     proposalId: string,
     urnaToken: string
   ): Promise<{ entry: LedgerEntry; annulled: boolean } | undefined> {
-    const db = await this.db();
-
-    const row = await db.get<any>(
+    const row = await this.bd.una<any>(
       'SELECT * FROM plaza_ledger WHERE proposalId = ? AND urnaTokenHash = ?',
       [proposalId, hashToken(urnaToken)]
     );
     if (!row) return undefined;
 
-    const annulment = await db.get<any>(
+    const annulment = await this.bd.una<any>(
       `SELECT 1 FROM plaza_ledger WHERE proposalId = ? AND kind = 'anulacion' AND refId = ?`,
       [proposalId, row.id]
     );
@@ -341,8 +329,8 @@ export class PlazaRepository extends BaseBDRepository {
    * servidor no pueda relacionar ambas.
    */
   async recordAnnulment(proposalId: string, voteEntryId: string): Promise<void> {
-    await this.transaccion(async (db) => {
-      const tail = await db.get<any>(
+    await this.bd.transaccion(async (bd) => {
+      const tail = await bd.una<any>(
         'SELECT sequence, hash FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence DESC LIMIT 1',
         [proposalId]
       );
@@ -361,7 +349,7 @@ export class PlazaRepository extends BaseBDRepository {
       };
       const hash = computeHash(draft);
 
-      await db.run(
+      await bd.ejecutar(
         `INSERT INTO plaza_ledger
            (id, proposalId, sequence, kind, refId, isRevote, createdAt, prevHash, hash)
          VALUES (?, ?, ?, 'anulacion', ?, 0, ?, ?, ?)`,
@@ -380,8 +368,8 @@ export class PlazaRepository extends BaseBDRepository {
     reason: CloseReason,
     approved: boolean
   ): Promise<string> {
-    return this.transaccion(async (db) => {
-      const tail = await db.get<any>(
+    return this.bd.transaccion(async (bd) => {
+      const tail = await bd.una<any>(
         'SELECT sequence, hash FROM plaza_ledger WHERE proposalId = ? ORDER BY sequence DESC LIMIT 1',
         [proposalId]
       );
@@ -406,14 +394,14 @@ export class PlazaRepository extends BaseBDRepository {
       };
       const hash = computeHash(draft);
 
-      await db.run(
+      await bd.ejecutar(
         `INSERT INTO plaza_ledger
            (id, proposalId, sequence, kind, choice, closeReason, isRevote, createdAt, prevHash, hash)
          VALUES (?, ?, ?, 'cierre', ?, ?, 0, ?, ?, ?)`,
         [id, proposalId, draft.sequence, outcome, reason, createdAt.toISOString(), tail.hash, hash]
       );
 
-      await db.run(
+      await bd.ejecutar(
         `UPDATE plaza_proposals
             SET status = ?, closedAt = ?, closeReason = ?, finalHash = ?
           WHERE id = ?`,
@@ -427,8 +415,7 @@ export class PlazaRepository extends BaseBDRepository {
   // -------------------------------------------------------------- Participación
 
   async countParticipants(proposalId: string): Promise<number> {
-    const db = await this.db();
-    const row = await db.get<any>(
+    const row = await this.bd.una<any>(
       'SELECT COUNT(*) AS count FROM plaza_participation WHERE proposalId = ?',
       [proposalId]
     );
@@ -442,8 +429,7 @@ export class PlazaRepository extends BaseBDRepository {
    * orden de participación correlacionable con el de las entradas del registro.
    */
   async listVoters(proposalId: string): Promise<string[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT u.username
          FROM plaza_participation p
          JOIN users u ON p.userId = u.id
@@ -458,8 +444,7 @@ export class PlazaRepository extends BaseBDRepository {
 
   /** Qué pretende cambiar esta propuesta en el Códice, si es que cambia algo. */
   async getProposalTarget(proposalId: string): Promise<ProposalTarget> {
-    const db = await this.db();
-    const row = await db.get<any>(
+    const row = await this.bd.una<any>(
       `SELECT targetRuleId, targetAction, proposedBody, proposedBullets, proposedSectionId, appliedAt
          FROM plaza_proposals WHERE id = ?`,
       [proposalId]
@@ -487,8 +472,7 @@ export class PlazaRepository extends BaseBDRepository {
   }
 
   async markProposalApplied(proposalId: string): Promise<void> {
-    const db = await this.db();
-    await db.run('UPDATE plaza_proposals SET appliedAt = ? WHERE id = ?', [
+    await this.bd.ejecutar('UPDATE plaza_proposals SET appliedAt = ? WHERE id = ?', [
       new Date().toISOString(),
       proposalId
     ]);
@@ -499,8 +483,7 @@ export class PlazaRepository extends BaseBDRepository {
    * El vigilante las procesa, para que ningún cierre quede sin efecto.
    */
   async listApprovedUnappliedProposals(): Promise<string[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT id FROM plaza_proposals
         WHERE status = 'aprobada' AND targetAction IS NOT NULL AND appliedAt IS NULL
         ORDER BY closedAt ASC`
@@ -515,8 +498,7 @@ export class PlazaRepository extends BaseBDRepository {
    * cadena, y solo este cruce lo delata.
    */
   async listAppliedProposalIds(): Promise<string[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT id FROM plaza_proposals
         WHERE targetAction IS NOT NULL AND appliedAt IS NOT NULL
         ORDER BY closedAt ASC`
@@ -532,24 +514,21 @@ export class PlazaRepository extends BaseBDRepository {
    * aunque el cierre y el vigilante coincidan.
    */
   async claimAnnouncement(proposalId: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run(
+    const result = await this.bd.ejecutar(
       `UPDATE plaza_proposals SET announcedAt = ?
         WHERE id = ? AND announcedAt IS NULL AND status != 'abierta'`,
       [new Date().toISOString(), proposalId]
     );
-    return (result.changes ?? 0) > 0;
+    return result.cambios > 0;
   }
 
   /** Deshace la reserva si el envío falló, para que se reintente. */
   async releaseAnnouncement(proposalId: string): Promise<void> {
-    const db = await this.db();
-    await db.run('UPDATE plaza_proposals SET announcedAt = NULL WHERE id = ?', [proposalId]);
+    await this.bd.ejecutar('UPDATE plaza_proposals SET announcedAt = NULL WHERE id = ?', [proposalId]);
   }
 
   async listUnannouncedClosedProposalIds(): Promise<string[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT id FROM plaza_proposals
         WHERE status != 'abierta' AND announcedAt IS NULL
         ORDER BY closedAt ASC`
@@ -560,8 +539,7 @@ export class PlazaRepository extends BaseBDRepository {
   // ---------------------------------------------------------------- Comentarios
 
   async addComment(comment: ProposalComment): Promise<ProposalComment> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       'INSERT INTO plaza_comments (id, proposalId, userId, body, createdAt) VALUES (?, ?, ?, ?, ?)',
       [
         comment.id,
@@ -575,8 +553,7 @@ export class PlazaRepository extends BaseBDRepository {
   }
 
   async listComments(proposalId: string): Promise<ProposalComment[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT c.*, u.username
          FROM plaza_comments c
          JOIN users u ON c.userId = u.id

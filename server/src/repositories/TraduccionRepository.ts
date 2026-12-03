@@ -16,8 +16,7 @@ export interface VarianteTraducciones {
 export class TraduccionRepository extends BaseBDRepository {
   /** Las de ese género o, si el idioma no distingue géneros, las únicas que tiene. */
   async deIdioma(idiomaId: string, genero: Genero): Promise<TraduccionPersonaje[]> {
-    const db = await this.db();
-    const filas = await db.all<any[]>(
+    const filas = await this.bd.todas<any>(
       `SELECT * FROM traducciones_personajes WHERE idiomaId = ? AND genero IN ('', ?) ORDER BY personajeId`,
       [idiomaId, genero],
     );
@@ -37,11 +36,11 @@ export class TraduccionRepository extends BaseBDRepository {
    * vez (si algo falla a medias, se quedan las anteriores).
    */
   async reemplazarDeIdioma(idiomaId: string, variantes: VarianteTraducciones[]): Promise<void> {
-    await this.transaccion(async (db) => {
-      await db.run('DELETE FROM traducciones_personajes WHERE idiomaId = ?', [idiomaId]);
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar('DELETE FROM traducciones_personajes WHERE idiomaId = ?', [idiomaId]);
       for (const { genero, traducciones } of variantes) {
         for (const t of traducciones) {
-          await db.run(
+          await bd.ejecutar(
             `INSERT INTO traducciones_personajes (idiomaId, genero, personajeId, nombre, habilidad, recordatorios,
                recordatoriosGlobales, primeraNocheRecordatorio, otrasNochesRecordatorio)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)

@@ -3,23 +3,20 @@ import { LibraryPovMatch, LibraryPov, LibraryAccessLevel, InitialAlignment, Char
 
 export class LibraryPovMatchRepository extends BaseBDRepository {
   public async getPovsByMatchId(matchId: string): Promise<LibraryPov[]> {
-    const db = await this.db();
-    return db.all<LibraryPov[]>(
+    return this.bd.todas<LibraryPov>(
       'SELECT id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position FROM library_povs WHERE matchId = ? ORDER BY position ASC, createdAt ASC',
       [matchId]
     );
   }
 
   public async getAllPovs(): Promise<LibraryPov[]> {
-    const db = await this.db();
-    return db.all<LibraryPov[]>(
+    return this.bd.todas<LibraryPov>(
       'SELECT id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position FROM library_povs ORDER BY position ASC, createdAt ASC'
     );
   }
 
   public async getPovMatchById(id: string): Promise<LibraryPovMatch | undefined> {
-    const db = await this.db();
-    const item = await db.get<any>(
+    const item = await this.bd.una<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE id = ? AND itemType = 'pov_match'",
       [id]
     );
@@ -33,8 +30,7 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
   }
 
   public async getAllPovMatches(): Promise<LibraryPovMatch[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       "SELECT id, sectionId, itemType, title, description, position, accessLevel, allowedRoles, createdAt FROM library_items WHERE itemType = 'pov_match' ORDER BY position ASC, createdAt ASC"
     );
     const allPovs = await this.getAllPovs();
@@ -73,19 +69,19 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
       position: number;
     }> = []
   ): Promise<LibraryPovMatch> {
-    await this.transaccion(async (db) => {
-      await db.run(
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar(
         "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'pov_match', ?, ?, ?, ?, ?)",
         [id, sectionId, title, description || null, position, accessLevel, JSON.stringify(allowedRoles)]
       );
 
-      await db.run(
+      await bd.ejecutar(
         'INSERT INTO library_pov_matches (itemId) VALUES (?)',
         [id]
       );
 
       for (const pov of povs) {
-        await db.run(
+        await bd.ejecutar(
           'INSERT INTO library_povs (id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             pov.id,
@@ -137,16 +133,16 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
     const newAccessLevel = accessLevel !== undefined ? accessLevel : (current.accessLevel || 'all');
     const newAllowedRoles = allowedRoles !== undefined ? allowedRoles : (current.allowedRoles || []);
 
-    await this.transaccion(async (db) => {
-      await db.run(
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar(
         "UPDATE library_items SET sectionId = ?, title = ?, description = ?, position = ?, accessLevel = ?, allowedRoles = ? WHERE id = ? AND itemType = 'pov_match'",
         [newSectionId, newTitle, newDesc || null, newPos, newAccessLevel, JSON.stringify(newAllowedRoles), id]
       );
 
       if (povs !== undefined) {
-        await db.run('DELETE FROM library_povs WHERE matchId = ?', [id]);
+        await bd.ejecutar('DELETE FROM library_povs WHERE matchId = ?', [id]);
         for (const pov of povs) {
-          await db.run(
+          await bd.ejecutar(
             'INSERT INTO library_povs (id, matchId, name, sectaUserId, initialAlignment, character, characterType, youtubeUrl, youtubeId, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
               pov.id,
@@ -169,8 +165,7 @@ export class LibraryPovMatchRepository extends BaseBDRepository {
   }
 
   public async deletePovMatch(id: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run("DELETE FROM library_items WHERE id = ? AND itemType = 'pov_match'", [id]);
-    return (result.changes ?? 0) > 0;
+    const result = await this.bd.ejecutar("DELETE FROM library_items WHERE id = ? AND itemType = 'pov_match'", [id]);
+    return result.cambios > 0;
   }
 }

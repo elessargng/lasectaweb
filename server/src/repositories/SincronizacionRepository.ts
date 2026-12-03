@@ -14,13 +14,11 @@ export interface EstadoSincronizacion {
 /** El estado de las sincronizaciones (tabla sincronizaciones). Solo guarda y lee. */
 export class SincronizacionRepository extends BaseBDRepository {
   async listar(): Promise<EstadoSincronizacion[]> {
-    const db = await this.db();
-    return db.all<EstadoSincronizacion[]>('SELECT id, ultimoIntento, ultimoExito, error FROM sincronizaciones ORDER BY id');
+    return this.bd.todas<EstadoSincronizacion>('SELECT id, ultimoIntento, ultimoExito, error FROM sincronizaciones ORDER BY id');
   }
 
   async registrarExito(id: string, fecha: string): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `INSERT INTO sincronizaciones (id, ultimoIntento, ultimoExito, error) VALUES (?, ?, ?, NULL)
        ON CONFLICT(id) DO UPDATE SET ultimoIntento = excluded.ultimoIntento, ultimoExito = excluded.ultimoExito, error = NULL`,
       [id, fecha, fecha],
@@ -29,8 +27,7 @@ export class SincronizacionRepository extends BaseBDRepository {
 
   /** Un fallo no toca la fecha del último éxito. */
   async registrarFallo(id: string, fecha: string, error: string): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       `INSERT INTO sincronizaciones (id, ultimoIntento, ultimoExito, error) VALUES (?, ?, NULL, ?)
        ON CONFLICT(id) DO UPDATE SET ultimoIntento = excluded.ultimoIntento, error = excluded.error`,
       [id, fecha, error],

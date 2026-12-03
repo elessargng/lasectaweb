@@ -16,17 +16,15 @@ export class CodiceRepository extends BaseBDRepository {
   // ----------------------------------------------------------------- Secciones
 
   async listSections(): Promise<CodiceSection[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       'SELECT * FROM codice_sections ORDER BY position ASC, number ASC'
     );
     return rows.map(this.mapSection);
   }
 
   async createSection(section: Omit<CodiceSection, 'id'>): Promise<CodiceSection> {
-    const db = await this.db();
     const id = crypto.randomUUID();
-    await db.run(
+    await this.bd.ejecutar(
       'INSERT INTO codice_sections (id, number, title, icon, position) VALUES (?, ?, ?, ?, ?)',
       [id, section.number, section.title, section.icon ?? null, section.position]
     );
@@ -34,8 +32,7 @@ export class CodiceRepository extends BaseBDRepository {
   }
 
   async findSectionByNumber(number: number): Promise<CodiceSection | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM codice_sections WHERE number = ?', [number]);
+    const row = await this.bd.una<any>('SELECT * FROM codice_sections WHERE number = ?', [number]);
     return row ? this.mapSection(row) : undefined;
   }
 
@@ -48,10 +45,9 @@ export class CodiceRepository extends BaseBDRepository {
    * en vigor— pero su histórico sigue accesible por referencia.
    */
   async getCodice(includeRepealed = false): Promise<SectionWithRules[]> {
-    const db = await this.db();
     const sections = await this.listSections();
 
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT r.*,
               v.id AS v_id, v.version AS v_version, v.body AS v_body,
               v.bullets AS v_bullets, v.proposalId AS v_proposalId,
@@ -80,14 +76,12 @@ export class CodiceRepository extends BaseBDRepository {
   }
 
   async findRuleById(id: string): Promise<CodiceRule | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM codice_rules WHERE id = ?', [id]);
+    const row = await this.bd.una<any>('SELECT * FROM codice_rules WHERE id = ?', [id]);
     return row ? this.mapRule(row) : undefined;
   }
 
   async findRuleByReference(reference: string): Promise<CodiceRule | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM codice_rules WHERE reference = ?', [reference]);
+    const row = await this.bd.una<any>('SELECT * FROM codice_rules WHERE reference = ?', [reference]);
     return row ? this.mapRule(row) : undefined;
   }
 
@@ -96,9 +90,7 @@ export class CodiceRepository extends BaseBDRepository {
    * aprobó cada versión.
    */
   async getRuleWithHistory(ruleId: string): Promise<RuleWithHistory | undefined> {
-    const db = await this.db();
-
-    const ruleRow = await db.get<any>(
+    const ruleRow = await this.bd.una<any>(
       `SELECT r.*, s.number AS sectionNumber, s.title AS sectionTitle
          FROM codice_rules r
          JOIN codice_sections s ON r.sectionId = s.id
@@ -107,7 +99,7 @@ export class CodiceRepository extends BaseBDRepository {
     );
     if (!ruleRow) return undefined;
 
-    const versionRows = await db.all<any[]>(
+    const versionRows = await this.bd.todas<any>(
       `SELECT v.*,
               p.title AS proposalTitle,
               p.closedAt AS proposalClosedAt,
@@ -157,8 +149,8 @@ export class CodiceRepository extends BaseBDRepository {
     const versionId = crypto.randomUUID();
     const now = new Date();
 
-    await this.transaccion(async (db) => {
-      await db.run(
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar(
         `INSERT INTO codice_rules (id, sectionId, reference, kind, position, currentVersionId, createdAt)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [ruleId, params.sectionId, params.reference, params.kind, params.position, versionId, now.toISOString()]
@@ -177,7 +169,7 @@ export class CodiceRepository extends BaseBDRepository {
         prevHash: GENESIS_HASH
       });
 
-      await db.run(
+      await bd.ejecutar(
         `INSERT INTO codice_versions
            (id, ruleId, version, body, bullets, proposalId, origin, changeNote, createdAt,
             prevHash, hash, proposalFinalHash)
@@ -222,8 +214,8 @@ export class CodiceRepository extends BaseBDRepository {
     const versionId = crypto.randomUUID();
     const now = new Date();
 
-    await this.transaccion(async (db) => {
-      const last = await db.get<any>(
+    await this.bd.transaccion(async (bd) => {
+      const last = await bd.una<any>(
         'SELECT MAX(version) AS maxVersion FROM codice_versions WHERE ruleId = ?',
         [params.ruleId]
       );
@@ -231,7 +223,7 @@ export class CodiceRepository extends BaseBDRepository {
 
       // Se encadena con la versión anterior de esta misma norma: alterar un
       // texto ya publicado rompe la cadena de versiones.
-      const previous = await db.get<any>(
+      const previous = await bd.una<any>(
         'SELECT hash FROM codice_versions WHERE ruleId = ? ORDER BY version DESC LIMIT 1',
         [params.ruleId]
       );
@@ -250,7 +242,7 @@ export class CodiceRepository extends BaseBDRepository {
         prevHash
       });
 
-      await db.run(
+      await bd.ejecutar(
         `INSERT INTO codice_versions
            (id, ruleId, version, body, bullets, proposalId, origin, changeNote, createdAt,
             prevHash, hash, proposalFinalHash)
@@ -271,7 +263,7 @@ export class CodiceRepository extends BaseBDRepository {
         ]
       );
 
-      await db.run('UPDATE codice_rules SET currentVersionId = ? WHERE id = ?', [
+      await bd.ejecutar('UPDATE codice_rules SET currentVersionId = ? WHERE id = ?', [
         versionId,
         params.ruleId
       ]);
@@ -282,8 +274,7 @@ export class CodiceRepository extends BaseBDRepository {
 
   /** Deroga una norma. Su histórico se conserva íntegro. */
   async repealRule(ruleId: string, proposalId?: string): Promise<void> {
-    const db = await this.db();
-    await db.run(
+    await this.bd.ejecutar(
       'UPDATE codice_rules SET repealedAt = ?, repealedByProposalId = ? WHERE id = ?',
       [new Date().toISOString(), proposalId ?? null, ruleId]
     );
@@ -296,8 +287,7 @@ export class CodiceRepository extends BaseBDRepository {
   async verifyRuleChain(
     ruleId: string
   ): Promise<{ ok: boolean; problem?: string; brokenAtVersion?: number; versionsChecked: number }> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       'SELECT * FROM codice_versions WHERE ruleId = ? ORDER BY version ASC',
       [ruleId]
     );
@@ -320,28 +310,24 @@ export class CodiceRepository extends BaseBDRepository {
   }
 
   async listAllRuleIds(): Promise<string[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>('SELECT id FROM codice_rules');
+    const rows = await this.bd.todas<any>('SELECT id FROM codice_rules');
     return rows.map((r) => r.id);
   }
 
   async findVersionById(id: string): Promise<CodiceVersion | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM codice_versions WHERE id = ?', [id]);
+    const row = await this.bd.una<any>('SELECT * FROM codice_versions WHERE id = ?', [id]);
     return row ? this.mapVersion(row) : undefined;
   }
 
   /** La versión que aprobó una votación, si ya se aplicó. */
   async findVersionByProposalId(proposalId: string): Promise<CodiceVersion | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT * FROM codice_versions WHERE proposalId = ?', [proposalId]);
+    const row = await this.bd.una<any>('SELECT * FROM codice_versions WHERE proposalId = ?', [proposalId]);
     return row ? this.mapVersion(row) : undefined;
   }
 
   /** Siguiente número libre dentro de una sección, por ejemplo '1.7'. */
   async nextReference(sectionNumber: number): Promise<string> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT r.reference FROM codice_rules r
          JOIN codice_sections s ON r.sectionId = s.id
         WHERE s.number = ?`,
@@ -358,8 +344,7 @@ export class CodiceRepository extends BaseBDRepository {
   }
 
   async countRules(): Promise<number> {
-    const db = await this.db();
-    const row = await db.get<any>('SELECT COUNT(*) AS count FROM codice_rules');
+    const row = await this.bd.una<any>('SELECT COUNT(*) AS count FROM codice_rules');
     return row?.count ?? 0;
   }
 

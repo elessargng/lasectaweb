@@ -58,6 +58,7 @@ describe('arquitectura', () => {
     const mal = [
       ...['views/dto', 'dto'].flatMap(archivos).filter((f) => declaracion(f)?.clase !== 'interface' || !propio(f).endsWith('Dto')),
       ...archivos('interfaces/repositories').filter((f) => declaracion(f)?.clase !== 'interface' || !/^I\w+Repository$/.test(propio(f))),
+      ...archivos('interfaces/database').filter((f) => declaracion(f)?.clase !== 'interface' || !/^I\w+$/.test(propio(f))),
       ...archivos('views/interfaces').filter((f) => declaracion(f)?.clase !== 'interface' || propio(f).endsWith('Dto')),
       ...archivos('views/tipos').filter((f) => declaracion(f)?.clase !== 'type'),
     ];
@@ -175,11 +176,17 @@ describe('arquitectura', () => {
       expect(clases.filter((c) => !c.nombre.endsWith('Repository')).map((c) => c.nombre).sort()).toEqual([...PENDIENTES.malNombre].sort());
     });
 
-    it('solo la base de los repositorios abre la base de datos (database/ConexionBD)', () => {
+    it('solo la base de los repositorios toma la conexión (database/conexionBD), y solo conoce su interfaz (IConexionBD)', () => {
       const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'infra']
         .flatMap(archivos)
         .filter((f) => f !== 'repositories/BaseBDRepository.ts' && importsDe(f).some((i) => i.startsWith('database/')));
       expect(fuera).toEqual([]);
+    });
+
+    it('el motor de la base de datos (SQLite) solo lo conoce database/', () => {
+      const todos = fs.readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== 'database').map((d) => d.name).flatMap(archivos);
+      const fuera = todos.filter((f) => /from '(sqlite3?|pg|postgres)'/.test(fs.readFileSync(path.join(SRC, f), 'utf8')));
+      expect(fuera, 'Estos usan el motor directamente: que usen IConexionBD').toEqual([]);
     });
   });
 

@@ -7,8 +7,7 @@ export class RitualSignupRepository extends BaseBDRepository {
     const byRitual = new Map<string, RitualAttendee[]>();
     if (ritualIds.length === 0) return byRitual;
 
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT s.ritualId, s.occurrence, s.userId, s.createdAt, u.username, u.profilePicture
          FROM ritual_signups s
          JOIN users u ON u.id = s.userId
@@ -31,21 +30,19 @@ export class RitualSignupRepository extends BaseBDRepository {
 
   /** Apunta a alguien. Devuelve false si ya estaba apuntado. */
   async add(ritualId: string, occurrence: string, userId: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run(
+    const result = await this.bd.ejecutar(
       `INSERT OR IGNORE INTO ritual_signups (ritualId, occurrence, userId, createdAt) VALUES (?, ?, ?, ?)`,
       [ritualId, occurrence, userId, new Date().toISOString()]
     );
-    return (result.changes ?? 0) > 0;
+    return result.cambios > 0;
   }
 
   /** Desapunta a alguien. Devuelve false si no estaba apuntado. */
   async remove(ritualId: string, occurrence: string, userId: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run(
+    const result = await this.bd.ejecutar(
       'DELETE FROM ritual_signups WHERE ritualId = ? AND occurrence = ? AND userId = ?',
       [ritualId, occurrence, userId]
     );
-    return (result.changes ?? 0) > 0;
+    return result.cambios > 0;
   }
 }

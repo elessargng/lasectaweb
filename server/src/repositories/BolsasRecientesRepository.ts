@@ -10,8 +10,7 @@ export const BOLSAS_RECIENTES = 5;
 export class BolsasRecientesRepository extends BaseBDRepository {
   /** Las suyas, la más reciente primero (cada una, sus personajes). */
   async de(userId: string): Promise<string[][]> {
-    const db = await this.db();
-    const filas = await db.all<{ personajes: string }[]>(
+    const filas = await this.bd.todas<{ personajes: string }>(
       'SELECT personajes FROM narrador_bolsas_recientes WHERE userId = ? ORDER BY id DESC LIMIT ?',
       [userId, BOLSAS_RECIENTES],
     );
@@ -20,13 +19,12 @@ export class BolsasRecientesRepository extends BaseBDRepository {
 
   /** Apunta una y borra las que ya no están entre las últimas. */
   async apuntar(userId: string, personajes: string[]): Promise<void> {
-    const db = await this.db();
-    await db.run('INSERT INTO narrador_bolsas_recientes (userId, personajes, creadaEn) VALUES (?, ?, ?)', [
+    await this.bd.ejecutar('INSERT INTO narrador_bolsas_recientes (userId, personajes, creadaEn) VALUES (?, ?, ?)', [
       userId,
       JSON.stringify(personajes),
       new Date().toISOString(),
     ]);
-    await db.run(
+    await this.bd.ejecutar(
       `DELETE FROM narrador_bolsas_recientes WHERE userId = ? AND id NOT IN
          (SELECT id FROM narrador_bolsas_recientes WHERE userId = ? ORDER BY id DESC LIMIT ?)`,
       [userId, userId, BOLSAS_RECIENTES],

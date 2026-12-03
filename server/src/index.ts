@@ -5,7 +5,7 @@ import express from 'express';
 import http from 'http';
 import cors from 'cors';
 import { carpetaUploads, RUTA_UPLOADS } from './config/uploads';
-import { ConexionBD } from './database/ConexionBD';
+import { conexionBD } from './database/conexionBD';
 import { rutasApi, rutasSala } from './routes';
 import { arrancarTareas } from './tareas';
 
@@ -24,7 +24,7 @@ app.use(RUTA_UPLOADS, express.static(carpetaUploads()));
 app.use('/api', rutasApi());
 
 // Primero la base de datos; después las tareas, la sala y el servidor
-ConexionBD.abrir()
+conexionBD().abrir()
   .then(async () => {
     console.log('Database initialized successfully');
     await arrancarTareas();

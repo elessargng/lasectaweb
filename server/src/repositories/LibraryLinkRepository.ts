@@ -3,8 +3,7 @@ import { LibraryLink } from '../models/library';
 
 export class LibraryLinkRepository extends BaseBDRepository {
   public async getLinkById(id: string): Promise<LibraryLink | undefined> {
-    const db = await this.db();
-    const row = await db.get<any>(
+    const row = await this.bd.una<any>(
       `SELECT i.id, i.sectionId, i.itemType, i.title, i.description, i.position, i.accessLevel, i.allowedRoles, i.createdAt,
               l.url, l.linkType, l.thumbnailUrl
        FROM library_items i
@@ -20,8 +19,7 @@ export class LibraryLinkRepository extends BaseBDRepository {
   }
 
   public async getAllLinks(): Promise<LibraryLink[]> {
-    const db = await this.db();
-    const rows = await db.all<any[]>(
+    const rows = await this.bd.todas<any>(
       `SELECT i.id, i.sectionId, i.itemType, i.title, i.description, i.position, i.accessLevel, i.allowedRoles, i.createdAt,
               l.url, l.linkType, l.thumbnailUrl
        FROM library_items i
@@ -47,13 +45,13 @@ export class LibraryLinkRepository extends BaseBDRepository {
     accessLevel: 'all' | 'registered' | 'roles' = 'all',
     allowedRoles: string[] = []
   ): Promise<LibraryLink> {
-    await this.transaccion(async (db) => {
-      await db.run(
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar(
         "INSERT INTO library_items (id, sectionId, itemType, title, description, position, accessLevel, allowedRoles) VALUES (?, ?, 'link', ?, ?, ?, ?, ?)",
         [id, sectionId, title, description || null, position, accessLevel, JSON.stringify(allowedRoles)]
       );
 
-      await db.run(
+      await bd.ejecutar(
         'INSERT INTO library_links (itemId, url, linkType, thumbnailUrl) VALUES (?, ?, ?, ?)',
         [id, url, linkType, thumbnailUrl || null]
       );
@@ -89,13 +87,13 @@ export class LibraryLinkRepository extends BaseBDRepository {
     const newLinkType = linkType !== undefined ? linkType : current.linkType;
     const newThumbnailUrl = thumbnailUrl !== undefined ? thumbnailUrl : current.thumbnailUrl;
 
-    await this.transaccion(async (db) => {
-      await db.run(
+    await this.bd.transaccion(async (bd) => {
+      await bd.ejecutar(
         "UPDATE library_items SET sectionId = ?, title = ?, description = ?, position = ?, accessLevel = ?, allowedRoles = ? WHERE id = ? AND itemType = 'link'",
         [newSectionId, newTitle, newDesc || null, newPos, newAccessLevel, JSON.stringify(newAllowedRoles), id]
       );
 
-      await db.run(
+      await bd.ejecutar(
         'UPDATE library_links SET url = ?, linkType = ?, thumbnailUrl = ? WHERE itemId = ?',
         [newUrl, newLinkType, newThumbnailUrl || null, id]
       );
@@ -105,8 +103,7 @@ export class LibraryLinkRepository extends BaseBDRepository {
   }
 
   public async deleteLink(id: string): Promise<boolean> {
-    const db = await this.db();
-    const result = await db.run("DELETE FROM library_items WHERE id = ? AND itemType = 'link'", [id]);
-    return (result.changes ?? 0) > 0;
+    const result = await this.bd.ejecutar("DELETE FROM library_items WHERE id = ? AND itemType = 'link'", [id]);
+    return result.cambios > 0;
   }
 }
