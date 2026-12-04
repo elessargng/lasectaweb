@@ -1,9 +1,9 @@
 import { randomUUID } from 'crypto';
-import type { Participante } from '../../../models/botc/sala/Participantes';
-import type { Conversacion, Invitacion } from '../../../models/botc/conversaciones';
-import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
-import type { Sala } from '../../../models/botc/sala/Sala';
-import type { Partida } from '../../../models/botc/partida/Partida';
+import type { Participante } from './Participantes';
+import type { Conversacion, Invitacion } from '../conversaciones';
+import type { SalaDeJuego } from '../SalaDeJuego';
+import type { Sala } from './Sala';
+import type { Partida } from '../partida/Partida';
 
 /** Algo que no se puede hacer en una conversación (el mensaje es para quien lo intenta). */
 export class ConversacionError extends Error {
@@ -55,7 +55,7 @@ const escucha = (p: Participante) => p.rol === 'visitante' || p.rol === 'narrado
  *
  * En memoria, como la sala.
  */
-export class ConversacionService {
+export class Conversaciones {
   private conversaciones: Conversacion[] = [];
   private invitaciones: Invitacion[] = [];
   private faseVista: string;

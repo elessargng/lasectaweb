@@ -1,46 +1,8 @@
 import type { BorradorDespertar } from '../../../models/botc/partida/mensajeDespertar';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
-import { UsosSala, type Permiso, type ResultadoUso } from './UsosSala';
-
-/** Lo que se puede hacer de noche (son también los nombres que recibe el cliente para pintar sus botones). */
-export const USOS_NOCHE = [
-  'noche:despertar',
-  'noche:enviar',
-  'noche:despertarHabilidad',
-  'noche:resolverHabilidad',
-  'noche:nuevoImp',
-  'noche:recordatorio',
-] as const;
-type UsoNoche = (typeof USOS_NOCHE)[number];
-
-/** Un narrador, de noche. */
-const deNoche: Permiso = ({ partida }, yo) => {
-  if (yo.rol !== 'narrador') return 'Solo un narrador puede despertar a alguien.';
-  return partida.fases.actual().momento === 'noche' ? null : 'Solo se despierta a alguien de noche.';
-};
-
-/** Quién puede hacer cada cosa de noche y, si no, por qué. */
-const PERMISOS: Record<UsoNoche, Permiso> = {
-  // De día, solo el narrador virtual con el Violinista (el demonio elige en secreto)
-  'noche:despertar': (juego, yo) => (yo.rol === 'narrador' && juego.narrador.actual()?.etapa === 'violinista' ? null : deNoche(juego, yo)),
-  // El narrador, a cualquier despertar abierto; el jugador, en el suyo
-  'noche:enviar': ({ partida }, yo) => {
-    const abierto =
-      yo.rol === 'narrador' ? partida.despertares.despertares().length > 0 : yo.rol === 'jugador' && !!partida.despertares.asientoDespiertoDe(yo.id);
-    return abierto ? null : 'No tienes ningún despertar abierto.';
-  },
-  'noche:despertarHabilidad': deNoche,
-  'noche:resolverHabilidad': deNoche,
-  'noche:nuevoImp': ({ partida }, yo) => {
-    if (yo.rol !== 'narrador') return 'Solo un narrador elige al nuevo Imp.';
-    return partida.guiado.nuevoImp() ? null : 'No hay que elegir un nuevo Imp.';
-  },
-  'noche:recordatorio': ({ partida }, yo) => {
-    if (yo.rol !== 'narrador') return 'Solo un narrador puede cambiar los recordatorios.';
-    return partida.guion.actual() ? null : 'Aún no hay guion.';
-  },
-};
+import { UsosSala, type ResultadoUso } from './UsosSala';
+import { USOS_NOCHE, type UsoNoche, PERMISOS } from '../../../models/botc/sala/usos/noche';
 
 /**
  * Los casos de uso de la noche: los despertares (también los guiados), el nuevo Imp

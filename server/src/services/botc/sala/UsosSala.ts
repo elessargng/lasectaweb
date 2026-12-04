@@ -1,11 +1,11 @@
 import type { Participante } from '../../../models/botc/sala/Participantes';
+import type { Permiso } from '../../../models/botc/sala/usos/permiso';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
+
+export type { Permiso };
 
 /** Lo que contesta un caso de uso de la sala: hecho (con lo que devuelva, si algo) o no, y por qué. */
 export type ResultadoUso = { ok: true; valor?: string } | { ok: false; error: string };
-
-/** Si alguien puede hacer algo ahora: null o, si no, por qué. */
-export type Permiso = (juego: SalaDeJuego, yo: Participante) => string | null;
 
 /**
  * Lo común a los servicios de cada parte de la sala (BolsaService, RelojService…):

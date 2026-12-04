@@ -1,5 +1,4 @@
 import type { CambiosAjustes } from '../../../models/botc/partida/Configuracion';
-import { NPC_BOOTLEGGER, NPC_SILENCIO, NPC_STORMCATCHER } from '../../../models/botc/partida/personajesEspeciales';
 import { GuionInvalidoError } from '../../../models/botc/catalogo/GuionInvalidoError';
 import { leerDataUrl } from '../../../models/comun/imagenes';
 import { FONDO_SALA } from '../../../models/botc/sala/imagenes';
@@ -7,25 +6,8 @@ import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
 import type { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaModel';
 import type { ImagenesBiblioteca, ServicioGuiones } from './puertos';
-import { UsosSala, type Permiso, type ResultadoUso } from './UsosSala';
-
-/** Lo que se puede hacer al preparar la partida (son también los nombres que recibe el cliente para pintar sus botones). */
-export const USOS_PREPARACION = [
-  'preparacion:configurar',
-  'preparacion:privados',
-  'preparacion:guion',
-  'preparacion:fondo',
-  'preparacion:npc',
-  'preparacion:bootlegger',
-  'preparacion:stormcatcher',
-  'preparacion:silencio',
-  'preparacion:asignarPersonajes',
-  'preparacion:entregarFichas',
-] as const;
-type UsoPreparacion = (typeof USOS_PREPARACION)[number];
-
-/** El fondo de la sala que se pide: el de por defecto, una imagen subida (data URL) o una pública de la Biblioteca. */
-export type PeticionFondo = { predeterminado: true } | { imagen: unknown } | { biblioteca: string };
+import { UsosSala, type ResultadoUso } from './UsosSala';
+import { USOS_PREPARACION, type UsoPreparacion, type PeticionFondo, PERMISOS } from '../../../models/botc/sala/usos/preparacion';
 
 /** Lo que usa la preparación de fuera: los guiones y las imágenes. */
 export interface DependenciasPreparacion {
@@ -34,46 +16,6 @@ export interface DependenciasPreparacion {
   imagenesBiblioteca: ImagenesBiblioteca;
   imagenes: ImagenesSalaModel;
 }
-
-/** Solo un narrador (si no, `noPuede`). */
-const soloNarrador =
-  (noPuede: string): Permiso =>
-  (_juego, yo) =>
-    yo.rol === 'narrador' ? null : noPuede;
-
-/** Un narrador, con un guion elegido (si no es narrador, `noPuede`). */
-const conGuion =
-  (noPuede: string): Permiso =>
-  ({ partida }, yo) => {
-    if (yo.rol !== 'narrador') return noPuede;
-    return partida.guion.actual() ? null : 'Antes hay que elegir un guion.';
-  };
-
-/** Quién puede hacer cada cosa al preparar la partida y, si no, por qué. */
-const PERMISOS: Record<UsoPreparacion, Permiso> = {
-  'preparacion:configurar': soloNarrador('Solo un narrador puede cambiar los ajustes de la partida.'),
-  'preparacion:privados': soloNarrador('Solo un narrador abre o cierra los privados.'),
-  'preparacion:guion': soloNarrador('Solo un narrador puede cambiar el guion.'),
-  'preparacion:fondo': soloNarrador('Solo un narrador puede cambiar el fondo de la sala.'),
-  'preparacion:npc': conGuion('Solo un narrador pone NPCs en juego.'),
-  'preparacion:bootlegger': ({ partida }, yo) =>
-    yo.rol === 'narrador' && partida.npcs.activo(NPC_BOOTLEGGER) ? null : 'Solo un narrador, con el Bootlegger en juego, escribe sus reglas.',
-  'preparacion:stormcatcher': ({ partida }, yo) =>
-    yo.rol === 'narrador' && partida.npcs.activo(NPC_STORMCATCHER) ? null : 'Solo un narrador, con el Storm Catcher en juego, nombra su personaje.',
-  // Solo con el Bibliotecario del Infierno en juego
-  'preparacion:silencio': ({ partida }, yo) => {
-    if (yo.rol !== 'narrador') return 'Solo un narrador pide silencio.';
-    return partida.npcs.npcs().includes(NPC_SILENCIO) ? null : 'Solo se pide silencio con el Bibliotecario del Infierno en juego.';
-  },
-  // Solo en la preparación
-  'preparacion:asignarPersonajes': (juego, yo) => {
-    const noPuede = conGuion('Solo un narrador puede repartir los personajes.')(juego, yo);
-    if (noPuede) return noPuede;
-    return juego.partida.fases.actual().momento === 'preparacion' ? null : 'Los personajes solo se asignan en la preparación.';
-  },
-  'preparacion:entregarFichas': ({ partida }, yo) =>
-    yo.rol === 'narrador' && partida.entregas.fichasRetenidas() ? null : 'No hay personajes por entregar.',
-};
 
 /**
  * Los casos de uso de la preparación de la partida: los ajustes, el guion, el fondo,

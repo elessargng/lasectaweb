@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SalaDeJuego } from '../../src/models/botc/SalaDeJuego';
-import { ConversacionService } from '../../src/services/botc/sala/ConversacionService';
+import { Conversaciones } from '../../src/models/botc/sala/Conversaciones';
 import { conSemilla, guionDePrueba, invitado } from './guionDePrueba';
 
 const siempreViva = () => true;
@@ -17,7 +17,7 @@ function montar(...nombres: string[]) {
     expect(sala.sentar(id, partida.plaza()[i].id)).toBeNull();
     return id;
   });
-  return { conversaciones: new ConversacionService(juego), narradora, ids };
+  return { conversaciones: new Conversaciones(juego), narradora, ids };
 }
 
 describe('llamar al narrador', () => {

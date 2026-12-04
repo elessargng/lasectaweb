@@ -3,7 +3,7 @@ import { limpiarNombreSala, SALA_AVATAR_INVITADO, type Participante, type SalaLl
 import { resumenPartida } from '../../../models/botc/partida/proyecciones/resumenPartida';
 import { temporizadorReal, type RespuestaAccion } from '../../../models/botc/narradorVirtual/puertos';
 import { ChatError, ChatService } from './ChatService';
-import { ConversacionError, ConversacionService } from './ConversacionService';
+import { ConversacionError, Conversaciones } from '../../../models/botc/sala/Conversaciones';
 import { VideollamadaError, VideollamadaService, type PaseVideo } from './VideollamadaService';
 import { NarradorVirtualService } from './NarradorVirtualService';
 import { NarradorIAService } from './NarradorIAService';
@@ -89,7 +89,7 @@ export class SalaService {
   readonly grimorio: GrimorioService;
   /** Quién está en la sala y dónde: nombre, avatar, mano, asientos y papeles (ver ParticipantesController). */
   readonly participantes: ParticipantesService;
-  private readonly conversaciones: ConversacionService;
+  private readonly conversaciones: Conversaciones;
   private readonly videollamada: VideollamadaService | null;
   /** El narrador virtual: añadirlo, quitarlo y lo que le piden los jugadores (ver NarradorVirtualController). */
   readonly narradorVirtual: NarradorVirtualService;
@@ -146,7 +146,7 @@ export class SalaService {
       imagenesBiblioteca: deps.imagenesBiblioteca,
       imagenes: this.imagenes,
     });
-    this.conversaciones = new ConversacionService(this.juego);
+    this.conversaciones = new Conversaciones(this.juego);
     // Sin servidor de vídeo configurado, la sala funciona igual, sin cámaras ni micrófonos
     this.videollamada = deps.video ? new VideollamadaService(deps.video, this.juego, this.conversaciones) : null;
     this.versionGuionMandada = partida.guion.version();
@@ -342,7 +342,7 @@ export class SalaService {
     }
   }
 
-  // Conversaciones privadas (ver ConversacionService): invitar, responder a una
+  // Conversaciones privadas (ver Conversaciones): invitar, responder a una
   // invitación, retirarla, escuchar una (visitantes) y salir.
 
   invitar(yoId: string, con: string, responder: Responder): void {
@@ -374,7 +374,7 @@ export class SalaService {
   }
 
   /** Algo con las conversaciones privadas: si sale bien, se difunde la sala. */
-  private conversar(responder: Responder, hacer: (conversaciones: ConversacionService) => void): void {
+  private conversar(responder: Responder, hacer: (conversaciones: Conversaciones) => void): void {
     try {
       hacer(this.conversaciones);
       responder({ ok: true });
