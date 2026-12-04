@@ -1,72 +1,9 @@
 [
   {
-    "version": "1.9.4",
-    "date": "2026-12-04",
-    "title": "Hoja con Memoria",
-    "description": "La hoja de personajes y el orden de noche se abren por donde se dejaron.",
-    "changes": [
-      {
-        "category": "Sala de Juego",
-        "items": [
-          "La hoja de personajes y el orden de noche recuerdan por dónde ibas y su ancho."
-        ]
-      }
-    ]
-  },
-  {
-    "version": "1.9.3",
-    "date": "2026-12-04",
-    "title": "Sin Estorbos",
-    "description": "Los narradores se colocan uno al lado del otro y la plaza solo se aparta de la hoja cuando la taparía.",
-    "changes": [
-      {
-        "category": "Sala de Juego",
-        "items": [
-          "Corregidos los narradores, que se ponían uno encima de otro.",
-          "Corregida la plaza, que se apartaba al abrir la hoja de personajes o el orden de noche aunque no la tapasen."
-        ]
-      }
-    ]
-  },
-  {
-    "version": "1.9.2",
-    "date": "2026-12-04",
-    "title": "Aro del Micrófono",
-    "description": "El aro que se enciende al hablar vuelve a funcionar con el propio micrófono después de silenciarlo.",
-    "changes": [
-      {
-        "category": "Comunicaciones",
-        "items": [
-          "Corregido el aro del propio micrófono, que a veces no volvía a encenderse al quitar el silencio."
-        ]
-      }
-    ]
-  },
-  {
-    "version": "1.9.1",
-    "date": "2026-12-04",
-    "title": "Fichas en Privado",
-    "description": "En las conversaciones privadas, cada uno ve junto a cada cámara la ficha que tiene en su grimorio. La hoja de personajes y el orden de noche se abren con una tecla, que se puede cambiar en Preferencias.",
-    "changes": [
-      {
-        "category": "Sala de Juego",
-        "items": [
-          "Añadidas las teclas de la hoja de personajes (C) y del orden de noche (O)."
-        ]
-      },
-      {
-        "category": "Comunicaciones",
-        "items": [
-          "Añadidas las fichas del grimorio en las conversaciones privadas."
-        ]
-      }
-    ]
-  },
-  {
     "version": "1.9.0",
     "date": "2026-12-04",
     "title": "Historia de la Partida",
-    "description": "El narrador puede deshacer cualquier acción, la partida sobrevive a un reinicio del servidor y el narrador virtual decide sabiendo lo que ha pasado en la partida.",
+    "description": "El narrador puede deshacer cualquier acción, la partida sobrevive a un reinicio del servidor y el narrador virtual decide sabiendo lo que ha pasado en la partida. En las conversaciones privadas se ven las fichas del grimorio, y la hoja de personajes y el orden de noche se abren con una tecla y recuerdan por dónde ibas.",
     "changes": [
       {
         "category": "Narrador",
@@ -75,6 +12,22 @@
           "Volver atrás deja la partida como estaba.",
           "La partida sobrevive a un reinicio del servidor.",
           "El narrador virtual decide con la historia de la partida."
+        ]
+      },
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Añadidas las teclas de la hoja de personajes (C) y del orden de noche (O).",
+          "La hoja de personajes y el orden de noche recuerdan por dónde ibas y su ancho.",
+          "Corregidos los narradores, que se ponían uno encima de otro.",
+          "Corregida la plaza, que se apartaba al abrir la hoja de personajes o el orden de noche aunque no la tapasen."
+        ]
+      },
+      {
+        "category": "Comunicaciones",
+        "items": [
+          "Añadidas las fichas del grimorio en las conversaciones privadas.",
+          "Corregido el aro del propio micrófono, que a veces no volvía a encenderse al quitar el silencio."
         ]
       },
       {
