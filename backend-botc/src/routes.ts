@@ -9,6 +9,8 @@ import { TraduccionController } from './controllers/catalogo/TraduccionControlle
 import { SincronizacionController } from './controllers/catalogo/SincronizacionController';
 import { EstadisticasController } from './controllers/estadisticas/EstadisticasController';
 import { SalaConfiguracionController } from './controllers/sala/SalaConfiguracionController';
+import { SkinController } from './controllers/skins/SkinController';
+import { subidaBotc } from './controllers/middlewares/subida';
 import { SalaController } from './controllers/sala/SalaController';
 import { BolsaController } from './controllers/sala/BolsaController';
 import { FarolController } from './controllers/sala/FarolController';
@@ -29,7 +31,7 @@ import esquemas from './controllers/rutas/esquemas.generated.json';
 
 /**
  * Los controladores de la API (/api/…) de Clocktower online: el catálogo, las
- * estadísticas y la configuración de la sala. Cada uno declara su prefijo y sus
+ * estadísticas, la configuración de la sala y las skins. Cada uno declara su prefijo y sus
  * rutas con decoradores (@Controlador('/personajes'), @Get('/')…) y crea lo que necesita.
  */
 export function controladoresApi(): object[] {
@@ -40,6 +42,7 @@ export function controladoresApi(): object[] {
     new SincronizacionController(),
     new EstadisticasController(),
     new SalaConfiguracionController(),
+    new SkinController(),
   ];
 }
 
@@ -51,7 +54,7 @@ export function rutasApi(): Router {
     .get('/health', (_req, res) => {
       res.json({ status: 'ok', api: 'Clocktower online' });
     })
-    .use(montar(controladores, { buscarRoles: rolesBotc() }))
+    .use(montar(controladores, { buscarRoles: rolesBotc(), subir: subidaBotc }))
     .get('/openapi.json', (_req, res) => {
       res.json(openApi);
     })

@@ -1,0 +1,29 @@
+/**
+ * Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se
+ * queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes,
+ * vídeos, sonidos, fuentes) son rutas de los subidos para las skins (/uploads/skins/…).
+ * Lo valida models/skins/skins.ts.
+ */
+export interface DefinicionSkinDto {
+  descripcion?: string;
+  /** Se pone sola entre esas fechas («MM-DD»; si desde > hasta, cruza el año). */
+  temporada?: { desde: string; hasta: string };
+  /** Los colores de la paleta que cambia (ver COLORES_SKIN). */
+  paleta?: Record<string, string>;
+  /** Las fuentes (.woff2 subidos) de los títulos y de los rótulos. */
+  fuentes?: { titulos?: string; rotulos?: string };
+  /** El fondo: una imagen (también animada) o un vídeo en bucle, con su fotograma fijo y el velo oscuro (0–1). */
+  fondo?: { url: string; tipo: 'imagen' | 'video'; poster?: string; velo?: number };
+  /** Las capas de efectos (ver EFECTOS_SKIN), entre el fondo y la plaza. */
+  efectos?: { efecto: string; intensidad: number; colores?: string[]; cuando: 'siempre' | 'dia' | 'noche' }[];
+  /** Un velo de color sobre el fondo (intensidad 0–1), fijo o latiendo despacio. */
+  resplandor?: { color: string; intensidad: number; latido: boolean };
+  /** Las fichas: anverso, reverso (vivo y muerto), un marco por encima y el sudario. */
+  ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
+  /** Los marcos de cámara: imagen (border-image, con su corte y grosor en px), color del borde y del aro al hablar. */
+  camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
+  /** La plaza: estilo de la silla vacía, color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD). */
+  plaza?: { silla?: string; halo?: string; ciudad?: Record<string, string> };
+  /** Sonidos: el ambiente en bucle (con su volumen 0–1), el gong y la campana. */
+  sonidos?: { ambiente?: string; volumen?: number; gong?: string; campana?: string };
+}

@@ -16,6 +16,7 @@ import { generarEsquemas, tiposNombrados } from '../scripts/esquemas';
  */
 const RUTAS = [
   'DELETE /sala/perfiles/:id obligatoria - -',
+  'DELETE /skins/:id obligatoria admin -',
   'GET /admin/sincronizaciones obligatoria admin -',
   'GET /estadisticas - - -',
   'GET /estadisticas/:userId opcional - -',
@@ -26,8 +27,14 @@ const RUTAS = [
   'GET /idiomas/:id/traducciones - - -',
   'GET /personajes - - -',
   'GET /sala/configuracion obligatoria - -',
+  'GET /skins - - -',
+  'GET /skins/:id - - -',
+  'GET /skins/gestion obligatoria admin -',
   'POST /sala/perfiles obligatoria - -',
+  'POST /skins obligatoria admin -',
+  'POST /skins/recursos obligatoria admin archivo',
   'PUT /sala/configuracion obligatoria - -',
+  'PUT /skins/:id obligatoria admin -',
 ];
 
 const filas = () =>
@@ -49,7 +56,7 @@ describe('las rutas de la API', () => {
   it('un prefijo, un controlador', () => {
     const prefijos = controladoresApi().map((c) => definicionDe(c).prefijo);
     expect(new Set(prefijos).size).toBe(prefijos.length);
-    expect(() => montar(controladoresApi(), { buscarRoles: async () => [] })).not.toThrow();
+    expect(() => montar(controladoresApi(), { buscarRoles: async () => [], subir: () => (_q, _r, next) => next() })).not.toThrow();
     expect(() => montar(controladoresApi()), 'una ruta pide un rol: hay que decir de dónde salen').toThrow('pide un rol');
   });
 

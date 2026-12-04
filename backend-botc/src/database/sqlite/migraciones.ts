@@ -166,7 +166,21 @@ export function migracionesBotc(baseDeLaWeb: string | null) {
       `);
     });
 
-    // La copia: la base de la web se adjunta fuera de la transacción (SQLite no deja hacerlo dentro)
+    // Las skins de la sala de juego (ver models/skins): la definición, en JSON
+    await aplicarMigracion(db, '003_skins', async (db) => {
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS skins (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          definicion TEXT NOT NULL,
+          publicada INTEGER NOT NULL DEFAULT 0,
+          actualizadaEn DATETIME NOT NULL
+        );
+      `);
+    });
+
+    // La copia (la última: si ya se hizo, no hay nada más). La base de la web se adjunta
+    // fuera de la transacción (SQLite no deja hacerlo dentro)
     if (await migracionAplicada(db, COPIA)) return;
     const hayWeb = !!baseDeLaWeb && fs.existsSync(baseDeLaWeb);
     if (hayWeb) await db.run('ATTACH DATABASE ? AS web', [baseDeLaWeb]);

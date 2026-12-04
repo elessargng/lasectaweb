@@ -113,6 +113,47 @@
     ],
     "description": "Un asiento de la mesa en el historial; si quien se sentaba no se puede ver, va vacío y oculto."
   },
+  "CatalogoSkinsDto": {
+    "type": "object",
+    "properties": {
+      "skins": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "number"
+            },
+            "nombre": {
+              "type": "string"
+            },
+            "descripcion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "nombre"
+          ]
+        }
+      },
+      "temporada": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SkinDto"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "skins",
+      "temporada"
+    ],
+    "description": "Las skins que se pueden usar (las publicadas) y la de temporada que toca hoy, si hay."
+  },
   "CausaMuerte": {
     "type": "string",
     "description": "Por qué muere alguien: lo ejecuta la plaza, lo expulsa (un viajero), lo mata el narrador a mano o lo mata una habilidad (el id del personaje: el demonio, el Exterminador…)."
@@ -132,6 +173,208 @@
       "veces"
     ],
     "description": "Cuántas veces sale algo (un rol, una causa, un guion)."
+  },
+  "DefinicionSkinDto": {
+    "type": "object",
+    "properties": {
+      "descripcion": {
+        "type": "string"
+      },
+      "temporada": {
+        "type": "object",
+        "properties": {
+          "desde": {
+            "type": "string"
+          },
+          "hasta": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "desde",
+          "hasta"
+        ],
+        "description": "Se pone sola entre esas fechas («MM-DD»; si desde > hasta, cruza el año)."
+      },
+      "paleta": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Los colores de la paleta que cambia (ver COLORES_SKIN)."
+      },
+      "fuentes": {
+        "type": "object",
+        "properties": {
+          "titulos": {
+            "type": "string"
+          },
+          "rotulos": {
+            "type": "string"
+          }
+        },
+        "description": "Las fuentes (.woff2 subidos) de los títulos y de los rótulos."
+      },
+      "fondo": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "imagen",
+              "video"
+            ]
+          },
+          "poster": {
+            "type": "string"
+          },
+          "velo": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "url",
+          "tipo"
+        ],
+        "description": "El fondo: una imagen (también animada) o un vídeo en bucle, con su fotograma fijo y el velo oscuro (0–1)."
+      },
+      "efectos": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "efecto": {
+              "type": "string"
+            },
+            "intensidad": {
+              "type": "number"
+            },
+            "colores": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "cuando": {
+              "type": "string",
+              "enum": [
+                "siempre",
+                "dia",
+                "noche"
+              ]
+            }
+          },
+          "required": [
+            "efecto",
+            "intensidad",
+            "cuando"
+          ]
+        },
+        "description": "Las capas de efectos (ver EFECTOS_SKIN), entre el fondo y la plaza."
+      },
+      "resplandor": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "intensidad": {
+            "type": "number"
+          },
+          "latido": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "color",
+          "intensidad",
+          "latido"
+        ],
+        "description": "Un velo de color sobre el fondo (intensidad 0–1), fijo o latiendo despacio."
+      },
+      "ficha": {
+        "type": "object",
+        "properties": {
+          "anverso": {
+            "type": "string"
+          },
+          "reverso": {
+            "type": "string"
+          },
+          "reversoMuerta": {
+            "type": "string"
+          },
+          "marco": {
+            "type": "string"
+          },
+          "sudario": {
+            "type": "string"
+          }
+        },
+        "description": "Las fichas: anverso, reverso (vivo y muerto), un marco por encima y el sudario."
+      },
+      "camara": {
+        "type": "object",
+        "properties": {
+          "marco": {
+            "type": "string"
+          },
+          "corte": {
+            "type": "number"
+          },
+          "grosor": {
+            "type": "number"
+          },
+          "borde": {
+            "type": "string"
+          },
+          "aro": {
+            "type": "string"
+          }
+        },
+        "description": "Los marcos de cámara: imagen (border-image, con su corte y grosor en px), color del borde y del aro al hablar."
+      },
+      "plaza": {
+        "type": "object",
+        "properties": {
+          "silla": {
+            "type": "string"
+          },
+          "halo": {
+            "type": "string"
+          },
+          "ciudad": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "La plaza: estilo de la silla vacía, color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD)."
+      },
+      "sonidos": {
+        "type": "object",
+        "properties": {
+          "ambiente": {
+            "type": "string"
+          },
+          "volumen": {
+            "type": "number"
+          },
+          "gong": {
+            "type": "string"
+          },
+          "campana": {
+            "type": "string"
+          }
+        },
+        "description": "Sonidos: el ambiente en bucle (con su volumen 0–1), el gong y la campana."
+      }
+    },
+    "description": "Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes, vídeos, sonidos, fuentes) son rutas de los subidos para las skins (/uploads/skins/…). Lo valida models/skins/skins.ts."
   },
   "Despertar": {
     "type": "object",
@@ -2462,6 +2705,28 @@
     ],
     "description": "Un personaje del catálogo (copia local sincronizada desde la fuente). Es el modelo propio de La Secta: no depende del formato de ninguna fuente externa (cada fuente se traduce a este)."
   },
+  "RecursoSkinDto": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string"
+      },
+      "tipo": {
+        "type": "string",
+        "enum": [
+          "imagen",
+          "video",
+          "audio",
+          "fuente"
+        ]
+      }
+    },
+    "required": [
+      "url",
+      "tipo"
+    ],
+    "description": "Un archivo subido para las skins: su ruta pública y qué es."
+  },
   "RegistroVotacion": {
     "type": "object",
     "properties": {
@@ -2725,6 +2990,34 @@
       "ultimas"
     ],
     "description": "Las estadísticas de un jugador, calculadas de sus partidas guardadas."
+  },
+  "SkinDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "nombre": {
+        "type": "string"
+      },
+      "publicada": {
+        "type": "boolean"
+      },
+      "actualizadaEn": {
+        "type": "string"
+      },
+      "definicion": {
+        "$ref": "#/components/schemas/DefinicionSkinDto"
+      }
+    },
+    "required": [
+      "id",
+      "nombre",
+      "publicada",
+      "actualizadaEn",
+      "definicion"
+    ],
+    "description": "Una skin de la sala de juego: su nombre, si se puede usar (publicada) y lo que cambia."
   },
   "TarjetaDespertar": {
     "type": "string",
