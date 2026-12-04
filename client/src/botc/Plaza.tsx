@@ -911,10 +911,8 @@ const Plaza = ({
                         onClick={() => void anunciarMuerte(a.id)}
                         className="group/sudario absolute left-1/2 top-[-6%] z-10 h-[56%] w-[42%] -translate-x-1/2 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                       >
-                        <img
-                          src="/sudario.webp"
-                          alt=""
-                          className="mx-auto h-full w-auto opacity-0 drop-shadow-[0_0_6px_rgba(212,175,106,0.6)] transition-opacity group-hover/sudario:opacity-100 group-focus-visible/sudario:opacity-100 motion-reduce:transition-none"
+                        <span
+                          className="sala-sudario mx-auto block aspect-[143/200] h-full opacity-0 drop-shadow-[0_0_6px_rgba(212,175,106,0.6)] transition-opacity group-hover/sudario:opacity-100 group-focus-visible/sudario:opacity-100 motion-reduce:transition-none"
                         />
                         <span className="sr-only">Anunciar la muerte de {nombreDeAsiento(estado, a.id)}</span>
                       </button>

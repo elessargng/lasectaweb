@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fase } from './useSala';
+import { urlDelServidor } from '../utils/api';
+import { useCiudadSkin } from './skins/variables';
 
 /** Lo que dura el atardecer o el amanecer (botc.css lo reparte entre el cielo, el sol y las luces). */
 const DURACION_TRANSICION_MS = 3600;
@@ -31,7 +33,7 @@ function describir(transicion: 'atardecer' | 'amanecer', poblado: boolean): stri
 }
 
 /** Las ilustraciones, en public/ciudad (la ciudad de día, de noche y sus luces encajan al píxel). */
-const img = (nombre: string) => `/ciudad/${nombre}.webp`;
+const ilustracion = (nombre: string) => `/ciudad/${nombre}.webp`;
 
 /** Un número fijo a partir de unos cuantos: así las estrellas están siempre en el mismo sitio. */
 function fijo(...n: number[]): number {
@@ -111,6 +113,9 @@ const CiudadPlaza = ({
   /** La audiodescripción del atardecer o el amanecer, cuando empieza a verse. */
   onDescribir?: (texto: string) => void;
 }) => {
+  // Las capas que cambia la skin (el cielo, la ciudad, el sol, la luna); el resto, las de siempre
+  const propias = useCiudadSkin();
+  const img = (nombre: string) => (propias[nombre] ? urlDelServidor(propias[nombre]) : ilustracion(nombre));
   // La fase que se pinta: al entrar, aún la de antes; luego, la nueva
   const [faseVista, setFaseVista] = useState(fase);
   const [paso, setPaso] = useState<Paso>('oculta');
@@ -178,8 +183,8 @@ const CiudadPlaza = ({
 
   // Las ilustraciones, cargadas de antemano: cuando sale, ya están
   useEffect(() => {
-    for (const nombre of PRECARGA) new Image().src = img(nombre);
-  }, []);
+    for (const nombre of PRECARGA) new Image().src = propias[nombre] ? urlDelServidor(propias[nombre]) : ilustracion(nombre);
+  }, [propias]);
 
   // Con la pestaña oculta, quieta (no gasta)
   const [oculta, setOculta] = useState(() => document.hidden);

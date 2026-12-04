@@ -6,6 +6,7 @@ import { fondoDeSkin, useAplicarSkin } from './skins/useAplicarSkin';
 import FondoVideo from './skins/FondoVideo';
 import CapaEfectos from './skins/CapaEfectos';
 import Resplandor from './skins/Resplandor';
+import { CiudadSkinContexto, sillaDeSkin } from './skins/variables';
 import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
 import { botonPrincipal } from './estilos';
@@ -724,6 +725,9 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   const menosMovimiento = useMenosMovimiento();
   const skinQuieta = menosMovimiento || !preferencias.efectosSkin;
   const fondoSkin = fondoDeSkin(skins.activa);
+  // Las piezas que pone la skin y mandan sobre las preferencias: la silla y la ciudad del centro
+  const sillaSkin = sillaDeSkin(skins.activa?.definicion);
+  const ciudadSkin = useMemo(() => skins.activa?.definicion.plaza?.ciudad ?? {}, [skins.activa]);
   // La skin avisa al lector cuando la cambia el narrador (no al entrar)
   const skinAnunciadaRef = useRef<number | null | undefined>(undefined);
   useEffect(() => {
@@ -1665,6 +1669,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
             temporada: skins.temporada?.nombre ?? null,
             activa: skins.activa?.nombre ?? null,
             conFondo: !!fondoSkin,
+            conSilla: !!sillaSkin,
           }}
           onCambiar={cambiarPreferencias}
         />
@@ -2115,11 +2120,12 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       {/* Cómo eligen jugadores las ventanas del despertar: en la plaza o en una lista */}
       <ElegirEnPlazaContexto.Provider value={elegirEnPlaza}>
       {/* La calavera, la mano, la silla y el voto de los muertos que se pintan: las elegidas o, al azar, unas por partida (y por persona) */}
+      <CiudadSkinContexto.Provider value={ciudadSkin}>
       <MarcasContexto.Provider
         value={{
           calavera: estiloDePartida(preferencias.calavera, ESTILOS_CALAVERA, `${semillaPartida}:calavera`),
           mano: miEstiloMano,
-          silla: estiloDePartida(preferencias.silla, ESTILOS_SILLA, `${semillaPartida}:silla`),
+          silla: sillaSkin ?? estiloDePartida(preferencias.silla, ESTILOS_SILLA, `${semillaPartida}:silla`),
           voto: preferencias.voto,
           despertar: preferencias.iconoDespertar,
           entendido: preferencias.iconoEntendido,
@@ -2597,6 +2603,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       </LlamadaBotcContexto.Provider>
       </FichasContexto.Provider>
       </MarcasContexto.Provider>
+      </CiudadSkinContexto.Provider>
       </ElegirEnPlazaContexto.Provider>
     </AvisosContexto.Provider>
   );

@@ -353,7 +353,7 @@
             }
           }
         },
-        "description": "La plaza: estilo de la silla vacía, color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD)."
+        "description": "La plaza: estilo de la silla vacía (ver SILLAS_SKIN), color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD)."
       },
       "sonidos": {
         "type": "object",

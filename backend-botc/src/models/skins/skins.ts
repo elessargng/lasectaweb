@@ -54,6 +54,9 @@ export const EFECTOS_SKIN = [
   'chispazos',
 ] as const;
 
+/** Las sillas de los asientos libres que puede poner una skin (las de la sala: client/src/botc/marcas.ts). */
+export const SILLAS_SKIN = ['comedor', 'clasica', 'tronos'] as const;
+
 /** Las capas de la ciudad del centro de la plaza que se pueden cambiar (no se dibujan otras: solo se sustituyen). */
 export const CAPAS_CIUDAD = ['cielo-dia', 'cielo-ocaso', 'cielo-noche', 'ciudad-dia', 'ciudad-noche', 'sol', 'luna'] as const;
 
@@ -262,8 +265,8 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
     }),
     plaza: pl && sinVacios({
       silla: opcional(pl.silla, (x) => {
-        if (typeof x !== 'string' || !/^[a-z0-9-]{1,40}$/.test(x)) throw new NoVale('El estilo de la silla no vale.');
-        return x;
+        if (!(SILLAS_SKIN as readonly unknown[]).includes(x)) throw new NoVale(`La silla tiene que ser una de estas: ${SILLAS_SKIN.join(', ')}.`);
+        return x as string;
       }),
       halo: opcional(pl.halo, (x) => color(x, 'El halo de la plaza')),
       ciudad,

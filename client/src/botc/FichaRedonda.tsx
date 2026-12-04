@@ -65,8 +65,8 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
           // La textura de las fichas de botc.app (copia local, public/ficha.webp),
           // agrandada al 110% (su círculo no llega al borde de la imagen y así el aro
           // oscuro queda justo en el borde de la ficha). Debajo, el color del
-          // pergamino por si tarda en cargar.
-          background: "url('/ficha.webp') center / 110% no-repeat, #d8c59c",
+          // pergamino por si tarda en cargar. Una skin puede poner otra (--skin-ficha-anverso).
+          background: "var(--skin-ficha-anverso, url('/ficha.webp') center / 110% no-repeat), #d8c59c",
           // Solo la sombra sobre la plaza: el relieve ya lo trae la textura
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}
@@ -79,11 +79,13 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
         className="absolute inset-0 rounded-full [backface-visibility:hidden] [transform:rotateY(180deg)]"
         style={{
           background: muerto
-            ? "url('/ficha-reverso-muerta.webp') center / 100% no-repeat, #4a4170"
-            : "url('/ficha-reverso.webp') center / 100% no-repeat, #d9cfb4",
+            ? "var(--skin-ficha-reverso-muerta, url('/ficha-reverso-muerta.webp') center / 100% no-repeat), #4a4170"
+            : "var(--skin-ficha-reverso, url('/ficha-reverso.webp') center / 100% no-repeat), #d9cfb4",
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}
       />
+      {/* El marco que pone una skin (--skin-ficha-marco), sobre la cara: gira con ella */}
+      <span className="sala-ficha-marco [backface-visibility:hidden]" />
     </span>
     {(muerto || muertePendiente) && (
       // Sudario (el de botc.app, copia local en public/sudario.webp): de un poco
@@ -92,7 +94,7 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
       <span
         className={`absolute left-1/2 top-[-6%] block aspect-[143/200] h-[56%] -translate-x-1/2 ${muerto ? '' : 'opacity-45'}`}
       >
-        <img src="/sudario.webp" alt="" className="block h-full w-full drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" />
+        <span className="sala-sudario block h-full w-full drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]" />
         {muerto && votoGastado && estiloVoto === 'sudario' && (
           // Sin voto: un círculo azul en lo alto del sudario, con un halo de luz alrededor
           <span className="sala-voto-perdido absolute left-1/2 top-[28%] block aspect-square w-[58%] rounded-full" />

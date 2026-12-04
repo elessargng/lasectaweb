@@ -139,7 +139,7 @@ interface PanelInterfazProps {
    * Las skins: la del narrador (su nombre; '' mientras llega; null si no hay), la de
    * temporada de hoy, la que se ve y si pone su fondo.
    */
-  skins: { deLaSala: string | null; temporada: string | null; activa: string | null; conFondo: boolean };
+  skins: { deLaSala: string | null; temporada: string | null; activa: string | null; conFondo: boolean; conSilla: boolean };
   onCambiar: (cambios: Partial<PreferenciasSala>) => void;
 }
 
@@ -405,6 +405,7 @@ const PanelInterfaz = ({ nombre, preferencias, tamanosPlaza, fondoDeLaSala, skin
       estilos={ESTILOS_SILLA}
       valor={preferencias.silla}
       onCambiar={(silla) => onCambiar({ silla })}
+      ayuda={skins.conSilla ? `Ahora manda la silla de la skin ${skins.activa}.` : undefined}
       muestra={(silla) =>
         silla === 'azar' ? (
           <MuestraAzar />

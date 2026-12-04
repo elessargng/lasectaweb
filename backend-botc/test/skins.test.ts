@@ -109,6 +109,8 @@ describe('la definición de una skin', () => {
     expect(error({ fondo: { tipo: 'video', url: subido(1, 'webp') } })).toContain('mp4');
     expect(error({ fondo: { tipo: 'imagen', url: 'https://otro.sitio/fondo.webp' } })).toContain('archivo subido');
     expect(error({ plaza: { ciudad: { castillo: subido(1, 'webp') } } })).toContain('«castillo»');
+    expect(error({ plaza: { silla: 'sofa' } })).toContain('tronos');
+    expect('error' in prepararDefinicion({ plaza: { silla: 'tronos', halo: '#2ee86b' } })).toBe(false);
     expect(error({ temporada: { desde: '13-01', hasta: '12-01' } })).toContain('mes-día');
   });
 

@@ -1,0 +1,46 @@
+import { createContext, useContext } from 'react';
+import { urlDelServidor } from '../../utils/api';
+import { ESTILOS_SILLA, type EstiloSilla } from '../marcas';
+import { rgbDe } from './paleta';
+import type { DefinicionSkin } from './tipos';
+
+const url = (ruta: string) => `url("${urlDelServidor(ruta)}")`;
+
+/**
+ * Las variables CSS de las piezas de la sala que cambia una skin (fichas, sudario,
+ * marcos de cámara, aro al hablar y halo de la plaza). Las leen botc.css y las fichas
+ * con lo de siempre como respaldo: sin la variable, nada cambia. Van en <html> (ver
+ * useAplicarSkin) o en el contenedor de una vista previa.
+ */
+export function variablesDePiezas(d: DefinicionSkin | undefined): [string, string][] {
+  const v: [string, string][] = [];
+  const f = d?.ficha;
+  if (f?.anverso) v.push(['--skin-ficha-anverso', `${url(f.anverso)} center / cover no-repeat`]);
+  if (f?.reverso) v.push(['--skin-ficha-reverso', `${url(f.reverso)} center / cover no-repeat`]);
+  if (f?.reversoMuerta) v.push(['--skin-ficha-reverso-muerta', `${url(f.reversoMuerta)} center / cover no-repeat`]);
+  if (f?.marco) v.push(['--skin-ficha-marco', url(f.marco)]);
+  if (f?.sudario) v.push(['--skin-sudario', url(f.sudario)]);
+  const c = d?.camara;
+  if (c?.marco) {
+    v.push(['--skin-camara-marco', url(c.marco)]);
+    v.push(['--skin-camara-corte', String(c.corte ?? 30)]);
+    v.push(['--skin-camara-grosor', `${c.grosor ?? 8}px`]);
+  }
+  if (c?.borde) v.push(['--skin-camara-borde', c.borde]);
+  if (c?.aro) {
+    v.push(['--skin-aro', c.aro]);
+    v.push(['--skin-aro-rgb', rgbDe(c.aro)]);
+  }
+  if (d?.plaza?.halo) v.push(['--skin-halo-rgb', rgbDe(d.plaza.halo)]);
+  return v;
+}
+
+/** La silla de los asientos libres que pone la skin, si es una de las que hay. */
+export function sillaDeSkin(d: DefinicionSkin | undefined): EstiloSilla | null {
+  const silla = d?.plaza?.silla;
+  return ESTILOS_SILLA.some((e) => e.id === silla && e.id !== 'azar') ? (silla as EstiloSilla) : null;
+}
+
+/** Las capas de la ciudad del centro de la plaza que cambia la skin (nombre → ruta subida). */
+export const CiudadSkinContexto = createContext<Record<string, string>>({});
+export const useCiudadSkin = () => useContext(CiudadSkinContexto);
