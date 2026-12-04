@@ -1,0 +1,2 @@
+# Los scripts de shell, siempre con LF (los ejecuta bash en el VPS)
+*.sh text eol=lf
