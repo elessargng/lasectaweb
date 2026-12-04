@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { conQuienConversa } from './conversacionDe';
 import AccesoGrimorio from './AccesoGrimorio';
 import type { ContactoParticipante } from './BotonesContacto';
@@ -25,7 +25,8 @@ interface ZonaNarradoresProps {
 }
 
 /**
- * Arriba a la izquierda: un cuadro por narrador, uno al lado del otro. Sin
+ * Arriba a la izquierda: un cuadro por narrador, uno al lado del otro (si no caben
+ * a su tamaño, se encogen lo justo para repartirse el ancho de la columna). Sin
  * narrador, un cuadro vacío con «Hacerse narrador» dentro si el servidor lo
  * permite (`estado.acciones`), y «Narrador virtual» para añadir uno que lleve la
  * partida solo; los dos están también en el menú de usuario. Las opciones
@@ -60,9 +61,25 @@ const ZonaNarradores = ({ estado, participantes, onError, contacto, pistas, onAn
   return (
     <div className="flex shrink-0 flex-col gap-3">
       {narradores.length > 0 ? (
-        <ul className="flex flex-wrap gap-4">
+        // Siempre en fila: si saltaran de línea, el nombre de los de arriba (que cuelga bajo el
+        // cuadro) quedaría debajo de los de abajo. Cada cuadro mide lo de siempre o, si no caben,
+        // su parte del ancho de la lista (100cqw: la lista es su contenedor), menos los huecos (gap-4)
+        <ul
+          className="flex gap-4 [container-type:inline-size]"
+          style={{ '--sala-avatar-zona': 'var(--sala-avatar, 10rem)' } as CSSProperties}
+        >
           {narradores.map((n) => (
-            <li key={n.id}>
+            <li
+              key={n.id}
+              className="min-w-0"
+              style={
+                narradores.length > 1
+                  ? ({
+                      '--sala-avatar': `min(var(--sala-avatar-zona), calc((100cqw - ${narradores.length - 1}rem) / ${narradores.length}))`,
+                    } as CSSProperties)
+                  : undefined
+              }
+            >
               <CuadroNarrador
                 narrador={n}
                 esYo={n.id === estado.yo}

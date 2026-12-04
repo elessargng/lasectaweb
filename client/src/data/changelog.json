@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.9.3",
+    "date": "2026-12-04",
+    "title": "Narradores en Fila",
+    "description": "Los narradores se colocan uno al lado del otro.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Corregidos los narradores, que se ponían uno encima de otro."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.9.2",
     "date": "2026-12-04",
     "title": "Aro del Micrófono",
