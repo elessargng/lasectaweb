@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { UserDto } from '../src/dto/web/usuarios/UserDto';
-import { MemoriaImagenRepository } from '../src/repositories/disco/comun/ImagenRepository';
+import { MemoriaImagenRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
 import type { IRoleRequestRepository } from '../src/interfaces/repositories/web/usuarios/IRoleRequestRepository';
 import type { IUserRepository } from '../src/interfaces/repositories/web/usuarios/IUserRepository';
 import { UserService } from '../src/services/web/usuarios/UserService';
-import { falso } from './falso';
+import { falso } from '@lasecta/backend-comun/pruebas/falso';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');

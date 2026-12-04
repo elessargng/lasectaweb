@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { TraduccionService } from '../../../services/botc/catalogo/TraduccionService';
-import { Controlador, Get } from '../../rutas/decoradores';
+import { Controlador, Get } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /** Rutas HTTP de los idiomas de los personajes. Solo traduce HTTP ↔ servicio. */
 @Controlador('/idiomas')

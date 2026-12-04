@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { carpetaBiblioteca } from '../../../../config/uploads';
+import { carpetaBiblioteca } from '@lasecta/backend-comun/config/uploads';
 import type { IArchivoBibliotecaRepository } from '../../../../interfaces/repositories/web/biblioteca/IArchivoBibliotecaRepository';
 
 /** Los archivos de La Biblioteca, en su carpeta del disco (LIBRARY_STORAGE_PATH). */

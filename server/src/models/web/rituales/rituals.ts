@@ -1,4 +1,4 @@
-import type { ReglaImagen } from '../../comun/imagenes';
+import type { ReglaImagen } from '@lasecta/backend-comun/models/imagenes';
 import type { RitualPhotoDto } from '../../../dto/web/rituales/RitualPhotoDto';
 
 export type RitualType = 'partida_online' | 'partida_presencial' | 'jornada';

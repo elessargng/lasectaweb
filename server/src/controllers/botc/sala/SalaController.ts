@@ -1,7 +1,7 @@
 import type { Responder, SalaService } from '../../../services/botc/sala/SalaService';
 import type { PaseVideo } from '../../../services/botc/sala/VideollamadaService';
 import type { ResultadoAccion } from '../../../views/tipos/botc/sala/ResultadoAccion';
-import { usuarioDelToken } from '../../middlewares/auth';
+import { usuarioDelToken } from '@lasecta/backend-comun/controllers/middlewares/auth';
 import type { SalaLlegadaDto } from '../../../dto/botc/sala/SalaLlegadaDto';
 
 /** Quién pide algo (como req.user en la API): su clave en la sala y su conexión. */

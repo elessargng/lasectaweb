@@ -1,6 +1,6 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
 import type { ICodiceRepository } from '../../../../interfaces/repositories/web/codice/ICodiceRepository';
-import type { IConexionBD } from '../../../../interfaces/database/IConexionBD';
+import type { IConexionBD } from '@lasecta/backend-comun/interfaces/database/IConexionBD';
 import type { CodiceSectionDto } from '../../../../dto/web/codice/CodiceSectionDto';
 import type { CodiceVersionDto } from '../../../../dto/web/codice/CodiceVersionDto';
 import type { CodiceRuleDto } from '../../../../dto/web/codice/CodiceRuleDto';

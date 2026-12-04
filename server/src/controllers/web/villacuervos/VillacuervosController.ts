@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { VillacuervosService } from '../../../services/web/villacuervos/VillacuervosService';
-import { AuthRequest } from '../../middlewares/auth';
-import { Controlador, Get, Patch, Post } from '../../rutas/decoradores';
+import { AuthRequest } from '@lasecta/backend-comun/controllers/middlewares/auth';
+import { Controlador, Get, Patch, Post } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 @Controlador('/villacuervos')
 export class VillacuervosController {

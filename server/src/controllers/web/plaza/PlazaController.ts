@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { PlazaService } from '../../../services/web/plaza/PlazaService';
-import { AuthRequest } from '../../middlewares/auth';
-import { Controlador, Get, Post } from '../../rutas/decoradores';
+import { AuthRequest } from '@lasecta/backend-comun/controllers/middlewares/auth';
+import { Controlador, Get, Post } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /**
  * Express 5 tipa req.params como string | string[]. Todas las rutas de La Plaza

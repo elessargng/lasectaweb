@@ -5,7 +5,7 @@
  */
 import type { IChatRepository } from '../../../interfaces/repositories/botc/sala/IChatRepository';
 import type { IBolsasRecientesRepository } from '../../../interfaces/repositories/botc/sala/IBolsasRecientesRepository';
-import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
+import type { IImagenRepository } from '@lasecta/backend-comun/interfaces/repositories/IImagenRepository';
 import type { GuionPredeterminado } from '../../../models/botc/catalogo/GuionPredeterminado';
 import type { GuionResuelto } from '../../../models/botc/catalogo/GuionResuelto';
 import type { MensajeChat, Susurro } from '../../../models/botc/chat';

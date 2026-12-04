@@ -4,7 +4,7 @@ import { leerConfigJev } from '../../../config/jev';
 import { leerConfigVideollamada } from '../../../config/videollamada';
 import { CuentaRepository } from '../../../repositories/api/botc/cuentas/CuentaRepository';
 import { CuentaModel } from '../../../models/botc/cuentas/CuentaModel';
-import { ImagenDiscoRepository } from '../../../repositories/disco/comun/ImagenRepository';
+import { ImagenDiscoRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
 import { NarradorJevRepository } from '../../../repositories/api/botc/narrador/NarradorJevRepository';
 import { BolsasRecientesRepository } from '../../../repositories/sqlite/botc/sala/BolsasRecientesRepository';
 import { MemoriaChatRepository } from '../../../repositories/memoria/botc/sala/ChatRepository';

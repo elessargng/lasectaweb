@@ -1,5 +1,5 @@
 import { GuionInvalidoError } from '../../../models/botc/catalogo/GuionInvalidoError';
-import { leerDataUrl } from '../../../models/comun/imagenes';
+import { leerDataUrl } from '@lasecta/backend-comun/models/imagenes';
 import { FONDO_SALA } from '../../../models/botc/sala/imagenes';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';

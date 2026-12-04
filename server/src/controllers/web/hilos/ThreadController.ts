@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { ThreadService } from '../../../services/web/hilos/ThreadService';
-import { Controlador, Get, Post } from '../../rutas/decoradores';
+import { Controlador, Get, Post } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 @Controlador('/threads')
 export class ThreadController {

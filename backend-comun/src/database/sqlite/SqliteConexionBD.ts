@@ -4,30 +4,19 @@ import path from 'path';
 import fs from 'fs';
 import type { IConexionBD } from '../../interfaces/database/IConexionBD';
 import type { ResultadoEjecucionDto } from '../../dto/database/ResultadoEjecucionDto';
-import { migrar } from './migraciones';
-
-/** El archivo de la base de datos: DATABASE_FILE; si no, el de la raíz del proyecto o, si no está, el de server. */
-export function archivoBaseDeDatos(): string {
-  if (process.env.DATABASE_FILE) {
-    return path.isAbsolute(process.env.DATABASE_FILE)
-      ? process.env.DATABASE_FILE
-      : path.resolve(process.cwd(), process.env.DATABASE_FILE);
-  }
-  const raiz = path.resolve(process.cwd(), '../database.sqlite');
-  if (fs.existsSync(raiz)) return raiz;
-  const local = path.resolve(process.cwd(), 'database.sqlite');
-  if (fs.existsSync(local)) return local;
-  return raiz;
-}
 
 /**
  * La base de datos en un archivo SQLite. Al abrirla (una sola vez) hace una copia
- * de seguridad, activa las foreign keys y aplica las migraciones.
+ * de seguridad, activa las foreign keys y aplica las migraciones (las de cada
+ * servidor, que se las pasa).
  */
 export class SqliteConexionBD implements IConexionBD {
   private abierta: Promise<Database> | null = null;
 
-  constructor(private readonly archivo: string = archivoBaseDeDatos()) {}
+  constructor(
+    private readonly archivo: string,
+    private readonly migrar: (db: Database) => Promise<void>,
+  ) {}
 
   async abrir(): Promise<void> {
     await this.db();
@@ -73,18 +62,18 @@ export class SqliteConexionBD implements IConexionBD {
     this.copiaDeSeguridad();
     const db = await open({ filename: this.archivo, driver: sqlite3.Database });
     await db.exec('PRAGMA foreign_keys = ON;');
-    await migrar(db);
+    await this.migrar(db);
     return db;
   }
 
-  /** Antes de las migraciones, una copia del archivo en backups/. */
+  /** Antes de las migraciones, una copia del archivo en backups/ (database.sqlite: backups/database_<fecha>.sqlite). */
   private copiaDeSeguridad(): void {
     try {
       if (fs.existsSync(this.archivo)) {
         const carpeta = path.resolve(process.cwd(), 'backups');
         if (!fs.existsSync(carpeta)) fs.mkdirSync(carpeta, { recursive: true });
         const marca = new Date().toISOString().replace(/[:.]/g, '-');
-        const copia = path.join(carpeta, `database_${marca}.sqlite`);
+        const copia = path.join(carpeta, `${path.basename(this.archivo, '.sqlite')}_${marca}.sqlite`);
         fs.copyFileSync(this.archivo, copia);
         console.log(`[BBDD BACKUP] Copia de seguridad guardada con éxito en: ${copia}`);
       }

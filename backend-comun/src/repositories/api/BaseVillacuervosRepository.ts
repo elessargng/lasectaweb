@@ -1,7 +1,7 @@
-import type { RolVillacuervosDto } from '../../../dto/comun/villacuervos/RolVillacuervosDto';
-import type { JinxVillacuervosDto } from '../../../dto/comun/villacuervos/JinxVillacuervosDto';
-import type { PaqueteVillacuervosDto } from '../../../dto/comun/villacuervos/PaqueteVillacuervosDto';
-import type { TraduccionVillacuervosDto } from '../../../dto/comun/villacuervos/TraduccionVillacuervosDto';
+import type { RolVillacuervosDto } from '../../dto/villacuervos/RolVillacuervosDto';
+import type { JinxVillacuervosDto } from '../../dto/villacuervos/JinxVillacuervosDto';
+import type { PaqueteVillacuervosDto } from '../../dto/villacuervos/PaqueteVillacuervosDto';
+import type { TraduccionVillacuervosDto } from '../../dto/villacuervos/TraduccionVillacuervosDto';
 
 interface CacheEntry<T> {
   data: T;

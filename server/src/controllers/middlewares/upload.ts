@@ -2,7 +2,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { Request } from 'express';
-import { carpetaBiblioteca } from '../../config/uploads';
+import { carpetaBiblioteca } from '@lasecta/backend-comun/config/uploads';
 
 // Garantizar que exista la carpeta de almacenamiento para La Biblioteca
 const getLibraryUploadPath = (): string => {

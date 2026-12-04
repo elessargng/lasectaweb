@@ -1,10 +1,10 @@
-import esquemas from './esquemas.generated.json';
 import { definicionDe, type DefinicionRuta } from './decoradores';
 
 /**
  * El OpenAPI de la API (lo enseña Swagger UI en /api/docs), sacado de los mismos
  * decoradores con los que se montan las rutas. Los esquemas de los tipos (cuerpo y
- * respuesta) los genera `npm run docs:esquemas` desde los tipos de TypeScript.
+ * respuesta) los genera `npm run docs:esquemas` de cada servidor desde sus tipos de
+ * TypeScript (ver esquemas.ts), y se los pasa.
  */
 
 type Esquema = Record<string, unknown>;
@@ -56,7 +56,7 @@ function operacion(clase: string, prefijo: string, r: DefinicionRuta): Esquema {
 }
 
 /** El documento OpenAPI 3.1 de las rutas de esos controladores (montadas en /api). */
-export function documentoOpenApi(controladores: object[]): Esquema {
+export function documentoOpenApi(controladores: object[], esquemas: Record<string, unknown>): Esquema {
   const paths: Record<string, Record<string, Esquema>> = {};
   for (const controlador of controladores) {
     const { prefijo, rutas } = definicionDe(controlador);

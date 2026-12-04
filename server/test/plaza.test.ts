@@ -2,7 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SqliteConexionBD } from '../src/database/sqlite/SqliteConexionBD';
+import { SqliteConexionBD } from '@lasecta/backend-comun/database/sqlite/SqliteConexionBD';
+import { migrar } from '../src/database/sqlite/migraciones';
 import { PlazaRepository } from '../src/repositories/sqlite/web/plaza/PlazaRepository';
 import { CodiceRepository } from '../src/repositories/sqlite/web/codice/CodiceRepository';
 import { PlazaService } from '../src/services/web/plaza/PlazaService';
@@ -191,7 +192,7 @@ describe('aplicar y verificar el Códice (models/web/codice)', () => {
 /** De punta a punta, sobre una SQLite nueva: las huellas que se guardan son las que luego verifican. */
 describe('La Plaza y el Códice, sobre la base de datos', () => {
   const archivo = path.join(os.tmpdir(), `plaza-${process.pid}-${Date.now()}.sqlite`);
-  const bd = new SqliteConexionBD(archivo);
+  const bd = new SqliteConexionBD(archivo, migrar);
   const plazaRepo = new PlazaRepository(bd);
   const codice = new CodiceService(new CodiceRepository(bd), plazaRepo);
   const anuncios: unknown[] = [];

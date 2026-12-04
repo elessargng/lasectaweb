@@ -1,16 +1,16 @@
-import { VillacuervosRepository } from '../../../repositories/api/comun/VillacuervosRepository';
+import { VillacuervosRepository } from '@lasecta/backend-comun/repositories/api/VillacuervosRepository';
 import { UserRepository } from '../../../repositories/sqlite/web/usuarios/UserRepository';
-import type { IVillacuervosRepository } from '../../../interfaces/repositories/comun/IVillacuervosRepository';
+import type { IVillacuervosRepository } from '@lasecta/backend-comun/interfaces/repositories/IVillacuervosRepository';
 import type { IUserRepository } from '../../../interfaces/repositories/web/usuarios/IUserRepository';
-import { VillacuervosModel } from '../../../models/comun/villacuervos/VillacuervosModel';
+import { VillacuervosModel } from '@lasecta/backend-comun/models/villacuervos/VillacuervosModel';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
-import type { RolVillacuervosDto } from '../../../dto/comun/villacuervos/RolVillacuervosDto';
-import type { JinxVillacuervosDto } from '../../../dto/comun/villacuervos/JinxVillacuervosDto';
-import type { PaqueteVillacuervosDto } from '../../../dto/comun/villacuervos/PaqueteVillacuervosDto';
-import type { TraduccionVillacuervosDto } from '../../../dto/comun/villacuervos/TraduccionVillacuervosDto';
-import type { PartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/PartidaPublicadaVillacuervosDto';
-import type { NuevaPartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
-import type { CambiosPartidaVillacuervosDto } from '../../../dto/comun/villacuervos/CambiosPartidaVillacuervosDto';
+import type { RolVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/RolVillacuervosDto';
+import type { JinxVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/JinxVillacuervosDto';
+import type { PaqueteVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/PaqueteVillacuervosDto';
+import type { TraduccionVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/TraduccionVillacuervosDto';
+import type { PartidaPublicadaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/PartidaPublicadaVillacuervosDto';
+import type { NuevaPartidaPublicadaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
+import type { CambiosPartidaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/CambiosPartidaVillacuervosDto';
 import { organiza } from '../../../models/web/usuarios/roles';
 
 export class VillacuervosService {

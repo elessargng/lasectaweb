@@ -1,7 +1,7 @@
 import { Response } from 'express';
-import { AuthRequest } from '../../middlewares/auth';
+import { AuthRequest } from '@lasecta/backend-comun/controllers/middlewares/auth';
 import { ConfiguracionError, SalaConfiguracionService } from '../../../services/botc/sala/SalaConfiguracionService';
-import { Controlador, Delete, Get, Post, Put } from '../../rutas/decoradores';
+import { Controlador, Delete, Get, Post, Put } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /** Si lo pedido no vale, un 400 con el motivo; si falla otra cosa, un 500 con `mensaje`. */
 function responderError(res: Response, error: unknown, mensaje: string): void {

@@ -1,7 +1,7 @@
-import { comprobarImagen, leerDataUrl, type ReglaImagen } from '../../comun/imagenes';
+import { comprobarImagen, leerDataUrl, type ReglaImagen } from '@lasecta/backend-comun/models/imagenes';
 import { SALA_AVATARES } from './Participantes';
 import { AVATAR_SALA, FONDO_SALA } from './imagenes';
-import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
+import type { IImagenRepository } from '@lasecta/backend-comun/interfaces/repositories/IImagenRepository';
 
 /** Las colecciones en las que se guardan (las rutas ya guardadas siguen valiendo). */
 const AVATARES = 'sala';

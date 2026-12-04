@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { falso } from './falso';
+import { falso } from '@lasecta/backend-comun/pruebas/falso';
 import { VillacuervosService } from '../src/services/web/villacuervos/VillacuervosService';
-import type { IVillacuervosRepository } from '../src/interfaces/repositories/comun/IVillacuervosRepository';
+import type { IVillacuervosRepository } from '@lasecta/backend-comun/interfaces/repositories/IVillacuervosRepository';
 import type { IUserRepository } from '../src/interfaces/repositories/web/usuarios/IUserRepository';
 import {
   esAdmin, esNarrador, organiza, problemaAlCambiarRoles, recibeAvisosDelVigilante, veLasCuentas,

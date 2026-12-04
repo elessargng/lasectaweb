@@ -1,8 +1,8 @@
 import type { IRitualPhotoRepository } from '../../../interfaces/repositories/web/rituales/IRitualPhotoRepository';
-import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
+import type { IImagenRepository } from '@lasecta/backend-comun/interfaces/repositories/IImagenRepository';
 import type { RitualPhotoDto } from '../../../dto/web/rituales/RitualPhotoDto';
 import type { RitualPhotoEnDto } from '../../../dto/web/rituales/RitualPhotoEnDto';
-import type { FormatoImagen } from '../../comun/imagenes';
+import type { FormatoImagen } from '@lasecta/backend-comun/models/imagenes';
 
 /** Cada evento guarda los archivos de sus fotos en su colección. */
 export const coleccionDeFotos = (ritualId: string) => `rituales/${ritualId}`;

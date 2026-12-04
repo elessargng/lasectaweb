@@ -10,8 +10,8 @@ import { sendConfirmationEmail, sendPasswordResetEmail } from '../../../infra/ma
 import { RoleRequestRepository } from '../../../repositories/sqlite/web/usuarios/RoleRequestRepository';
 import type { RoleRequestDto } from '../../../dto/web/usuarios/RoleRequestDto';
 import type { IRoleRequestRepository } from '../../../interfaces/repositories/web/usuarios/IRoleRequestRepository';
-import { ImagenDiscoRepository } from '../../../repositories/disco/comun/ImagenRepository';
-import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
+import { ImagenDiscoRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
+import type { IImagenRepository } from '@lasecta/backend-comun/interfaces/repositories/IImagenRepository';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
 import { SolicitudRolModel } from '../../../models/web/usuarios/SolicitudRolModel';
 import { FotoPerfilModel } from '../../../models/web/usuarios/FotoPerfilModel';

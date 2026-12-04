@@ -1,5 +1,5 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import type { IConexionBD } from '../../../../interfaces/database/IConexionBD';
+import type { IConexionBD } from '@lasecta/backend-comun/interfaces/database/IConexionBD';
 import type { IPlazaRepository } from '../../../../interfaces/repositories/web/plaza/IPlazaRepository';
 import type { ProposalDto } from '../../../../dto/web/plaza/ProposalDto';
 import type { ProposalListItemDto } from '../../../../dto/web/plaza/ProposalListItemDto';

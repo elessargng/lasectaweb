@@ -1,4 +1,4 @@
-import { comprobarImagen, leerDataUrl, type FormatoImagen } from '../../comun/imagenes';
+import { comprobarImagen, leerDataUrl, type FormatoImagen } from '@lasecta/backend-comun/models/imagenes';
 import type { RitualDto } from '../../../dto/web/rituales/RitualDto';
 import type { RitualPhotoDto } from '../../../dto/web/rituales/RitualPhotoDto';
 import { FOTO_RITUAL, MAX_PHOTOS_PER_PERSON, MAX_PHOTOS_PER_UPLOAD, MAX_RITUAL_PHOTO_ALT } from './rituals';

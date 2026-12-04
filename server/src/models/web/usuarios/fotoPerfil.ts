@@ -1,4 +1,4 @@
-import { comprobarImagen, leerDataUrl, type FormatoImagen, type ReglaImagen } from '../../comun/imagenes';
+import { comprobarImagen, leerDataUrl, type FormatoImagen, type ReglaImagen } from '@lasecta/backend-comun/models/imagenes';
 
 /**
  * La foto de perfil que se sube: una imagen de verdad (nunca SVG, que puede llevar

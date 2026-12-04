@@ -1,4 +1,4 @@
-import type { ReglaImagen } from '../../comun/imagenes';
+import type { ReglaImagen } from '@lasecta/backend-comun/models/imagenes';
 
 const MB = 1024 * 1024;
 

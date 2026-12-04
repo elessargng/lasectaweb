@@ -2,7 +2,7 @@ import type { PersonajeDto } from '../src/dto/botc/catalogo/PersonajeDto';
 import { PREDETERMINADOS, entradasDelPredeterminado, guionesPredeterminados, resolverGuion } from '../src/models/botc/catalogo/guiones';
 import { puedeVerEstadisticas } from '../src/models/botc/estadisticas/estadisticas';
 import { describe, expect, it, vi } from 'vitest';
-import { falso } from './falso';
+import { falso } from '@lasecta/backend-comun/pruebas/falso';
 import { copiaVigente } from '../src/models/botc/catalogo/sincronizaciones';
 import { archivoDeIcono, sinDatosDeSincronizacion } from '../src/models/botc/catalogo/iconos';
 import { SincronizacionPersonajesService } from '../src/services/botc/catalogo/SincronizacionPersonajesService';

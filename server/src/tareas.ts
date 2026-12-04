@@ -1,5 +1,5 @@
 import { leerConfigPersonajes } from './config/personajes';
-import { TareaProgramada } from './infra/TareaProgramada';
+import { TareaProgramada } from '@lasecta/backend-comun/infra/TareaProgramada';
 import { seedAdminUser } from './infra/semillas/seeder';
 import { UserRepository } from './repositories/sqlite/web/usuarios/UserRepository';
 import { UserService } from './services/web/usuarios/UserService';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MemoriaImagenRepository } from '../../src/repositories/disco/comun/ImagenRepository';
+import { MemoriaImagenRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
 import { ImagenesSalaModel } from '../../src/models/botc/sala/ImagenesSalaModel';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);

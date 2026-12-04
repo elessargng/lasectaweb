@@ -1,5 +1,5 @@
 import type { RitualInputDto } from '../../../dto/web/rituales/RitualInputDto';
-import type { NuevaPartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
+import type { NuevaPartidaPublicadaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
 import { MAX_RECURRENCE_DAYS, MAX_RECURRENCE_MONTHS, RITUAL_STATUSES, RITUAL_TYPES } from './rituals';
 
 /** Un texto recortado, o null si no hay nada. */

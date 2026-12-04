@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { GuionService } from '../../../services/botc/catalogo/GuionService';
-import { Controlador, Get } from '../../rutas/decoradores';
+import { Controlador, Get } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /** El catálogo de personajes (copia local sincronizada con Villacuervos). */
 @Controlador('/personajes')

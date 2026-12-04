@@ -1,10 +1,10 @@
-import type { RolVillacuervosDto } from '../../../dto/comun/villacuervos/RolVillacuervosDto';
-import type { JinxVillacuervosDto } from '../../../dto/comun/villacuervos/JinxVillacuervosDto';
-import type { PaqueteVillacuervosDto } from '../../../dto/comun/villacuervos/PaqueteVillacuervosDto';
-import type { TraduccionVillacuervosDto } from '../../../dto/comun/villacuervos/TraduccionVillacuervosDto';
-import type { PartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/PartidaPublicadaVillacuervosDto';
-import type { NuevaPartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
-import type { CambiosPartidaVillacuervosDto } from '../../../dto/comun/villacuervos/CambiosPartidaVillacuervosDto';
+import type { RolVillacuervosDto } from '../../dto/villacuervos/RolVillacuervosDto';
+import type { JinxVillacuervosDto } from '../../dto/villacuervos/JinxVillacuervosDto';
+import type { PaqueteVillacuervosDto } from '../../dto/villacuervos/PaqueteVillacuervosDto';
+import type { TraduccionVillacuervosDto } from '../../dto/villacuervos/TraduccionVillacuervosDto';
+import type { PartidaPublicadaVillacuervosDto } from '../../dto/villacuervos/PartidaPublicadaVillacuervosDto';
+import type { NuevaPartidaPublicadaVillacuervosDto } from '../../dto/villacuervos/NuevaPartidaPublicadaVillacuervosDto';
+import type { CambiosPartidaVillacuervosDto } from '../../dto/villacuervos/CambiosPartidaVillacuervosDto';
 
 /** La API pública de Villacuervos tal cual (con caché): sus roles, traducciones y partidas. */
 export interface IVillacuervosRepository {

@@ -1,7 +1,7 @@
 import { Response } from 'express';
-import { AuthRequest } from '../../middlewares/auth';
+import { AuthRequest } from '@lasecta/backend-comun/controllers/middlewares/auth';
 import { EstadisticasService } from '../../../services/botc/estadisticas/EstadisticasService';
-import { Controlador, Get } from '../../rutas/decoradores';
+import { Controlador, Get } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /** Estadísticas de las partidas de la sala (se guardan al revelar el grimorio). */
 @Controlador('/estadisticas')

@@ -1,6 +1,6 @@
-import { BaseVillacuervosRepository } from '../../comun/BaseVillacuervosRepository';
+import { BaseVillacuervosRepository } from '@lasecta/backend-comun/repositories/api/BaseVillacuervosRepository';
 import type { IFuentePersonajesRepository } from '../../../../interfaces/repositories/botc/catalogo/IFuentePersonajesRepository';
-import type { RolVillacuervosDto } from '../../../../dto/comun/villacuervos/RolVillacuervosDto';
+import type { RolVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/RolVillacuervosDto';
 import type { PersonajeDeFuenteDto } from '../../../../dto/botc/catalogo/PersonajeDeFuenteDto';
 import { TIPOS_PERSONAJE, TipoPersonaje } from '../../../../models/botc/catalogo/TipoPersonaje';
 import { normalizarIdPersonaje } from '../../../../models/botc/personajes/idPersonaje';

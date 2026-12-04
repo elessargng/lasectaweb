@@ -1,4 +1,4 @@
-import type { IConexionBD } from '../interfaces/database/IConexionBD';
+import type { IConexionBD } from '@lasecta/backend-comun/interfaces/database/IConexionBD';
 import { conexionBD } from '../database/conexionBD';
 
 /**

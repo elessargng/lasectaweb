@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { RitualService } from '../../../services/web/rituales/RitualService';
 import { FotosRitual } from '../../../services/web/rituales/FotosRitual';
-import { AuthRequest } from '../../middlewares/auth';
-import { Controlador, Delete, Get, Patch, Post, Put } from '../../rutas/decoradores';
+import { AuthRequest } from '@lasecta/backend-comun/controllers/middlewares/auth';
+import { Controlador, Delete, Get, Patch, Post, Put } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 function ritualId(req: Request | AuthRequest): string {
   const raw = (req.params as Record<string, string | string[]>).id;

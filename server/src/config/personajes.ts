@@ -1,5 +1,5 @@
 import path from 'path';
-import { carpetaUploads, RUTA_UPLOADS } from './uploads';
+import { carpetaUploads, RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
 
 /**
  * Configuración del catálogo de personajes y sus traducciones: se lee del

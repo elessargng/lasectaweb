@@ -1,7 +1,7 @@
 import type { RitualDto } from '../../../dto/web/rituales/RitualDto';
 import type { RitualSignupListDto } from '../../../dto/web/rituales/RitualSignupListDto';
-import type { ListaVillacuervosDto } from '../../../dto/comun/villacuervos/ListaVillacuervosDto';
-import type { PartidaPublicadaVillacuervosDto } from '../../../dto/comun/villacuervos/PartidaPublicadaVillacuervosDto';
+import type { ListaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/ListaVillacuervosDto';
+import type { PartidaPublicadaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/PartidaPublicadaVillacuervosDto';
 import type { RitualAttendanceMode } from './rituals';
 
 /** Lo más que abarca una consulta de la agenda. */

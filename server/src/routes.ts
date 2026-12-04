@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import type { Server as HttpServer } from 'http';
 import swaggerUi from 'swagger-ui-express';
-import { montar } from './controllers/rutas/montar';
-import { documentoOpenApi } from './controllers/rutas/openapi';
+import { montar } from '@lasecta/backend-comun/controllers/rutas/montar';
+import { documentoOpenApi } from '@lasecta/backend-comun/controllers/rutas/openapi';
 import { AuthController } from './controllers/web/usuarios/AuthController';
 import { ThreadController } from './controllers/web/hilos/ThreadController';
 import { VillacuervosController } from './controllers/web/villacuervos/VillacuervosController';
@@ -33,6 +33,8 @@ import { SenalamientoController } from './controllers/botc/sala/SenalamientoCont
 import { SalaService } from './services/botc/sala/SalaService';
 import { abrirSalaPorSocket } from './infra/socketio/salaPorSocket';
 import { rolesBotc, rolesWeb } from './controllers/middlewares/roles';
+import { libraryUpload } from './controllers/middlewares/upload';
+import esquemas from './controllers/rutas/esquemas.generated.json';
 
 /**
  * Los controladores de la API (/api/…) de la web. Cada uno declara su prefijo y sus
@@ -73,13 +75,13 @@ export function rutasApi(): Router {
   const web = controladoresWeb();
   const botc = controladoresBotc();
   const controladores = [...web, ...botc];
-  const openApi = documentoOpenApi(controladores);
+  const openApi = documentoOpenApi(controladores, esquemas);
   return Router()
     .get('/health', (_req, res) => {
       res.json({ status: 'ok', api: 'La Secta' });
     })
-    .use(montar(web, rolesWeb()))
-    .use(montar(botc, rolesBotc()))
+    .use(montar(web, { buscarRoles: rolesWeb(), subir: (campo) => libraryUpload.single(campo) }))
+    .use(montar(botc, { buscarRoles: rolesBotc() }))
     .get('/openapi.json', (_req, res) => {
       res.json(openApi);
     })

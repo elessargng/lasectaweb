@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { RegistroSincronizacionesService } from '../../../services/botc/catalogo/RegistroSincronizacionesService';
-import { Controlador, Get } from '../../rutas/decoradores';
+import { Controlador, Get } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /** Rutas HTTP del estado de las sincronizaciones con fuentes externas. Solo traduce HTTP ↔ servicio. */
 @Controlador('/admin')

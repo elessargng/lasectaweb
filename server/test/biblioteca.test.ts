@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { falso } from './falso';
+import { falso } from '@lasecta/backend-comun/pruebas/falso';
 import { montarArbol } from '../src/models/web/biblioteca/arbol';
 import { accesoAlCambiar, accesoNuevo, contextoDeAcceso, motivoSinAcceso } from '../src/models/web/biblioteca/libraryAccess';
 import {

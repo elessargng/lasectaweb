@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { CodiceService } from '../../../services/web/codice/CodiceService';
-import { Controlador, Get } from '../../rutas/decoradores';
+import { Controlador, Get } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 function ruleId(req: Request): string {
   const raw = (req.params as Record<string, string | string[]>).id;

@@ -1,7 +1,7 @@
-import { BaseVillacuervosRepository } from '../../comun/BaseVillacuervosRepository';
+import { BaseVillacuervosRepository } from '@lasecta/backend-comun/repositories/api/BaseVillacuervosRepository';
 import type { IFuenteTraduccionesRepository } from '../../../../interfaces/repositories/botc/catalogo/IFuenteTraduccionesRepository';
-import type { PaqueteVillacuervosDto } from '../../../../dto/comun/villacuervos/PaqueteVillacuervosDto';
-import type { TraduccionVillacuervosDto } from '../../../../dto/comun/villacuervos/TraduccionVillacuervosDto';
+import type { PaqueteVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/PaqueteVillacuervosDto';
+import type { TraduccionVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/TraduccionVillacuervosDto';
 import type { IdiomaDto } from '../../../../dto/botc/catalogo/IdiomaDto';
 import type { TraduccionPersonajeDto } from '../../../../dto/botc/catalogo/TraduccionPersonajeDto';
 import type { Genero } from '../../../../models/botc/catalogo/Genero';

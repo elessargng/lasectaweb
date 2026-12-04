@@ -20,7 +20,7 @@ import { SalaController } from '../../src/controllers/botc/sala/SalaController';
 import { abrirSalaPorSocket, SALA_SOCKET_PATH } from '../../src/infra/socketio/salaPorSocket';
 import { SalaService } from '../../src/services/botc/sala/SalaService';
 import type { DependenciasSala, ServicioGuiones } from '../../src/services/botc/sala/puertos';
-import { MemoriaImagenRepository } from '../../src/repositories/disco/comun/ImagenRepository';
+import { MemoriaImagenRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
 import type { SalaDto } from '../../src/views/dto/botc/sala/SalaDto';
 import type { ResultadoAccion } from '../../src/views/tipos/botc/sala/ResultadoAccion';
 import { conSemilla, guionDePrueba } from './guionDePrueba';

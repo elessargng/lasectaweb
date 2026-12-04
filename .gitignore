@@ -54,6 +54,7 @@ database.sqlite
 server/dist/
 server/uploads/
 dist/
+*.tsbuildinfo
 
 CLAUDE.md
 

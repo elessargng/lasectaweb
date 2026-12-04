@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { UserService } from '../../../services/web/usuarios/UserService';
-import { AuthRequest } from '../../middlewares/auth';
-import { Controlador, Get, Post, Put } from '../../rutas/decoradores';
+import { AuthRequest } from '@lasecta/backend-comun/controllers/middlewares/auth';
+import { Controlador, Get, Post, Put } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 @Controlador('/auth')
 export class AuthController {

@@ -4,13 +4,13 @@ import { format } from 'util';
 
 /**
  * Lo que el servidor escribe por consola (log, info, warn, error, debug) se
- * copia también en server/logs/server-AAAA-MM-DD.log, un fichero por día, con
+ * copia también en logs/server-AAAA-MM-DD.log (en la carpeta del servidor), un fichero por día, con
  * la hora y el nivel delante. La consola sigue igual. Se activa al importarlo
  * (lo primero de index.ts, para no perder nada del arranque).
  */
 
-// En desarrollo (src/utils) y compilado (dist/utils), la misma carpeta: server/logs
-const CARPETA = path.resolve(__dirname, '../../logs');
+// La del servidor que arranca (se arranca desde su carpeta)
+const CARPETA = path.resolve(process.cwd(), 'logs');
 
 let dia = '';
 let fichero: fs.WriteStream | null = null;

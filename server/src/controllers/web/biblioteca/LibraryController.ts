@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { LibraryService } from '../../../services/web/biblioteca/LibraryService';
-import { AuthRequest } from '../../middlewares/auth';
-import { Controlador, Delete, Get, Post, Put } from '../../rutas/decoradores';
+import { AuthRequest } from '@lasecta/backend-comun/controllers/middlewares/auth';
+import { Controlador, Delete, Get, Post, Put } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /**
  * Normaliza los roles recibidos por la API: llegan como array (JSON) o como

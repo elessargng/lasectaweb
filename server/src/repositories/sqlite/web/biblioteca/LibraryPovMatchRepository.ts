@@ -1,5 +1,5 @@
 import { BaseBDRepository } from '../../../BaseBDRepository';
-import type { IConexionBD } from '../../../../interfaces/database/IConexionBD';
+import type { IConexionBD } from '@lasecta/backend-comun/interfaces/database/IConexionBD';
 import type { ILibraryPovMatchRepository } from '../../../../interfaces/repositories/web/biblioteca/ILibraryPovMatchRepository';
 import type { LibraryPovMatchDto } from '../../../../dto/web/biblioteca/LibraryPovMatchDto';
 import type { LibraryPovDto } from '../../../../dto/web/biblioteca/LibraryPovDto';

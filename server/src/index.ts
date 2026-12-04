@@ -1,10 +1,10 @@
 // Lo primero: la consola también va a server/logs (ver logAFichero), y el .env
-import './infra/logAFichero';
-import './infra/entorno';
+import '@lasecta/backend-comun/infra/logAFichero';
+import '@lasecta/backend-comun/infra/entorno';
 import express from 'express';
 import http from 'http';
 import cors from 'cors';
-import { carpetaUploads, RUTA_UPLOADS } from './config/uploads';
+import { carpetaUploads, RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
 import { conexionBD } from './database/conexionBD';
 import { rutasApi, rutasSala } from './routes';
 import { arrancarTareas } from './tareas';

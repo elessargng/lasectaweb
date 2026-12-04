@@ -1,5 +1,5 @@
-import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
-import type { FormatoImagen } from '../../comun/imagenes';
+import type { IImagenRepository } from '@lasecta/backend-comun/interfaces/repositories/IImagenRepository';
+import type { FormatoImagen } from '@lasecta/backend-comun/models/imagenes';
 
 /** Las fotos de perfil se guardan por la hora en que se suben: avatars/AAAA/MM/DD/HH. */
 export function coleccionDeFotosDePerfil(ahora: Date): string {

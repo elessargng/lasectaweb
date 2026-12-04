@@ -3,9 +3,9 @@ import type { AddressInfo } from 'net';
 import express, { type Request, type Response } from 'express';
 import { describe, expect, it } from 'vitest';
 import { controladoresApi } from '../src/routes';
-import { Controlador, Get, definicionDe } from '../src/controllers/rutas/decoradores';
-import { montar } from '../src/controllers/rutas/montar';
-import { documentoOpenApi } from '../src/controllers/rutas/openapi';
+import { Controlador, Get, definicionDe } from '@lasecta/backend-comun/controllers/rutas/decoradores';
+import { montar } from '@lasecta/backend-comun/controllers/rutas/montar';
+import { documentoOpenApi } from '@lasecta/backend-comun/controllers/rutas/openapi';
 import esquemas from '../src/controllers/rutas/esquemas.generated.json';
 import { generarEsquemas, tiposNombrados } from '../scripts/esquemas';
 
@@ -118,8 +118,9 @@ describe('las rutas de la API', () => {
   it('un prefijo, un controlador', () => {
     const prefijos = controladoresApi().map((c) => definicionDe(c).prefijo);
     expect(new Set(prefijos).size).toBe(prefijos.length);
-    expect(() => montar(controladoresApi(), async () => [])).not.toThrow();
-    expect(() => montar(controladoresApi()), 'una ruta pide un rol: hay que decir de dónde salen').toThrow('pide un rol');
+    expect(() => montar(controladoresApi(), { buscarRoles: async () => [], subir: () => (_req, _res, sigue) => sigue() })).not.toThrow();
+    expect(() => montar(controladoresApi(), { subir: () => (_req, _res, sigue) => sigue() }), 'una ruta pide un rol: hay que decir de dónde salen').toThrow('pide un rol');
+    expect(() => montar(controladoresApi(), { buscarRoles: async () => [] }), 'una ruta sube un archivo: hay que decir cómo').toThrow('sube un archivo');
   });
 
   it('un segmento fijo gana a un parámetro, se declaren en el orden que se declaren', async () => {
@@ -144,7 +145,7 @@ describe('las rutas de la API', () => {
 
 describe('la documentación (OpenAPI)', () => {
   it('tiene todas las rutas, y los tipos que nombran existen', () => {
-    const doc = documentoOpenApi(controladoresApi()) as { paths: Record<string, Record<string, unknown>> };
+    const doc = documentoOpenApi(controladoresApi(), esquemas) as { paths: Record<string, Record<string, unknown>> };
     const operaciones = Object.values(doc.paths).reduce((n, p) => n + Object.keys(p).length, 0);
     expect(operaciones).toBe(RUTAS.length);
     expect(Object.keys(doc.paths)).toContain('/rituals/{id}/photos/{photoId}');

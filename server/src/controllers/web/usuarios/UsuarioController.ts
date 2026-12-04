@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { UserService } from '../../../services/web/usuarios/UserService';
-import { Controlador, Get } from '../../rutas/decoradores';
+import { Controlador, Get } from '@lasecta/backend-comun/controllers/rutas/decoradores';
 
 /** Lo público de cada usuario. */
 @Controlador('/usuarios')

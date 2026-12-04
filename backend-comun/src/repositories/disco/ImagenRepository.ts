@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { carpetaUploads, RUTA_UPLOADS } from '../../../config/uploads';
-import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
+import { carpetaUploads, RUTA_UPLOADS } from '../../config/uploads';
+import type { IImagenRepository } from '../../interfaces/repositories/IImagenRepository';
 
 /** El nombre que se le da a cada imagen guardada: un UUID con su extensión. */
 const NOMBRE = /^[0-9a-f-]{36}\.[a-z0-9]+$/;

@@ -1,0 +1,9 @@
+{
+  "name": "lasecta",
+  "private": true,
+  "description": "La Secta: la web y Clocktower online. Los servidores son workspaces de npm (el cliente va aparte, en client/).",
+  "workspaces": [
+    "backend-comun",
+    "server"
+  ]
+}

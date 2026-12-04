@@ -1,6 +1,6 @@
-import { BaseVillacuervosRepository } from '../../comun/BaseVillacuervosRepository';
+import { BaseVillacuervosRepository } from '@lasecta/backend-comun/repositories/api/BaseVillacuervosRepository';
 import type { IFuenteDjinnRepository } from '../../../../interfaces/repositories/botc/catalogo/IFuenteDjinnRepository';
-import type { JinxVillacuervosDto } from '../../../../dto/comun/villacuervos/JinxVillacuervosDto';
+import type { JinxVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/JinxVillacuervosDto';
 import type { ReglaDjinnDto } from '../../../../dto/botc/catalogo/ReglaDjinnDto';
 import { normalizarIdPersonaje } from '../../../../models/botc/personajes/idPersonaje';
 
