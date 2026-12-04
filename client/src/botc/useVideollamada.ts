@@ -512,12 +512,17 @@ export function useVideollamada({
     // Sin micrófono que medir, callado (la limpieza de la medida anterior ya lo apagó)
     if (!room || !publicacion || !pista || !microfono || silenciado) return;
     let analizador = createAudioAnalyser(pista, { cloneTrack: true });
-    // Al cambiar de micrófono en Preferencias la pista se reinicia: se vuelve a medir la nueva
-    const alReiniciar = () => {
+    // Se mide una copia de la pista, y la copia se queda como estaba al hacerla. Hay que
+    // rehacerla al cambiar de micrófono en Preferencias (la pista se reinicia) y al quitar
+    // el silencio: silenciar no retira la pista, la desactiva, y al volver a activar el
+    // micrófono esta medida empieza antes de que LiveKit la reactive; la copia nacía
+    // desactivada y no captaba nada (el aro propio no volvía a encenderse).
+    const rehacer = () => {
       void analizador.cleanup();
       analizador = createAudioAnalyser(pista, { cloneTrack: true });
     };
-    pista.on(TrackEvent.Restarted, alReiniciar);
+    pista.on(TrackEvent.Restarted, rehacer);
+    pista.on(TrackEvent.Unmuted, rehacer);
     const id = room.localParticipant.identity;
     let muestras = new Float32Array(analizador.analyser.fftSize);
     let ultimaVoz = 0;
@@ -531,7 +536,8 @@ export function useVideollamada({
     }, CADA_MS);
     return () => {
       window.clearInterval(medir);
-      pista.off(TrackEvent.Restarted, alReiniciar);
+      pista.off(TrackEvent.Restarted, rehacer);
+      pista.off(TrackEvent.Unmuted, rehacer);
       void analizador.cleanup();
       setYoHablando(false);
       fijarNivelVoz(id, 0);

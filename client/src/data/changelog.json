@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.9.2",
+    "date": "2026-12-04",
+    "title": "Aro del Micrófono",
+    "description": "El aro que se enciende al hablar vuelve a funcionar con el propio micrófono después de silenciarlo.",
+    "changes": [
+      {
+        "category": "Comunicaciones",
+        "items": [
+          "Corregido el aro del propio micrófono, que a veces no volvía a encenderse al quitar el silencio."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.9.1",
     "date": "2026-12-04",
     "title": "Fichas en Privado",
