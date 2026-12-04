@@ -2462,6 +2462,9 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
             onEntrar={yo?.rol === 'narrador' ? () => void entrar(miConversacion.id) : undefined}
             teclaSalir={atajos.salirConversacion.key}
             atajoSalir={atajos.salirConversacion}
+            asientos={new Map(estado.plaza.flatMap((a) => (a.participanteId ? [[a.participanteId, a] as const] : [])))}
+            // Como en la plaza: el jugador con grimorio propio ve lo que ha anotado (salvo al revelar el grimorio)
+            conGrimorioPropio={yo?.rol === 'jugador' && estado.configuracion.grimorioJugadores && !estado.revelacion}
           />
         )}
 

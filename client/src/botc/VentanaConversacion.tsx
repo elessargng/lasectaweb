@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 import { botonSecundario } from './estilos';
 import TeclaAtajo from './TeclaAtajo';
 import type { Atajo } from './atajos';
-import type { Conversacion, Participante } from './useSala';
+import type { Conversacion, Jugador, Participante } from './useSala';
+import FichaEnConversacion from './FichaEnConversacion';
+import { fichaVista, useFichas } from './fichas';
 import type { PistasParticipante } from './useVideollamada';
 import VideoPista from './VideoPista';
 import NombresOyentes from './NombresOyentes';
@@ -27,6 +29,10 @@ interface VentanaConversacionProps {
   atajoSalir: Atajo;
   /** El título: recibe el foco al entrar en la conversación. */
   tituloRef: RefObject<HTMLHeadingElement | null>;
+  /** El asiento de cada participante sentado en la plaza (por su id): su ficha sale junto a su cámara. */
+  asientos: Map<string, Jugador>;
+  /** Quien mira lleva su propio grimorio: ve en las fichas lo que ha anotado (como en su plaza). */
+  conGrimorioPropio: boolean;
 }
 
 /** «Ana», «Ana y Luis», «Ana, Luis y Bea». */
@@ -88,7 +94,10 @@ const VentanaConversacion = ({
   teclaSalir,
   atajoSalir,
   tituloRef,
+  asientos,
+  conGrimorioPropio,
 }: VentanaConversacionProps) => {
+  const fichas = useFichas();
   const [minimizada, setMinimizada] = useState(false);
   // Dónde está la ventana pequeña (esquina de arriba a la izquierda, en px)
   const [posicion, setPosicion] = useState(() => ({ x: Math.max(8, window.innerWidth - ANCHO_PEQUENA - 24), y: 80 }));
@@ -290,6 +299,8 @@ const VentanaConversacion = ({
         {miembros.map((p) => {
           const suyas = pistas.get(p.id);
           const soyYo = p.id === yo;
+          const asiento = asientos.get(p.id);
+          const ficha = fichaVista(asiento, conGrimorioPropio, fichas);
           return (
             <li key={p.id} className="flex min-w-0 flex-col items-center gap-1">
               <span className="relative block w-full">
@@ -306,6 +317,12 @@ const VentanaConversacion = ({
                 </span>
                 {/* El mismo aro que en la plaza, encima del cuadro (fuera de él): no tapa la cámara */}
                 <BordeHabla id={p.id} activo={!!suyas?.hablando} />
+                {/* Su ficha, como la ve quien mira en su grimorio: en la esquina, sin tapar la cara */}
+                {asiento && ficha && (
+                  <span className="pointer-events-none absolute -bottom-2 -right-2 z-10">
+                    <FichaEnConversacion jugador={asiento} ficha={ficha} pequena={minimizada} />
+                  </span>
+                )}
               </span>
               <span className={`flex max-w-full items-center gap-1 ${minimizada ? 'text-[0.65rem]' : 'text-sm'}`}>
                 {suyas && !suyas.microfono && (
@@ -317,6 +334,11 @@ const VentanaConversacion = ({
                 <span className={`truncate ${soyYo ? 'text-gold-bright' : ''}`}>
                   {p.nombre}
                   {soyYo && <span className="sr-only"> (tú)</span>}
+                  {ficha && (
+                    <span className="sr-only">
+                      , <span lang={ficha.personaje.nombre.lang}>{ficha.personaje.nombre.texto}</span>
+                    </span>
+                  )}
                 </span>
                 {p.sinSonido && (
                   <>

@@ -221,3 +221,20 @@ export function alineamientoReal(jugador: Jugador, porId: Map<string, PersonajeM
   }
   return alineamientoDeTipo(real.tipo);
 }
+
+/**
+ * Lo que lleva la ficha de un jugador para quien mira, como en su plaza: con grimorio
+ * propio, lo que ha anotado en ella (si lo hay); si no, lo que le deja ver la partida
+ * (el narrador, todas; cada jugador, la suya). null si no ve ningún personaje.
+ */
+export function fichaVista(
+  jugador: Jugador | undefined,
+  conGrimorioPropio: boolean,
+  { hayGuion, porId, notas, todosPorId }: Pick<ContextoFichas, 'hayGuion' | 'porId' | 'notas' | 'todosPorId'>,
+): { personaje: PersonajeMostrado; alineamiento: Alineamiento | null } | null {
+  if (!jugador) return null;
+  const anotado = conGrimorioPropio && hayGuion ? notas[jugador.id] : undefined;
+  const contenido = anotado ?? { personaje: jugador.personaje, alineamiento: alineamientoReal(jugador, todosPorId) };
+  const personaje = contenido.personaje ? porId.get(contenido.personaje) : undefined;
+  return personaje ? { personaje, alineamiento: contenido.alineamiento } : null;
+}
