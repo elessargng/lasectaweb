@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 # Despliegue en el VPS: la web (backend-web), Clocktower online (backend-botc), LiveKit y el cliente.
+#
+#   ./despliegue.sh             solo lo que ha cambiado con el git pull (si es solo el cliente,
+#                               no se tocan los servidores)
+#   ./despliegue.sh cliente     solo el cliente (por ejemplo, tras cambiar una VITE_ del .env)
+#   ./despliegue.sh servidores  solo los servidores
+#   ./despliegue.sh todo        todo, haya cambiado o no
+#
 # Todo va dentro de main(), que bash lee entera antes de empezar: así git pull puede
 # cambiar este archivo sin estropear la ejecución en curso.
 set -euo pipefail   # se para en cuanto un comando falla
@@ -64,17 +71,29 @@ trasladar_base() {
   fi
 }
 
-main() {
-  echo "==> Actualizando código"
-  cd "$APP"
-  git pull
+# Si ha cambiado alguno de esos archivos o carpetas desde el último despliegue.
+cambio() {
+  local ruta
+  for ruta in "$@"; do
+    grep -q "^$ruta" <<<"$CAMBIOS" && return 0
+  done
+  return 1
+}
 
-  echo "==> Preparando el entorno"
-  trasladar
+# Instala las dependencias con npm ci solo si cambiaron (o si aún no están): es lo más lento.
+instalar() {
+  local carpeta="$1"; shift
+  if [ "$MODO" = todo ] || [ ! -d "$carpeta/node_modules" ] || cambio "$@"; then
+    (cd "$carpeta" && npm ci)
+  else
+    echo "    Dependencias sin cambios: no se reinstalan"
+  fi
+}
 
+servidores() {
   echo "==> Backends (web y Clocktower online)"
+  instalar "$APP" package.json package-lock.json
   cd "$APP"
-  npm ci
   npm run build -w backend-comun -w backend-web -w backend-botc
 
   if pm2 describe lasecta-botc >/dev/null 2>&1; then
@@ -91,7 +110,9 @@ main() {
   PUERTO_BOTC="$(valor BOTC_PORT)"; PUERTO_BOTC="${PUERTO_BOTC:-5010}"
   espera "http://127.0.0.1:$PUERTO_WEB/api/openapi.json" && echo "Web OK" || { echo "La web no responde (pm2 logs lasecta-backend)"; exit 1; }
   espera "http://127.0.0.1:$PUERTO_BOTC/api/openapi.json" && echo "Clocktower online OK" || { echo "Clocktower online no responde (pm2 logs lasecta-botc)"; exit 1; }
+}
 
+livekit() {
   echo "==> Streaming (LiveKit)"
   if grep -q '^LIVEKIT_API_KEY=.\+' "$ENV_FILE"; then
     docker compose --env-file "$ENV_FILE" -f "$APP/deploy/livekit/docker-compose.yml" up -d --remove-orphans
@@ -99,11 +120,52 @@ main() {
   else
     echo "Sin LIVEKIT_API_KEY en $ENV_FILE: la sala funcionará sin cámaras ni micrófonos"
   fi
+}
 
+cliente() {
   echo "==> Frontend"
+  instalar "$APP/client" client/package.json client/package-lock.json
   cd "$APP/client"
-  npm ci
   npm run build
+}
+
+main() {
+  MODO="${1:-auto}"
+  case "$MODO" in
+    auto|cliente|servidores|todo) ;;
+    *) echo "Uso: ./despliegue.sh [cliente|servidores|todo]"; exit 1 ;;
+  esac
+
+  echo "==> Actualizando código"
+  cd "$APP"
+  local antes
+  antes="$(git rev-parse HEAD)"
+  git pull
+  CAMBIOS="$(git diff --name-only "$antes" HEAD)"
+
+  echo "==> Preparando el entorno"
+  trasladar
+
+  local hacer_servidores=false hacer_livekit=false hacer_cliente=false
+  case "$MODO" in
+    todo) hacer_servidores=true; hacer_livekit=true; hacer_cliente=true ;;
+    servidores) hacer_servidores=true ;;
+    cliente) hacer_cliente=true ;;
+    auto)
+      if [ -z "$CAMBIOS" ]; then
+        echo "No hay nada nuevo que desplegar (./despliegue.sh todo para hacerlo igualmente)."
+        exit 0
+      fi
+      if cambio backend- package.json package-lock.json deploy/ecosystem; then hacer_servidores=true; fi
+      if cambio deploy/livekit/; then hacer_livekit=true; fi
+      if cambio client/; then hacer_cliente=true; fi
+      ;;
+  esac
+
+  # Con if y no con && / ||: dentro de esas listas, set -e no pararía si algo falla
+  if $hacer_servidores; then servidores; else echo "==> Servidores: sin cambios, no se reinician"; fi
+  if $hacer_livekit; then livekit; fi
+  if $hacer_cliente; then cliente; else echo "==> Frontend: sin cambios"; fi
 
   echo "==> Despliegue terminado"
   pm2 status
