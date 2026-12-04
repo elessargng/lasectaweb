@@ -1,6 +1,10 @@
 import { MessagesSquare, Phone } from 'lucide-react';
 import { IconoConversar, IconoDestellos, IconoMascaras } from './IconosJuego';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useSkins } from './skins/useSkins';
+import { fondoDeSkin, useAplicarSkin } from './skins/useAplicarSkin';
+import FondoVideo from './skins/FondoVideo';
+import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
 import { botonPrincipal } from './estilos';
 import Cabecera from './Cabecera';
@@ -710,13 +714,39 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   useEffect(() => setTonoLlamada(preferencias.tonoLlamada), [preferencias.tonoLlamada]);
   useEffect(() => setTonoDespertar(preferencias.tonoDespertar), [preferencias.tonoDespertar]);
 
-  // El fondo: el de la sala (el del guion o el que ha elegido el narrador; sin él, el
-  // de La Secta) o el que ha elegido cada uno en Preferencias > Interfaz (ver fondos.ts)
+  // La skin que se ve: la del narrador (manda) o, si no hay, la de temporada si cada uno
+  // la quiere (ver skins/useSkins). Lo que cambia (paleta, fuentes, fondo…), en <html>
+  const skins = useSkins(estado?.configuracion.skin ?? null, preferencias.skinTemporada);
+  useAplicarSkin(skins.activa);
+  // Lo que se mueve de la skin, solo si se quiere y el sistema no pide menos movimiento
+  const menosMovimiento = useMenosMovimiento();
+  const skinQuieta = menosMovimiento || !preferencias.efectosSkin;
+  const fondoSkin = fondoDeSkin(skins.activa);
+  // La skin avisa al lector cuando la cambia el narrador (no al entrar)
+  const skinAnunciadaRef = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    const id = estado ? estado.configuracion.skin : undefined;
+    if (id === undefined || (id !== null && skins.deLaSala?.id !== id)) return;
+    const antes = skinAnunciadaRef.current;
+    skinAnunciadaRef.current = id;
+    if (antes === undefined || antes === id) return;
+    anunciar('guion', id === null ? 'La sala ya no tiene skin.' : `La sala usa la skin ${skins.deLaSala!.nombre}.`);
+    // anunciar cambia en cada render: lo que importa es la skin
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estado?.configuracion.skin, skins.deLaSala]);
+
+  // El fondo: el de la skin, si pone uno; si no, el de la sala (el del guion o el que ha
+  // elegido el narrador; sin él, el de La Secta) o el que ha elegido cada uno en
+  // Preferencias > Interfaz (ver fondos.ts). Un vídeo va debajo (FondoVideo), sin imagen
   const fondoSala = estado?.configuracion.fondo ?? null;
   const fondoDeLaSala = fondoSala ? urlDelServidor(fondoSala) : null;
-  const fondoVisto = rutaFondo(preferencias.fondo, fondoDeLaSala);
+  const fondoVisto = fondoSkin
+    ? fondoSkin.video
+      ? null
+      : fondoSkin.imagen
+    : rutaFondo(preferencias.fondo, fondoDeLaSala);
   useEffect(() => {
-    document.documentElement.style.setProperty('--sala-fondo', `url("${fondoVisto}")`);
+    document.documentElement.style.setProperty('--sala-fondo', fondoVisto ? `url("${fondoVisto}")` : 'none');
     return () => {
       document.documentElement.style.removeProperty('--sala-fondo');
     };
@@ -1628,6 +1658,12 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
           preferencias={preferencias}
           tamanosPlaza={tamanosPlaza}
           fondoDeLaSala={fondoDeLaSala}
+          skins={{
+            deLaSala: estado?.configuracion.skin != null ? (skins.deLaSala?.nombre ?? '') : null,
+            temporada: skins.temporada?.nombre ?? null,
+            activa: skins.activa?.nombre ?? null,
+            conFondo: !!fondoSkin,
+          }}
           onCambiar={cambiarPreferencias}
         />
       ),
@@ -1717,6 +1753,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
                 configuracion={estado.configuracion}
                 onCambiar={configurarPartida}
                 onCambiarFondo={(cambio) => preparacion.fondo(cambio)}
+                skins={{ catalogo: skins.catalogo, temporada: skins.temporada?.nombre ?? null }}
+                onCambiarSkin={(skin) => preparacion.skin(skin)}
               />
             ),
           },
@@ -1821,6 +1859,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     configurar: (cambios) => propia(() => preparacion.configurar(cambios)),
     guion: (datos) => propia(() => preparacion.guion(datos)),
     fondo: (cambio) => propia(() => preparacion.fondo(cambio)),
+    skin: (skin) => propia(() => preparacion.skin(skin)),
     npc: (personajeId) => propia(() => preparacion.npc(personajeId)),
     bootlegger: (reglas) => propia(() => preparacion.bootlegger(reglas)),
     stormcatcher: (personajeId) => propia(() => preparacion.stormcatcher(personajeId)),
@@ -2088,6 +2127,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       <LlamadaBotcContexto.Provider value={contextoLlamadaBotc}>
       <div className="contents" style={tamanos}>
         {/* De noche, el cielo estrellado detrás de la sala */}
+        {fondoSkin?.video && <FondoVideo src={fondoSkin.video} poster={fondoSkin.poster} quieto={skinQuieta} />}
         <CieloEstrellado activo={esNoche && preferencias.cieloEstrellado} ajustes={preferencias} />
         <Cabecera
           centro={

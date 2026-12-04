@@ -160,6 +160,16 @@ export interface PreferenciasSala {
   brilloCielo: number;
   /** Cuánto parpadean, en % (0: nada). Pestaña Interfaz. */
   parpadeoCielo: number;
+  /**
+   * Si no hay skin del narrador, ver la de temporada (de entrada) o la sala como
+   * siempre. Pestaña Interfaz.
+   */
+  skinTemporada: boolean;
+  /**
+   * Lo que se mueve de la skin (efectos, vídeo de fondo, resplandor que late): de entrada,
+   * sí; con menos movimiento en el sistema, nunca. Pestaña Interfaz.
+   */
+  efectosSkin: boolean;
   /** Cámara y micrófono elegidos (deviceId); vacío: los del sistema. Pestaña Comunicaciones. */
   idCamara: string;
   idMicrofono: string;
@@ -185,7 +195,9 @@ type ClaveSiNo =
   | 'cieloEstrellado'
   | 'llamadaBotc'
   | 'vozNarrador'
-  | 'vozNeuronal';
+  | 'vozNeuronal'
+  | 'skinTemporada'
+  | 'efectosSkin';
 
 /** Cuándo sale la ciudad de la plaza: al cambiar de fase (de entrada), siempre o nunca. */
 export const MODOS_CIUDAD = ['cambios', 'siempre', 'nunca'] as const;
@@ -233,6 +245,8 @@ const SI_NO: Record<ClaveSiNo, boolean> = {
   llamadaBotc: false,
   vozNarrador: true,
   vozNeuronal: false,
+  skinTemporada: true,
+  efectosSkin: true,
 };
 
 /** Lo que guardaba antes la sala en el navegador (para llevarlo a la cuenta la primera vez). */

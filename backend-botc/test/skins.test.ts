@@ -55,13 +55,15 @@ describe('archivos por su contenido', () => {
     expect(formatoDeArchivo(archivo([0xff, 0xfb, 0x90]))).toBe('mp3');
     expect(formatoDeArchivo(archivo('OggS'))).toBe('ogg');
     expect(formatoDeArchivo(archivo('wOF2'))).toBe('woff2');
+    expect(formatoDeArchivo(archivo([0, 1, 0, 0]))).toBe('ttf');
+    expect(formatoDeArchivo(archivo('OTTO'))).toBe('otf');
     expect(formatoDeArchivo(archivo([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe('png');
     expect(formatoDeArchivo(archivo('<html>'))).toBeNull();
   });
 
   it('cada formato con su tamaño máximo', () => {
     expect(comprobarArchivo(archivo('wOF2'), REGLA_RECURSO_SKIN)).toEqual({ formato: 'woff2' });
-    expect(comprobarArchivo(archivo('wOF2', 2 * 1024 * 1024), REGLA_RECURSO_SKIN)).toEqual({ error: REGLA_RECURSO_SKIN.demasiadoGrande });
+    expect(comprobarArchivo(archivo('wOF2', 3 * 1024 * 1024), REGLA_RECURSO_SKIN)).toEqual({ error: REGLA_RECURSO_SKIN.demasiadoGrande });
     expect(comprobarArchivo(archivo('MZ'), REGLA_RECURSO_SKIN)).toEqual({ error: REGLA_RECURSO_SKIN.noValido });
   });
 });

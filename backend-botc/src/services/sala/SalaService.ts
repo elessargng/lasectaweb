@@ -149,6 +149,7 @@ export class SalaService {
       guiones: deps.guiones,
       imagenesBiblioteca: deps.imagenesBiblioteca,
       imagenes: this.imagenes,
+      skins: deps.skins ?? null,
     });
     this.conversaciones = new Conversaciones(this.juego);
     // Sin servidor de vídeo configurado, la sala funciona igual, sin cámaras ni micrófonos

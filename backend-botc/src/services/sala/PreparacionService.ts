@@ -4,7 +4,7 @@ import { FONDO_SALA } from '../../models/sala/imagenes';
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
-import type { ServicioGuiones } from './puertos';
+import type { ServicioGuiones, ServicioSkins } from './puertos';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_PREPARACION, type UsoPreparacion, type PeticionFondo, PERMISOS } from '../../models/sala/usos/preparacion';
 import type { CambiosAjustesDto } from '../../dto/sala/CambiosAjustesDto';
@@ -16,6 +16,8 @@ export interface DependenciasPreparacion {
   /** Las imágenes de la Biblioteca (para elegir un fondo de la sala). */
   imagenesBiblioteca: IImagenBibliotecaRepository;
   imagenes: ImagenesSalaModel;
+  /** Las skins publicadas; null: no se puede poner ninguna. */
+  skins: ServicioSkins | null;
 }
 
 /**
@@ -107,6 +109,15 @@ export class PreparacionService {
       if ('error' in guardado) return guardado.error;
       configuracion.cambiar({ fondo: guardado.ruta });
       return { valor: guardado.ruta };
+    });
+  }
+
+  /** Pone la skin de la sala (la ven todos), que tiene que estar publicada; null la quita. */
+  async skin(yoId: string, id: number | null): Promise<ResultadoUso> {
+    return this.usos.hacerAsincrono(yoId, 'preparacion:skin', async () => {
+      if (id !== null && !(await this.deps.skins?.publicada(id))) return 'Esa skin no existe o no está publicada.';
+      this.juego.partida.configuracion.cambiar({ skin: id });
+      return null;
     });
   }
 

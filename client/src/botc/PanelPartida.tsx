@@ -4,6 +4,8 @@ import type { MensajesPrivados } from './chat';
 import type { Configuracion, ResultadoAccion } from './useSala';
 import { campo } from './estilos';
 import Interruptor from './Interruptor';
+import SkinSala from './skins/SkinSala';
+import type { CatalogoSkins } from './skins/tipos';
 
 /** Lo que tarda la aguja de ficha en ficha al votar; el servidor tiene los mismos límites. */
 const SEGUNDOS_POR_FICHA = { min: 0.25, max: 2, paso: 0.25, defecto: 1 };
@@ -14,13 +16,16 @@ interface PanelPartidaProps {
   onCambiar: (cambios: Partial<Configuracion>) => void;
   /** Cambia el fondo de la sala (subida, Biblioteca o el de por defecto). */
   onCambiarFondo: (cambio: CambioFondo) => Promise<ResultadoAccion>;
+  /** Las skins publicadas y la de temporada de hoy (su nombre), para elegir la de la sala. */
+  skins: { catalogo: CatalogoSkins['skins']; temporada: string | null };
+  onCambiarSkin: (skin: number | null) => Promise<ResultadoAccion>;
 }
 
 /**
  * Pestaña Partida (narradores): ajustes de la partida que valen para todos. Se
  * guardan en el servidor; la casilla refleja siempre lo que hay allí.
  */
-const PanelPartida = ({ configuracion, onCambiar, onCambiarFondo }: PanelPartidaProps) => (
+const PanelPartida = ({ configuracion, onCambiar, onCambiarFondo, skins, onCambiarSkin }: PanelPartidaProps) => (
   <div className="flex flex-col gap-6">
     <div className="flex flex-col gap-1">
       <Interruptor
@@ -81,6 +86,7 @@ const PanelPartida = ({ configuracion, onCambiar, onCambiarFondo }: PanelPartida
         sigue viendo su cámara, pero no se le oye. De noche no hay cámaras en la plaza.
       </p>
     </div>
+    <SkinSala skin={configuracion.skin} catalogo={skins.catalogo} temporada={skins.temporada} onCambiar={onCambiarSkin} />
     <FondoSala fondo={configuracion.fondo} onCambiar={onCambiarFondo} />
   </div>
 );

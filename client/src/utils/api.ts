@@ -53,8 +53,8 @@ export const API_WEB: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1
 /** La API de Clocktower online (catálogo de personajes, sala, estadísticas): es otro servidor. */
 export const API_BOTC: string = import.meta.env.VITE_BOTC_API_URL || 'http://127.0.0.1:5010/api';
 
-/** Las subidas que sirve Clocktower online: las de la sala y los iconos de los personajes. */
-const SUBIDAS_BOTC = ['/uploads/sala/', '/uploads/personajes/'];
+/** Las subidas que sirve Clocktower online: las de la sala, los iconos de los personajes y las skins. */
+const SUBIDAS_BOTC = ['/uploads/sala/', '/uploads/personajes/', '/uploads/skins/'];
 
 /**
  * La dirección completa de un archivo servido por uno de los servidores

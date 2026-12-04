@@ -12,6 +12,7 @@ import { EstadisticasRepository } from '../../repositories/sqlite/estadisticas/E
 import { EstadisticasModel } from '../../models/estadisticas/EstadisticasModel';
 import { PartidaEnCursoRepository } from '../../repositories/sqlite/sala/PartidaEnCursoRepository';
 import { GuionService } from '../catalogo/GuionService';
+import { SkinService } from '../skins/SkinService';
 import { ImagenBibliotecaRepository } from '../../repositories/api/sala/ImagenBibliotecaRepository';
 import type { DependenciasSala } from './puertos';
 
@@ -27,6 +28,8 @@ export function dependenciasDeLaSala(): DependenciasSala {
   }
   return {
     guiones: new GuionService(),
+    // Las skins (la que pone el narrador tiene que estar publicada)
+    skins: new SkinService(),
     // El azar de verdad (crypto): el reparto, la bolsa al azar, el narrador virtual…
     azar: azarSeguro,
     avatarDe: async (id) => (await cuentas.una(id))?.profilePicture || null,

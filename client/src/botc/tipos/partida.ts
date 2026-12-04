@@ -20,6 +20,8 @@ export interface Configuracion {
    * noche no hay cámaras en la plaza).
    */
   ocultarCamarasConversacion: boolean;
+  /** La skin que ha puesto el narrador (su id), o null: ninguna (ver skins/useSkins). */
+  skin: number | null;
 }
 
 /** Una nominación en curso: de qué asiento a qué asiento (ids de asiento). */

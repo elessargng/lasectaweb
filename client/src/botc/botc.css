@@ -154,6 +154,8 @@
    * quieto al desplazarse, con un velo de tinta (más oscuro en los bordes, como
    * a la luz de una vela) para que se lean los textos. Cubre toda la ventana,
    * también tras la cabecera (que no tiene banda propia). Por debajo de todo (también del velo de la noche y del cielo).
+   * Una skin puede poner otro fondo (también un vídeo, skins/FondoVideo, por debajo:
+   * entonces --sala-fondo es none) y la intensidad del velo (--sala-velo).
    */
   body::after {
     content: '';
@@ -163,7 +165,7 @@
     z-index: -2;
     background:
       radial-gradient(ellipse at center, rgba(var(--tinta-rgb), 0.15) 40%, rgba(var(--tinta-rgb), 0.7) 100%),
-      linear-gradient(rgba(var(--tinta-rgb), 0.35), rgba(var(--tinta-rgb), 0.35)),
+      linear-gradient(rgba(var(--tinta-rgb), var(--sala-velo, 0.35)), rgba(var(--tinta-rgb), var(--sala-velo, 0.35))),
       var(--sala-fondo, url('/fondos/la-secta.webp')) center / cover no-repeat;
   }
 

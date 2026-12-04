@@ -16,6 +16,8 @@ export interface Ajustes {
   fondo: string | null;
   /** Las cámaras de quien conversa en privado no se ven en la plaza. */
   ocultarCamarasConversacion: boolean;
+  /** La skin de la sala (su id; la ven todos y manda sobre la de temporada), o null: ninguna. */
+  skin: number | null;
 }
 
 /**
@@ -46,6 +48,7 @@ export class Configuracion {
     mensajes: 'vecinos',
     fondo: null,
     ocultarCamarasConversacion: true,
+    skin: null,
   };
   private privadosAbiertos = true;
 

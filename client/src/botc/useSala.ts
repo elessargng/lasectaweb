@@ -336,6 +336,7 @@ export function useSala(
       configurar: (cambios) => pedirAlSocket<ResultadoAccion>('preparacion:configurar', cambios),
       guion: (datos) => pedirAlSocket<ResultadoAccion>('preparacion:guion', datos),
       fondo: (cambio) => pedirAlSocket<ResultadoAccion>('preparacion:fondo', cambio),
+      skin: (skin) => pedirAlSocket<ResultadoAccion>('preparacion:skin', { skin }),
       npc: (personajeId) => pedirAlSocket<ResultadoAccion>('preparacion:npc', { personajeId }),
       bootlegger: (reglas) => pedirAlSocket<ResultadoAccion>('preparacion:bootlegger', { reglas }),
       stormcatcher: (personajeId) => pedirAlSocket<ResultadoAccion>('preparacion:stormcatcher', { personajeId }),
@@ -504,6 +505,8 @@ export interface AccionesPreparacion {
   guion(datos: { predeterminado: string } | { json: string; archivo: string }): Promise<ResultadoAccion>;
   /** El fondo de la sala: el de por defecto, una imagen subida o una de la Biblioteca. */
   fondo(cambio: { predeterminado: true } | { imagen: string } | { biblioteca: string }): Promise<ResultadoAccion>;
+  /** La skin de la sala (la ven todos), o null para quitarla. */
+  skin(skin: number | null): Promise<ResultadoAccion>;
   /** Pone o quita un NPC. */
   npc(personajeId: string): Promise<ResultadoAccion>;
   /** Las reglas del Bootlegger (null: las del guion). */

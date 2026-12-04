@@ -62,6 +62,7 @@ const configuracionDto = (a: Ajustes): ConfiguracionDto => ({
   mensajes: a.mensajes,
   fondo: a.fondo,
   ocultarCamarasConversacion: a.ocultarCamarasConversacion,
+  skin: a.skin ?? null,
 });
 const relojDto = (r: Reloj): RelojDto => ({ inicio: r.inicio, fin: r.fin, mensaje: r.mensaje });
 const revelacionDto = (r: EstadoRevelacion): RevelacionDto => ({

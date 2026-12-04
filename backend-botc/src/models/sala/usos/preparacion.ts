@@ -7,6 +7,7 @@ export const USOS_PREPARACION = [
   'preparacion:privados',
   'preparacion:guion',
   'preparacion:fondo',
+  'preparacion:skin',
   'preparacion:npc',
   'preparacion:bootlegger',
   'preparacion:stormcatcher',
@@ -39,6 +40,7 @@ export const PERMISOS: Record<UsoPreparacion, Permiso> = {
   'preparacion:privados': soloNarrador('Solo un narrador abre o cierra los privados.'),
   'preparacion:guion': soloNarrador('Solo un narrador puede cambiar el guion.'),
   'preparacion:fondo': soloNarrador('Solo un narrador puede cambiar el fondo de la sala.'),
+  'preparacion:skin': soloNarrador('Solo un narrador puede cambiar la skin de la sala.'),
   'preparacion:npc': conGuion('Solo un narrador pone NPCs en juego.'),
   'preparacion:bootlegger': ({ partida }, yo) =>
     yo.rol === 'narrador' && partida.npcs.activo(NPC_BOOTLEGGER) ? null : 'Solo un narrador, con el Bootlegger en juego, escribe sus reglas.',

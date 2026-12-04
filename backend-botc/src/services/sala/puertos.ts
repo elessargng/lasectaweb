@@ -62,6 +62,11 @@ export interface DifusorSala {
   sigueAbierta(conexion: string): boolean;
 }
 
+/** Las skins de la sala de juego (SkinService): si una está publicada. */
+export interface ServicioSkins {
+  publicada(id: number): Promise<{ id: number } | null>;
+}
+
 /** Lo que necesita la sala de juego (SalaService). */
 export interface DependenciasSala {
   /** Los guiones (los de por defecto y los que se importan). */
@@ -70,6 +75,8 @@ export interface DependenciasSala {
   imagenesBiblioteca: IImagenBibliotecaRepository;
   /** Dónde se guardan los avatares y los fondos que se suben a la sala. */
   imagenes: IImagenRepository;
+  /** Las skins publicadas (para la que pone el narrador); sin esto, no se puede poner ninguna. */
+  skins?: ServicioSkins;
   /** Dónde se guardan los mensajes de texto de la sala. */
   mensajes: IChatRepository;
   /** El servidor de vídeo (cámaras y micrófonos), o null si no está configurado. */

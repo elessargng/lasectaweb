@@ -213,7 +213,7 @@
             "type": "string"
           }
         },
-        "description": "Las fuentes (.woff2 subidos) de los títulos y de los rótulos."
+        "description": "Las fuentes (WOFF2, TTF u OTF subidas) de los títulos y de los rótulos."
       },
       "fondo": {
         "type": "object",

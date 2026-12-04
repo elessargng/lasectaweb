@@ -73,6 +73,16 @@ export class PreparacionController {
     });
   };
 
+  /** Pone la skin de la sala: { skin: id de una publicada, o null para quitarla }. */
+  skin = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
+    const { skin } = campos(peticion);
+    comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, async (yoId) =>
+      skin === null || (typeof skin === 'number' && Number.isInteger(skin))
+        ? this.preparacionService.skin(yoId, skin)
+        : { ok: false, error: 'Esa skin no existe o no está publicada.' },
+    );
+  };
+
   /** Pone o quita un NPC: { personajeId }. */
   npc = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId } = campos(peticion);

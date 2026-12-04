@@ -142,6 +142,7 @@ const PETICIONES_PARTES = {
     'preparacion:privados': 'privados',
     'preparacion:guion': 'guion',
     'preparacion:fondo': 'fondo',
+    'preparacion:skin': 'skin',
     'preparacion:npc': 'npc',
     'preparacion:bootlegger': 'bootlegger',
     'preparacion:stormcatcher': 'stormcatcher',

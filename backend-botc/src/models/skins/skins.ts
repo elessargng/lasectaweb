@@ -66,16 +66,16 @@ const MAX_EFECTOS = 6;
 const MB = 1024 * 1024;
 /** Lo que se puede subir para una skin y cuánto puede ocupar cada formato. */
 export const REGLA_RECURSO_SKIN: ReglaArchivo = {
-  maximos: { jpg: 5 * MB, png: 5 * MB, webp: 5 * MB, gif: 8 * MB, mp4: 15 * MB, webm: 15 * MB, mp3: 8 * MB, ogg: 8 * MB, woff2: MB },
-  noValido: 'Ese archivo no vale: tiene que ser una imagen (JPG, PNG, WebP o GIF), un vídeo (MP4 o WebM), un sonido (MP3 u OGG) o una fuente (WOFF2).',
-  demasiadoGrande: 'Ese archivo es demasiado grande (imágenes hasta 5 MB, GIF hasta 8, vídeos hasta 15, sonidos hasta 8 y fuentes hasta 1).',
+  maximos: { jpg: 5 * MB, png: 5 * MB, webp: 5 * MB, gif: 8 * MB, mp4: 15 * MB, webm: 15 * MB, mp3: 8 * MB, ogg: 8 * MB, woff2: 2 * MB, ttf: 2 * MB, otf: 2 * MB },
+  noValido: 'Ese archivo no vale: tiene que ser una imagen (JPG, PNG, WebP o GIF), un vídeo (MP4 o WebM), un sonido (MP3 u OGG) o una fuente (WOFF2, TTF u OTF).',
+  demasiadoGrande: 'Ese archivo es demasiado grande (imágenes hasta 5 MB, GIF hasta 8, vídeos hasta 15, sonidos hasta 8 y fuentes hasta 2).',
 };
 
 /** Los formatos que admite cada clase de recurso. */
 const IMAGEN: FormatoArchivo[] = ['jpg', 'png', 'webp', 'gif'];
 const VIDEO: FormatoArchivo[] = ['mp4', 'webm'];
 const AUDIO: FormatoArchivo[] = ['mp3', 'ogg'];
-const FUENTE: FormatoArchivo[] = ['woff2'];
+const FUENTE: FormatoArchivo[] = ['woff2', 'ttf', 'otf'];
 
 /** El nombre limpio (sin espacios de más), o por qué no vale. */
 export function nombreDeSkin(valor: unknown): { nombre: string } | { error: string } {
