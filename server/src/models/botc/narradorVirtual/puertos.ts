@@ -5,9 +5,9 @@
 
 import type { CausaMuerte } from '../partida/diario';
 import type { Alineamiento } from '../partida/alineamiento';
-import type { BorradorDespertar } from '../partida/mensajeDespertar';
-import type { CambiosAjustes } from '../partida/Configuracion';
-import type { CambioAsientos } from '../sala/Sala';
+import type { BorradorDespertarDto } from '../../../dto/botc/sala/BorradorDespertarDto';
+import type { CambioAsientosDto } from '../../../dto/botc/sala/CambioAsientosDto';
+import type { CambiosAjustesDto } from '../../../dto/botc/sala/CambiosAjustesDto';
 
 /**
  * El narrador virtual en la plaza: hace lo que haría un narrador, por los mismos
@@ -15,7 +15,7 @@ import type { CambioAsientos } from '../sala/Sala';
  */
 export interface Narrador {
   /** Cambia los asientos (añadir, quitar, mover a alguien…). */
-  asientos(cambio: CambioAsientos): Promise<RespuestaAccion>;
+  asientos(cambio: CambioAsientosDto): Promise<RespuestaAccion>;
   /** Responde a quien pide ver el grimorio. */
   accesoGrimorio(participanteId: string, conceder: boolean): Promise<RespuestaAccion>;
   /** Llena la bolsa con estos personajes (los que ha elegido). */
@@ -50,11 +50,11 @@ export interface Narrador {
   /** Abre el despertar de un asiento. */
   despertar(jugadorId: string): Promise<RespuestaAccion>;
   /** Manda un mensaje al despertar de un asiento (ver Partida.enviarAlDespertar). */
-  enviarDespertar(jugadorId: string, mensaje: BorradorDespertar): Promise<RespuestaAccion>;
+  enviarDespertar(jugadorId: string, mensaje: BorradorDespertarDto): Promise<RespuestaAccion>;
   /** El despertar guiado de una fila del orden de noche, si está listo. */
   despertarHabilidad(personajeId: string): Promise<RespuestaAccion>;
   /** El despertar guiado, revisado: lo que se manda al de esa fila. */
-  resolverHabilidad(personajeId: string, mensaje: BorradorDespertar): Promise<RespuestaAccion>;
+  resolverHabilidad(personajeId: string, mensaje: BorradorDespertarDto): Promise<RespuestaAccion>;
   /** El Imp se ha elegido a sí mismo: el nuevo es el de ese asiento. */
   nuevoImp(jugadorId: string): Promise<RespuestaAccion>;
   /** Da la palabra a un participante (null: a todos). */
@@ -73,7 +73,7 @@ export interface Narrador {
   /** Carga uno de los guiones por defecto. */
   cambiarGuion(predeterminado: string): Promise<RespuestaAccion>;
   /** Cambia los ajustes de la partida. */
-  configurar(cambios: CambiosAjustes): Promise<RespuestaAccion>;
+  configurar(cambios: CambiosAjustesDto): Promise<RespuestaAccion>;
   /** Abre o cierra las conversaciones privadas. */
   privados(abiertos: boolean): Promise<RespuestaAccion>;
   /** Reparte al azar los personajes de la bolsa entre los asientos. */

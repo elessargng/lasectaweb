@@ -1,5 +1,5 @@
 import { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
-import { limpiarNombreSala, SALA_AVATAR_INVITADO, type Participante, type SalaLlegada } from '../../../models/botc/sala/Participantes';
+import { limpiarNombreSala, SALA_AVATAR_INVITADO, type Participante } from '../../../models/botc/sala/Participantes';
 import { resumenPartida } from '../../../models/botc/partida/proyecciones/resumenPartida';
 import { temporizadorReal, type RespuestaAccion } from '../../../models/botc/narradorVirtual/puertos';
 import { ChatError, ChatService } from './ChatService';
@@ -22,6 +22,7 @@ import { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaModel';
 import { BolsasRecientesModel } from '../../../models/botc/sala/BolsasRecientesModel';
 import { dependenciasDeLaSala } from './dependenciasSala';
 import { VERSION_PARTIDA_GUARDADA, type DependenciasSala, type DifusorSala, type PartidaGuardada } from './puertos';
+import type { SalaLlegadaDto } from '../../../dto/botc/sala/SalaLlegadaDto';
 
 /** Quien llega a la sala, antes de entrar. */
 export interface PeticionLlegada {
@@ -254,7 +255,7 @@ export class SalaService {
    * Identifica a quien llega: con su cuenta o, sin ella, con el nombre con el que
    * entra, que no puede usar ya otro. Aún no entra (ver conectar).
    */
-  async llegada({ usuario, nombre, alias, avatar, clienteId }: PeticionLlegada): Promise<SalaLlegada | { error: ErrorLlegada }> {
+  async llegada({ usuario, nombre, alias, avatar, clienteId }: PeticionLlegada): Promise<SalaLlegadaDto | { error: ErrorLlegada }> {
     const { imagenes } = this;
     const { contarPartidas, avatarDe } = this.deps;
     if (usuario) {
@@ -271,7 +272,7 @@ export class SalaService {
     }
     const nombreBase = limpiarNombreSala(nombre);
     if (!nombreBase) return { error: 'SIN_NOMBRE' };
-    const llegada: SalaLlegada = {
+    const llegada: SalaLlegadaDto = {
       cuenta: null,
       nombreBase,
       alias: limpiarNombreSala(alias),
@@ -290,7 +291,7 @@ export class SalaService {
    * llegan el guion, la sala y lo que puede leer del chat. Si su cuenta ya estaba en
    * la sala desde otra conexión, a esa se la saca.
    */
-  conectar(conexion: string, clienteId: string | null, llegada: SalaLlegada): string {
+  conectar(conexion: string, clienteId: string | null, llegada: SalaLlegadaDto): string {
     this.difusor.guion(this.juego.partida.guion.actual(), conexion);
     const { clave, expulsar } = this.juego.sala.participantes.conectar(conexion, clienteId, llegada, (c) => this.difusor.sigueAbierta(c));
     if (expulsar) this.difusor.expulsar(expulsar, 'otraConexion');

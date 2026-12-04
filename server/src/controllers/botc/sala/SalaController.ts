@@ -1,8 +1,8 @@
-import type { SalaLlegada } from '../../../models/botc/sala/Participantes';
 import type { Responder, SalaService } from '../../../services/botc/sala/SalaService';
 import type { PaseVideo } from '../../../services/botc/sala/VideollamadaService';
 import type { ResultadoAccion } from '../../../views/tipos/botc/sala/ResultadoAccion';
 import { usuarioDelToken } from '../../middlewares/auth';
+import type { SalaLlegadaDto } from '../../../dto/botc/sala/SalaLlegadaDto';
 
 /** Quién pide algo (como req.user en la API): su clave en la sala y su conexión. */
 export interface Sesion {
@@ -12,7 +12,7 @@ export interface Sesion {
 
 /** Con qué se llega a la sala, ya comprobado: con esto se entra al conectar. */
 export interface Credenciales {
-  llegada: SalaLlegada;
+  llegada: SalaLlegadaDto;
   clienteId: string | null;
 }
 

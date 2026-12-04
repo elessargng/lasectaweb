@@ -1,8 +1,8 @@
-import type { BorradorDespertar } from '../../../models/botc/partida/mensajeDespertar';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_NOCHE, type UsoNoche, PERMISOS } from '../../../models/botc/sala/usos/noche';
+import type { BorradorDespertarDto } from '../../../dto/botc/sala/BorradorDespertarDto';
 
 /**
  * Los casos de uso de la noche: los despertares (también los guiados), el nuevo Imp
@@ -43,7 +43,7 @@ export class NocheService {
    * Un mensaje en un despertar (ver Partida.enviarAlDespertar): el narrador, a los de
    * esos asientos; el jugador, al narrador en el suyo (`jugadorIds` no cuenta).
    */
-  enviar(yoId: string, jugadorIds: readonly string[], borrador: BorradorDespertar): ResultadoUso {
+  enviar(yoId: string, jugadorIds: readonly string[], borrador: BorradorDespertarDto): ResultadoUso {
     return this.usos.hacer(yoId, 'noche:enviar', () => {
       const yo = this.juego.sala.participantes.buscar(yoId)!;
       const de = yo.rol === 'narrador' ? { narrador: [...jugadorIds], virtual: yo.persona.tipo === 'virtual' } : { jugador: yoId };
@@ -57,7 +57,7 @@ export class NocheService {
   }
 
   /** El despertar guiado, revisado: lo que ha decidido el narrador para una fila que había que revisar. */
-  resolverHabilidad(yoId: string, personajeId: string, borrador: BorradorDespertar): ResultadoUso {
+  resolverHabilidad(yoId: string, personajeId: string, borrador: BorradorDespertarDto): ResultadoUso {
     return this.usos.hacer(yoId, 'noche:resolverHabilidad', () => this.juego.partida.resolverHabilidad(personajeId, borrador));
   }
 

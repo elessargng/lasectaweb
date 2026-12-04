@@ -1,9 +1,9 @@
-import type { BorradorDespertar } from '../../../models/botc/partida/mensajeDespertar';
 import type { NocheService } from '../../../services/botc/sala/NocheService';
 import type { Responder } from '../../../services/botc/sala/SalaService';
 import type { ResultadoAccion } from '../../../views/tipos/botc/sala/ResultadoAccion';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
+import type { BorradorDespertarDto } from '../../../dto/botc/sala/BorradorDespertarDto';
 
 const ASIENTO_DESCONOCIDO: Fallo = { ok: false, error: 'Ese asiento ya no existe.' };
 const SIN_HABILIDAD: Fallo = { ok: false, error: 'Ese personaje no se despierta solo.' };
@@ -15,7 +15,7 @@ const textos = (valor: unknown): string[] | undefined =>
   Array.isArray(valor) && valor.every((v) => typeof v === 'string') ? valor : undefined;
 
 /** Lo que se quiere mandar a un despertar: lo que no es del tipo que toca, como si no estuviera (el dominio dice qué falta). */
-function borrador(peticion: unknown): BorradorDespertar {
+function borrador(peticion: unknown): BorradorDespertarDto {
   const { ficha, tarjeta, jugadores, personajes, texto: escrito, alineamiento } = campos(peticion);
   return {
     ficha: texto(ficha),

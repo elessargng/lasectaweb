@@ -1,4 +1,3 @@
-import type { CambiosAjustes } from '../../../models/botc/partida/Configuracion';
 import { GuionInvalidoError } from '../../../models/botc/catalogo/GuionInvalidoError';
 import { leerDataUrl } from '../../../models/comun/imagenes';
 import { FONDO_SALA } from '../../../models/botc/sala/imagenes';
@@ -8,6 +7,7 @@ import type { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaMo
 import type { ImagenesBiblioteca, ServicioGuiones } from './puertos';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_PREPARACION, type UsoPreparacion, type PeticionFondo, PERMISOS } from '../../../models/botc/sala/usos/preparacion';
+import type { CambiosAjustesDto } from '../../../dto/botc/sala/CambiosAjustesDto';
 
 /** Lo que usa la preparación de fuera: los guiones y las imágenes. */
 export interface DependenciasPreparacion {
@@ -47,7 +47,7 @@ export class PreparacionService {
   }
 
   /** Los ajustes de la partida (Preferencias > Partida). La cuenta atrás no se configura: siempre es de 3 a 0. */
-  configurar(yoId: string, cambios: CambiosAjustes): ResultadoUso {
+  configurar(yoId: string, cambios: CambiosAjustesDto): ResultadoUso {
     return this.usos.hacer(yoId, 'preparacion:configurar', () => this.juego.partida.configurar(cambios));
   }
 

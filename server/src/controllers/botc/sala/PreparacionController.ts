@@ -1,16 +1,16 @@
-import type { CambiosAjustes } from '../../../models/botc/partida/Configuracion';
 import type { PreparacionService } from '../../../services/botc/sala/PreparacionService';
 import type { Responder } from '../../../services/botc/sala/SalaService';
 import type { ResultadoAccion } from '../../../views/tipos/botc/sala/ResultadoAccion';
 import { campos, como, comoAsincrono, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
+import type { CambiosAjustesDto } from '../../../dto/botc/sala/CambiosAjustesDto';
 
 const AJUSTE_DESCONOCIDO: Fallo = { ok: false, error: 'Ajuste desconocido.' };
 
 /** Los ajustes que llegan, si son del tipo que toca (lo que no viene, no se cambia); si no, null. */
-function ajustes(peticion: unknown): CambiosAjustes | null {
+function ajustes(peticion: unknown): CambiosAjustesDto | null {
   const { grimorioJugadores, segundosPorFicha, mensajes, ocultarCamarasConversacion } = campos(peticion);
-  const cambios: CambiosAjustes = {};
+  const cambios: CambiosAjustesDto = {};
   if (grimorioJugadores !== undefined) {
     if (typeof grimorioJugadores !== 'boolean') return null;
     cambios.grimorioJugadores = grimorioJugadores;
@@ -21,7 +21,7 @@ function ajustes(peticion: unknown): CambiosAjustes | null {
   }
   if (mensajes !== undefined) {
     if (typeof mensajes !== 'string') return null;
-    cambios.mensajes = mensajes as CambiosAjustes['mensajes'];
+    cambios.mensajes = mensajes as CambiosAjustesDto['mensajes'];
   }
   if (ocultarCamarasConversacion !== undefined) {
     if (typeof ocultarCamarasConversacion !== 'boolean') return null;

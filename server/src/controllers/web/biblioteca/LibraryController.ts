@@ -1,8 +1,28 @@
 import { Request, Response } from 'express';
 import { LibraryService } from '../../../services/web/biblioteca/LibraryService';
 import { AuthRequest } from '../../middlewares/auth';
-import { parseAllowedRoles } from '../../../models/web/biblioteca/libraryAccess';
 import { Controlador, Delete, Get, Post, Put } from '../../rutas/decoradores';
+
+/**
+ * Normaliza los roles recibidos por la API: llegan como array (JSON) o como
+ * cadena (multipart/form-data), y solo tienen sentido con accessLevel 'roles'.
+ */
+function parseAllowedRoles(raw: unknown): string[] | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (Array.isArray(raw)) return raw.map(r => String(r).trim()).filter(Boolean);
+
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(r => String(r).trim()).filter(Boolean);
+    } catch {
+      // No era JSON: interpretarlo como lista separada por comas
+    }
+    return raw.split(',').map(r => r.trim()).filter(Boolean);
+  }
+
+  return undefined;
+}
 
 @Controlador('/library')
 export class LibraryController {

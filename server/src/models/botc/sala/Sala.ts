@@ -1,12 +1,10 @@
 import { barajar, type Azar } from '../partida/azar';
 import { Jugador } from '../partida/Jugador';
 import { Participantes } from './Participantes';
+import type { CambioAsientosDto } from '../../../dto/botc/sala/CambioAsientosDto';
 
 /** Asientos de la plaza: con cuántos empieza la sala y cuántos puede tener. */
 export const SALA_ASIENTOS = { inicial: 7, min: 0, max: 20 };
-
-/** Un cambio en los asientos (ver Sala.cambiarAsientos). */
-export type CambioAsientos = { cambio: 'añadir' | 'quitar' | 'mezclar' } | { cambio: 'mover'; desde: string; hasta: string };
 
 /** Qué jugador se ha quitado de la plaza (al quitar su asiento). */
 export type OyenteQuitar = (jugador: Jugador) => void;
@@ -133,14 +131,14 @@ export class Sala {
    * están sentados o mueve a uno a otro asiento (intercambiándolos si está ocupado).
    * Devuelve el error, si lo hay.
    */
-  cambiarAsientos(cambio: CambioAsientos): string | null {
+  cambiarAsientos(cambio: CambioAsientosDto): string | null {
     switch (cambio.cambio) {
       case 'añadir':
         return this.anadirAsiento();
       case 'quitar':
         return this.quitarAsiento() ? null : 'La plaza ya no tiene asientos.';
       case 'mover':
-        return this.moverOcupante(cambio.desde, cambio.hasta);
+        return cambio.desde && cambio.hasta ? this.moverOcupante(cambio.desde, cambio.hasta) : 'Ese asiento ya no existe.';
       case 'mezclar':
         return this.mezclar() > 0 ? null : 'No hay nadie sentado para mezclar.';
     }

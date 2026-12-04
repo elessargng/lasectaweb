@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import { TraduccionService } from '../../../services/botc/catalogo/TraduccionService';
-import { GENEROS, GENERO_POR_DEFECTO } from '../../../models/botc/catalogo/Genero';
 import { Controlador, Get } from '../../rutas/decoradores';
 
 /** Rutas HTTP de los idiomas de los personajes. Solo traduce HTTP ↔ servicio. */
@@ -25,8 +24,7 @@ export class TraduccionController {
   @Get('/:id/traducciones', { respuesta: 'TraduccionesDeIdiomaDto' })
   traducciones = async (req: Request, res: Response): Promise<void> => {
     try {
-      const genero = GENEROS.find((g) => g === req.query.genero) ?? GENERO_POR_DEFECTO;
-      const resultado = await this.traduccionService.deIdioma(String(req.params.id), genero);
+      const resultado = await this.traduccionService.deIdioma(String(req.params.id), req.query.genero);
       if (!resultado) {
         res.status(404).json({ error: 'Idioma no encontrado' });
         return;

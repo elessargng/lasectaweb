@@ -12,11 +12,11 @@ import { TIPOS_NPC, type TipoPersonaje } from '../catalogo/TipoPersonaje';
 import type { Participante } from '../sala/Participantes';
 import type { Sala } from '../sala/Sala';
 import { AccesoGrimorio } from './AccesoGrimorio';
-import { Configuracion, cambiosNoValen, type CambiosAjustes } from './Configuracion';
+import { Configuracion, cambiosNoValen } from './Configuracion';
 import { Declaraciones } from './Declaraciones';
 import { DespertarGuiado, errorDeEleccion } from './DespertarGuiado';
-import { componerMensaje, type BorradorDespertar } from './mensajeDespertar';
-import { componerGrimorio, type BorradorFicha } from './grimorioEnviado';
+import { componerMensaje } from './mensajeDespertar';
+import { componerGrimorio } from './grimorioEnviado';
 import { Despertares } from './Despertares';
 import { Entregas } from './Entregas';
 import type { Diario } from './eventos';
@@ -42,6 +42,9 @@ import { Bolsa } from './Bolsa';
 import { Revelacion } from './Revelacion';
 import { Senalamientos } from './Senalamientos';
 import type { EstadoJugador, Jugador } from './Jugador';
+import type { BorradorFichaDto } from '../../../dto/botc/sala/BorradorFichaDto';
+import type { BorradorDespertarDto } from '../../../dto/botc/sala/BorradorDespertarDto';
+import type { CambiosAjustesDto } from '../../../dto/botc/sala/CambiosAjustesDto';
 
 /** Tras una ejecución, la partida parece acabada: gana un bando, o quedan dos vivos (ver Partida.ejecutar). */
 export type FinPropuesto = Alineamiento | 'dosVivos';
@@ -259,7 +262,7 @@ export class Partida {
    * Cambia los ajustes de la partida (ver cambiosNoValen). Con narrador virtual, los
    * jugadores siempre tienen su grimorio. Devuelve el error, si lo hay.
    */
-  configurar(cambios: CambiosAjustes): string | null {
+  configurar(cambios: CambiosAjustesDto): string | null {
     const error = cambiosNoValen(cambios);
     if (error) return error;
     if (cambios.grimorioJugadores === false && this.entorno.hayNarradorVirtual()) return 'Con narrador virtual, los jugadores siempre tienen su grimorio.';
@@ -441,7 +444,7 @@ export class Partida {
    */
   enviarAlDespertar(
     de: { narrador: string[]; virtual: boolean } | { jugador: string },
-    borrador: BorradorDespertar,
+    borrador: BorradorDespertarDto,
   ): string | null {
     const narra = 'narrador' in de;
     const jugadorIds = narra ? de.narrador : [this.despertares.asientoDespiertoDe(de.jugador)].filter((id): id is string => !!id);
@@ -484,7 +487,7 @@ export class Partida {
    * El despertar guiado, revisado: el narrador manda lo que ha decidido (una de las
    * opciones, o cambiada) al de una fila que había que revisar. Devuelve el error, si lo hay.
    */
-  resolverHabilidad(personajeId: string, borrador: BorradorDespertar): string | null {
+  resolverHabilidad(personajeId: string, borrador: BorradorDespertarDto): string | null {
     const mensaje = this.componerMensaje(borrador, true);
     return 'error' in mensaje ? mensaje.error : this.guiado.resolver(personajeId, mensaje);
   }
@@ -495,7 +498,7 @@ export class Partida {
   }
 
   /** El mensaje de un despertar, limpio (ver componerMensaje); con tarjetas, si lo manda el narrador. */
-  private componerMensaje(borrador: BorradorDespertar, conTarjetas: boolean) {
+  private componerMensaje(borrador: BorradorDespertarDto, conTarjetas: boolean) {
     return componerMensaje(borrador, conTarjetas, { hayAsiento: (id) => !!this.sala.jugador(id), personaje: (id) => this.guion.personaje(id) });
   }
 
@@ -729,7 +732,7 @@ export class Partida {
    * del de la partida que el narrador puede haber cambiado (ver componerGrimorio).
    * Devuelve el error, si lo hay.
    */
-  enviarGrimorio(jugadorId: string, fichas: readonly BorradorFicha[], faroles: readonly string[]): string | null {
+  enviarGrimorio(jugadorId: string, fichas: readonly BorradorFichaDto[], faroles: readonly string[]): string | null {
     const destino = this.plaza().find((a) => a.id === jugadorId);
     if (!destino) return 'Ese asiento ya no existe.';
     if (!destino.participanteId) return 'En ese asiento no hay nadie a quien enviárselo.';

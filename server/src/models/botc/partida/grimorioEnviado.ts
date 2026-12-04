@@ -5,23 +5,7 @@ import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
 import { SALA_ASIENTOS } from '../sala/Sala';
 import type { FichaEnviada } from './Entregas';
 import { MAX_RECORDATORIOS } from './Grimorio';
-
-/** Un recordatorio de una ficha del grimorio que se envía, tal cual se pide. */
-export interface BorradorRecordatorio {
-  personaje?: string;
-  indice?: number;
-  texto?: string;
-  icono?: unknown;
-}
-
-/** Una ficha del grimorio que se envía, tal cual se pide (lo que no es del tipo que toca, como si no estuviera). */
-export interface BorradorFicha {
-  jugadorId?: string;
-  personaje?: string | null;
-  alineamiento?: string;
-  muerto?: boolean;
-  recordatorios?: readonly BorradorRecordatorio[];
-}
+import type { BorradorFichaDto } from '../../../dto/botc/sala/BorradorFichaDto';
 
 /** Lo que necesita saber de la partida para componer el grimorio. */
 export interface EntornoGrimorioEnviado {
@@ -40,7 +24,7 @@ export interface EntornoGrimorioEnviado {
  * (y un icono del guion); los faroles, del guion. Si algo no cuadra, el error.
  */
 export function componerGrimorio(
-  fichas: readonly BorradorFicha[],
+  fichas: readonly BorradorFichaDto[],
   faroles: readonly string[],
   entorno: EntornoGrimorioEnviado,
 ): { error: string } | { fichas: FichaEnviada[]; faroles: string[] } {

@@ -136,8 +136,8 @@ describe('TraduccionService y GuionService', () => {
       falso({}),
     );
     expect((await servicio.disponibles()).map((i) => i.id)).toEqual(['en', 'ca']);
-    expect(await servicio.deIdioma('en', 'masculino' as never)).toMatchObject({ idioma: { id: 'en' }, traducciones: [] });
-    expect(await servicio.deIdioma('xx', 'masculino' as never)).toBeNull();
+    expect(await servicio.deIdioma('en', 'masculino')).toMatchObject({ idioma: { id: 'en' }, traducciones: [] });
+    expect(await servicio.deIdioma('xx', 'masculino')).toBeNull();
   });
 
   it('un guion importado trae sus personajes del catálogo, su orden de noche y las reglas del Djinn entre ellos', async () => {

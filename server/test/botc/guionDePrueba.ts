@@ -3,7 +3,7 @@ import type { PersonajeDeGuion } from '../../src/models/botc/catalogo/PersonajeD
 import type { TipoPersonaje } from '../../src/models/botc/catalogo/TipoPersonaje';
 import { Bolsa, type PoderDe } from '../../src/models/botc/partida/Bolsa';
 import { PODERES_BOLSA } from '../../src/models/botc/personajes';
-import type { SalaLlegada } from '../../src/models/botc/sala/Participantes';
+import type { SalaLlegadaDto } from '../../src/dto/botc/sala/SalaLlegadaDto';
 
 /** Un personaje del guion con lo mínimo: su id, su tipo y sus recordatorios. */
 export const personaje = (id: string, tipo: TipoPersonaje, recordatorios: string[] = []): PersonajeDeGuion => ({
@@ -63,7 +63,7 @@ export const guionDePrueba = (): GuionResuelto => ({
 /** Los 7 de la bolsa de una partida de 7: 5 aldeanos, 1 esbirro y 1 demonio. */
 export const BOLSA_DE_SIETE = ['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'poisoner', 'imp'];
 
-export const invitado = (nombre: string): SalaLlegada => ({
+export const invitado = (nombre: string): SalaLlegadaDto => ({
   cuenta: null,
   nombreBase: nombre,
   alias: '',
@@ -71,7 +71,7 @@ export const invitado = (nombre: string): SalaLlegada => ({
   avatarElegido: null,
 });
 
-export const conCuenta = (userId: string, nombre: string, partidasJugadas: number | null = 20): SalaLlegada => ({
+export const conCuenta = (userId: string, nombre: string, partidasJugadas: number | null = 20): SalaLlegadaDto => ({
   cuenta: { usuarioId: userId, partidasJugadas },
   nombreBase: nombre,
   alias: '',

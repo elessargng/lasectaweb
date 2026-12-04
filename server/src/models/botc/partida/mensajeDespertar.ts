@@ -7,23 +7,10 @@ import {
   type TarjetaDespertar,
 } from './despertar';
 import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
+import type { BorradorDespertarDto } from '../../../dto/botc/sala/BorradorDespertarDto';
 
 /** Largo máximo del texto «Personalizado» al despertar. */
 export const SALA_TEXTO_DESPERTAR_MAX = 200;
-
-/**
- * Lo que se quiere mandar a un despertar, tal cual se pide: una ficha o una
- * tarjeta, y lo que lleve (asientos, personajes, texto, alineamiento). Lo que no
- * lleva puede faltar o ser null (un EnvioDespertar ya compuesto también vale).
- */
-export interface BorradorDespertar {
-  ficha?: string | null;
-  tarjeta?: string | null;
-  jugadores?: readonly string[];
-  personajes?: readonly string[];
-  texto?: string | null;
-  alineamiento?: string | null;
-}
 
 /** Lo que necesita saber de la partida para componer un mensaje. */
 export interface EntornoMensaje {
@@ -40,7 +27,7 @@ export interface EntornoMensaje {
  * cuadra, el error.
  */
 export function componerMensaje(
-  borrador: BorradorDespertar,
+  borrador: BorradorDespertarDto,
   conTarjetas: boolean,
   entorno: EntornoMensaje,
 ): { error: string } | EnvioDespertar {

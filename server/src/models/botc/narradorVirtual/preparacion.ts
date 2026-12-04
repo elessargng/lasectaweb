@@ -20,7 +20,7 @@ import type { Decision } from './estrategias/EstrategiaNarrador';
 import { instruccionesBolsa } from './estrategias/instruccionesJarvis';
 import type { SalaDeJuego } from '../SalaDeJuego';
 import type { Azar, Narrador } from './puertos';
-import type { CambioAsientos } from '../sala/Sala';
+import type { CambioAsientosDto } from '../../../dto/botc/sala/CambioAsientosDto';
 
 /** Lo que ha salido pero no va en la bolsa (el Borracho) y el aldeano que cree ser (su ficha sí va). */
 export interface FueraDeLaBolsa {
@@ -42,7 +42,7 @@ export async function prepararPartida(
   { guion, jugadores, azar, recientes }: { guion: string; jugadores: number; azar: Azar; recientes: readonly (readonly string[])[] },
 ): Promise<{ error: string } | { personajes: string[]; fuera: FueraDeLaBolsa[] }> {
   const { partida } = juego;
-  const cambiarAsientos = async (cambio: CambioAsientos) => {
+  const cambiarAsientos = async (cambio: CambioAsientosDto) => {
     const r = await plaza.asientos(cambio);
     if (!r.ok) throw new Error(r.error);
   };

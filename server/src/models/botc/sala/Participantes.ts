@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { type IdNarradorVirtual } from '../narradorVirtual/narradores';
 import { SALA_ESTILOS_MANO, SALA_PARTIDAS_NOVATO, usuarioDe, type Persona, type FormaMano, type Rol } from './persona';
+import type { SalaLlegadaDto } from '../../../dto/botc/sala/SalaLlegadaDto';
 
 /** Margen para volver tras una desconexión (recarga, red caída) sin perder el papel. */
 export const SALA_GRACIA_MS = 20_000;
@@ -29,29 +30,15 @@ export const SALA_AVATARES = [
 /** El que llevan los invitados mientras no elijan otro: el logo de La Secta. */
 export const SALA_AVATAR_INVITADO = '/logo-2.png';
 
-/** Quién se conecta, según el token o el nombre de invitado. */
-export interface SalaLlegada {
-  /** Con la que entra (null: invitado), con las partidas que ha jugado (null si no se sabe). */
-  cuenta: { usuarioId: string; partidasJugadas: number | null } | null;
-  /** Su nombre de usuario, o el nombre con el que entra el invitado. */
-  nombreBase: string;
-  /** Nombre que prefiere mostrar en la sala (vacío: el base). */
-  alias: string;
-  /** El que lleva si no elige otro: el de su cuenta en la web (null si no tiene) o, si es invitado, el logo. */
-  avatarPorDefecto: string | null;
-  /** El que eligió para la sala (ver `SALA_AVATARES`); null: el por defecto. */
-  avatarElegido: string | null;
-}
-
 /** Con menos de SALA_PARTIDAS_NOVATO partidas (si no se sabe cuántas, no). */
 const esNovato = (partidas: number | null) => partidas !== null && partidas < SALA_PARTIDAS_NOVATO;
 
 /** Quién es el que llega: un usuario con su cuenta o un invitado. */
-const personaDe = ({ cuenta }: SalaLlegada): Persona =>
+const personaDe = ({ cuenta }: SalaLlegadaDto): Persona =>
   cuenta ? { tipo: 'usuario', usuarioId: cuenta.usuarioId, novato: esNovato(cuenta.partidasJugadas) } : { tipo: 'invitado' };
 
 /** Si el que llega es la persona de una entrada: el mismo usuario, o los dos invitados. */
-const esLaMisma = (persona: Persona, llegada: SalaLlegada) =>
+const esLaMisma = (persona: Persona, llegada: SalaLlegadaDto) =>
   llegada.cuenta ? usuarioDe(persona) === llegada.cuenta.usuarioId : persona.tipo === 'invitado';
 
 /**
@@ -156,7 +143,7 @@ export class Participantes {
   conectar(
     socketId: string,
     clienteId: string | null,
-    llegada: SalaLlegada,
+    llegada: SalaLlegadaDto,
     /** Si una conexión sigue abierta; una entrada con una conexión muerta se puede recuperar. */
     conexionViva: (socketId: string) => boolean,
   ): { clave: string; id: string; expulsar: string | null } {
@@ -252,7 +239,7 @@ export class Participantes {
   }
 
   /** La conexión nueva se queda con la entrada: mismo participante y papel. */
-  private retomar(entrada: Entrada, socketId: string, llegada: SalaLlegada): void {
+  private retomar(entrada: Entrada, socketId: string, llegada: SalaLlegadaDto): void {
     if (entrada.expulsion) clearTimeout(entrada.expulsion);
     entrada.expulsion = null;
     entrada.socketId = socketId;

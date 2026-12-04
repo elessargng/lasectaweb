@@ -1,15 +1,15 @@
-import type { CambioAsientos } from '../../../models/botc/sala/Sala';
 import type { ParticipantesService } from '../../../services/botc/sala/ParticipantesService';
 import type { Responder } from '../../../services/botc/sala/SalaService';
 import type { ResultadoAccion } from '../../../views/tipos/botc/sala/ResultadoAccion';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
+import type { CambioAsientosDto } from '../../../dto/botc/sala/CambioAsientosDto';
 
 const ESTADO_DESCONOCIDO: Fallo = { ok: false, error: 'Estado desconocido.' };
 const FUERA_DE_LA_SALA: Fallo = { ok: false, error: 'Esa persona ya no está en la sala.' };
 
 /** El cambio de asientos que se pide, o null si no se entiende. */
-function cambioAsientos(peticion: unknown): CambioAsientos | null {
+function cambioAsientos(peticion: unknown): CambioAsientosDto | null {
   const { cambio, desde, hasta } = campos(peticion);
   if (cambio === 'añadir' || cambio === 'quitar' || cambio === 'mezclar') return { cambio };
   if (cambio === 'mover' && typeof desde === 'string' && typeof hasta === 'string') return { cambio, desde, hasta };

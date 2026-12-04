@@ -90,8 +90,8 @@ describe('arquitectura', () => {
     expect(sinRuta, 'Estos manejadores no tienen ruta: @Get(…) encima y @Controlador(…) en la clase').toEqual([]);
   });
 
-  it('los controladores no usan los repositorios ni la infraestructura: piden todo a su servicio', () => {
-    const fuera = archivos('controllers').filter((f) => importsDe(f).some((i) => /^(repositories|infra)(\/|$)/.test(i)));
+  it('los controladores no usan los modelos, los repositorios ni la infraestructura: piden todo a su servicio (lo que le pasan, en dto)', () => {
+    const fuera = archivos('controllers').filter((f) => importsDe(f).some((i) => /^(models|repositories|infra)(\/|$)/.test(i)));
     expect(fuera, 'Estos controladores se saltan el servicio').toEqual([]);
   });
 
@@ -236,6 +236,11 @@ describe('arquitectura', () => {
         }),
       );
       expect(fuera).toEqual([]);
+    });
+
+    it('las reglas del modelo no conocen ni las interfaces de los repositorios: solo las clases XModel', () => {
+      const fuera = archivos('models').filter((f) => !modelos.includes(f) && importsDe(f).some((i) => i.startsWith('interfaces/repositories/')));
+      expect(fuera, 'Estas reglas usan un repositorio: que lo haga su XModel').toEqual([]);
     });
 
     it('los servicios no guardan repositorios: con ellos construyen sus modelos', () => {

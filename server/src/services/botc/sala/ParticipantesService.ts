@@ -1,9 +1,9 @@
-import type { CambioAsientos } from '../../../models/botc/sala/Sala';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
 import type { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaModel';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_PARTICIPANTES, type UsoParticipantes, PERMISOS } from '../../../models/botc/sala/usos/participantes';
+import type { CambioAsientosDto } from '../../../dto/botc/sala/CambioAsientosDto';
 
 /**
  * Los casos de uso de quién está en la sala y dónde: el nombre, el avatar, la mano,
@@ -155,7 +155,7 @@ export class ParticipantesService {
   }
 
   /** Cambia los asientos (ver Sala.cambiarAsientos). */
-  asientos(yoId: string, cambio: CambioAsientos): ResultadoUso {
+  asientos(yoId: string, cambio: CambioAsientosDto): ResultadoUso {
     return this.usos.hacer(yoId, 'sala:asientos', () => this.juego.sala.cambiarAsientos(cambio));
   }
 

@@ -1,9 +1,10 @@
-import type { BorradorFicha, BorradorRecordatorio } from '../../../models/botc/partida/grimorioEnviado';
 import type { GrimorioService } from '../../../services/botc/sala/GrimorioService';
 import type { Responder } from '../../../services/botc/sala/SalaService';
 import type { ResultadoAccion } from '../../../views/tipos/botc/sala/ResultadoAccion';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
+import type { BorradorRecordatorioDto } from '../../../dto/botc/sala/BorradorRecordatorioDto';
+import type { BorradorFichaDto } from '../../../dto/botc/sala/BorradorFichaDto';
 
 const ASIENTO_DESCONOCIDO: Fallo = { ok: false, error: 'Ese asiento ya no existe.' };
 const ESTADO_DESCONOCIDO: Fallo = { ok: false, error: 'Estado desconocido.' };
@@ -14,13 +15,13 @@ const cadena = (valor: unknown): string => (typeof valor === 'string' ? valor : 
 const texto = (valor: unknown): string | undefined => (typeof valor === 'string' ? valor : undefined);
 
 /** Un recordatorio de una ficha que se envía: lo que no es del tipo que toca, como si no estuviera. */
-function recordatorio(valor: unknown): BorradorRecordatorio {
+function recordatorio(valor: unknown): BorradorRecordatorioDto {
   const { personaje, indice, texto: escrito, icono } = campos(valor);
   return { personaje: texto(personaje), indice: typeof indice === 'number' ? indice : undefined, texto: texto(escrito), icono };
 }
 
 /** Una ficha que se envía: lo que no es del tipo que toca, como si no estuviera (el dominio dice qué falta). */
-function ficha(valor: unknown): BorradorFicha {
+function ficha(valor: unknown): BorradorFichaDto {
   const { jugadorId, personaje, alineamiento, muerto, recordatorios } = campos(valor);
   return {
     jugadorId: texto(jugadorId),

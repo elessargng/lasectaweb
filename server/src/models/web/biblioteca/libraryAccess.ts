@@ -85,27 +85,6 @@ export function seccionesVisibles(sections: LibrarySectionDto[], ctx: AccessCont
 }
 
 /**
- * Normaliza los roles recibidos por la API: llegan como array (JSON) o como
- * cadena (multipart/form-data), y solo tienen sentido con accessLevel 'roles'.
- */
-export function parseAllowedRoles(raw: unknown): string[] | undefined {
-  if (raw === undefined || raw === null) return undefined;
-  if (Array.isArray(raw)) return raw.map(r => String(r).trim()).filter(Boolean);
-
-  if (typeof raw === 'string') {
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed.map(r => String(r).trim()).filter(Boolean);
-    } catch {
-      // No era JSON: interpretarlo como lista separada por comas
-    }
-    return raw.split(',').map(r => r.trim()).filter(Boolean);
-  }
-
-  return undefined;
-}
-
-/**
  * El acceso con que se guarda algo nuevo: 'all' si no se dice, y los roles solo
  * si el acceso es por roles (en otro nivel no significan nada y, si luego se
  * pasara a 'roles', volverían sin que nadie los hubiera elegido).

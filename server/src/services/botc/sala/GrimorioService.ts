@@ -1,10 +1,10 @@
 import type { CausaMuerte } from '../../../models/botc/partida/diario';
 import type { Alineamiento } from '../../../models/botc/partida/alineamiento';
-import type { BorradorFicha } from '../../../models/botc/partida/grimorioEnviado';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_GRIMORIO, type UsoGrimorio, PERMISOS } from '../../../models/botc/sala/usos/grimorio';
+import type { BorradorFichaDto } from '../../../dto/botc/sala/BorradorFichaDto';
 
 /**
  * Los casos de uso del grimorio del narrador: las fichas (personaje, alineamiento,
@@ -97,7 +97,7 @@ export class GrimorioService {
   }
 
   /** Envía un grimorio (el Espía, la Viuda) a quien se sienta en un asiento (ver Partida.enviarGrimorio). */
-  enviar(yoId: string, jugadorId: string, fichas: readonly BorradorFicha[], faroles: readonly string[]): ResultadoUso {
+  enviar(yoId: string, jugadorId: string, fichas: readonly BorradorFichaDto[], faroles: readonly string[]): ResultadoUso {
     return this.usos.hacer(yoId, 'grimorio:enviar', () => this.juego.partida.enviarGrimorio(jugadorId, fichas, faroles));
   }
 

@@ -1,4 +1,5 @@
 import { MENSAJES_PRIVADOS, type MensajesPrivados } from '../canalesChat';
+import type { CambiosAjustesDto } from '../../../dto/botc/sala/CambiosAjustesDto';
 
 /** Lo que tarda la aguja de ficha en ficha al votar, en segundos (de cuarto en cuarto). */
 export const SALA_SEGUNDOS_POR_FICHA = { min: 0.25, max: 2, paso: 0.25, defecto: 1 };
@@ -17,15 +18,12 @@ export interface Ajustes {
   ocultarCamarasConversacion: boolean;
 }
 
-/** Los ajustes que puede cambiar el narrador (Preferencias > Partida); el fondo va aparte. */
-export type CambiosAjustes = Partial<Omit<Ajustes, 'fondo'>>;
-
 /**
  * Si esos cambios no valen, por qué: la velocidad de las agujas, de `paso` en `paso`
  * entre `min` y `max`, y los mensajes privados, uno de MENSAJES_PRIVADOS. Sin
  * ningún cambio, tampoco.
  */
-export function cambiosNoValen(cambios: CambiosAjustes): string | null {
+export function cambiosNoValen(cambios: CambiosAjustesDto): string | null {
   if (Object.keys(cambios).length === 0) return 'Ajuste desconocido.';
   const { segundosPorFicha: segundos, mensajes } = cambios;
   if (segundos !== undefined) {
