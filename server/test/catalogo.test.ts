@@ -1,3 +1,6 @@
+import type { PersonajeDto } from '../src/dto/botc/catalogo/PersonajeDto';
+import { PREDETERMINADOS, entradasDelPredeterminado, guionesPredeterminados, resolverGuion } from '../src/models/botc/catalogo/guiones';
+import { puedeVerEstadisticas } from '../src/models/botc/estadisticas/estadisticas';
 import { describe, expect, it, vi } from 'vitest';
 import { falso } from './falso';
 import { copiaVigente } from '../src/models/botc/catalogo/sincronizaciones';
@@ -152,5 +155,26 @@ describe('TraduccionService y GuionService', () => {
     expect(guion.personajes.map((p) => [p.id, p.conocido])).toEqual([['imp', true], ['poisoner', true], ['nadie', false]]);
     expect(guion.otrasNoches).toEqual(['poisoner', 'imp']);
     expect(pares).toEqual([['imp', 'poisoner', 'nadie']]);
+  });
+});
+
+describe('los guiones y las estadísticas (models/botc/catalogo/guiones, models/botc/estadisticas)', () => {
+  it('un guion por defecto de lista fija lleva sus personajes en su orden', () => {
+    const ngj = PREDETERMINADOS.find((g) => g.id === 'nogreaterjoy')!;
+    const encontrados = ['imp', 'investigator', 'baron'].map((id) => ({ id }) as PersonajeDto);
+    expect(entradasDelPredeterminado(ngj, encontrados)).toEqual(['investigator', 'baron', 'imp']);
+    expect(guionesPredeterminados().map((g) => g.id)).toEqual(['troublebrewing', 'badmoonrising', 'sectsviolets', 'nogreaterjoy']);
+  });
+
+  it('un personaje que no está en el catálogo se resuelve como desconocido y sin orden de noche', () => {
+    const r = resolverGuion({ nombre: 'G', autor: '', entradas: ['nadie'], bootlegger: [], fondo: null }, null, { delCatalogo: new Map(), catalogo: [], djinn: [] });
+    expect(r.personajes[0]).toMatchObject({ id: 'nadie', tipo: 'desconocido', conocido: false });
+    expect(r.primeraNoche).toEqual([]);
+  });
+
+  it('las estadísticas propias se ven siempre; las de otro, si son públicas', () => {
+    expect(puedeVerEstadisticas(false, 'ana', 'ana')).toBe(true);
+    expect(puedeVerEstadisticas(false, 'ana', 'bea')).toBe(false);
+    expect(puedeVerEstadisticas(true, 'ana', null)).toBe(true);
   });
 });
