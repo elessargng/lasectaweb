@@ -1,6 +1,6 @@
 import { UserRepository } from '../../../repositories/sqlite/web/usuarios/UserRepository';
 import type { IUserRepository } from '../../../interfaces/repositories/web/usuarios/IUserRepository';
-import { FOTO_PERFIL } from '../../../models/web/usuarios/fotoPerfil';
+import { fotoPorGuardar } from '../../../models/web/usuarios/fotoPerfil';
 import type { UserDto } from '../../../dto/web/usuarios/UserDto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -9,54 +9,30 @@ import { sendConfirmationEmail, sendPasswordResetEmail } from '../../../infra/ma
 import { RoleRequestRepository } from '../../../repositories/sqlite/web/usuarios/RoleRequestRepository';
 import type { RoleRequestDto } from '../../../dto/web/usuarios/RoleRequestDto';
 import type { IRoleRequestRepository } from '../../../interfaces/repositories/web/usuarios/IRoleRequestRepository';
-import { comprobarImagen, leerDataUrl } from '../../../models/comun/imagenes';
 import { ImagenDiscoRepository } from '../../../repositories/disco/comun/ImagenRepository';
 import type { IImagenRepository } from '../../../interfaces/repositories/comun/IImagenRepository';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
 import { SolicitudRolModel } from '../../../models/web/usuarios/SolicitudRolModel';
 import { FotoPerfilModel } from '../../../models/web/usuarios/FotoPerfilModel';
 import { organiza, problemaAlCambiarRoles, veLasCuentas } from '../../../models/web/usuarios/roles';
-
-// Duración del token de sesión: un día por defecto, 30 con «Recordarme».
-const SESSION_TTL = '1d';
-const SESSION_REMEMBER_TTL = '30d';
-
-/**
- * Cuánto vale el enlace de confirmación. Pasado el plazo la cuenta sin
- * confirmar se borra y su nombre de usuario vuelve a estar libre.
- */
-const CONFIRMATION_TTL_MS = 24 * 60 * 60 * 1000;
-
-/** Cuánto vale el enlace para restablecer la contraseña. */
-const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
-
-/** Respuesta a una petición de recuperación, exista o no el correo. */
-const PASSWORD_RESET_REQUESTED_MESSAGE =
-  'Si ese correo pertenece a alguna cuenta, recibirás en unos minutos un enlace para elegir una contraseña nueva.';
-
-/** El usuario sin contraseña ni tokens: lo único que puede salir del servidor. */
-function toPublicUser(user: UserDto): Partial<UserDto> {
-  const {
-    passwordHash: _,
-    confirmationToken: __,
-    confirmationTokenExpires: ___,
-    passwordResetTokenHash: ____,
-    passwordResetExpires: _____,
-    ...publicUser
-  } = user;
-  return publicUser;
-}
-
-/** Campos del perfil que cada persona puede cambiar por sí misma. */
-const PROFILE_EDITABLE_FIELDS = [
-  'realName',
-  'botcUsername',
-  'email',
-  'telegramUsername',
-  'profilePicture',
-  'vigilanteAlerts',
-  'estadisticasPublicas'
-] as const;
+import {
+  PASSWORD_RESET_REQUESTED_MESSAGE,
+  PASSWORD_RESET_TTL_MS,
+  cambiosDePerfil,
+  confirmacion,
+  cuentaNueva,
+  cuentaPublica,
+  duracionDeSesion,
+  enlaceDeRestablecerVale,
+  problemaAlEntrar
+} from '../../../models/web/usuarios/cuenta';
+import {
+  mensajeDeResolucion,
+  problemaAlSolicitar,
+  resolver,
+  rolesTrasAprobar,
+  solicitudNueva
+} from '../../../models/web/usuarios/solicitudesRol';
 
 export class UserService {
   private readonly usuarios: UserModel;
@@ -78,12 +54,10 @@ export class UserService {
    * se guarda y queda su ruta; si no (uno de los avatares de la web), se deja como viene.
    */
   private guardarFoto(foto: string): string {
-    const imagen = leerDataUrl(foto);
+    const imagen = fotoPorGuardar(foto);
     if (!imagen) return foto;
-    const comprobada = comprobarImagen(imagen.datos, FOTO_PERFIL);
-    if ('error' in comprobada) throw new Error(comprobada.error);
     try {
-      return this.fotosPerfil.guardar(comprobada.formato, imagen.datos);
+      return this.fotosPerfil.guardar(imagen.formato, imagen.datos);
     } catch (error) {
       console.error('No se ha podido guardar la foto de perfil:', error);
       throw new Error('No se ha podido guardar la foto de perfil.');
@@ -112,20 +86,15 @@ export class UserService {
     
     const passwordHash = await bcrypt.hash(passwordPlain, 10);
     const confirmationToken = crypto.randomBytes(32).toString('hex');
-    const confirmationTokenExpires = new Date(Date.now() + CONFIRMATION_TTL_MS);
-    
-    const user: UserDto = {
-      ...userData,
-      profilePicture: this.guardarFoto(userData.profilePicture),
+
+    const user = cuentaNueva(userData, {
       id: Date.now().toString(),
+      profilePicture: this.guardarFoto(userData.profilePicture),
       passwordHash,
-      isConfirmed: false,
       confirmationToken,
-      confirmationTokenExpires,
-      roles: [], // Adepto base sin roles específicos
-      createdAt: new Date(),
-    };
-    
+      ahora: Date.now()
+    });
+
     await this.usuarios.crear(user);
     
     try {
@@ -156,19 +125,16 @@ export class UserService {
       throw new Error('Credenciales inválidas');
     }
 
-    if (!user.isConfirmed) {
+    const problema = problemaAlEntrar(user);
+    if (problema) {
       console.log(`[LOGIN INTENTO FALLIDO] El usuario "${user.username}" no está confirmado.`);
-      throw new Error('Por favor, confirma tu correo electrónico antes de iniciar sesión.');
+      throw new Error(problema);
     }
 
-
     const JWT_SECRET = process.env.JWT_SECRET || 'secret';
-    // «Recordarme» alarga la sesión; sin marcarla, dura un día (y el cliente la
-    // guarda solo mientras el navegador siga abierto).
-    const expiresIn = remember ? SESSION_REMEMBER_TTL : SESSION_TTL;
-    const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn });
+    const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: duracionDeSesion(remember) });
     return {
-      user: toPublicUser(user),
+      user: cuentaPublica(user),
       token
     };
   }
@@ -183,11 +149,11 @@ export class UserService {
       throw new Error('Enlace de confirmación no válido.');
     }
 
-    if (user.isConfirmed) {
+    const estado = confirmacion(user, new Date());
+    if (estado === 'ya') {
       return { message: 'La cuenta ya ha sido confirmada anteriormente.' };
     }
-
-    if (user.confirmationTokenExpires && user.confirmationTokenExpires < new Date()) {
+    if (estado === 'caducada') {
       // Una cuenta caducada no se confirma: se borra y el nombre queda libre.
       await this.purgeExpiredRegistrations();
       throw new Error('El enlace de confirmación ha caducado. Vuelve a registrarte.');
@@ -240,7 +206,7 @@ export class UserService {
 
     await this.purgeExpiredRegistrations();
     const user = await this.usuarios.porTokenRestablecer(token);
-    if (!user || !user.passwordResetExpires || user.passwordResetExpires < new Date()) {
+    if (!enlaceDeRestablecerVale(user, new Date())) {
       throw new Error('El enlace no es válido o ha caducado. Pide uno nuevo desde «¿Has olvidado tu contraseña?».');
     }
 
@@ -258,26 +224,14 @@ export class UserService {
   async getProfile(userId: string): Promise<Partial<UserDto>> {
     const user = await this.usuarios.buscar(userId);
     if (!user) throw new Error('Usuario no encontrado');
-    return toPublicUser(user);
+    return cuentaPublica(user);
   }
 
   async updateProfile(userId: string, updateData: Partial<UserDto>): Promise<Partial<UserDto>> {
     const user = await this.usuarios.buscar(userId);
     if (!user) throw new Error('Usuario no encontrado');
 
-    // Solo los campos que cada cual puede editar de su propio perfil. Mezclar
-    // el cuerpo de la petición tal cual permitía cambiarse los roles (y hacerse
-    // admin) o darse por confirmado con un simple PUT.
-    const editable: Partial<UserDto> = {};
-    for (const field of PROFILE_EDITABLE_FIELDS) {
-      if (updateData[field] !== undefined) (editable as any)[field] = updateData[field];
-    }
-    if (editable.vigilanteAlerts !== undefined) {
-      editable.vigilanteAlerts = editable.vigilanteAlerts === true;
-    }
-    if (editable.estadisticasPublicas !== undefined) {
-      editable.estadisticasPublicas = editable.estadisticasPublicas === true;
-    }
+    const editable = cambiosDePerfil(updateData);
     if (typeof editable.profilePicture === 'string') {
       editable.profilePicture = this.guardarFoto(editable.profilePicture);
     }
@@ -289,7 +243,7 @@ export class UserService {
     };
 
     const savedUser = await this.usuarios.actualizar(updatedUser);
-    return toPublicUser(savedUser);
+    return cuentaPublica(savedUser);
   }
 
   // LOGICA DE ROLES Y SOLICITUDES
@@ -299,27 +253,11 @@ export class UserService {
       throw new Error('Usuario no encontrado.');
     }
 
-    if (user.roles.includes(requestedRole)) {
-      throw new Error(`Ya posees el rol de ${requestedRole}.`);
-    }
+    const problema = problemaAlSolicitar(user, requestedRole, await this.solicitudes.deUsuario(userId));
+    if (problema) throw new Error(problema);
 
-    const userRequests = await this.solicitudes.deUsuario(userId);
-    const hasPending = userRequests.some(
-      (r) => r.requestedRole === requestedRole && r.status === 'pending'
-    );
-
-    if (hasPending) {
-      throw new Error(`Ya tienes una solicitud pendiente para ser ${requestedRole}.`);
-    }
-
-    const req: RoleRequestDto = {
-      id: 'req-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9),
-      userId,
-      requestedRole,
-      status: 'pending',
-      createdAt: new Date()
-    };
-
+    const id = 'req-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
+    const req = solicitudNueva(id, userId, requestedRole, new Date());
     return await this.solicitudes.crear(req);
   }
 
@@ -355,25 +293,17 @@ export class UserService {
       throw new Error('Solicitud no encontrada.');
     }
 
-    if (request.status !== 'pending') {
-      throw new Error('Esta solicitud ya ha sido resuelta.');
-    }
-
+    const resuelta = resolver(request, approve);
     if (approve) {
-      request.status = 'approved';
       const targetUser = await this.usuarios.buscar(request.userId);
-      if (targetUser) {
-        if (!targetUser.roles.includes(request.requestedRole)) {
-          targetUser.roles.push(request.requestedRole);
-          await this.usuarios.actualizar(targetUser);
-        }
+      const roles = targetUser && rolesTrasAprobar(targetUser.roles, request.requestedRole);
+      if (targetUser && roles) {
+        await this.usuarios.actualizar({ ...targetUser, roles });
       }
-    } else {
-      request.status = 'rejected';
     }
 
-    await this.solicitudes.actualizar(request);
-    return { message: `Solicitud ${approve ? 'aprobada' : 'rechazada'} correctamente.` };
+    await this.solicitudes.actualizar(resuelta);
+    return { message: mensajeDeResolucion(approve) };
   }
 
   async listUsers(actorUserId: string): Promise<Partial<UserDto>[]> {
@@ -387,7 +317,7 @@ export class UserService {
     }
 
     const allUsers = await this.usuarios.todos();
-    return allUsers.map(toPublicUser);
+    return allUsers.map(cuentaPublica);
   }
 
   async updateUserRoles(targetUserId: string, newRoles: ('editor' | 'narrador' | 'admin')[], actorUserId: string): Promise<Partial<UserDto>> {
@@ -407,6 +337,6 @@ export class UserService {
     targetUser.roles = newRoles;
     const updatedUser = await this.usuarios.actualizar(targetUser);
     
-    return toPublicUser(updatedUser);
+    return cuentaPublica(updatedUser);
   }
 }

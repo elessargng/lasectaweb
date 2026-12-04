@@ -1,4 +1,4 @@
-import type { ReglaImagen } from '../../comun/imagenes';
+import { comprobarImagen, leerDataUrl, type FormatoImagen, type ReglaImagen } from '../../comun/imagenes';
 
 /**
  * La foto de perfil que se sube: una imagen de verdad (nunca SVG, que puede llevar
@@ -9,3 +9,16 @@ export const FOTO_PERFIL: ReglaImagen = {
   noValida: 'La foto de perfil no es válida (JPEG, PNG, WebP o GIF).',
   demasiadoGrande: 'La foto de perfil es demasiado grande (máximo 1 MB).',
 };
+
+/**
+ * La foto de perfil que llega: si es una imagen (data URL), comprobada y con su
+ * formato, para guardarla; null si no lo es (uno de los avatares de la web, que se
+ * guarda como viene).
+ */
+export function fotoPorGuardar(foto: string): { formato: FormatoImagen; datos: Buffer } | null {
+  const imagen = leerDataUrl(foto);
+  if (!imagen) return null;
+  const comprobada = comprobarImagen(imagen.datos, FOTO_PERFIL);
+  if ('error' in comprobada) throw new Error(comprobada.error);
+  return { formato: comprobada.formato, datos: imagen.datos };
+}
