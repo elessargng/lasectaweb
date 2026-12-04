@@ -1,4 +1,4 @@
-import { TareaProgramada } from '@lasecta/backend-comun/infra/TareaProgramada';
+import { TareaProgramada } from '@lasecta/backend-comun/config/TareaProgramada';
 import { leerConfigPersonajes } from './config/personajes';
 import { SincronizacionCatalogoService } from './services/catalogo/SincronizacionCatalogoService';
 

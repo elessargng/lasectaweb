@@ -1,6 +1,6 @@
 // Lo primero: la consola también va a logs/ (ver logAFichero), y el .env
-import '@lasecta/backend-comun/infra/logAFichero';
-import '@lasecta/backend-comun/infra/entorno';
+import '@lasecta/backend-comun/config/logAFichero';
+import '@lasecta/backend-comun/config/entorno';
 import path from 'path';
 import express from 'express';
 import http from 'http';
