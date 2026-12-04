@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.9.1",
+    "date": "2026-12-04",
+    "title": "Atajos del Guion",
+    "description": "La hoja de personajes y el orden de noche se abren con una tecla, que se puede cambiar en Preferencias.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Añadidas las teclas de la hoja de personajes (C) y del orden de noche (O)."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-04",
     "title": "Historia de la Partida",

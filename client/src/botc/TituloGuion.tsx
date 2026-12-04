@@ -1,7 +1,7 @@
 import { IconoLibroHechizos, IconoLuna, IconoPluma } from './IconosJuego';
 import IconoBolsa from './IconoBolsa';
 import ConAyuda from './ConAyuda';
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react';
 import type { TipoAviso } from './avisosConfig';
 import DialogoBolsa from './DialogoBolsa';
 import DialogoConfirmar from './DialogoConfirmar';
@@ -48,9 +48,13 @@ interface TituloGuionProps {
   reparto: ReactNode;
   /** Se abre o se cierra la hoja (el reparto deja su sitio de siempre, que la hoja taparía). */
   onHojaAbierta: (abierta: boolean) => void;
+  /** Aquí deja la sala cómo abrir o cerrar cada vista con su atajo (C, la hoja; O, el orden de noche). */
+  alternarVistaRef?: RefObject<((v: VistaGuion) => void) | null>;
 }
 
-type Vista = 'guion' | 'noche';
+/** Lo que se abre en el panel del guion: la hoja de personajes o el orden de noche. */
+export type VistaGuion = 'guion' | 'noche';
+type Vista = VistaGuion;
 const ID_BOTON: Record<Vista, string> = { guion: 'sala-boton-hoja', noche: 'sala-boton-noche' };
 const ID_BOTON_BOLSA = 'sala-boton-bolsa';
 
@@ -75,6 +79,7 @@ const TituloGuion = ({
   partidaEmpezada,
   reparto,
   onHojaAbierta,
+  alternarVistaRef,
 }: TituloGuionProps) => {
   const [preparandoBolsa, setPreparandoBolsa] = useState(false);
   const predeterminados = usePredeterminados();
@@ -92,6 +97,20 @@ const TituloGuion = ({
     });
   }, []);
   const alternar = (v: Vista) => setVista((actual) => (actual === v ? null : v));
+
+  // Con el atajo: se abre (el foco va a su título) o, si ya se veía, se cierra (el foco
+  // vuelve a su botón, porque el panel desaparece y con él quizá el foco)
+  useEffect(() => {
+    if (!alternarVistaRef) return;
+    alternarVistaRef.current = (v) => {
+      if (!guion) return;
+      if (vista === v) cerrar();
+      else setVista(v);
+    };
+    return () => {
+      alternarVistaRef.current = null;
+    };
+  }, [alternarVistaRef, guion, vista, cerrar]);
 
   // El servidor interpreta y resuelve el guion (y limpia el grimorio): aquí solo se dice
   // cuál (o se manda el JSON). Con la partida empezada, antes se confirma (pendiente).

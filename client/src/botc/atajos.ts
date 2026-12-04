@@ -28,6 +28,8 @@ export type AccionAtajo =
   | 'abrirDespertar'
   | 'listo'
   | 'avanzarNominacion'
+  | 'hojaPersonajes'
+  | 'ordenNoche'
   | 'cogerLlamada1'
   | 'cogerLlamada2'
   | 'cogerLlamada3'
@@ -55,6 +57,8 @@ export const ACCIONES_ATAJO: { accion: AccionAtajo; etiqueta: string }[] = [
   { accion: 'abrirDespertar', etiqueta: 'Abrir mi despertar de noche' },
   { accion: 'listo', etiqueta: 'Listo para la noche (narrador virtual)' },
   { accion: 'avanzarNominacion', etiqueta: 'Avanzar la nominación: «Defensa» si nominas, «Empezar votación» si te nominan (narrador virtual)' },
+  { accion: 'hojaPersonajes', etiqueta: 'Abrir o cerrar la hoja de personajes del guion' },
+  { accion: 'ordenNoche', etiqueta: 'Abrir o cerrar el orden de noche' },
   { accion: 'cogerLlamada1', etiqueta: 'Coger la 1.ª llamada entrante' },
   { accion: 'cogerLlamada2', etiqueta: 'Coger la 2.ª llamada entrante' },
   { accion: 'cogerLlamada3', etiqueta: 'Coger la 3.ª llamada entrante' },
@@ -73,6 +77,8 @@ const D: Atajo = { code: 'KeyD', key: 'd', ctrl: false, alt: false, shift: false
 const Z: Atajo = { code: 'KeyZ', key: 'z', ctrl: false, alt: false, shift: false, meta: false };
 const L: Atajo = { code: 'KeyL', key: 'l', ctrl: false, alt: false, shift: false, meta: false };
 const A: Atajo = { code: 'KeyA', key: 'a', ctrl: false, alt: false, shift: false, meta: false };
+const C: Atajo = { code: 'KeyC', key: 'c', ctrl: false, alt: false, shift: false, meta: false };
+const O: Atajo = { code: 'KeyO', key: 'o', ctrl: false, alt: false, shift: false, meta: false };
 const digito = (n: number): Atajo => ({ code: `Digit${n}`, key: String(n), ctrl: false, alt: false, shift: false, meta: false });
 
 export const ATAJOS_INICIALES: Record<AccionAtajo, Atajo> = {
@@ -88,6 +94,8 @@ export const ATAJOS_INICIALES: Record<AccionAtajo, Atajo> = {
   abrirDespertar: D,
   listo: L,
   avanzarNominacion: A,
+  hojaPersonajes: C,
+  ordenNoche: O,
   cogerLlamada1: digito(1),
   cogerLlamada2: digito(2),
   cogerLlamada3: digito(3),

@@ -23,7 +23,7 @@ import PanelPartida from './PanelPartida';
 import PanelUsuario, { type ResultadoPerfil } from './PanelUsuario';
 import PanelIdiomas from './PanelIdiomas';
 import RegistroVotaciones from './RegistroVotaciones';
-import TituloGuion from './TituloGuion';
+import TituloGuion, { type VistaGuion } from './TituloGuion';
 import FasePartida from './FasePartida';
 import { pasoEnPalabras } from './pasosPartida';
 import PanelChat from './PanelChat';
@@ -169,6 +169,8 @@ function destinoFoco(estado: EstadoSala): string {
  */
 const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: SalaJuegoProps) => {
   const tituloRef = useRef<HTMLHeadingElement>(null);
+  // La hoja de personajes y el orden de noche, con sus atajos (los abre TituloGuion)
+  const alternarVistaGuionRef = useRef<((v: VistaGuion) => void) | null>(null);
   // Errores de las acciones, a la vista; se van solos al rato.
   const [aviso, setAviso] = useState('');
   // Cambios que hacen otros, solo para el lector.
@@ -1463,6 +1465,13 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       : []),
     // A: avanzar la nominación (quien nomina, a la defensa; el nominado, a la votación)
     ...(avanceNominacion ? [['avanzarNominacion', () => void pasoNominacion(...avanceNominacion)] as [AccionAtajo, () => void]] : []),
+    // C y O: abrir o cerrar la hoja de personajes y el orden de noche (con guion)
+    ...(guion
+      ? [
+          ['hojaPersonajes', () => alternarVistaGuionRef.current?.('guion')] as [AccionAtajo, () => void],
+          ['ordenNoche', () => alternarVistaGuionRef.current?.('noche')] as [AccionAtajo, () => void],
+        ]
+      : []),
     // Teclas de coger llamada: cada llamada entrante, con la tecla de su slot, la acepta
     ...Object.entries(slotsLlamada).map(
       ([id, slot]) => [accionCogerLlamada(slot), () => void responder(id, true)] as [AccionAtajo, () => void],
@@ -2158,6 +2167,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
                   nochePorDefecto={estado.fase.momento === 'preparacion' || (estado.fase.momento === 'noche' && estado.fase.numero <= 1) ? 'primera' : 'otras'}
                   reparto={reparto(true)}
                   onHojaAbierta={setHojaAbierta}
+                  alternarVistaRef={alternarVistaGuionRef}
                   partidaEmpezada={
                     estado.fase.momento !== 'preparacion' ||
                     estado.bolsa.length > 0 ||
