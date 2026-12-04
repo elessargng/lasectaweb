@@ -2296,14 +2296,29 @@
  * los narradores y la barra lateral (23rem + 1.5rem de hueco): un margen derecho igual la
  * deja centrada en la ventana, menguando si falta sitio para la plaza entera (su
  * lado máximo es 100vh - 8rem). Con la hoja del guion abierta (fija a la derecha,
- * --sala-panel-guion-ancho), el margen es al menos su ancho: la plaza se aparta a
- * la izquierda (y encoge si hace falta) en vez de quedar tapada.
+ * --sala-panel-guion-ancho), la plaza se aparta a la izquierda (y encoge si hace falta)
+ * solo si la hoja llegaría a taparla, y lo justo para que no la tape: si cabe en el
+ * hueco libre a la derecha de la plaza, no se mueve.
+ *
+ * La plaza va centrada (mx-auto) en lo que deja el margen: con W el ancho de la columna,
+ * H el lado máximo y p el margen, su lado es min(W - p, H) y el hueco a su derecha
+ * (lo que no ocupa a la derecha) es p si la llena o (W + p - H) / 2 si no. Así, con el
+ * margen de siempre (m) el hueco es g0 = max(0, (W + m - H) / 2); el que hace falta es
+ * G = max(g0, hoja), y el margen que lo da es min(G, 2G - W + H). Sin hoja vuelve a ser m.
  */
 @media (width >= 64rem) {
   .sala-columna-plaza {
-    padding-right: max(
-      clamp(0px, 100% - 24.5rem - (100vh - 8rem), 24.5rem),
+    --sala-plaza-w: (100% - 24.5rem);
+    --sala-plaza-h: (100vh - 8rem);
+    --sala-plaza-m: clamp(0px, var(--sala-plaza-w) - var(--sala-plaza-h), 24.5rem);
+    --sala-plaza-g: max(
+      0px,
+      (var(--sala-plaza-w) + var(--sala-plaza-m) - var(--sala-plaza-h)) / 2,
       var(--sala-panel-guion-ancho, 0px)
+    );
+    padding-right: max(
+      0px,
+      min(var(--sala-plaza-g), 2 * var(--sala-plaza-g) - var(--sala-plaza-w) + var(--sala-plaza-h))
     );
   }
 }

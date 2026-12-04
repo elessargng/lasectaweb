@@ -2,13 +2,14 @@
   {
     "version": "1.9.3",
     "date": "2026-12-04",
-    "title": "Narradores en Fila",
-    "description": "Los narradores se colocan uno al lado del otro.",
+    "title": "Sin Estorbos",
+    "description": "Los narradores se colocan uno al lado del otro y la plaza solo se aparta de la hoja cuando la taparía.",
     "changes": [
       {
         "category": "Sala de Juego",
         "items": [
-          "Corregidos los narradores, que se ponían uno encima de otro."
+          "Corregidos los narradores, que se ponían uno encima de otro.",
+          "Corregida la plaza, que se apartaba al abrir la hoja de personajes o el orden de noche aunque no la tapasen."
         ]
       }
     ]
