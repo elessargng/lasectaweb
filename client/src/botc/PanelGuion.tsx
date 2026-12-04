@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { IconoLuna, IconoSol } from './IconosJuego';
-import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type UIEvent } from 'react';
 import { ESTADO_HABILIDAD } from './habilidadesNoche';
 import type { HabilidadNoche } from './useSala';
 import type { Frase } from './despertar';
@@ -73,6 +73,28 @@ export interface DespertarFila {
 // El resumido empieza ya a dos columnas (el paso a dos es a 28rem = 448px)
 const ANCHO = { resumido: 480, completo: 760, min: 260, paso: 24 };
 
+/**
+ * Lo que recuerda la hoja de una vez para otra (en este navegador): el ancho de cada modo
+ * y por dónde iba la lista de cada vista (la hoja de personajes, la primera noche y las
+ * demás), en cada modo, para que al volver a abrirla se vea igual.
+ */
+const MEMORIA = 'botc.panelGuion';
+type Memoria = { anchos?: { resumido: number; completo: number }; desplazamientos?: Record<string, number> };
+const leerMemoria = (): Memoria => {
+  try {
+    return (JSON.parse(localStorage.getItem(MEMORIA) ?? '{}') as Memoria) ?? {};
+  } catch {
+    return {};
+  }
+};
+const guardarMemoria = (cambio: (m: Memoria) => Memoria) => {
+  try {
+    localStorage.setItem(MEMORIA, JSON.stringify(cambio(leerMemoria())));
+  } catch {
+    // Sin almacenamiento (modo privado lleno, bloqueado…): no se recuerda
+  }
+};
+
 /** Colores de la hoja (como la impresa): arena, tinta oscura, azul los buenos, rojo los malvados. */
 const TINTA = 'var(--color-hoja-tinta)';
 const colorDe = (tipo: string) =>
@@ -109,9 +131,16 @@ const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onC
   // La noche que toca: la primera hasta que acaba; luego, las demás. Cambia sola con la
   // partida (se puede mirar la otra a mano mientras tanto)
   const [noche, setNoche] = useState<'primera' | 'otras'>(nochePorDefecto);
-  useEffect(() => setNoche(nochePorDefecto), [nochePorDefecto]);
-  // Cada modo recuerda su ancho
-  const [anchos, setAnchos] = useState({ resumido: ANCHO.resumido, completo: ANCHO.completo });
+  const [nocheVista, setNocheVista] = useState(nochePorDefecto);
+  if (nocheVista !== nochePorDefecto) {
+    setNocheVista(nochePorDefecto);
+    setNoche(nochePorDefecto);
+  }
+  // Cada modo recuerda su ancho (también de una vez para otra)
+  const [anchos, setAnchos] = useState(
+    () => leerMemoria().anchos ?? { resumido: ANCHO.resumido, completo: ANCHO.completo },
+  );
+  useEffect(() => guardarMemoria((m) => ({ ...m, anchos })), [anchos]);
   const modo = completo ? 'completo' : 'resumido';
   const maximo = () => Math.max(ANCHO.min, window.innerWidth - 16);
   const ancho = Math.min(anchos[modo], maximo());
@@ -128,6 +157,17 @@ const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onC
 
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+
+  // Por dónde iba la lista: al abrir (o al cambiar de vista, de noche o de modo) vuelve a ahí
+  const listaRef = useRef<HTMLDivElement>(null);
+  const claveLista = `${vista === 'guion' ? 'guion' : `noche-${noche}`}-${modo}`;
+  useLayoutEffect(() => {
+    if (listaRef.current) listaRef.current.scrollTop = leerMemoria().desplazamientos?.[claveLista] ?? 0;
+  }, [claveLista]);
+  const alDesplazar = (e: UIEvent<HTMLDivElement>) => {
+    const arriba = Math.round(e.currentTarget.scrollTop);
+    guardarMemoria((m) => ({ ...m, desplazamientos: { ...m.desplazamientos, [claveLista]: arriba } }));
+  };
   const titulo = vista === 'guion' ? 'Hoja de personajes' : 'Orden de noche';
   const logo = logoDeGuion(guion);
   const aspecto = aspectoDeGuion(guion);
@@ -306,7 +346,7 @@ const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onC
           )}
         </div>
 
-        <div className="scroll-arena flex-1 overflow-y-auto px-5 py-2">
+        <div ref={listaRef} onScroll={alDesplazar} className="scroll-arena flex-1 overflow-y-auto px-5 py-2">
           {vista === 'guion' ? (
             <HojaPersonajes personajes={personajes} completo={completo} />
           ) : (

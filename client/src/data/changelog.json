@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.9.4",
+    "date": "2026-12-04",
+    "title": "Hoja con Memoria",
+    "description": "La hoja de personajes y el orden de noche se abren por donde se dejaron.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "La hoja de personajes y el orden de noche recuerdan por dónde ibas y su ancho."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.9.3",
     "date": "2026-12-04",
     "title": "Sin Estorbos",
