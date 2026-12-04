@@ -1,12 +1,12 @@
-import { CANAL_GENERAL, CANAL_VISITANTES, PREFIJO_PRIVADO } from '@dto/chat/MensajeChatDto';
-import type { MensajeChatDto } from '@dto/chat/MensajeChatDto';
+import { CANAL_GENERAL, CANAL_VISITANTES, PREFIJO_PRIVADO } from '../tiposApi/dto/chat/MensajeChatDto';
+import type { MensajeChatDto } from '../tiposApi/dto/chat/MensajeChatDto';
 import type { SalaDto, ParticipanteDto } from './useSala';
 
-// Los canales, los mensajes y sus límites son parte del contrato con el servidor (@dto/chat/MensajeChatDto)
-export { CANAL_GENERAL, CANAL_VISITANTES, canalPrivado, LARGO_MAXIMO_MENSAJE } from '@dto/chat/MensajeChatDto';
-export type { MensajesPrivados } from '@tipos/MensajesPrivados';
-export type { MensajeChatDto } from '@dto/chat/MensajeChatDto';
-export type { SusurroDto } from '@dto/chat/SusurroDto';
+// Los canales, los mensajes y sus límites son los de la API (tiposApi/dto/chat/MensajeChatDto)
+export { CANAL_GENERAL, CANAL_VISITANTES, canalPrivado, LARGO_MAXIMO_MENSAJE } from '../tiposApi/dto/chat/MensajeChatDto';
+export type { MensajesPrivados } from '../tiposApi/tipos/MensajesPrivados';
+export type { MensajeChatDto } from '../tiposApi/dto/chat/MensajeChatDto';
+export type { SusurroDto } from '../tiposApi/dto/chat/SusurroDto';
 
 /**
  * Mensajes de texto de la sala, en el cliente. Las reglas las aplica el

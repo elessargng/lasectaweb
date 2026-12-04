@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import type { AsientoDiario } from '@interfaces/diario/AsientoDiario';
-import type { EntradaDiario } from '@tipos/diario/EntradaDiario';
-import type { HechoDiario } from '@tipos/diario/HechoDiario';
+import type { AsientoDiario } from '../../tiposApi/interfaces/diario/AsientoDiario';
+import type { EntradaDiario } from '../../tiposApi/tipos/diario/EntradaDiario';
+import type { HechoDiario } from '../../tiposApi/tipos/diario/HechoDiario';
 import { NOMBRE_BANDO, fichaDespertar, tarjetaDespertar, textoEleccion } from '../../botc/despertar';
 import type { VotacionHistorial } from '../../utils/estadisticasApi';
 import NombrePersonaje from './NombrePersonaje';
 import type { DatosPersonajes } from './personajes';
 
-/** El recordatorio de texto libre (como en el servidor, RECORDATORIO_TEXTO de @interfaces/Recordatorio): no es de ningún personaje. */
+/** El recordatorio de texto libre (RECORDATORIO_TEXTO de tiposApi/interfaces/Recordatorio): no es de ningún personaje. */
 const RECORDATORIO_TEXTO = '_texto';
 
 type Fase = EntradaDiario['fase'];

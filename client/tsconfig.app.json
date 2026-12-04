@@ -14,11 +14,6 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "paths": {
-      "@dto/*": ["../backend-botc/src/views/dto/*"],
-      "@interfaces/*": ["../backend-botc/src/views/interfaces/*"],
-      "@tipos/*": ["../backend-botc/src/views/tipos/*"]
-    },
 
     /* Linting */
     "noUnusedLocals": true,
