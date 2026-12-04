@@ -1,20 +1,20 @@
 import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
-import type { BolsaController } from '../../controllers/sala/BolsaController';
-import type { DiaController } from '../../controllers/sala/DiaController';
-import type { FaseController } from '../../controllers/sala/FaseController';
-import type { FarolController } from '../../controllers/sala/FarolController';
-import type { GrimorioController } from '../../controllers/sala/GrimorioController';
-import type { NarradorVirtualController } from '../../controllers/sala/NarradorVirtualController';
-import type { NocheController } from '../../controllers/sala/NocheController';
-import type { ParticipantesController } from '../../controllers/sala/ParticipantesController';
-import type { PreparacionController } from '../../controllers/sala/PreparacionController';
-import type { RelojController } from '../../controllers/sala/RelojController';
-import type { RevelacionController } from '../../controllers/sala/RevelacionController';
-import type { SenalamientoController } from '../../controllers/sala/SenalamientoController';
-import type { Credenciales, SalaController, Sesion } from '../../controllers/sala/SalaController';
+import type { BolsaController } from '../sala/BolsaController';
+import type { DiaController } from '../sala/DiaController';
+import type { FaseController } from '../sala/FaseController';
+import type { FarolController } from '../sala/FarolController';
+import type { GrimorioController } from '../sala/GrimorioController';
+import type { NarradorVirtualController } from '../sala/NarradorVirtualController';
+import type { NocheController } from '../sala/NocheController';
+import type { ParticipantesController } from '../sala/ParticipantesController';
+import type { PreparacionController } from '../sala/PreparacionController';
+import type { RelojController } from '../sala/RelojController';
+import type { RevelacionController } from '../sala/RevelacionController';
+import type { SenalamientoController } from '../sala/SenalamientoController';
+import type { Credenciales, SalaController, Sesion } from '../sala/SalaController';
 import type { SalaService } from '../../services/sala/SalaService';
-import { DifusorSocketIo } from './DifusorSocketIo';
+import { DifusorSocketIo } from '../../views/DifusorSocketIo';
 
 /** Bajo /api para que pase por el mismo proxy que el resto de la API. */
 export const SALA_SOCKET_PATH = '/api/socket.io';

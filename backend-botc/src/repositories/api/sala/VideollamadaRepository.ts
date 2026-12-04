@@ -1,12 +1,14 @@
 import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
-import { ConfigVideollamada } from '../../config/videollamada';
-import { PermisosVideo, ProveedorVideo } from '../../services/sala/ProveedorVideo';
+import { ConfigVideollamada } from '../../../config/videollamada';
+import type { PermisosVideo } from '../../../models/sala/video';
+import type { PeticionPaseVideoDto } from '../../../dto/sala/PeticionPaseVideoDto';
+import type { IVideollamadaRepository } from '../../../interfaces/repositories/sala/IVideollamadaRepository';
 
 /** Los pases duran lo justo para entrar; dentro, la conexión se mantiene sola. */
 const VIDA_TOKEN = '10m';
 
 /** LiveKit (código abierto, en nuestro servidor) como servidor de vídeo. */
-export class LiveKitProveedor implements ProveedorVideo {
+export class VideollamadaRepository implements IVideollamadaRepository {
   readonly urlPublica: string;
   private readonly api: RoomServiceClient;
 
@@ -15,7 +17,7 @@ export class LiveKitProveedor implements ProveedorVideo {
     this.api = new RoomServiceClient(config.urlApi, config.apiKey, config.apiSecret);
   }
 
-  async token(sala: string, identidad: string, nombre: string, permisos: PermisosVideo): Promise<string> {
+  async token({ sala, identidad, nombre, permisos }: PeticionPaseVideoDto): Promise<string> {
     const pase = new AccessToken(this.config.apiKey, this.config.apiSecret, { identity: identidad, name: nombre, ttl: VIDA_TOKEN });
     pase.addGrant({ room: sala, roomJoin: true, canSubscribe: true, canPublishData: false, ...this.permisos(permisos) });
     return pase.toJwt();

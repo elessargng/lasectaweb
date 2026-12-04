@@ -5,7 +5,7 @@ import { como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
 /**
- * El paso de las fases de la partida (hoy por WebSocket, ver infra/socketio): cada
+ * El paso de las fases de la partida (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada
  * método se lo pide a FaseService y contesta (no llevan datos). Lo que cambia le
  * llega a cada uno con la sala, por el difusor.
  */

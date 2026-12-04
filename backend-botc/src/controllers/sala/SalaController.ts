@@ -24,7 +24,7 @@ const DESCONOCIDA: ResultadoAccion = { ok: false, error: 'Petición desconocida.
 const FUERA: ResultadoAccion = { ok: false, error: 'Ya no estás en la sala.' };
 
 /**
- * La sala de juego en tiempo real (hoy por WebSocket, ver infra/socketio): cada
+ * La sala de juego en tiempo real (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada
  * método lee una petición, se la pasa a SalaService y contesta. Lo que cambia le
  * llega a cada uno por el difusor, no por aquí.
  */

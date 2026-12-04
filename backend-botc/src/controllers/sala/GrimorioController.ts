@@ -33,7 +33,7 @@ function ficha(valor: unknown): BorradorFichaDto {
 }
 
 /**
- * El grimorio del narrador (hoy por WebSocket, ver infra/socketio): cada método lee
+ * El grimorio del narrador (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada método lee
  * una petición, se la pasa a GrimorioService y contesta. Lo que cambia le llega a
  * cada uno con la sala, por el difusor.
  */

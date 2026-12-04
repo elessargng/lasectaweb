@@ -91,8 +91,8 @@ describe('arquitectura', () => {
     expect(sinRuta, 'Estos manejadores no tienen ruta: @Get(…) encima y @Controlador(…) en la clase').toEqual([]);
   });
 
-  it('los controladores no usan los modelos, los repositorios ni la infraestructura: piden todo a su servicio (lo que le pasan, en dto)', () => {
-    const fuera = archivos('controllers').filter((f) => importsDe(f).some((i) => /^(models|repositories|infra)(\/|$)/.test(i)));
+  it('los controladores no usan los modelos ni los repositorios: piden todo a su servicio (lo que le pasan, en dto)', () => {
+    const fuera = archivos('controllers').filter((f) => importsDe(f).some((i) => /^(models|repositories)(\/|$)/.test(i)));
     expect(fuera, 'Estos controladores se saltan el servicio').toEqual([]);
   });
 
@@ -171,7 +171,7 @@ describe('arquitectura', () => {
     });
 
     it('solo la base de los repositorios toma la conexión (database/conexionBD), y solo conoce su interfaz (IConexionBD)', () => {
-      const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'infra']
+      const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'config']
         .flatMap(archivos)
         .filter((f) => f !== 'repositories/BaseBDRepository.ts' && importsDe(f).some((i) => i.startsWith('database/')));
       expect(fuera).toEqual([]);
@@ -184,8 +184,8 @@ describe('arquitectura', () => {
     });
   });
 
-  it('el dominio no usa los servicios, los controladores, los repositorios ni la infraestructura', () => {
-    const fuera = archivos('models').filter((f) => importsDe(f).some((i) => /^(services|controllers|repositories|infra)(\/|$)/.test(i)));
+  it('el dominio no usa los servicios, los controladores, los repositorios ni la configuración (lo que necesita del entorno se lo pasan)', () => {
+    const fuera = archivos('models').filter((f) => importsDe(f).some((i) => /^(services|controllers|repositories|config)(\/|$)/.test(i)));
     expect(fuera).toEqual([]);
   });
 
@@ -264,6 +264,11 @@ describe('arquitectura', () => {
         .filter((f) => /new \w*Repository\(/.test(fs.readFileSync(path.join(SRC, f), 'utf8')));
       expect(crean.sort()).toEqual([...CREAN_REPOSITORIOS].sort());
     });
+  });
+
+  it('en src solo hay capas (controllers, services, models, dto, interfaces, repositories, views), la base de datos (database) y la configuración (config): no hay «infra»', () => {
+    const carpetas = fs.readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    expect(carpetas).toEqual(["config","controllers","database","dto","interfaces","models","repositories","services","views"]);
   });
 
   /**

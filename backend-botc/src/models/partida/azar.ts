@@ -1,6 +1,6 @@
 /**
  * Un número al azar entre 0 (incluido) y 1 (sin incluir). Viene de fuera
- * (infra/azar; en los tests, con semilla): el dominio no sabe de dónde sale.
+ * (services/sala/azarSeguro; en los tests, con semilla): el dominio no sabe de dónde sale.
  */
 export type Azar = () => number;
 

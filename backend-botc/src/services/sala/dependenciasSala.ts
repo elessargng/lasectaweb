@@ -1,5 +1,5 @@
-import { azarSeguro } from '../../infra/azar';
-import { LiveKitProveedor } from '../../infra/videollamada/LiveKitProveedor';
+import { azarSeguro } from './azarSeguro';
+import { VideollamadaRepository } from '../../repositories/api/sala/VideollamadaRepository';
 import { leerConfigJev } from '../../config/jev';
 import { leerConfigVideollamada } from '../../config/videollamada';
 import { CuentaRepository } from '../../repositories/api/cuentas/CuentaRepository';
@@ -42,7 +42,7 @@ export function dependenciasDeLaSala(): DependenciasSala {
     // se descargan de la API de la web sin sesión, como alguien sin cuenta (lo que pide registro no vale)
     imagenesBiblioteca: new ImagenBibliotecaRepository(),
     // Cámaras y micrófonos: el servidor LiveKit, si está configurado (LIVEKIT_*)
-    video: configVideollamada ? new LiveKitProveedor(configVideollamada) : null,
+    video: configVideollamada ? new VideollamadaRepository(configVideollamada) : null,
     guardarPartida: (registro) => estadisticas.guardar(registro),
     contarPartidas: (userId) => estadisticas.contarPartidas(userId),
     // La partida en curso, en la base de datos: sobrevive a un reinicio del servidor

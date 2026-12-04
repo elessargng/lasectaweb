@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { azarSeguro } from '../src/infra/azar';
+import { azarSeguro } from '../src/services/sala/azarSeguro';
 import { barajar } from '../src/models/partida/azar';
 
 /** El azar de verdad: los tests de la sala usan uno con semilla, así que este no lo prueba nadie más. */

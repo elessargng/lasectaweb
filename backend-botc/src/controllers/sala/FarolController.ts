@@ -13,7 +13,7 @@ function casilla(peticion: unknown): Fallo | { posicion: number; personajeId: st
 }
 
 /**
- * Los faroles de la sala (hoy por WebSocket, ver infra/socketio): cada método lee
+ * Los faroles de la sala (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada método lee
  * una petición, se la pasa a FarolService y contesta. Lo que cambia le llega a cada
  * uno con la sala, por el difusor.
  */

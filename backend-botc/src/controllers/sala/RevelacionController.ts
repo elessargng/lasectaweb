@@ -12,7 +12,7 @@ const deTextos = (valor: unknown): Record<string, string> | null =>
 
 /**
  * La revelación del grimorio al acabar la partida (hoy por WebSocket, ver
- * infra/socketio): cada método lee una petición, se la pasa a RevelacionService y
+ * controllers/rutas/salaPorSocket): cada método lee una petición, se la pasa a RevelacionService y
  * contesta. Lo que cambia le llega a cada uno con la sala, por el difusor.
  */
 export class RevelacionController {

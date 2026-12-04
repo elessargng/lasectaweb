@@ -18,7 +18,7 @@ import type { NarradorVirtualGuardado } from './NarradorVirtualService';
 import type { Temporizador } from '../../models/narradorVirtual/puertos';
 import type { INarradorIARepository } from '../../interfaces/repositories/narrador/INarradorIARepository';
 import type { IPartidaEnCursoRepository } from '../../interfaces/repositories/sala/IPartidaEnCursoRepository';
-import type { ProveedorVideo } from './ProveedorVideo';
+import type { IVideollamadaRepository } from '../../interfaces/repositories/sala/IVideollamadaRepository';
 import type { IImagenBibliotecaRepository } from '../../interfaces/repositories/sala/IImagenBibliotecaRepository';
 
 /**
@@ -37,7 +37,7 @@ export type MotivoExpulsion = 'otraConexion' | 'narrador';
 
 /**
  * Cómo le llega a cada uno lo que pasa en la sala. Hoy, por socket.io (ver
- * infra/socketio/DifusorSocketIo); con otra tecnología, basta con otra implementación.
+ * views/DifusorSocketIo); con otra tecnología, basta con otra implementación.
  * Las conexiones son las de Participantes (un id opaco para la sala).
  */
 export interface DifusorSala {
@@ -70,14 +70,14 @@ export interface DependenciasSala {
   /** Dónde se guardan los mensajes de texto de la sala. */
   mensajes: IChatRepository;
   /** El servidor de vídeo (cámaras y micrófonos), o null si no está configurado. */
-  video: ProveedorVideo | null;
+  video: IVideollamadaRepository | null;
   /** El avatar de la web de un usuario; sin esto, o si no tiene, ninguno. */
   avatarDe?: (userId: string) => Promise<string | null>;
   /** Dónde se guarda cada partida al terminar (las estadísticas); sin esto, no se guarda. */
   guardarPartida?: (registro: RegistroPartida) => Promise<void>;
   /** Cuántas partidas ha jugado alguien (para el pulpito de novato); sin esto, nadie lo es. */
   contarPartidas?: (userId: string) => Promise<number>;
-  /** El azar de la sala (infra/azar; en los tests, con semilla): el reparto, la bolsa, el narrador virtual… */
+  /** El azar de la sala (services/sala/azarSeguro; en los tests, con semilla): el reparto, la bolsa, el narrador virtual… */
   azar: Azar;
   /** El reloj del narrador virtual (en los tests, uno que no espera); si no, el de verdad. */
   relojNarradorVirtual?: Temporizador;

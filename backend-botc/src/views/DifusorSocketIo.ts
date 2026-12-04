@@ -1,10 +1,10 @@
 import type { Server } from 'socket.io';
-import type { MensajeChat, Susurro } from '../../models/chat';
-import type { GuionResuelto } from '../../models/catalogo/GuionResuelto';
-import type { SalaService } from '../../services/sala/SalaService';
-import type { DifusorSala, MotivoExpulsion } from '../../services/sala/puertos';
-import { VistaPartida } from '../../views/VistaPartida';
-import { mensajeChatDto, susurroDto } from '../../views/VistaChat';
+import type { MensajeChat, Susurro } from '../models/chat';
+import type { GuionResuelto } from '../models/catalogo/GuionResuelto';
+import type { SalaService } from '../services/sala/SalaService';
+import type { DifusorSala, MotivoExpulsion } from '../services/sala/puertos';
+import { VistaPartida } from './VistaPartida';
+import { mensajeChatDto, susurroDto } from './VistaChat';
 
 /** Lo que pasa en la sala, por socket.io: a cada conexión, lo suyo (ver VistaPartida). */
 export class DifusorSocketIo implements DifusorSala {

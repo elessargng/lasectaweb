@@ -17,7 +17,7 @@ import { RelojController } from '../src/controllers/sala/RelojController';
 import { RevelacionController } from '../src/controllers/sala/RevelacionController';
 import { SenalamientoController } from '../src/controllers/sala/SenalamientoController';
 import { SalaController } from '../src/controllers/sala/SalaController';
-import { abrirSalaPorSocket, SALA_SOCKET_PATH } from '../src/infra/socketio/salaPorSocket';
+import { abrirSalaPorSocket, SALA_SOCKET_PATH } from '../src/controllers/rutas/salaPorSocket';
 import { SalaService } from '../src/services/sala/SalaService';
 import type { DependenciasSala, ServicioGuiones } from '../src/services/sala/puertos';
 import { MemoriaImagenRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';

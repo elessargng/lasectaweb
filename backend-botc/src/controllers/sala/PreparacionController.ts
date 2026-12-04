@@ -31,7 +31,7 @@ function ajustes(peticion: unknown): CambiosAjustesDto | null {
 }
 
 /**
- * La preparación de la partida (hoy por WebSocket, ver infra/socketio): cada método
+ * La preparación de la partida (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada método
  * lee una petición, se la pasa a PreparacionService y contesta. Lo que cambia le
  * llega a cada uno con la sala, por el difusor.
  */

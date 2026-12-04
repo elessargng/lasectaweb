@@ -11,7 +11,7 @@ import { Sala } from './sala/Sala';
  * `const { sala, partida } = juego`.
  */
 export class SalaDeJuego {
-  /** El azar viene de fuera (infra/azar; en los tests, con semilla). */
+  /** El azar viene de fuera (services/sala/azarSeguro; en los tests, con semilla). */
   constructor(private readonly azar: Azar) {}
 
   /** Quién está en la sala y en qué asiento se sienta cada jugador. */

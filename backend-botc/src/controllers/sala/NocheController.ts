@@ -28,7 +28,7 @@ function borrador(peticion: unknown): BorradorDespertarDto {
 }
 
 /**
- * La noche (hoy por WebSocket, ver infra/socketio): cada método lee una petición,
+ * La noche (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada método lee una petición,
  * se la pasa a NocheService y contesta. Lo que cambia le llega a cada uno con la
  * sala, por el difusor.
  */

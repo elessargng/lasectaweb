@@ -8,7 +8,7 @@ import type { Sesion } from './SalaController';
 type Atender = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>) => void;
 
 /**
- * El narrador virtual (hoy por WebSocket, ver infra/socketio): añadirlo, quitarlo y
+ * El narrador virtual (hoy por WebSocket, ver controllers/rutas/salaPorSocket): añadirlo, quitarlo y
  * lo que le piden los jugadores de día. Cada método lee una petición, se la pasa a
  * NarradorVirtualService y contesta. Lo que cambia le llega a cada uno con la sala,
  * por el difusor.

@@ -7,7 +7,7 @@ import type { Sesion } from './SalaController';
 const ASIENTO_DESCONOCIDO: Fallo = { ok: false, error: 'Ese asiento ya no existe.' };
 
 /**
- * El día (hoy por WebSocket, ver infra/socketio): cada método lee una petición, se
+ * El día (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada método lee una petición, se
  * la pasa a DiaService y contesta. Lo que cambia le llega a cada uno con la sala,
  * por el difusor.
  */

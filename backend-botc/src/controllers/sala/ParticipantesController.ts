@@ -17,7 +17,7 @@ function cambioAsientos(peticion: unknown): CambioAsientosDto | null {
 }
 
 /**
- * Quién está en la sala y dónde (hoy por WebSocket, ver infra/socketio): el nombre,
+ * Quién está en la sala y dónde (hoy por WebSocket, ver controllers/rutas/salaPorSocket): el nombre,
  * el avatar, la mano, los asientos, los papeles y quién ve el grimorio. Cada método
  * lee una petición, se la pasa a ParticipantesService y contesta. Lo que cambia le
  * llega a cada uno con la sala, por el difusor.

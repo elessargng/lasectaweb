@@ -24,7 +24,7 @@ import { RevelacionController } from './controllers/sala/RevelacionController';
 import { SenalamientoController } from './controllers/sala/SenalamientoController';
 import { rolesBotc } from './controllers/middlewares/roles';
 import { SalaService } from './services/sala/SalaService';
-import { abrirSalaPorSocket } from './infra/socketio/salaPorSocket';
+import { abrirSalaPorSocket } from './controllers/rutas/salaPorSocket';
 import esquemas from './controllers/rutas/esquemas.generated.json';
 
 /**

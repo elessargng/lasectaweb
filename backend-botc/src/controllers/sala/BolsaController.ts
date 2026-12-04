@@ -8,7 +8,7 @@ import type { Sesion } from './SalaController';
 const PERSONAJE_DESCONOCIDO: Fallo = { ok: false, error: 'Ese personaje no va en la bolsa.' };
 
 /**
- * La bolsa de la sala (hoy por WebSocket, ver infra/socketio): cada método lee una
+ * La bolsa de la sala (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada método lee una
  * petición, se la pasa a BolsaService y contesta. Lo que cambia le llega a cada uno
  * con la sala, por el difusor.
  */

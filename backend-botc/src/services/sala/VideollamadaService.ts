@@ -1,8 +1,9 @@
 import type { Conversaciones } from '../../models/sala/Conversaciones';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { Sala } from '../../models/sala/Sala';
-import { permisosEnConversacion, permisosEnMesa } from '../../models/sala/video';
-import type { PermisosVideo, ProveedorVideo } from './ProveedorVideo';
+import { permisosEnConversacion, permisosEnMesa, type PermisosVideo } from '../../models/sala/video';
+import type { IVideollamadaRepository } from '../../interfaces/repositories/sala/IVideollamadaRepository';
+import { VideollamadaModel } from '../../models/sala/VideollamadaModel';
 
 /** No se puede entrar en esa sala de vídeo (el mensaje es para quien lo intenta). */
 export class VideollamadaError extends Error {
@@ -35,7 +36,7 @@ export interface PaseVideo {
  *
  * Firma los pases (solo a quien está en la sala o en la conversación) y, cada vez
  * que cambia la sala, ajusta los permisos de quien ya está dentro y saca a quien
- * ya no debe estar. No sabe de LiveKit: usa un ProveedorVideo.
+ * ya no debe estar. No sabe de LiveKit: usa un IVideollamadaRepository.
  */
 export class VideollamadaService {
   /** Lo último que se le dijo al servidor de vídeo, para no repetirlo. */
@@ -45,13 +46,15 @@ export class VideollamadaService {
   private permisosVistos = new Map<string, string>();
 
   private readonly sala: Sala;
+  private readonly video: VideollamadaModel;
 
   constructor(
-    private readonly proveedor: ProveedorVideo,
+    video: IVideollamadaRepository,
     private readonly juego: SalaDeJuego,
     private readonly conversaciones: Conversaciones,
   ) {
     this.sala = juego.sala;
+    this.video = new VideollamadaModel(video);
   }
 
   private permisosEnMesa(id: string): PermisosVideo {
@@ -70,15 +73,15 @@ export class VideollamadaService {
     const p = this.sala.participantes.buscar(participanteId);
     if (!p) throw new VideollamadaError('Ya no estás en la sala.');
     if (cual === SALA_PRINCIPAL) {
-      const token = await this.proveedor.token(SALA_VIDEO_PRINCIPAL, p.id, p.nombre, this.permisosEnMesa(p.id));
-      return { url: this.proveedor.urlPublica, token };
+      const token = await this.video.pase({ sala: SALA_VIDEO_PRINCIPAL, identidad: p.id, nombre: p.nombre, permisos: this.permisosEnMesa(p.id) });
+      return { url: this.video.urlPublica, token };
     }
     const conversacion = this.conversaciones.deParticipante(p.id);
     if (!conversacion || conversacion.id !== cual) throw new VideollamadaError('No estás en esa conversación.');
     // Los miembros hablan y se ven; los oyentes (visitantes) solo escuchan y miran
     const habla = conversacion.miembros.includes(p.id);
-    const token = await this.proveedor.token(salaDeConversacion(cual), p.id, p.nombre, this.permisosEnConversacion(p.id, habla));
-    return { url: this.proveedor.urlPublica, token };
+    const token = await this.video.pase({ sala: salaDeConversacion(cual), identidad: p.id, nombre: p.nombre, permisos: this.permisosEnConversacion(p.id, habla) });
+    return { url: this.video.urlPublica, token };
   }
 
   /**
@@ -93,22 +96,22 @@ export class VideollamadaService {
       const clave = JSON.stringify(permisos);
       if (this.permisosMesa.get(id) === clave) continue;
       this.permisosMesa.set(id, clave);
-      void this.proveedor.cambiarPermisos(SALA_VIDEO_PRINCIPAL, id, permisos);
+      void this.video.cambiarPermisos(SALA_VIDEO_PRINCIPAL, id, permisos);
     }
     for (const id of [...this.permisosMesa.keys()]) {
       if (presentes.has(id)) continue;
       this.permisosMesa.delete(id);
-      void this.proveedor.expulsar(SALA_VIDEO_PRINCIPAL, id);
+      void this.video.expulsar(SALA_VIDEO_PRINCIPAL, id);
     }
 
     const actuales = new Map(this.conversaciones.lista().map((c) => [c.id, [...c.miembros, ...c.oyentes]]));
     for (const [id, miembros] of this.miembrosVistos) {
       const ahora = actuales.get(id);
       if (!ahora) {
-        void this.proveedor.cerrarSala(salaDeConversacion(id));
+        void this.video.cerrarSala(salaDeConversacion(id));
         continue;
       }
-      for (const m of miembros) if (!ahora.includes(m)) void this.proveedor.expulsar(salaDeConversacion(id), m);
+      for (const m of miembros) if (!ahora.includes(m)) void this.video.expulsar(salaDeConversacion(id), m);
     }
     this.miembrosVistos = actuales;
 
@@ -125,7 +128,7 @@ export class VideollamadaService {
       const ahora = JSON.stringify(p);
       vistos.set(clave, ahora);
       const antes = this.permisosVistos.get(clave);
-      if (antes && antes !== ahora) void this.proveedor.cambiarPermisos(salaDeConversacion(conversacion), id, p);
+      if (antes && antes !== ahora) void this.video.cambiarPermisos(salaDeConversacion(conversacion), id, p);
     }
     this.permisosVistos = vistos;
   }

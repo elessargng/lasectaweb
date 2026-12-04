@@ -5,7 +5,7 @@ import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
 /**
- * El gong y el reloj del narrador (hoy por WebSocket, ver infra/socketio): cada
+ * El gong y el reloj del narrador (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada
  * método lee una petición, se la pasa a RelojService y contesta. Lo que cambia le
  * llega a cada uno con la sala, por el difusor.
  */

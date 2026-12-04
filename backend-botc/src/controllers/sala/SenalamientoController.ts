@@ -11,7 +11,7 @@ const asientos = (valor: unknown): string[] | null =>
   valor === undefined ? [] : Array.isArray(valor) && valor.every((id) => typeof id === 'string') ? valor : null;
 
 /**
- * Los señalamientos de la sala (hoy por WebSocket, ver infra/socketio): cada método
+ * Los señalamientos de la sala (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada método
  * lee una petición, se la pasa a SenalamientoService y contesta. Lo que cambia le
  * llega a cada uno con la sala, por el difusor.
  */

@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import type { Azar } from '../models/partida/azar';
+import type { Azar } from '../../models/partida/azar';
 
 /** 48 bits al azar entre 2^48: de 0 (incluido) a 1 (sin incluir). */
 const PASOS = 2 ** 48;
