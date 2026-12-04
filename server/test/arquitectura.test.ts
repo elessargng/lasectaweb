@@ -274,8 +274,6 @@ describe('arquitectura', () => {
     const CAPAS = ['controllers', 'services', 'models', 'interfaces', 'dto', 'repositories'];
     const area = (f: string) => /^(?:[^/]+\/)*?(web|botc)\//.exec(f)?.[1];
     const PENDIENTES_CRUCES = [
-      'controllers/web/usuarios/UsuarioController.ts -> services/botc/estadisticas/EstadisticasService',
-      'services/botc/sala/dependenciasSala.ts -> repositories/sqlite/web/usuarios/UserRepository',
       'services/botc/sala/dependenciasSala.ts -> services/web/biblioteca/LibraryService',
     ];
 

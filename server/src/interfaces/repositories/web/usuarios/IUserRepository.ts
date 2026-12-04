@@ -5,6 +5,8 @@ import type { RestablecerClaveDto } from '../../../../dto/web/usuarios/Restablec
 export interface IUserRepository {
   findByUsername(username: string): Promise<UserDto | undefined>;
   findById(id: string): Promise<UserDto | undefined>;
+  /** Las cuentas con esos ids (las que existan). */
+  findByIds(ids: readonly string[]): Promise<UserDto[]>;
   findByConfirmationToken(token: string): Promise<UserDto | undefined>;
   /** Todas las cuentas con ese correo (puede haber varias). */
   findAllByEmail(email: string): Promise<UserDto[]>;

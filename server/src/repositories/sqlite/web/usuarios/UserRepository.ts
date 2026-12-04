@@ -38,6 +38,12 @@ export class UserRepository extends BaseBDRepository implements IUserRepository 
     return this.mapRowToUser(row);
   }
 
+  async findByIds(ids: readonly string[]): Promise<UserDto[]> {
+    if (ids.length === 0) return [];
+    const filas = await this.bd.todas<any>(`SELECT * FROM users WHERE id IN (${ids.map(() => '?').join(', ')})`, [...ids]);
+    return Promise.all(filas.map((row) => this.mapRowToUser(row)));
+  }
+
   async findByConfirmationToken(token: string): Promise<UserDto | undefined> {
     const row = await this.bd.una<any>('SELECT * FROM users WHERE confirmationToken = ?', [token]);
     if (!row) return undefined;

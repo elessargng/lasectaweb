@@ -57,6 +57,7 @@ const RUTAS = [
   'GET /sala/configuracion obligatoria - -',
   'GET /threads - - -',
   'GET /usuarios/:userId/perfil - - -',
+  'GET /usuarios/perfiles - - -',
   'GET /villacuervos/jinxes - - -',
   'GET /villacuervos/plays/pending - - -',
   'GET /villacuervos/roles - - -',

@@ -1,10 +1,8 @@
 import type { IEstadisticasRepository } from '../../../interfaces/repositories/botc/estadisticas/IEstadisticasRepository';
 import type { RegistroPartida } from '../partida/proyecciones/resumenPartida';
 import type { ParticipacionPartidaDto } from '../../../dto/botc/estadisticas/ParticipacionPartidaDto';
-import type { PartidaJugadaDto } from '../../../dto/botc/estadisticas/PartidaJugadaDto';
-import type { JugadorPublicoDto } from '../../../dto/botc/estadisticas/JugadorPublicoDto';
-import type { PerfilPublicoDto } from '../../../dto/botc/estadisticas/PerfilPublicoDto';
-import type { NombreUsuarioDto } from '../../../dto/botc/estadisticas/NombreUsuarioDto';
+import type { PartidaGuardadaDto } from '../../../dto/botc/estadisticas/PartidaGuardadaDto';
+import type { PartidasDeJugadorDto } from '../../../dto/botc/estadisticas/PartidasDeJugadorDto';
 
 /** Las partidas terminadas de la sala y lo de cada uno en ellas (las reglas, en estadisticas.ts). */
 export class EstadisticasModel {
@@ -21,7 +19,7 @@ export class EstadisticasModel {
   }
 
   /** Las partidas en las que ha estado alguien, con todo lo guardado. */
-  partidas(userId: string): Promise<PartidaJugadaDto[]> {
+  partidas(userId: string): Promise<PartidaGuardadaDto[]> {
     return this.estadisticas.historial(userId);
   }
 
@@ -30,19 +28,8 @@ export class EstadisticasModel {
     return this.estadisticas.contarPartidas(userId);
   }
 
-  sonPublicas(userId: string): Promise<boolean> {
-    return this.estadisticas.sonPublicas(userId);
-  }
-
-  publicos(): Promise<JugadorPublicoDto[]> {
-    return this.estadisticas.publicos();
-  }
-
-  perfil(userId: string): Promise<PerfilPublicoDto | null> {
-    return this.estadisticas.perfil(userId);
-  }
-
-  nombreDe(userId: string): Promise<NombreUsuarioDto | null> {
-    return this.estadisticas.nombreDe(userId);
+  /** Cuántas partidas lleva cada uno con cuenta (jugando o narrando). */
+  jugadores(): Promise<PartidasDeJugadorDto[]> {
+    return this.estadisticas.jugadores();
   }
 }

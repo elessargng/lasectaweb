@@ -3,7 +3,8 @@ import { azarSeguro } from '../../../infra/azar';
 import { LiveKitProveedor } from '../../../infra/videollamada/LiveKitProveedor';
 import { leerConfigJev } from '../../../config/jev';
 import { leerConfigVideollamada } from '../../../config/videollamada';
-import { UserRepository } from '../../../repositories/sqlite/web/usuarios/UserRepository';
+import { CuentaRepository } from '../../../repositories/api/botc/cuentas/CuentaRepository';
+import { CuentaModel } from '../../../models/botc/cuentas/CuentaModel';
 import { ImagenDiscoRepository } from '../../../repositories/disco/comun/ImagenRepository';
 import { NarradorJevRepository } from '../../../repositories/api/botc/narrador/NarradorJevRepository';
 import { BolsasRecientesRepository } from '../../../repositories/sqlite/botc/sala/BolsasRecientesRepository';
@@ -17,7 +18,8 @@ import type { DependenciasSala } from './puertos';
 
 /** Lo que usa la sala de juego de verdad (en los tests, el arnés le pasa las suyas). */
 export function dependenciasDeLaSala(): DependenciasSala {
-  const usuarios = new UserRepository();
+  // Las cuentas son de la web: el avatar de cada una, de su API
+  const cuentas = new CuentaModel(new CuentaRepository());
   const estadisticas = new EstadisticasModel(new EstadisticasRepository());
   const biblioteca = new LibraryService();
   const configJev = leerConfigJev();
@@ -29,7 +31,7 @@ export function dependenciasDeLaSala(): DependenciasSala {
     guiones: new GuionService(),
     // El azar de verdad (crypto): el reparto, la bolsa al azar, el narrador virtual…
     azar: azarSeguro,
-    avatarDe: async (id) => (await usuarios.findById(id))?.profilePicture || null,
+    avatarDe: async (id) => (await cuentas.una(id))?.profilePicture || null,
     // Los avatares y fondos que se suben a la sala, en disco (UPLOAD_DIR/sala)
     imagenes: new ImagenDiscoRepository(),
     // Jarvis: el modelo JEV del servidor (JEV_API_KEY), el mismo para todos

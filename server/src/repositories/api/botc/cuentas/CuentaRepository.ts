@@ -1,0 +1,47 @@
+import { urlApiWeb } from '../../../../config/web';
+import type { ICuentaRepository } from '../../../../interfaces/repositories/botc/cuentas/ICuentaRepository';
+import type { CuentaDto } from '../../../../dto/botc/cuentas/CuentaDto';
+
+/** Lo que se recuerda una cuenta (o que no existe) antes de volver a pedirla. */
+export const CUENTA_VIGENTE_MS = 60_000;
+/** Las que se piden de una vez, como mucho (lo que acepta la web). */
+const POR_PETICION = 200;
+
+/**
+ * Las cuentas, de la API de la web (`GET /usuarios/perfiles?ids=…`, lo público de
+ * cada una). Se recuerdan un minuto, también las que no existen: el nombre y el
+ * avatar casi no cambian, y así una partida no pide lo mismo a cada momento.
+ */
+export class CuentaRepository implements ICuentaRepository {
+  private readonly recordadas = new Map<string, { cuenta: CuentaDto | null; hasta: number }>();
+
+  constructor(
+    private readonly url: string = urlApiWeb(),
+    private readonly hacerFetch: typeof fetch = fetch,
+    private readonly ahora: () => number = Date.now,
+  ) {}
+
+  async perfiles(ids: readonly string[]): Promise<CuentaDto[]> {
+    const ahora = this.ahora();
+    const unicos = [...new Set(ids)];
+    const faltan = unicos.filter((id) => (this.recordadas.get(id)?.hasta ?? 0) <= ahora);
+    for (let i = 0; i < faltan.length; i += POR_PETICION) {
+      const tanda = faltan.slice(i, i + POR_PETICION);
+      const llegan = await this.pedir(tanda);
+      for (const id of tanda) this.recordadas.set(id, { cuenta: llegan.get(id) ?? null, hasta: ahora + CUENTA_VIGENTE_MS });
+    }
+    return unicos.flatMap((id) => this.recordadas.get(id)?.cuenta ?? []);
+  }
+
+  private async pedir(ids: string[]): Promise<Map<string, CuentaDto>> {
+    const respuesta = await this.hacerFetch(`${this.url}/usuarios/perfiles?ids=${ids.map(encodeURIComponent).join(',')}`);
+    if (!respuesta.ok) throw new Error(`La web no da las cuentas (${respuesta.status}).`);
+    const perfiles = (await respuesta.json()) as CuentaDto[];
+    return new Map(
+      perfiles.map(({ userId, username, profilePicture, estadisticasPublicas }) => [
+        userId,
+        { userId, username, profilePicture: profilePicture ?? null, estadisticasPublicas: !!estadisticasPublicas },
+      ]),
+    );
+  }
+}

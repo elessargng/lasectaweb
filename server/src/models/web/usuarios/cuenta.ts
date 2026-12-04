@@ -1,4 +1,5 @@
 import type { UserDto } from '../../../dto/web/usuarios/UserDto';
+import type { PerfilPublicoDto } from '../../../dto/web/usuarios/PerfilPublicoDto';
 
 /** Duración del token de sesión: un día por defecto, 30 con «Recordarme». */
 export const SESSION_TTL = '1d' as const;
@@ -47,6 +48,29 @@ export function cuentaPublica(user: UserDto): Partial<UserDto> {
     ...publicUser
   } = user;
   return publicUser;
+}
+
+/**
+ * Lo que cualquiera puede ver de una cuenta (su perfil para los demás, y lo que pide
+ * Clocktower online de quien juega): nada de correo ni datos personales.
+ */
+export function perfilPublico(user: UserDto): PerfilPublicoDto {
+  return {
+    userId: user.id,
+    username: user.username,
+    profilePicture: user.profilePicture ?? null,
+    createdAt: user.createdAt.toISOString(),
+    estadisticasPublicas: !!user.estadisticasPublicas,
+  };
+}
+
+/** Los perfiles que se piden de una vez, como mucho. */
+export const MAX_PERFILES = 200;
+
+/** Los ids de una lista separada por comas (sin repetir, como mucho MAX_PERFILES). */
+export function idsDePerfiles(lista: unknown): string[] {
+  if (typeof lista !== 'string') return [];
+  return [...new Set(lista.split(',').map((id) => id.trim()).filter(Boolean))].slice(0, MAX_PERFILES);
 }
 
 /** Una cuenta recién registrada: sin confirmar (hasta que caduque el enlace) y sin roles. */

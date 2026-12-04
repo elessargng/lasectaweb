@@ -2,10 +2,8 @@ import { BaseBDRepository } from '../../../BaseBDRepository';
 import type { AsientoPartida, RegistroPartida } from '../../../../models/botc/partida/proyecciones/resumenPartida';
 import type { IEstadisticasRepository } from '../../../../interfaces/repositories/botc/estadisticas/IEstadisticasRepository';
 import type { ParticipacionPartidaDto } from '../../../../dto/botc/estadisticas/ParticipacionPartidaDto';
-import type { PartidaJugadaDto } from '../../../../dto/botc/estadisticas/PartidaJugadaDto';
-import type { JugadorPublicoDto } from '../../../../dto/botc/estadisticas/JugadorPublicoDto';
-import type { PerfilPublicoDto } from '../../../../dto/botc/estadisticas/PerfilPublicoDto';
-import type { NombreUsuarioDto } from '../../../../dto/botc/estadisticas/NombreUsuarioDto';
+import type { PartidaGuardadaDto } from '../../../../dto/botc/estadisticas/PartidaGuardadaDto';
+import type { PartidasDeJugadorDto } from '../../../../dto/botc/estadisticas/PartidasDeJugadorDto';
 import type { RegistroVotacion } from '../../../../models/botc/partida/tiposPartida';
 import type { EntradaDiario } from '../../../../models/botc/partida/diario';
 
@@ -89,7 +87,7 @@ export class EstadisticasRepository extends BaseBDRepository implements IEstadis
    * Las partidas en las que ha estado alguien (jugando o narrando), de la más
    * reciente a la más antigua, con todo lo guardado y todos los que tenían cuenta.
    */
-  async historial(userId: string): Promise<PartidaJugadaDto[]> {
+  async historial(userId: string): Promise<PartidaGuardadaDto[]> {
     const partidas = await this.bd.todas<any>(
       `SELECT p.* FROM sala_partidas p
         WHERE p.id IN (SELECT partidaId FROM sala_partidas_participantes WHERE userId = ?)
@@ -99,9 +97,7 @@ export class EstadisticasRepository extends BaseBDRepository implements IEstadis
     if (partidas.length === 0) return [];
     const marcas = partidas.map(() => '?').join(', ');
     const filas = await this.bd.todas<any>(
-      `SELECT pp.*, u.username, u.profilePicture, u.estadisticasPublicas
-         FROM sala_partidas_participantes pp JOIN users u ON u.id = pp.userId
-        WHERE pp.partidaId IN (${marcas})`,
+      `SELECT pp.* FROM sala_partidas_participantes pp WHERE pp.partidaId IN (${marcas})`,
       partidas.map((p) => p.id)
     );
     return partidas.map((p) => ({
@@ -116,9 +112,6 @@ export class EstadisticasRepository extends BaseBDRepository implements IEstadis
         .filter((f) => f.partidaId === p.id)
         .map((f) => ({
           userId: f.userId,
-          username: f.username,
-          profilePicture: f.profilePicture ?? null,
-          estadisticasPublicas: f.estadisticasPublicas === 1,
           papel: f.papel,
           roles: lista(f.roles),
           rolFinal: f.rolFinal,
@@ -146,32 +139,8 @@ export class EstadisticasRepository extends BaseBDRepository implements IEstadis
     return fila?.n ?? 0;
   }
 
-  /** Si alguien tiene sus estadísticas públicas. */
-  async sonPublicas(userId: string): Promise<boolean> {
-    const fila = await this.bd.una<{ estadisticasPublicas: number }>('SELECT estadisticasPublicas FROM users WHERE id = ?', [userId]);
-    return fila?.estadisticasPublicas === 1;
-  }
-
-  /** Quienes tienen las estadísticas públicas y alguna partida, por nombre. */
-  async publicos(): Promise<JugadorPublicoDto[]> {
-    return this.bd.todas(
-      `SELECT u.id AS userId, u.username, u.profilePicture, COUNT(pp.partidaId) AS partidas
-         FROM users u JOIN sala_partidas_participantes pp ON pp.userId = u.id
-        WHERE u.estadisticasPublicas = 1
-        GROUP BY u.id
-        ORDER BY u.username COLLATE NOCASE`
-    );
-  }
-
-  /** Lo público de alguien (su perfil para los demás): nada de correo ni datos personales. */
-  async perfil(userId: string): Promise<PerfilPublicoDto | null> {
-    const fila = await this.bd.una<any>('SELECT id, username, profilePicture, createdAt, estadisticasPublicas FROM users WHERE id = ?', [userId]);
-    return fila
-      ? { userId: fila.id, username: fila.username, profilePicture: fila.profilePicture ?? null, createdAt: fila.createdAt, estadisticasPublicas: fila.estadisticasPublicas === 1 }
-      : null;
-  }
-
-  async nombreDe(userId: string): Promise<NombreUsuarioDto | null> {
-    return (await this.bd.una<{ username: string; profilePicture: string | null }>('SELECT username, profilePicture FROM users WHERE id = ?', [userId])) ?? null;
+  /** Cuántas partidas lleva cada uno con cuenta (jugando o narrando). */
+  async jugadores(): Promise<PartidasDeJugadorDto[]> {
+    return this.bd.todas('SELECT userId, COUNT(partidaId) AS partidas FROM sala_partidas_participantes GROUP BY userId');
   }
 }

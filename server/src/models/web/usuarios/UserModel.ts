@@ -13,6 +13,11 @@ export class UserModel {
     return this.usuarios.findById(id);
   }
 
+  /** Las cuentas con esos ids (las que existan). */
+  varias(ids: readonly string[]): Promise<UserDto[]> {
+    return this.usuarios.findByIds(ids);
+  }
+
   porNombre(username: string): Promise<UserDto | undefined> {
     return this.usuarios.findByUsername(username);
   }

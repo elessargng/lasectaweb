@@ -2,6 +2,7 @@ import { UserRepository } from '../../../repositories/sqlite/web/usuarios/UserRe
 import type { IUserRepository } from '../../../interfaces/repositories/web/usuarios/IUserRepository';
 import { fotoPorGuardar } from '../../../models/web/usuarios/fotoPerfil';
 import type { UserDto } from '../../../dto/web/usuarios/UserDto';
+import type { PerfilPublicoDto } from '../../../dto/web/usuarios/PerfilPublicoDto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -24,7 +25,9 @@ import {
   cuentaPublica,
   duracionDeSesion,
   enlaceDeRestablecerVale,
-  problemaAlEntrar
+  idsDePerfiles,
+  perfilPublico,
+  problemaAlEntrar,
 } from '../../../models/web/usuarios/cuenta';
 import {
   mensajeDeResolucion,
@@ -219,6 +222,18 @@ export class UserService {
   /** Los roles de un usuario, o null si no existe. */
   async rolesDe(userId: string): Promise<string[] | null> {
     return (await this.usuarios.buscar(userId))?.roles ?? null;
+  }
+
+  /** El perfil público de alguien, o null si no existe. */
+  async perfilPublico(userId: string): Promise<PerfilPublicoDto | null> {
+    const user = await this.usuarios.buscar(userId);
+    return user ? perfilPublico(user) : null;
+  }
+
+  /** Los perfiles públicos de esas cuentas (de una lista separada por comas; las que existan). */
+  async perfilesPublicos(lista: unknown): Promise<PerfilPublicoDto[]> {
+    const ids = idsDePerfiles(lista);
+    return ids.length ? (await this.usuarios.varias(ids)).map(perfilPublico) : [];
   }
 
   async getProfile(userId: string): Promise<Partial<UserDto>> {

@@ -4,6 +4,10 @@ import type { ResumenEstadisticasDto } from '../../../dto/botc/estadisticas/Resu
 import type { ConteoDto } from '../../../dto/botc/estadisticas/ConteoDto';
 import type { PartidaJugadaDto } from '../../../dto/botc/estadisticas/PartidaJugadaDto';
 import type { HistorialPartidaDto } from '../../../dto/botc/estadisticas/HistorialPartidaDto';
+import type { PartidaGuardadaDto } from '../../../dto/botc/estadisticas/PartidaGuardadaDto';
+import type { PartidasDeJugadorDto } from '../../../dto/botc/estadisticas/PartidasDeJugadorDto';
+import type { JugadorPublicoDto } from '../../../dto/botc/estadisticas/JugadorPublicoDto';
+import type { CuentaDto } from '../../../dto/botc/cuentas/CuentaDto';
 
 /** Las últimas partidas que se enseñan en el resumen. */
 export const ULTIMAS = 20;
@@ -44,6 +48,39 @@ export function verPartida(p: PartidaJugadaDto, userId: string, quienMira: strin
   };
 }
 
+
+/** Los ids de las cuentas de quienes estuvieron en esas partidas (para leerlas de la web). */
+export function cuentasDePartidas(partidas: PartidaGuardadaDto[]): string[] {
+  return [...new Set(partidas.flatMap((p) => p.participantes.map((x) => x.userId)))];
+}
+
+/** Una partida guardada con el nombre, el avatar y si son públicas las estadísticas de cada uno (quien ya no tiene cuenta no sale). */
+export function conCuentas(p: PartidaGuardadaDto, cuentas: Map<string, CuentaDto>): PartidaJugadaDto {
+  return {
+    ...p,
+    participantes: p.participantes.flatMap(({ userId, ...resto }) => {
+      const c = cuentas.get(userId);
+      return c ? [{ userId, username: c.username, profilePicture: c.profilePicture, estadisticasPublicas: c.estadisticasPublicas, ...resto }] : [];
+    }),
+  };
+}
+
+/** Las mayúsculas de la A a la Z, como minúsculas (como compara SQLite con NOCASE). */
+const sinMayusculas = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/** Quienes tienen las estadísticas públicas y alguna partida, por nombre. */
+export function jugadoresPublicos(jugadores: PartidasDeJugadorDto[], cuentas: Map<string, CuentaDto>): JugadorPublicoDto[] {
+  return jugadores
+    .flatMap(({ userId, partidas }) => {
+      const c = cuentas.get(userId);
+      return c?.estadisticasPublicas ? [{ userId, username: c.username, profilePicture: c.profilePicture, partidas }] : [];
+    })
+    .sort((a, b) => {
+      const x = sinMayusculas(a.username);
+      const y = sinMayusculas(b.username);
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+}
 
 /** Las estadísticas de alguien las ve siempre él; las de otro, solo si las tiene públicas. */
 export function puedeVerEstadisticas(publicas: boolean, userId: string, quienMira: string | null): boolean {
