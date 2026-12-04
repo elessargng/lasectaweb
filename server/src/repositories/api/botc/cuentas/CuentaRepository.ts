@@ -10,7 +10,8 @@ const POR_PETICION = 200;
 /**
  * Las cuentas, de la API de la web (`GET /usuarios/perfiles?ids=…`, lo público de
  * cada una). Se recuerdan un minuto, también las que no existen: el nombre y el
- * avatar casi no cambian, y así una partida no pide lo mismo a cada momento.
+ * avatar casi no cambian, y así una partida no pide lo mismo a cada momento. Los
+ * roles, no: se piden cada vez con el token de quien pide (`GET /auth/profile`).
  */
 export class CuentaRepository implements ICuentaRepository {
   private readonly recordadas = new Map<string, { cuenta: CuentaDto | null; hasta: number }>();
@@ -31,6 +32,16 @@ export class CuentaRepository implements ICuentaRepository {
       for (const id of tanda) this.recordadas.set(id, { cuenta: llegan.get(id) ?? null, hasta: ahora + CUENTA_VIGENTE_MS });
     }
     return unicos.flatMap((id) => this.recordadas.get(id)?.cuenta ?? []);
+  }
+
+  async roles(token: string): Promise<string[] | null> {
+    if (!token) return null;
+    const respuesta = await this.hacerFetch(`${this.url}/auth/profile`, { headers: { Authorization: `Bearer ${token}` } });
+    // Sin sesión válida (401) o sin cuenta (404): no tiene roles
+    if (respuesta.status === 401 || respuesta.status === 404) return null;
+    if (!respuesta.ok) throw new Error(`La web no da los roles (${respuesta.status}).`);
+    const { roles } = (await respuesta.json()) as { roles?: unknown };
+    return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [];
   }
 
   private async pedir(ids: string[]): Promise<Map<string, CuentaDto>> {

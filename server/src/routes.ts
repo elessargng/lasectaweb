@@ -32,39 +32,54 @@ import { RevelacionController } from './controllers/botc/sala/RevelacionControll
 import { SenalamientoController } from './controllers/botc/sala/SenalamientoController';
 import { SalaService } from './services/botc/sala/SalaService';
 import { abrirSalaPorSocket } from './infra/socketio/salaPorSocket';
+import { rolesBotc, rolesWeb } from './controllers/middlewares/roles';
 
 /**
- * Los controladores de la API (/api/…). Cada uno declara su prefijo y sus rutas
- * con decoradores (@Controlador('/library'), @Get('/tree')…) y crea lo que necesita.
+ * Los controladores de la API (/api/…) de la web. Cada uno declara su prefijo y sus
+ * rutas con decoradores (@Controlador('/library'), @Get('/tree')…) y crea lo que necesita.
  */
-export function controladoresApi(): object[] {
+export function controladoresWeb(): object[] {
   return [
     new AuthController(),
     new ThreadController(),
-    new VillacuervosController(),
-    new PersonajeController(),
-    new GuionController(),
-    new TraduccionController(),
-    new SincronizacionController(),
     new RitualController(),
-    new EstadisticasController(),
     new UsuarioController(),
-    new SalaConfiguracionController(),
     new LibraryController(),
     new CodiceController(),
     new PlazaController(),
   ];
 }
 
+/** Los de Clocktower online (el catálogo, las estadísticas y la configuración de la sala). */
+export function controladoresBotc(): object[] {
+  return [
+    new VillacuervosController(),
+    new PersonajeController(),
+    new GuionController(),
+    new TraduccionController(),
+    new SincronizacionController(),
+    new EstadisticasController(),
+    new SalaConfiguracionController(),
+  ];
+}
+
+/** Todos los controladores de la API. */
+export function controladoresApi(): object[] {
+  return [...controladoresWeb(), ...controladoresBotc()];
+}
+
 /** Todas las rutas de la API, para montarlas en /api; su documentación, en /api/docs. */
 export function rutasApi(): Router {
-  const controladores = controladoresApi();
+  const web = controladoresWeb();
+  const botc = controladoresBotc();
+  const controladores = [...web, ...botc];
   const openApi = documentoOpenApi(controladores);
   return Router()
     .get('/health', (_req, res) => {
       res.json({ status: 'ok', api: 'La Secta' });
     })
-    .use(montar(controladores))
+    .use(montar(web, rolesWeb()))
+    .use(montar(botc, rolesBotc()))
     .get('/openapi.json', (_req, res) => {
       res.json(openApi);
     })

@@ -84,3 +84,37 @@ describe('las imágenes de la Biblioteca, de la API de la web', () => {
     await expect(caida.leerPublica('x')).rejects.toThrow('No se ha podido leer la imagen de la Biblioteca.');
   });
 });
+
+describe('los roles, de la API de la web', () => {
+  /** Una web de mentira: contesta el perfil de quien trae el token «bueno» y apunta lo que le piden. */
+  const web = (status = 200, roles: unknown = ['admin']) => {
+    const pedidas: { url: string; autorizacion: string | null }[] = [];
+    const hacerFetch = (async (url: string, init?: RequestInit) => {
+      const autorizacion = new Headers(init?.headers).get('authorization');
+      pedidas.push({ url, autorizacion });
+      if (autorizacion !== 'Bearer bueno') return new Response('{}', { status: 401 });
+      return new Response(JSON.stringify({ username: 'ana', roles }), { status });
+    }) as unknown as typeof fetch;
+    return { pedidas, repo: new CuentaRepository('http://web/api', hacerFetch) };
+  };
+
+  it('se piden cada vez, con el token de quien pide', async () => {
+    const { pedidas, repo } = web();
+    expect(await repo.roles('bueno')).toEqual(['admin']);
+    expect(await repo.roles('bueno')).toEqual(['admin']);
+    expect(pedidas).toEqual([
+      { url: 'http://web/api/auth/profile', autorizacion: 'Bearer bueno' },
+      { url: 'http://web/api/auth/profile', autorizacion: 'Bearer bueno' },
+    ]);
+  });
+
+  it('sin token, con uno que no vale o sin cuenta, no hay roles; si la web falla, falla', async () => {
+    const { pedidas, repo } = web();
+    expect(await repo.roles('')).toBeNull();
+    expect(pedidas).toEqual([]);
+    expect(await repo.roles('caducado')).toBeNull();
+    expect(await web(404).repo.roles('bueno')).toBeNull();
+    expect(await web(200, 'nada').repo.roles('bueno')).toEqual([]);
+    await expect(web(500).repo.roles('bueno')).rejects.toThrow('500');
+  });
+});

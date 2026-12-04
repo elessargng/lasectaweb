@@ -118,7 +118,8 @@ describe('las rutas de la API', () => {
   it('un prefijo, un controlador', () => {
     const prefijos = controladoresApi().map((c) => definicionDe(c).prefijo);
     expect(new Set(prefijos).size).toBe(prefijos.length);
-    expect(() => montar(controladoresApi())).not.toThrow();
+    expect(() => montar(controladoresApi(), async () => [])).not.toThrow();
+    expect(() => montar(controladoresApi()), 'una ruta pide un rol: hay que decir de dónde salen').toThrow('pide un rol');
   });
 
   it('un segmento fijo gana a un parámetro, se declaren en el orden que se declaren', async () => {

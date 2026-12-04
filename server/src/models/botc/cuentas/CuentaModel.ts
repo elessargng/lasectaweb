@@ -14,4 +14,9 @@ export class CuentaModel {
   async una(id: string): Promise<CuentaDto | null> {
     return (await this.cuentas.perfiles([id]))[0] ?? null;
   }
+
+  /** Los roles de quien tiene ese token de la web, o null si no vale o su cuenta no existe. */
+  roles(token: string): Promise<string[] | null> {
+    return this.cuentas.roles(token);
+  }
 }
