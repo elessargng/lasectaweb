@@ -1,4 +1,3 @@
-import fs from 'fs';
 import { azarSeguro } from '../../../infra/azar';
 import { LiveKitProveedor } from '../../../infra/videollamada/LiveKitProveedor';
 import { leerConfigJev } from '../../../config/jev';
@@ -13,7 +12,7 @@ import { EstadisticasRepository } from '../../../repositories/sqlite/botc/estadi
 import { EstadisticasModel } from '../../../models/botc/estadisticas/EstadisticasModel';
 import { PartidaEnCursoRepository } from '../../../repositories/sqlite/botc/sala/PartidaEnCursoRepository';
 import { GuionService } from '../catalogo/GuionService';
-import { LibraryService } from '../../web/biblioteca/LibraryService';
+import { ImagenBibliotecaRepository } from '../../../repositories/api/botc/sala/ImagenBibliotecaRepository';
 import type { DependenciasSala } from './puertos';
 
 /** Lo que usa la sala de juego de verdad (en los tests, el arnés le pasa las suyas). */
@@ -21,7 +20,6 @@ export function dependenciasDeLaSala(): DependenciasSala {
   // Las cuentas son de la web: el avatar de cada una, de su API
   const cuentas = new CuentaModel(new CuentaRepository());
   const estadisticas = new EstadisticasModel(new EstadisticasRepository());
-  const biblioteca = new LibraryService();
   const configJev = leerConfigJev();
   const configVideollamada = leerConfigVideollamada();
   if (!configVideollamada) {
@@ -41,16 +39,8 @@ export function dependenciasDeLaSala(): DependenciasSala {
     // Los mensajes de la sala, en memoria (como la sala)
     mensajes: new MemoriaChatRepository(),
     // Los fondos de la sala se pueden elegir de las imágenes públicas de la Biblioteca:
-    // se leen sin usuario, como alguien sin cuenta (lo que pide registro no vale)
-    imagenesBiblioteca: {
-      leerPublica: async (versionId) => {
-        const info = await biblioteca.getVersionDownloadInfo(versionId, undefined).catch(() => {
-          throw new Error('Esa imagen no está en la parte pública de la Biblioteca.');
-        });
-        if (!info.mimeType.startsWith('image/')) throw new Error('Ese documento no es una imagen.');
-        return fs.promises.readFile(info.absolutePath);
-      },
-    },
+    // se descargan de la API de la web sin sesión, como alguien sin cuenta (lo que pide registro no vale)
+    imagenesBiblioteca: new ImagenBibliotecaRepository(),
     // Cámaras y micrófonos: el servidor LiveKit, si está configurado (LIVEKIT_*)
     video: configVideollamada ? new LiveKitProveedor(configVideollamada) : null,
     guardarPartida: (registro) => estadisticas.guardar(registro),

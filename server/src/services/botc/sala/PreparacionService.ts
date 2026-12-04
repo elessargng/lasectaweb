@@ -4,16 +4,17 @@ import { FONDO_SALA } from '../../../models/botc/sala/imagenes';
 import type { Participante } from '../../../models/botc/sala/Participantes';
 import type { SalaDeJuego } from '../../../models/botc/SalaDeJuego';
 import type { ImagenesSalaModel } from '../../../models/botc/sala/ImagenesSalaModel';
-import type { ImagenesBiblioteca, ServicioGuiones } from './puertos';
+import type { ServicioGuiones } from './puertos';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_PREPARACION, type UsoPreparacion, type PeticionFondo, PERMISOS } from '../../../models/botc/sala/usos/preparacion';
 import type { CambiosAjustesDto } from '../../../dto/botc/sala/CambiosAjustesDto';
+import type { IImagenBibliotecaRepository } from '../../../interfaces/repositories/botc/sala/IImagenBibliotecaRepository';
 
 /** Lo que usa la preparación de fuera: los guiones y las imágenes. */
 export interface DependenciasPreparacion {
   guiones: ServicioGuiones;
   /** Las imágenes de la Biblioteca (para elegir un fondo de la sala). */
-  imagenesBiblioteca: ImagenesBiblioteca;
+  imagenesBiblioteca: IImagenBibliotecaRepository;
   imagenes: ImagenesSalaModel;
 }
 

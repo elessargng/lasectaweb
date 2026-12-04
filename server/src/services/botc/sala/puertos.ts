@@ -19,6 +19,7 @@ import type { Temporizador } from '../../../models/botc/narradorVirtual/puertos'
 import type { INarradorIARepository } from '../../../interfaces/repositories/botc/narrador/INarradorIARepository';
 import type { IPartidaEnCursoRepository } from '../../../interfaces/repositories/botc/sala/IPartidaEnCursoRepository';
 import type { ProveedorVideo } from './ProveedorVideo';
+import type { IImagenBibliotecaRepository } from '../../../interfaces/repositories/botc/sala/IImagenBibliotecaRepository';
 
 /**
  * Los guiones de la sala (lo implementa GuionService). Si el guion no vale,
@@ -29,14 +30,6 @@ export interface ServicioGuiones {
   predeterminados(): GuionPredeterminado[];
   guionPredeterminado(id: string): Promise<GuionResuelto>;
   importar(contenido: unknown, nombreArchivo?: string): Promise<GuionResuelto>;
-}
-
-/**
- * Lee una imagen pública de la Biblioteca (como la vería alguien sin cuenta).
- * Rechaza si no existe, no es pública o no es una imagen.
- */
-export interface ImagenesBiblioteca {
-  leerPublica(versionId: string): Promise<Buffer>;
 }
 
 /** Por qué se saca a alguien de la sala: entra con su cuenta desde otro sitio, o lo expulsa un narrador. */
@@ -71,7 +64,7 @@ export interface DependenciasSala {
   /** Los guiones (los de por defecto y los que se importan). */
   guiones: ServicioGuiones;
   /** Las imágenes de la Biblioteca (para elegir un fondo de la sala). */
-  imagenesBiblioteca: ImagenesBiblioteca;
+  imagenesBiblioteca: IImagenBibliotecaRepository;
   /** Dónde se guardan los avatares y los fondos que se suben a la sala. */
   imagenes: IImagenRepository;
   /** Dónde se guardan los mensajes de texto de la sala. */

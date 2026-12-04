@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CUENTA_VIGENTE_MS, CuentaRepository } from '../../src/repositories/api/botc/cuentas/CuentaRepository';
+import { ImagenBibliotecaRepository } from '../../src/repositories/api/botc/sala/ImagenBibliotecaRepository';
 import { conCuentas, jugadoresPublicos } from '../../src/models/botc/estadisticas/estadisticas';
 import type { CuentaDto } from '../../src/dto/botc/cuentas/CuentaDto';
 import type { PartidaGuardadaDto } from '../../src/dto/botc/estadisticas/PartidaGuardadaDto';
@@ -56,5 +57,30 @@ describe('las estadísticas con las cuentas', () => {
     const cuentas = new Map([cuenta('bea'), cuenta('Ana'), cuenta('cris', false), cuenta('_x')].map((c) => [c.userId, c]));
     const jugadores = ['bea', 'Ana', 'cris', '_x', 'borrada'].map((userId) => ({ userId, partidas: 1 }));
     expect(jugadoresPublicos(jugadores, cuentas).map((j) => j.username)).toEqual(['_x', 'Ana', 'bea']);
+  });
+});
+
+describe('las imágenes de la Biblioteca, de la API de la web', () => {
+  /** Una web de mentira que contesta siempre lo mismo y apunta lo que le piden. */
+  const web = (status: number, tipo: string | null, cuerpo = 'png') => {
+    const pedidas: string[] = [];
+    const hacerFetch = (async (url: string) => {
+      pedidas.push(url);
+      return new Response(cuerpo, { status, headers: tipo ? { 'content-type': tipo } : {} });
+    }) as unknown as typeof fetch;
+    return { pedidas, repo: new ImagenBibliotecaRepository('http://web/api', hacerFetch) };
+  };
+
+  it('la descarga sin sesión, con su id escapado', async () => {
+    const { pedidas, repo } = web(200, 'image/png');
+    expect((await repo.leerPublica('a/../b')).toString()).toBe('png');
+    expect(pedidas).toEqual(['http://web/api/library/versions/a%2F..%2Fb/download?inline=true']);
+  });
+
+  it('si no está (o no es pública) o no es una imagen, lo dice', async () => {
+    await expect(web(404, 'application/json').repo.leerPublica('x')).rejects.toThrow('Esa imagen no está en la parte pública de la Biblioteca.');
+    await expect(web(200, 'text/plain').repo.leerPublica('x')).rejects.toThrow('Ese documento no es una imagen.');
+    const caida = new ImagenBibliotecaRepository('http://web/api', (async () => Promise.reject(new Error('ECONNREFUSED'))) as unknown as typeof fetch);
+    await expect(caida.leerPublica('x')).rejects.toThrow('No se ha podido leer la imagen de la Biblioteca.');
   });
 });

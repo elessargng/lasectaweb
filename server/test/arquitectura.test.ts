@@ -273,9 +273,8 @@ describe('arquitectura', () => {
   describe('web y botc', () => {
     const CAPAS = ['controllers', 'services', 'models', 'interfaces', 'dto', 'repositories'];
     const area = (f: string) => /^(?:[^/]+\/)*?(web|botc)\//.exec(f)?.[1];
-    const PENDIENTES_CRUCES = [
-      'services/botc/sala/dependenciasSala.ts -> services/web/biblioteca/LibraryService',
-    ];
+    /** Los cruces que quedan (si algún cambio lo necesita, que lo apunte aquí): ninguno. */
+    const PENDIENTES_CRUCES: string[] = [];
 
     it('nada de web importa de botc, ni al revés', () => {
       const cruces = CAPAS.flatMap(archivos).flatMap((f) => {
