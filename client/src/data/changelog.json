@@ -1,7 +1,7 @@
 [
   {
     "version": "1.9.0",
-    "date": "2026-11-12",
+    "date": "2026-12-04",
     "title": "Historia de la Partida",
     "description": "El narrador puede deshacer cualquier acción, la partida sobrevive a un reinicio del servidor y el narrador virtual decide sabiendo lo que ha pasado en la partida.",
     "changes": [
@@ -12,6 +12,24 @@
           "Volver atrás deja la partida como estaba.",
           "La partida sobrevive a un reinicio del servidor.",
           "El narrador virtual decide con la historia de la partida."
+        ]
+      },
+      {
+        "category": "Rituales",
+        "items": [
+          "La administración también apunta y cambia partidas en Villacuervos."
+        ]
+      },
+      {
+        "category": "El Códice",
+        "items": [
+          "Corregida la verificación: el aviso de una votación que respalda dos cambios sale siempre en la misma norma."
+        ]
+      },
+      {
+        "category": "La Biblioteca",
+        "items": [
+          "Corregidos los roles que volvían solos al pasar el acceso a «por roles»."
         ]
       }
     ]
