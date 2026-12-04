@@ -1,7 +1,6 @@
-import type { EntradaDiario } from '@models/diario';
-import { parseApiResponse } from './api';
+import type { EntradaDiario } from '../botc/tipos/diario';
+import { API_BOTC, API_WEB, parseApiResponse } from './api';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
 
 type Bando = 'bueno' | 'malvado';
 
@@ -50,6 +49,8 @@ export interface ResumenEstadisticas {
   narradas: number;
   roles: Conteo[];
   causas: Conteo[];
+  /** Los logros que solo cuentan si se gana la partida. */
+  causasConVictoria: string[];
   guiones: Conteo[];
   personajes: Record<string, { nombre: string; icono: string | null; tipo: string }>;
   ultimas: Participacion[];
@@ -66,13 +67,13 @@ const conToken = (token: string | null): HeadersInit => (token ? { Authorization
 
 /** Las estadísticas de alguien (las propias, siempre; las de otro, si son públicas). */
 export async function getEstadisticas(userId: string, token: string | null): Promise<ResumenEstadisticas> {
-  const r = await fetch(`${API_URL}/estadisticas/${encodeURIComponent(userId)}`, { headers: conToken(token) });
+  const r = await fetch(`${API_BOTC}/estadisticas/${encodeURIComponent(userId)}`, { headers: conToken(token) });
   return parseApiResponse<ResumenEstadisticas>(r);
 }
 
 /** Quienes tienen sus estadísticas públicas. */
 export async function getJugadoresPublicos(): Promise<JugadorPublico[]> {
-  return parseApiResponse<JugadorPublico[]>(await fetch(`${API_URL}/estadisticas`));
+  return parseApiResponse<JugadorPublico[]>(await fetch(`${API_BOTC}/estadisticas`));
 }
 
 /** Lo público de alguien: su nombre, su avatar y si sus estadísticas son públicas. */
@@ -85,7 +86,7 @@ export interface PerfilPublico {
 }
 
 export async function getPerfilPublico(userId: string): Promise<PerfilPublico> {
-  return parseApiResponse<PerfilPublico>(await fetch(`${API_URL}/usuarios/${encodeURIComponent(userId)}/perfil`));
+  return parseApiResponse<PerfilPublico>(await fetch(`${API_WEB}/usuarios/${encodeURIComponent(userId)}/perfil`));
 }
 
 /** Un personaje del catálogo (todos los que existen), para la lista de jugados. */
@@ -100,7 +101,7 @@ let catalogo: Promise<PersonajeDelCatalogo[]> | null = null;
 
 /** Todos los personajes del catálogo (se pide una vez por visita). */
 export function getCatalogoPersonajes(): Promise<PersonajeDelCatalogo[]> {
-  catalogo ??= fetch(`${API_URL}/personajes`)
+  catalogo ??= fetch(`${API_BOTC}/personajes`)
     .then((r) => parseApiResponse<PersonajeDelCatalogo[]>(r))
     .catch((e) => {
       catalogo = null;
@@ -163,7 +164,7 @@ export interface PartidaHistorial {
   dias: number;
   causas: string[];
   /** Lo de la persona cuyo historial es. */
-  propia: ParticipanteHistorial | null;
+  propia: (ParticipanteHistorial & { logros: string[] }) | null;
   /** Los demás con cuenta que se pueden ver. */
   participantes: ParticipanteHistorial[];
   /** Los que no se pueden ver (estadísticas privadas). */
@@ -180,7 +181,7 @@ export interface PartidaHistorial {
 
 /** El historial de partidas de alguien (el propio, siempre; el de otro, si son públicas). */
 export async function getHistorial(userId: string, token: string | null): Promise<{ partidas: PartidaHistorial[] }> {
-  const r = await fetch(`${API_URL}/estadisticas/${encodeURIComponent(userId)}/historial`, { headers: conToken(token) });
+  const r = await fetch(`${API_BOTC}/estadisticas/${encodeURIComponent(userId)}/historial`, { headers: conToken(token) });
   return parseApiResponse<{ partidas: PartidaHistorial[] }>(r);
 }
 
@@ -202,7 +203,7 @@ export async function getIdiomaNombres(token: string | null): Promise<IdiomaNomb
   const original: IdiomaNombres = { id: IDIOMA_ORIGINAL, genero: 'masculino' };
   if (!token) return original;
   try {
-    const r = await fetch(`${API_URL}/sala/configuracion`, { headers: conToken(token) });
+    const r = await fetch(`${API_BOTC}/sala/configuracion`, { headers: conToken(token) });
     const datos = await parseApiResponse<{ actual: { preferencias?: { idiomaNombres?: unknown; genero?: unknown } } | null }>(r);
     const p = datos.actual?.preferencias;
     const id = typeof p?.idiomaNombres === 'string' && /^[a-z0-9_-]{1,40}$/i.test(p.idiomaNombres) ? p.idiomaNombres : IDIOMA_ORIGINAL;
@@ -214,7 +215,7 @@ export async function getIdiomaNombres(token: string | null): Promise<IdiomaNomb
 
 /** Los nombres de los personajes en un idioma (y el código de ese idioma, para `lang`). */
 export async function getNombresEnIdioma({ id, genero }: IdiomaNombres): Promise<{ codigo: string; nombres: Map<string, string> }> {
-  const r = await fetch(`${API_URL}/idiomas/${encodeURIComponent(id)}/traducciones?genero=${genero}`);
+  const r = await fetch(`${API_BOTC}/idiomas/${encodeURIComponent(id)}/traducciones?genero=${genero}`);
   const d = await parseApiResponse<{ idioma: { codigo: string }; traducciones: { personajeId: string; nombre: string | null }[] }>(r);
   return {
     codigo: d.idioma.codigo,

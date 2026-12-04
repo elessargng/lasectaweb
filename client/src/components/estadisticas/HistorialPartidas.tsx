@@ -2,7 +2,7 @@ import { BookOpen, ChevronDown, Crown, Feather, Gavel, Skull, Trophy, Users } fr
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { LOGROS } from '../../data/logros';
-import { CAUSAS_FINAL } from '../../sala/causasFinal';
+import { CAUSAS_FINAL } from '../../botc/causasFinal';
 import DiarioPartida from './DiarioPartida';
 import NombrePersonaje, { CadenaRoles } from './NombrePersonaje';
 import TextoLogro from './TextoLogro';
@@ -59,7 +59,7 @@ const HistorialPartidas = ({ usuario, propias, personajes }: HistorialPartidasPr
   if (error) return <p className="text-on-surface-muted">{error}</p>;
   if (!partidas) return <p className="text-on-surface-muted">Cargando el historial…</p>;
   if (partidas.length === 0) {
-    return <p className="text-on-surface-muted">{propias ? 'Todavía no has terminado ninguna partida en la sala.' : 'Todavía no hay partidas terminadas.'}</p>;
+    return <p className="text-on-surface-muted">{propias ? 'Todavía no has terminado ninguna partida en Clocktower online.' : 'Todavía no hay partidas terminadas.'}</p>;
   }
 
   const filtradas = partidas.filter((p) => filtro === 'todas' || (filtro === 'jugadas' ? p.propia?.papel === 'jugador' : p.propia?.papel === 'narrador'));
@@ -235,7 +235,7 @@ const DetallePartida = ({ partida: p, usuario, propias, personajes }: TarjetaPar
     const causa = CAUSAS_FINAL.find((x) => x.personaje === c);
     if (!causa) return [];
     const logro = LOGROS.find((x) => x.id === c);
-    const conseguido = !!logro && !!yo?.causas.includes(c) && (!logro.exigeVictoria || !!yo.gano);
+    const conseguido = !!logro && !!yo?.logros.includes(c);
     return [{ id: c, texto: causa.texto, logro: conseguido ? logro : null }];
   });
   const dias = [...new Set((p.votaciones ?? []).map((v) => v.dia))].sort((a, b) => a - b);

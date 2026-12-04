@@ -1,0 +1,1621 @@
+{
+  "CambiosPartidaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "date": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "text": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "script_id": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "link": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "address": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rules_explanation": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "roles_explanation": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "multiple_lists": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "difficulty": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "age_limit": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "public": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "in_person": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "description": "Lo que se cambia de una partida publicada en Villacuervos."
+  },
+  "CharacterType": {
+    "type": "string",
+    "enum": [
+      "demonio",
+      "esbirro",
+      "forastero",
+      "aldeano",
+      "viajero",
+      "narrador"
+    ]
+  },
+  "CloseReason": {
+    "type": "string",
+    "enum": [
+      "plazo",
+      "via_rapida"
+    ],
+    "description": "Motivo por el que se cerró una votación. Entra en la huella del cierre."
+  },
+  "CodiceSectionDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "number": {
+        "type": "number"
+      },
+      "title": {
+        "type": "string"
+      },
+      "icon": {
+        "type": "string"
+      },
+      "position": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "number",
+      "title",
+      "position"
+    ],
+    "description": "Una sección del Códice."
+  },
+  "CodiceVersionDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "ruleId": {
+        "type": "string"
+      },
+      "version": {
+        "type": "number"
+      },
+      "body": {
+        "type": "string"
+      },
+      "bullets": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "proposalId": {
+        "type": "string",
+        "description": "Votación que la aprobó. Ausente en versiones fundacionales."
+      },
+      "origin": {
+        "$ref": "#/components/schemas/VersionOrigin"
+      },
+      "changeNote": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "prevHash": {
+        "type": "string",
+        "description": "Huella de la versión anterior de esta norma. Encadena el histórico."
+      },
+      "hash": {
+        "type": "string",
+        "description": "Huella de esta versión. Alterar su texto la invalida."
+      },
+      "proposalFinalHash": {
+        "type": "string",
+        "description": "Huella final de la votación que la aprobó. Liga el texto a su origen."
+      }
+    },
+    "required": [
+      "id",
+      "ruleId",
+      "version",
+      "body",
+      "bullets",
+      "origin",
+      "createdAt"
+    ],
+    "description": "Una versión del texto de una norma. Nunca se modifica: cambiar la norma añade otra."
+  },
+  "CommentDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "threadId": {
+        "type": "string"
+      },
+      "authorId": {
+        "type": "string"
+      },
+      "content": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "threadId",
+      "authorId",
+      "content",
+      "createdAt"
+    ],
+    "description": "Un comentario de un hilo."
+  },
+  "InitialAlignment": {
+    "type": "string",
+    "enum": [
+      "bueno",
+      "malo",
+      "na"
+    ]
+  },
+  "JinxVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "first_role": {
+        "type": "string"
+      },
+      "second_role": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "first_role",
+      "second_role",
+      "text"
+    ],
+    "description": "Una regla del Djinn («jinx») tal como la da la API de Villacuervos."
+  },
+  "LibraryAccessLevel": {
+    "type": "string",
+    "enum": [
+      "all",
+      "registered",
+      "roles"
+    ]
+  },
+  "LibraryDocumentDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "sectionId": {
+        "type": "string"
+      },
+      "itemType": {
+        "type": "string",
+        "const": "document"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "position": {
+        "type": "number"
+      },
+      "accessLevel": {
+        "$ref": "#/components/schemas/LibraryAccessLevel"
+      },
+      "allowedRoles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "versions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LibraryDocumentVersionDto"
+        }
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "itemType",
+      "position",
+      "sectionId",
+      "title",
+      "versions"
+    ]
+  },
+  "LibraryDocumentVersionDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "documentId": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "filename": {
+        "type": "string"
+      },
+      "originalFilename": {
+        "type": "string"
+      },
+      "mimeType": {
+        "type": "string"
+      },
+      "fileSize": {
+        "type": "number"
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "documentId",
+      "label",
+      "filename",
+      "originalFilename",
+      "mimeType",
+      "fileSize",
+      "createdAt"
+    ],
+    "description": "Una versión (un archivo) de un documento."
+  },
+  "LibraryItem": {
+    "anyOf": [
+      {
+        "$ref": "#/components/schemas/LibraryDocumentDto"
+      },
+      {
+        "$ref": "#/components/schemas/LibraryLinkDto"
+      },
+      {
+        "$ref": "#/components/schemas/LibraryPovMatchDto"
+      }
+    ],
+    "description": "Un elemento de La Biblioteca, de cualquiera de sus tres clases."
+  },
+  "LibraryLinkDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "sectionId": {
+        "type": "string"
+      },
+      "itemType": {
+        "type": "string",
+        "const": "link"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "position": {
+        "type": "number"
+      },
+      "accessLevel": {
+        "$ref": "#/components/schemas/LibraryAccessLevel"
+      },
+      "allowedRoles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string"
+      },
+      "linkType": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "youtube"
+        ]
+      },
+      "thumbnailUrl": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "itemType",
+      "linkType",
+      "position",
+      "sectionId",
+      "title",
+      "url"
+    ]
+  },
+  "LibraryPovDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "matchId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "sectaUserId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "initialAlignment": {
+        "$ref": "#/components/schemas/InitialAlignment"
+      },
+      "character": {
+        "type": "string"
+      },
+      "characterType": {
+        "$ref": "#/components/schemas/CharacterType"
+      },
+      "youtubeUrl": {
+        "type": "string"
+      },
+      "youtubeId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "position": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "matchId",
+      "name",
+      "initialAlignment",
+      "character",
+      "characterType",
+      "youtubeUrl",
+      "position"
+    ],
+    "description": "El vídeo de un jugador en una partida POV."
+  },
+  "LibraryPovMatchDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "sectionId": {
+        "type": "string"
+      },
+      "itemType": {
+        "type": "string",
+        "const": "pov_match"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "position": {
+        "type": "number"
+      },
+      "accessLevel": {
+        "$ref": "#/components/schemas/LibraryAccessLevel"
+      },
+      "allowedRoles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "povs": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LibraryPovDto"
+        }
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "itemType",
+      "position",
+      "povs",
+      "sectionId",
+      "title"
+    ]
+  },
+  "LibrarySectionDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "parentId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "position": {
+        "type": "number"
+      },
+      "icon": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "accessLevel": {
+        "$ref": "#/components/schemas/LibraryAccessLevel"
+      },
+      "allowedRoles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "subsections": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LibrarySectionDto"
+        }
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LibraryItem"
+        }
+      },
+      "documents": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LibraryDocumentDto"
+        }
+      },
+      "hasSubDocuments": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "parentId",
+      "position",
+      "createdAt"
+    ],
+    "description": "Una sección (carpeta) de La Biblioteca; en el árbol, con sus subsecciones y sus elementos."
+  },
+  "ListaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "name": {
+        "type": "string"
+      },
+      "order": {
+        "type": "number"
+      },
+      "max_players": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "player_count": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "order",
+      "max_players",
+      "player_count"
+    ],
+    "description": "Una lista de inscripción de una partida de Villacuervos."
+  },
+  "NuevaListaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "order": {
+        "type": "number"
+      },
+      "max_players": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "name",
+      "order"
+    ],
+    "description": "Una lista de inscripción para una partida nueva en Villacuervos."
+  },
+  "NuevaPartidaPublicadaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string"
+      },
+      "text": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "script_id": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "link": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "address": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rules_explanation": {
+        "type": "boolean"
+      },
+      "roles_explanation": {
+        "type": "boolean"
+      },
+      "multiple_lists": {
+        "type": "boolean"
+      },
+      "difficulty": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "age_limit": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "public": {
+        "type": "boolean"
+      },
+      "in_person": {
+        "type": "boolean"
+      },
+      "lists": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NuevaListaVillacuervosDto"
+        }
+      }
+    },
+    "required": [
+      "name",
+      "date",
+      "lists"
+    ],
+    "description": "Una partida nueva para publicar en Villacuervos."
+  },
+  "PaqueteVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "slug": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "language": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "has_genres": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "slug",
+      "name",
+      "language",
+      "has_genres"
+    ],
+    "description": "Un paquete de traducción (un idioma) de la API de Villacuervos."
+  },
+  "PartidaPublicadaVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string"
+      },
+      "script_name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "in_person": {
+        "type": "boolean"
+      },
+      "lists": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ListaVillacuervosDto"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "date",
+      "script_name",
+      "in_person",
+      "lists"
+    ],
+    "description": "Una partida publicada en Villacuervos."
+  },
+  "PerfilPublicoDto": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "estadisticasPublicas": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "userId",
+      "username",
+      "profilePicture",
+      "createdAt",
+      "estadisticasPublicas"
+    ],
+    "description": "El perfil público de alguien."
+  },
+  "ProposalCommentDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "proposalId": {
+        "type": "string"
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "proposalId",
+      "userId",
+      "body",
+      "createdAt"
+    ],
+    "description": "Comentario en una propuesta. Público y con nombre: es debate, no voto."
+  },
+  "ProposalDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "authorId": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/ProposalKind"
+      },
+      "mode": {
+        "$ref": "#/components/schemas/ProposalMode"
+      },
+      "status": {
+        "$ref": "#/components/schemas/ProposalStatus"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "deadlineAt": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Fecha límite del plazo ordinario (createdAt + PLAZO_DIAS)."
+      },
+      "closedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "closeReason": {
+        "$ref": "#/components/schemas/CloseReason"
+      },
+      "finalHash": {
+        "type": "string",
+        "description": "Huella final de la cadena. Solo presente al cerrarse."
+      },
+      "fastTrackBlocked": {
+        "type": "boolean",
+        "description": "Se marca cuando la propuesta acumula más votos negativos de los que la vía rápida admite. Es permanente: una anulación posterior no la reactiva."
+      }
+    },
+    "required": [
+      "id",
+      "authorId",
+      "title",
+      "description",
+      "kind",
+      "mode",
+      "status",
+      "createdAt",
+      "deadlineAt",
+      "fastTrackBlocked"
+    ],
+    "description": "Una propuesta de La Plaza: lo que se somete a votación y en qué estado está."
+  },
+  "ProposalKind": {
+    "type": "string",
+    "enum": [
+      "edicto",
+      "acuerdo"
+    ],
+    "description": "Clase de propuesta: determina en qué registro queda el resultado."
+  },
+  "ProposalMode": {
+    "type": "string",
+    "enum": [
+      "normal",
+      "secreto"
+    ],
+    "description": "Modo de comprobación de sellos.\n- 'normal': comprobar el sello no altera el voto.\n- 'secreto': comprobar el sello anula el voto (se puede volver a votar)."
+  },
+  "ProposalStatus": {
+    "type": "string",
+    "enum": [
+      "abierta",
+      "aprobada",
+      "rechazada"
+    ]
+  },
+  "RitualAttendanceMode": {
+    "type": "string",
+    "enum": [
+      "inscripcion",
+      "intencion"
+    ],
+    "description": "Qué significa apuntarse: en las partidas online de La Secta, inscribirse (cuenta el orden, frente a las plazas); en las presenciales y los eventos, solo avisar de que se piensa ir, sin orden ni prioridad."
+  },
+  "RitualAttendeeDto": {
+    "type": "object",
+    "properties": {
+      "occurrence": {
+        "type": "string",
+        "description": "Repetición de la serie a la que se apuntó; vacío en una partida suelta."
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": "string"
+      },
+      "signedUpAt": {
+        "type": "string"
+      },
+      "acceptedAt": {
+        "type": "string",
+        "description": "En un evento gestionado: cuándo aceptó la organización la inscripción (sin él, está pendiente)."
+      }
+    },
+    "required": [
+      "occurrence",
+      "userId",
+      "username",
+      "signedUpAt"
+    ],
+    "description": "Una persona apuntada a una partida de La Secta."
+  },
+  "RitualDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "type": {
+        "$ref": "#/components/schemas/RitualType"
+      },
+      "managedBy": {
+        "$ref": "#/components/schemas/RitualManager",
+        "description": "Quién gestiona la partida. Solo en las partidas online: las de La Secta se convocan aquí y las de Villacuervos se leen de su API."
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "startsAt": {
+        "type": "string"
+      },
+      "endsAt": {
+        "type": "string"
+      },
+      "location": {
+        "type": "string"
+      },
+      "link": {
+        "type": "string"
+      },
+      "scriptName": {
+        "type": "string"
+      },
+      "maxPlayers": {
+        "type": "number"
+      },
+      "storytellerId": {
+        "type": "string"
+      },
+      "storytellerUsername": {
+        "type": "string"
+      },
+      "recurrenceDays": {
+        "type": "number",
+        "description": "Cada cuántos días se repite. Solo en las partidas presenciales."
+      },
+      "recurrenceMonths": {
+        "type": "number",
+        "description": "Cada cuántos meses se repite, en el mismo día de la semana y la misma posición del mes. Excluyente con recurrenceDays."
+      },
+      "recurrenceUntil": {
+        "type": "string"
+      },
+      "villacuervosPlayId": {
+        "type": "number",
+        "description": "Partida de Villacuervos en la que también se publicó."
+      },
+      "villacuervosSlug": {
+        "type": "string"
+      },
+      "villacuervosUrl": {
+        "type": "string"
+      },
+      "signupLists": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RitualSignupListDto"
+        },
+        "description": "Listas de inscripción, leídas de Villacuervos en cada consulta: las de sus partidas y las de las partidas de aquí publicadas también allí."
+      },
+      "signupsEnabled": {
+        "type": "boolean",
+        "description": "Si admite que la gente se apunte aquí: las partidas online de La Secta no publicadas en Villacuervos, y las presenciales y los eventos de La Secta."
+      },
+      "attendanceMode": {
+        "$ref": "#/components/schemas/RitualAttendanceMode",
+        "description": "Con signupsEnabled: si es una inscripción o una intención de asistir."
+      },
+      "signupsInLaSecta": {
+        "type": "boolean",
+        "description": "Partida online publicada también en Villacuervos pero cuya inscripción se lleva aquí (en La Secta), no en Villacuervos. Si va a false, la gente se apunta en Villacuervos (con sus listas)."
+      },
+      "attendees": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RitualAttendeeDto"
+        },
+        "description": "Gente apuntada, en el orden en que se apuntó. En una serie periódica van las de todas sus repeticiones, cada una con su occurrence."
+      },
+      "managedSignups": {
+        "type": "boolean",
+        "description": "Evento gestionado: quien se apunta queda pendiente hasta que la organización acepta su inscripción. En attendees solo van las aceptadas, en el orden en que se aceptaron."
+      },
+      "pendingAttendees": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RitualAttendeeDto"
+        },
+        "description": "En un evento gestionado, las solicitudes pendientes que puede ver quien lo pide: todas (en el orden en que se pidieron) si organiza; la suya, si la tiene."
+      },
+      "canManageSignups": {
+        "type": "boolean",
+        "description": "Si quien lo pide organiza el evento gestionado: acepta, rechaza e inscribe."
+      },
+      "photos": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RitualPhotoDto"
+        },
+        "description": "Solo en los eventos y las partidas presenciales: las fotos que puede ver quien lo pide, en el orden en que se subieron."
+      },
+      "status": {
+        "$ref": "#/components/schemas/RitualStatus"
+      },
+      "createdBy": {
+        "type": "string"
+      },
+      "createdByUsername": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "secta",
+          "villacuervos"
+        ],
+        "description": "De dónde sale el ritual. Los de Villacuervos se leen de su API y no se pueden editar desde aquí."
+      }
+    },
+    "required": [
+      "id",
+      "type",
+      "title",
+      "startsAt",
+      "status",
+      "createdBy",
+      "createdAt",
+      "source"
+    ],
+    "description": "Un ritual (partida online, presencial o evento): los de aquí y los de Villacuervos."
+  },
+  "RitualManager": {
+    "type": "string",
+    "enum": [
+      "secta",
+      "villacuervos"
+    ]
+  },
+  "RitualPhotoDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "src": {
+        "type": "string"
+      },
+      "alt": {
+        "type": "string"
+      },
+      "public": {
+        "type": "boolean"
+      },
+      "uploadedBy": {
+        "type": "string"
+      },
+      "uploadedByUsername": {
+        "type": "string"
+      },
+      "uploadedAt": {
+        "type": "string"
+      },
+      "occurrence": {
+        "type": "string",
+        "description": "En una serie periódica, el inicio (ISO) de la repetición a la que pertenece."
+      }
+    },
+    "required": [
+      "id",
+      "src",
+      "alt",
+      "public",
+      "uploadedBy",
+      "uploadedAt"
+    ],
+    "description": "Una foto de un evento o de una partida presencial, que sube cualquier persona registrada (antes, durante o después): lo que se ve en ella (para quien no la ve) y si la ve todo el mundo o solo quien la subió."
+  },
+  "RitualSignupCandidateDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "username"
+    ],
+    "description": "Una persona a la que la organización de un evento gestionado puede inscribir."
+  },
+  "RitualSignupListDto": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "order": {
+        "type": "number"
+      },
+      "maxPlayers": {
+        "type": "number",
+        "description": "Vacío: sin límite."
+      },
+      "playerCount": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "name",
+      "order",
+      "playerCount"
+    ],
+    "description": "Una lista de inscripción de una partida de Villacuervos (narración, jugadores...)."
+  },
+  "RitualStatus": {
+    "type": "string",
+    "enum": [
+      "programado",
+      "cancelado"
+    ]
+  },
+  "RitualType": {
+    "type": "string",
+    "enum": [
+      "partida_online",
+      "partida_presencial",
+      "jornada"
+    ]
+  },
+  "RolVillacuervosDto": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "edition": {
+        "type": "string"
+      },
+      "ability": {
+        "type": "string"
+      },
+      "reminders": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "global_reminders": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "first_night": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "other_nights": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "first_night_order": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "other_nights_order": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "setup": {
+        "type": "boolean"
+      },
+      "special": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "image": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "name",
+      "type",
+      "edition",
+      "ability",
+      "reminders",
+      "global_reminders",
+      "first_night",
+      "other_nights",
+      "first_night_order",
+      "other_nights_order",
+      "setup",
+      "special",
+      "image"
+    ],
+    "description": "Un rol (personaje) tal como lo da la API de Villacuervos."
+  },
+  "RoleRequestDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string",
+        "description": "El de quien la pide (se lee junto a la solicitud)."
+      },
+      "realName": {
+        "type": "string",
+        "description": "El de quien la pide (se lee junto a la solicitud)."
+      },
+      "requestedRole": {
+        "type": "string",
+        "enum": [
+          "editor",
+          "narrador"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ]
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "userId",
+      "requestedRole",
+      "status",
+      "createdAt"
+    ],
+    "description": "Una solicitud de rol (editor o narrador), como la guarda RoleRequestRepository."
+  },
+  "RuleKind": {
+    "type": "string",
+    "enum": [
+      "edicto",
+      "acuerdo"
+    ],
+    "description": "Tipos del Códice: las normas de La Secta, versionadas.\n\nModelo: una norma (CodiceRuleDto) tiene identidad estable y numeración visible; su contenido vive en versiones (CodiceVersionDto) que nunca se modifican. Cambiar una norma añade una versión nueva y traslada la vigencia, de forma que el histórico queda completo.\n\nLas normas anteriores a La Plaza tienen su primera versión marcada como 'fundacional' y sin votación asociada: la votación solo es obligatoria para las normas nuevas y las modificaciones."
+  },
+  "RuleWithCurrentDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "sectionId": {
+        "type": "string"
+      },
+      "reference": {
+        "type": "string",
+        "description": "Numeración visible, por ejemplo '1.4'. Se mantiene entre versiones."
+      },
+      "kind": {
+        "$ref": "#/components/schemas/RuleKind"
+      },
+      "position": {
+        "type": "number"
+      },
+      "currentVersionId": {
+        "type": "string"
+      },
+      "repealedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "repealedByProposalId": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "current": {
+        "$ref": "#/components/schemas/CodiceVersionDto"
+      },
+      "historyCount": {
+        "type": "number",
+        "description": "Número de versiones anteriores. Si es 0, nunca se ha modificado."
+      }
+    },
+    "required": [
+      "createdAt",
+      "historyCount",
+      "id",
+      "kind",
+      "position",
+      "reference",
+      "sectionId"
+    ],
+    "description": "Una norma con su versión vigente resuelta, para mostrarla en el Códice."
+  },
+  "RuleWithHistoryDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "sectionId": {
+        "type": "string"
+      },
+      "reference": {
+        "type": "string",
+        "description": "Numeración visible, por ejemplo '1.4'. Se mantiene entre versiones."
+      },
+      "kind": {
+        "$ref": "#/components/schemas/RuleKind"
+      },
+      "position": {
+        "type": "number"
+      },
+      "currentVersionId": {
+        "type": "string"
+      },
+      "repealedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "repealedByProposalId": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "sectionNumber": {
+        "type": "number"
+      },
+      "sectionTitle": {
+        "type": "string"
+      },
+      "versions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "proposalTitle": {
+              "type": "string",
+              "description": "Datos de la votación, si esta versión vino de una."
+            },
+            "proposalClosedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "proposalFinalHash": {
+              "type": "string",
+              "description": "Huella final de la votación que la aprobó. Liga el texto a su origen."
+            },
+            "id": {
+              "type": "string"
+            },
+            "ruleId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "number"
+            },
+            "body": {
+              "type": "string"
+            },
+            "bullets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "proposalId": {
+              "type": "string",
+              "description": "Votación que la aprobó. Ausente en versiones fundacionales."
+            },
+            "origin": {
+              "$ref": "#/components/schemas/VersionOrigin"
+            },
+            "changeNote": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "prevHash": {
+              "type": "string",
+              "description": "Huella de la versión anterior de esta norma. Encadena el histórico."
+            },
+            "hash": {
+              "type": "string",
+              "description": "Huella de esta versión. Alterar su texto la invalida."
+            }
+          },
+          "required": [
+            "body",
+            "bullets",
+            "createdAt",
+            "id",
+            "origin",
+            "ruleId",
+            "version"
+          ]
+        }
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "kind",
+      "position",
+      "reference",
+      "sectionId",
+      "sectionNumber",
+      "sectionTitle",
+      "versions"
+    ],
+    "description": "Norma con su histórico completo, para la vista de detalle."
+  },
+  "SectionWithRulesDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "number": {
+        "type": "number"
+      },
+      "title": {
+        "type": "string"
+      },
+      "icon": {
+        "type": "string"
+      },
+      "position": {
+        "type": "number"
+      },
+      "rules": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RuleWithCurrentDto"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "number",
+      "position",
+      "rules",
+      "title"
+    ],
+    "description": "Una sección con sus normas vigentes."
+  },
+  "ThreadDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "content": {
+        "type": "string"
+      },
+      "authorId": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "comments": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CommentDto"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "content",
+      "authorId",
+      "createdAt"
+    ],
+    "description": "Un hilo de conversación, con sus comentarios."
+  },
+  "VersionOrigin": {
+    "type": "string",
+    "enum": [
+      "fundacional",
+      "votacion"
+    ],
+    "description": "De dónde viene una versión.\n- 'fundacional': ya existía antes de La Plaza, no se votó.\n- 'votacion': aprobada en una votación de La Plaza."
+  }
+}

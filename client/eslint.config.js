@@ -21,6 +21,10 @@ export default defineConfig([
     rules: {
       // Etiquetas que envuelven su campo con el texto anidado en varios span
       'jsx-a11y/label-has-associated-control': ['error', { depth: 4 }],
+      // El cliente solo conoce de los servidores el JSON de su API, con sus propios tipos (src/botc/tipos)
+      'no-restricted-imports': ['error', {
+        patterns: [{ group: ['**/backend-*', '**/backend-*/**', '@lasecta/*'], message: 'El cliente no importa de los servidores: tipa el JSON con sus propios tipos (src/botc/tipos).' }],
+      }],
     },
     languageOptions: {
       ecmaVersion: 2020,

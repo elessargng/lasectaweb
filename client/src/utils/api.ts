@@ -47,15 +47,24 @@ export async function parseApiResponse<T = any>(response: Response): Promise<T> 
   return data as T;
 }
 
+/** La API de la web (cuentas, rituales, Biblioteca, La Plaza…). */
+export const API_WEB: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
+
+/** La API de Clocktower online (catálogo de personajes, sala, estadísticas): es otro servidor. */
+export const API_BOTC: string = import.meta.env.VITE_BOTC_API_URL || 'http://127.0.0.1:5010/api';
+
+/** Las subidas que sirve Clocktower online: las de la sala y los iconos de los personajes. */
+const SUBIDAS_BOTC = ['/uploads/sala/', '/uploads/personajes/'];
+
 /**
- * La dirección completa de un archivo servido por el servidor de la API
- * (/uploads/…), que puede estar en otro origen que la web. Otras rutas (de la
+ * La dirección completa de un archivo servido por uno de los servidores
+ * (/uploads/…), que pueden estar en otro origen que la web. Otras rutas (de la
  * propia web, https, base64) se devuelven tal cual.
  */
 export function urlDelServidor(ruta: string): string {
   if (!ruta.startsWith('/uploads/')) return ruta;
-  const rawApiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
-  return `${rawApiUrl.replace(/\/api\/?$/, '')}${ruta}`;
+  const api = SUBIDAS_BOTC.some((s) => ruta.startsWith(s)) ? API_BOTC : API_WEB;
+  return `${api.replace(/\/api\/?$/, '')}${ruta}`;
 }
 
 /**

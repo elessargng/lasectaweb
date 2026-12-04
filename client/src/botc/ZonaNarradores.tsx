@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { conQuienConversa } from './conversacionDe';
+import AccesoGrimorio from './AccesoGrimorio';
+import type { ContactoParticipante } from './BotonesContacto';
+import type { PistasParticipante } from './useVideollamada';
+import CuadroAvatar from './CuadroAvatar';
+import CuadroNarrador from './CuadroNarrador';
+import { useFichas } from './fichas';
+import { botonPrincipal, botonSecundario } from './estilos';
+import { ID_SIN_NARRADOR } from './ids';
+import type { AccionesParticipantes, EstadoSala, Participante, ResultadoAccion } from './useSala';
+
+interface ZonaNarradoresProps {
+  estado: EstadoSala;
+  /** Hacerse narrador, pedir ver el grimorio y responder a quien lo pide (ver AccionesParticipantes). */
+  participantes: Pick<AccionesParticipantes, 'hacerseNarrador' | 'solicitarGrimorio' | 'accesoGrimorio'>;
+  /** Para avisar de errores de las acciones. */
+  onError: (mensaje: string) => void;
+  /** Escribir y conversar con un narrador (lo que se pueda). */
+  contacto?: (participante: Participante) => ContactoParticipante | undefined;
+  /** Lo que se ve y se oye de cada uno en la plaza. */
+  pistas?: Map<string, PistasParticipante>;
+  /** Abre el diálogo para añadir un narrador virtual (ver DialogoNarradorVirtual). */
+  onAnadirVirtual: () => void;
+}
+
+/**
+ * Arriba a la izquierda: un cuadro por narrador, uno al lado del otro. Sin
+ * narrador, un cuadro vacío con «Hacerse narrador» dentro si el servidor lo
+ * permite (`estado.acciones`), y «Narrador virtual» para añadir uno que lleve la
+ * partida solo; los dos están también en el menú de usuario. Las opciones
+ * del narrador van en la cabecera (MenuNarrador).
+ *
+ * Debajo, para los narradores, quién pide ver el grimorio.
+ */
+const ZonaNarradores = ({ estado, participantes, onError, contacto, pistas, onAnadirVirtual }: ZonaNarradoresProps) => {
+  // El Deus Ex Fiasco en juego (NPC): su ficha va debajo del retrato del narrador
+  const { todosPorId } = useFichas();
+  const deusExFiasco = estado.npcs.includes('deusexfiasco') ? todosPorId.get('deusexfiasco') : undefined;
+  const [pidiendo, setPidiendo] = useState(false);
+
+  const narradores = estado.participantes.filter((p) => p.rol === 'narrador');
+  const yo = estado.participantes.find((p) => p.id === estado.yo);
+  const puede = (accion: string) => estado.acciones.includes(accion);
+
+  const actuar = async (hacer: () => Promise<ResultadoAccion>) => {
+    const r = await hacer();
+    if (!r.ok) onError(r.error);
+    return r.ok;
+  };
+
+  // Sin `disabled` mientras responde: desactivar el botón con el foco dentro lo tira al body.
+  const hacerseNarrador = async () => {
+    if (pidiendo) return;
+    setPidiendo(true);
+    await actuar(participantes.hacerseNarrador);
+    setPidiendo(false);
+  };
+
+  return (
+    <div className="flex shrink-0 flex-col gap-3">
+      {narradores.length > 0 ? (
+        <ul className="flex flex-wrap gap-4">
+          {narradores.map((n) => (
+            <li key={n.id}>
+              <CuadroNarrador
+                narrador={n}
+                esYo={n.id === estado.yo}
+                npc={deusExFiasco}
+                // El virtual no conversa ni enseña su grimorio: dice lo que va pasando
+                frase={n.persona.tipo === 'virtual' ? estado.narradorVirtual?.frase ?? null : undefined}
+                contacto={n.persona.tipo === 'virtual' ? undefined : contacto?.(n)}
+                video={pistas?.get(n.id)?.video}
+                espejo={n.id === estado.yo}
+                hablando={pistas?.get(n.id)?.hablando}
+                enConversacion={conQuienConversa(estado, n.id)}
+                escuchando={estado.conversaciones.some((c) => c.oyentes.includes(n.id))}
+                // Micro cerrado en la plaza (quien conversa o escucha ya lleva su icono)
+                silenciado={
+                  !!pistas?.get(n.id) &&
+                  !pistas.get(n.id)!.microfono &&
+                  !estado.conversaciones.some((c) => c.miembros.includes(n.id) || c.oyentes.includes(n.id))
+                }
+                grimorio={
+                  puede('sala:solicitarGrimorio')
+                    ? { onSolicitar: () => void actuar(participantes.solicitarGrimorio) }
+                    : yo?.rol === 'visitante' && yo.accesoGrimorio === 'solicitado'
+                      ? 'solicitado'
+                      : undefined
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <CuadroAvatar
+          titulo="Narrador"
+          vacio
+          contenido={
+            <div className="flex flex-col items-center gap-2 text-center">
+              {/* No se ve (el cuadro vacío ya lo dice), pero el lector lo lee y recibe el foco al quedarse la sala sin narrador */}
+              <p id={ID_SIN_NARRADOR} tabIndex={-1} className="sr-only">
+                La sala no tiene narrador.
+              </p>
+              {puede('sala:hacerseNarrador') && (
+                <button
+                  type="button"
+                  onClick={hacerseNarrador}
+                  aria-disabled={pidiendo}
+                  className={`${botonPrincipal} px-2 py-1 text-xs`}
+                >
+                  Hacerse narrador
+                </button>
+              )}
+              {puede('narradorVirtual:anadir') && (
+                <button type="button" onClick={onAnadirVirtual} aria-haspopup="dialog" className={`${botonSecundario} px-2 py-1 text-xs`}>
+                  Narrador virtual
+                </button>
+              )}
+            </div>
+          }
+        />
+      )}
+      {yo && <AccesoGrimorio estado={estado} yo={yo} responderAcceso={participantes.accesoGrimorio} onError={onError} />}
+    </div>
+  );
+};
+
+export default ZonaNarradores;

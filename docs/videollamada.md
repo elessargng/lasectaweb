@@ -28,7 +28,7 @@ Sin las variables `LIVEKIT_*` la sala funciona igual, sin cámaras ni micrófono
 LiveKit no recodifica vídeo, solo lo reenvía, así que gasta poca CPU; lo que más gasta es ancho de banda. Con los cuadros pequeños de la mesa cada cámara viaja a baja resolución (unos 150 kbps por cámara y persona que la ve): una partida de 18 personas son unos 40–50 Mbps de salida mientras dura.
 
 1. **Docker** instalado.
-2. **Claves**: inventar una clave y un secreto largos (p. ej. `openssl rand -hex 32`). Ponerlos en el `.env` del servidor de la web y en `deploy/livekit/.env`:
+2. **Claves**: inventar una clave y un secreto largos (p. ej. `openssl rand -hex 32`). Ponerlos en el `.env` del servidor de Clocktower online (backend-botc; el `.env` de la raíz, si es el mismo) y en `deploy/livekit/.env`:
    ```
    LIVEKIT_API_KEY=…
    LIVEKIT_API_SECRET=…
@@ -46,5 +46,5 @@ LiveKit no recodifica vídeo, solo lo reenvía, así que gasta poca CPU; lo que 
 
 ## Dónde está en el código
 
-- Servidor: `server/src/config/videollamada.ts` (configuración), `services/videollamada/` (`ProveedorVideo` es la interfaz; `LiveKitProveedor`, su implementación; `VideollamadaService`, las reglas y los pases), `services/conversaciones/ConversacionService.ts` (las conversaciones privadas) y `controllers/sala/SalaController.ts`, que se los pasa a `services/sala/SalaService.ts` (en `infra/socketio/salaPorSocket.ts`, eventos `video:pase` y `conversacion:invitar`, `responder`, `cancelar`, `escuchar` y `salir`).
-- Cliente: `client/src/sala/useVideollamada.ts` (conexión con LiveKit, qué se emite y dónde), `ControlesVideo.tsx` (botones de la cabecera y avisos de permisos), `PanelInvitaciones.tsx`, `PanelConversaciones.tsx` (quién conversa con quién), `VentanaConversacion.tsx` (la llamada privada, grande o pequeña y movible), `PanelComunicaciones.tsx` (Preferencias > Comunicaciones) y `VideoPista.tsx`.
+- Servidor: `backend-botc/src/config/videollamada.ts` (configuración), `services/sala/` (`IVideollamadaRepository` es la interfaz, en `interfaces/repositories/sala/`, con su implementación `VideollamadaRepository` en `repositories/api/sala/`; `VideollamadaService`, las reglas y los pases), `services/sala/ConversacionService.ts` (las conversaciones privadas) y `controllers/sala/SalaController.ts`, que se los pasa a `services/sala/SalaService.ts` (en `controllers/rutas/salaPorSocket.ts`, eventos `video:pase` y `conversacion:invitar`, `responder`, `cancelar`, `escuchar` y `salir`).
+- Cliente: `client/src/botc/useVideollamada.ts` (conexión con LiveKit, qué se emite y dónde), `ControlesVideo.tsx` (botones de la cabecera y avisos de permisos), `PanelInvitaciones.tsx`, `PanelConversaciones.tsx` (quién conversa con quién), `VentanaConversacion.tsx` (la llamada privada, grande o pequeña y movible), `PanelComunicaciones.tsx` (Preferencias > Comunicaciones) y `VideoPista.tsx`.

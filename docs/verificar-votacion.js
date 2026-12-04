@@ -26,7 +26,7 @@ const GENESIS_HASH = '0'.repeat(64);
 /**
  * Recalcula la huella de una entrada.
  *
- * Debe coincidir exactamente con server/src/utils/ledger.ts. El orden de los
+ * Debe coincidir exactamente con backend-web/src/models/plaza/ledger.ts. El orden de los
  * campos y el separador son parte del contrato: si cambian, las cadenas ya
  * publicadas dejan de validar.
  */
@@ -55,7 +55,7 @@ function computeHash(entry) {
 /**
  * Huella del enunciado sometido a votación.
  *
- * Debe coincidir con computeProposalContentHash de server/src/utils/ledger.ts.
+ * Debe coincidir con computeProposalContentHash de backend-web/src/models/plaza/ledger.ts.
  */
 function computeContentHash(e) {
   const payload = [
@@ -234,7 +234,7 @@ function main() {
   // --------------------------------------------------- 5. El resultado
   // El cierre sella el resultado (en su campo "opcion"). Debe coincidir con el
   // estado publicado y seguirse de los votos. Umbrales: los de
-  // server/src/services/PlazaService.ts.
+  // backend-web/src/services/plaza/PlazaService.ts.
   const cierre = registro.find((l) => l.tipo === 'cierre');
   if (cierre) {
     const PLAZO_DIAS = 14;

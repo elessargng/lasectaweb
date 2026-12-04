@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { parseApiResponse, urlDelServidor } from './api';
+import { API_BOTC, parseApiResponse, urlDelServidor } from './api';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
 
 /** Lo que la web pública necesita de un personaje del catálogo: su icono. */
 interface PersonajeCatalogo {
@@ -21,7 +20,7 @@ let peticion: Promise<Map<string, string>> | null = null;
  * quien lo use pinta su icono de reserva.
  */
 export function cargarIconosPersonajes(): Promise<Map<string, string>> {
-  peticion ??= fetch(`${API_URL}/personajes`)
+  peticion ??= fetch(`${API_BOTC}/personajes`)
     .then((r) => parseApiResponse(r))
     .then((lista: PersonajeCatalogo[]) => {
       const iconos = new Map<string, string>();

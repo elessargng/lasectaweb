@@ -14,7 +14,6 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "paths": { "@models/*": ["../server/src/models/compartido/*"], "@views/*": ["../server/src/views/dto/*"] },
 
     /* Linting */
     "noUnusedLocals": true,
