@@ -343,6 +343,12 @@
           "silla": {
             "type": "string"
           },
+          "sillas": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "halo": {
             "type": "string"
           },
@@ -353,7 +359,7 @@
             }
           }
         },
-        "description": "La plaza: estilo de la silla vacía (ver SILLAS_SKIN), color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD)."
+        "description": "La plaza: estilo de la silla vacía (ver SILLAS_SKIN) o una propia (sus imágenes por ángulo, ver ANGULOS_SILLA), color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD)."
       },
       "sonidos": {
         "type": "object",
@@ -367,11 +373,17 @@
           "gong": {
             "type": "string"
           },
-          "campana": {
+          "voto": {
+            "type": "string"
+          },
+          "sinVoto": {
+            "type": "string"
+          },
+          "cuentaAtras": {
             "type": "string"
           }
         },
-        "description": "Sonidos: el ambiente en bucle (con su volumen 0–1), el gong y la campana."
+        "description": "Sonidos: el ambiente en bucle (con su volumen 0–1) y los que cambia de la partida: el gong y los de la votación."
       }
     },
     "description": "Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes, vídeos, sonidos, fuentes) son rutas de los subidos para las skins (/uploads/skins/…). Lo valida models/skins/skins.ts."

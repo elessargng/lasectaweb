@@ -22,8 +22,11 @@ export interface DefinicionSkinDto {
   ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
   /** Los marcos de cámara: imagen (border-image, con su corte y grosor en px), color del borde y del aro al hablar. */
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
-  /** La plaza: estilo de la silla vacía (ver SILLAS_SKIN), color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD). */
-  plaza?: { silla?: string; halo?: string; ciudad?: Record<string, string> };
-  /** Sonidos: el ambiente en bucle (con su volumen 0–1), el gong y la campana. */
-  sonidos?: { ambiente?: string; volumen?: number; gong?: string; campana?: string };
+  /**
+   * La plaza: estilo de la silla vacía (ver SILLAS_SKIN) o una propia (sus imágenes por ángulo,
+   * ver ANGULOS_SILLA), color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD).
+   */
+  plaza?: { silla?: string; sillas?: Record<string, string>; halo?: string; ciudad?: Record<string, string> };
+  /** Sonidos: el ambiente en bucle (con su volumen 0–1) y los que cambia de la partida: el gong y los de la votación. */
+  sonidos?: { ambiente?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
 }

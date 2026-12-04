@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fase } from './useSala';
 import { urlDelServidor } from '../utils/api';
-import { useCiudadSkin } from './skins/variables';
+import { useImagenesSkin } from './skins/variables';
 
 /** Lo que dura el atardecer o el amanecer (botc.css lo reparte entre el cielo, el sol y las luces). */
 const DURACION_TRANSICION_MS = 3600;
@@ -114,7 +114,7 @@ const CiudadPlaza = ({
   onDescribir?: (texto: string) => void;
 }) => {
   // Las capas que cambia la skin (el cielo, la ciudad, el sol, la luna); el resto, las de siempre
-  const propias = useCiudadSkin();
+  const propias = useImagenesSkin().ciudad;
   const img = (nombre: string) => (propias[nombre] ? urlDelServidor(propias[nombre]) : ilustracion(nombre));
   // La fase que se pinta: al entrar, aún la de antes; luego, la nueva
   const [faseVista, setFaseVista] = useState(fase);

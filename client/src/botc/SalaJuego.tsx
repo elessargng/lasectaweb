@@ -6,7 +6,8 @@ import { fondoDeSkin, useAplicarSkin } from './skins/useAplicarSkin';
 import FondoVideo from './skins/FondoVideo';
 import CapaEfectos from './skins/CapaEfectos';
 import Resplandor from './skins/Resplandor';
-import { CiudadSkinContexto, sillaDeSkin } from './skins/variables';
+import SonidoAmbiente from './skins/SonidoAmbiente';
+import { ImagenesSkinContexto, sillaDeSkin } from './skins/variables';
 import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
 import { botonPrincipal } from './estilos';
@@ -86,7 +87,7 @@ import {
 import { AvisosContexto, useAvisosActivos, type TipoAviso } from './avisosConfig';
 import { avisosDeCambio, manosVigiladas, nombreFase } from './avisosSala';
 import { recibidasDe, reconciliarSlots } from './slotsLlamada';
-import { setSonidosActivos, setTonoDespertar, setTonoLlamada, tocarDespertar, tocarPrivado, tocarSinVoto, tocarSolicitud, tocarVoto } from './sonidos';
+import { setSonidosActivos, setSonidosSkin, setTonoDespertar, setTonoLlamada, tocarDespertar, tocarPrivado, tocarSinVoto, tocarSolicitud, tocarVoto } from './sonidos';
 import { esTeclaLlamadaBotc, LlamadaBotcContexto } from './llamadaBotc';
 import CieloEstrellado from './CieloEstrellado';
 import DialogoFinal, { type FinPropuesto } from './DialogoFinal';
@@ -725,9 +726,23 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   const menosMovimiento = useMenosMovimiento();
   const skinQuieta = menosMovimiento || !preferencias.efectosSkin;
   const fondoSkin = fondoDeSkin(skins.activa);
-  // Las piezas que pone la skin y mandan sobre las preferencias: la silla y la ciudad del centro
+  // Los sonidos que cambia la skin (el gong y los de la votación) y su ambiente, al volumen de cada uno
+  const sonidosSkin = skins.activa?.definicion.sonidos;
+  const claveSonidosSkin = JSON.stringify(sonidosSkin ?? {});
+  useEffect(() => {
+    const { gong, voto, sinVoto, cuentaAtras } = JSON.parse(claveSonidosSkin) as NonNullable<typeof sonidosSkin>;
+    const propios = Object.entries({ gong, voto, sinVoto, cuentaAtras }).filter(([, ruta]) => ruta);
+    setSonidosSkin(Object.fromEntries(propios.map(([id, ruta]) => [id, urlDelServidor(ruta!)])));
+    return () => setSonidosSkin({});
+  }, [claveSonidosSkin]);
+  const volumenAmbiente = (sonidosSkin?.volumen ?? 0.6) * (preferencias.volumenAmbiente / 100);
+  // Las piezas que pone la skin y mandan sobre las preferencias: la silla (de las que hay o la
+  // suya, por ángulos) y la ciudad del centro
   const sillaSkin = sillaDeSkin(skins.activa?.definicion);
-  const ciudadSkin = useMemo(() => skins.activa?.definicion.plaza?.ciudad ?? {}, [skins.activa]);
+  const imagenesSkin = useMemo(
+    () => ({ ciudad: skins.activa?.definicion.plaza?.ciudad ?? {}, sillas: skins.activa?.definicion.plaza?.sillas ?? {} }),
+    [skins.activa],
+  );
   // La skin avisa al lector cuando la cambia el narrador (no al entrar)
   const skinAnunciadaRef = useRef<number | null | undefined>(undefined);
   useEffect(() => {
@@ -1669,7 +1684,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
             temporada: skins.temporada?.nombre ?? null,
             activa: skins.activa?.nombre ?? null,
             conFondo: !!fondoSkin,
-            conSilla: !!sillaSkin,
+            conSilla: !!sillaSkin || Object.keys(imagenesSkin.sillas).length > 0,
           }}
           onCambiar={cambiarPreferencias}
         />
@@ -2120,7 +2135,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       {/* Cómo eligen jugadores las ventanas del despertar: en la plaza o en una lista */}
       <ElegirEnPlazaContexto.Provider value={elegirEnPlaza}>
       {/* La calavera, la mano, la silla y el voto de los muertos que se pintan: las elegidas o, al azar, unas por partida (y por persona) */}
-      <CiudadSkinContexto.Provider value={ciudadSkin}>
+      <ImagenesSkinContexto.Provider value={imagenesSkin}>
       <MarcasContexto.Provider
         value={{
           calavera: estiloDePartida(preferencias.calavera, ESTILOS_CALAVERA, `${semillaPartida}:calavera`),
@@ -2138,6 +2153,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
         {fondoSkin?.video && <FondoVideo src={fondoSkin.video} poster={fondoSkin.poster} quieto={skinQuieta} />}
         {skins.activa?.definicion.resplandor && <Resplandor {...skins.activa.definicion.resplandor} quieto={skinQuieta} />}
         <CieloEstrellado activo={esNoche && preferencias.cieloEstrellado} ajustes={preferencias} />
+        {sonidosSkin?.ambiente && volumenAmbiente > 0 && <SonidoAmbiente src={urlDelServidor(sonidosSkin.ambiente)} volumen={volumenAmbiente} />}
         {!skinQuieta && skins.activa?.definicion.efectos && <CapaEfectos efectos={skins.activa.definicion.efectos} noche={esNoche} />}
         <Cabecera
           centro={
@@ -2603,7 +2619,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       </LlamadaBotcContexto.Provider>
       </FichasContexto.Provider>
       </MarcasContexto.Provider>
-      </CiudadSkinContexto.Provider>
+      </ImagenesSkinContexto.Provider>
       </ElegirEnPlazaContexto.Provider>
     </AvisosContexto.Provider>
   );

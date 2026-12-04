@@ -8,6 +8,8 @@ import CuadroAvatar from './CuadroAvatar';
 import { botonPrincipal } from './estilos';
 import { idNombreAsiento } from './ids';
 import { carpetaSilla, useMarcas } from './marcas';
+import { useImagenesSkin } from './skins/variables';
+import { urlDelServidor } from '../utils/api';
 import type { ReactNode } from 'react';
 import type { Texto } from './guiones';
 import type { Participante } from './useSala';
@@ -145,6 +147,8 @@ const Asiento = ({
   const silla = sillaVacia(angulo);
   // La silla que ha elegido cada uno (Preferencias > Interfaz): la clásica o una propia
   const estiloSilla = useMarcas().silla;
+  // La silla propia de la skin, por ángulos (los que falten, de la elegida)
+  const sillasSkin = useImagenesSkin().sillas;
 
   return (
     <div
@@ -175,7 +179,7 @@ const Asiento = ({
           ) : (
             // La silla vacía no se lee: lo dice el pie («Asiento 3, libre»)
             <img
-              src={`${carpetaSilla(estiloSilla)}${silla.imagen}.webp`}
+              src={sillasSkin[silla.imagen] ? urlDelServidor(sillasSkin[silla.imagen]) : `${carpetaSilla(estiloSilla)}${silla.imagen}.webp`}
               alt=""
               className={`h-full w-full object-cover ${silla.espejo ? '-scale-x-100' : ''}`}
             />

@@ -1,7 +1,8 @@
 import { Volume2 } from 'lucide-react';
+import Deslizador from './Deslizador';
 import Interruptor from './Interruptor';
 import { botonIcono, campo } from './estilos';
-import type { PreferenciasSala } from './preferencias';
+import { RANGOS, type PreferenciasSala } from './preferencias';
 import { esTonoDespertar, esTonoLlamada, probarSonido, SONIDOS, TONOS_DESPERTAR, TONOS_LLAMADA, type IdSonido } from './sonidos';
 
 interface PanelSonidoProps {
@@ -84,6 +85,15 @@ const PanelSonido = ({ preferencias, onCambiar }: PanelSonidoProps) => {
           </li>
         ))}
       </ul>
+      <Deslizador
+        id="sala-pref-volumen-ambiente"
+        etiqueta="Volumen del ambiente de la skin"
+        valor={preferencias.volumenAmbiente}
+        rango={RANGOS.volumenAmbiente}
+        unidad="%"
+        ayuda="El sonido de fondo de la skin que se ve, si trae uno (lluvia, fuego…). Al 0 %, no suena."
+        onCambiar={(volumenAmbiente) => onCambiar({ volumenAmbiente })}
+      />
     </div>
   );
 };

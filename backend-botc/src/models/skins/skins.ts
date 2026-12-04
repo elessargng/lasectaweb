@@ -57,6 +57,9 @@ export const EFECTOS_SKIN = [
 /** Las sillas de los asientos libres que puede poner una skin (las de la sala: client/src/botc/marcas.ts). */
 export const SILLAS_SKIN = ['comedor', 'clasica', 'tronos'] as const;
 
+/** Los ángulos de la silla vacía (los de la izquierda; los de la derecha, en espejo): una imagen por ángulo. */
+export const ANGULOS_SILLA = ['arriba', 'arriba-izquierda', 'izquierda', 'abajo-izquierda', 'abajo'] as const;
+
 /** Las capas de la ciudad del centro de la plaza que se pueden cambiar (no se dibujan otras: solo se sustituyen). */
 export const CAPAS_CIUDAD = ['cielo-dia', 'cielo-ocaso', 'cielo-noche', 'ciudad-dia', 'ciudad-noche', 'sol', 'luna'] as const;
 
@@ -233,6 +236,16 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
     }
     return Object.keys(capas).length ? capas : undefined;
   });
+  // Una silla propia: sus imágenes por ángulo (los que falten, de la silla elegida)
+  const sillas = pl && opcional(pl.sillas, (ss) => {
+    if (!esObjeto(ss)) throw new NoVale('Las sillas no valen.');
+    const angulos: Record<string, string> = {};
+    for (const [angulo, url] of Object.entries(ss)) {
+      if (!(ANGULOS_SILLA as readonly string[]).includes(angulo)) throw new NoVale(`La silla no tiene el ángulo «${angulo}».`);
+      if (url) angulos[angulo] = recurso(url, `La silla vista desde «${angulo}»`, IMAGEN);
+    }
+    return Object.keys(angulos).length ? angulos : undefined;
+  });
 
   return sinVacios({
     descripcion,
@@ -269,13 +282,16 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
         return x as string;
       }),
       halo: opcional(pl.halo, (x) => color(x, 'El halo de la plaza')),
+      sillas,
       ciudad,
     }),
     sonidos: s && sinVacios({
       ambiente: opcional(s.ambiente, (x) => recurso(x, 'El sonido de ambiente', AUDIO)),
       volumen: opcional(s.volumen, (x) => numero(x, 'El volumen del ambiente', 0, 1)),
       gong: opcional(s.gong, (x) => recurso(x, 'El sonido del gong', AUDIO)),
-      campana: opcional(s.campana, (x) => recurso(x, 'El sonido de la campana', AUDIO)),
+      voto: opcional(s.voto, (x) => recurso(x, 'El sonido de cada voto', AUDIO)),
+      sinVoto: opcional(s.sinVoto, (x) => recurso(x, 'El sonido de quien no vota', AUDIO)),
+      cuentaAtras: opcional(s.cuentaAtras, (x) => recurso(x, 'El sonido de la cuenta atrás', AUDIO)),
     }),
   }) ?? {};
 }
@@ -303,10 +319,13 @@ export function recursosDe(d: DefinicionSkinDto): string[] {
     d.fondo?.poster,
     ...Object.values(d.ficha ?? {}),
     d.camara?.marco,
+    ...Object.values(d.plaza?.sillas ?? {}),
     ...Object.values(d.plaza?.ciudad ?? {}),
     d.sonidos?.ambiente,
     d.sonidos?.gong,
-    d.sonidos?.campana,
+    d.sonidos?.voto,
+    d.sonidos?.sinVoto,
+    d.sonidos?.cuentaAtras,
   ].filter((r): r is string => typeof r === 'string');
 }
 

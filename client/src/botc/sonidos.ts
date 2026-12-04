@@ -55,6 +55,8 @@ const ARCHIVOS = {
   llamadaBotc: '/sonidos/llamada-botc.mp3',
 };
 type Archivo = keyof typeof ARCHIVOS;
+/** Los sonidos de la partida que puede cambiar una skin (ver setSonidosSkin). */
+export type SonidoSkin = Extract<Archivo, 'gong' | 'voto' | 'sinVoto' | 'cuentaAtras'>;
 /** Los sonidos que son un archivo (su id es el del archivo). */
 type SonidoArchivo = Extract<IdSonido, Archivo>;
 /** Los sonidos que son campanillas (el despertar va con su despertador). */
@@ -72,10 +74,21 @@ let contexto: AudioContext | null = null;
 let activos: SonidosActivos = { ...TODOS_ACTIVOS };
 let tonoLlamada: TonoLlamada = TONO_LLAMADA_DEFECTO;
 let tonoDespertar: TonoDespertar = TONO_DESPERTAR_DEFECTO;
-const cargados = new Map<Archivo, Promise<AudioBuffer | null>>();
+/** Los que cambia la skin que se ve (dirección completa); los demás, los de siempre. */
+let deLaSkin: Partial<Record<SonidoSkin, string>> = {};
+/** Los ya cargados, por dirección (al cambiar de skin, cada uno el suyo). */
+const cargados = new Map<string, Promise<AudioBuffer | null>>();
+
+const rutaDe = (sonido: Archivo): string => (deLaSkin as Partial<Record<Archivo, string>>)[sonido] ?? ARCHIVOS[sonido];
 
 export function setSonidosActivos(si: SonidosActivos): void {
   activos = si;
+}
+
+/** Los sonidos que pone la skin que se ve (o ninguno): se cargan ya si se puede sonar. */
+export function setSonidosSkin(sonidos: Partial<Record<SonidoSkin, string>>): void {
+  deLaSkin = sonidos;
+  if (contexto) for (const sonido of Object.keys(sonidos) as SonidoSkin[]) void cargar(contexto, sonido);
 }
 
 export function setTonoLlamada(tono: TonoLlamada): void {
@@ -88,16 +101,17 @@ export function setTonoDespertar(tono: TonoDespertar): void {
 
 /** Descarga y decodifica un sonido (una vez); null si no se puede. */
 function cargar(ctx: AudioContext, sonido: Archivo): Promise<AudioBuffer | null> {
-  let buffer = cargados.get(sonido);
+  const ruta = rutaDe(sonido);
+  let buffer = cargados.get(ruta);
   if (!buffer) {
-    buffer = fetch(ARCHIVOS[sonido])
+    buffer = fetch(ruta)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((datos) => ctx.decodeAudioData(datos))
       .catch(() => {
-        cargados.delete(sonido); // se reintentará la próxima vez
+        cargados.delete(ruta); // se reintentará la próxima vez
         return null;
       });
-    cargados.set(sonido, buffer);
+    cargados.set(ruta, buffer);
   }
   return buffer;
 }

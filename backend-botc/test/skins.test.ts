@@ -110,6 +110,8 @@ describe('la definición de una skin', () => {
     expect(error({ fondo: { tipo: 'imagen', url: 'https://otro.sitio/fondo.webp' } })).toContain('archivo subido');
     expect(error({ plaza: { ciudad: { castillo: subido(1, 'webp') } } })).toContain('«castillo»');
     expect(error({ plaza: { silla: 'sofa' } })).toContain('tronos');
+    expect(error({ plaza: { sillas: { derecha: subido(1, 'webp') } } })).toContain('«derecha»');
+    expect(error({ plaza: { sillas: { arriba: subido(1, 'mp3') } } })).toContain('webp');
     expect('error' in prepararDefinicion({ plaza: { silla: 'tronos', halo: '#2ee86b' } })).toBe(false);
     expect(error({ temporada: { desde: '13-01', hasta: '12-01' } })).toContain('mes-día');
   });
@@ -194,6 +196,6 @@ describe('las skins guardadas', () => {
   });
 
   it('recursosSobrantes: lo que usaba y ya no usa nadie', () => {
-    expect(recursosSobrantes({ sonidos: { gong: 'x', campana: 'y' } }, [{ sonidos: { gong: 'x' } }])).toEqual(['y']);
+    expect(recursosSobrantes({ sonidos: { gong: 'x', voto: 'y' } }, [{ sonidos: { gong: 'x' } }])).toEqual(['y']);
   });
 });

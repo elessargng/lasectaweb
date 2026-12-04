@@ -41,6 +41,13 @@ export function sillaDeSkin(d: DefinicionSkin | undefined): EstiloSilla | null {
   return ESTILOS_SILLA.some((e) => e.id === silla && e.id !== 'azar') ? (silla as EstiloSilla) : null;
 }
 
-/** Las capas de la ciudad del centro de la plaza que cambia la skin (nombre → ruta subida). */
-export const CiudadSkinContexto = createContext<Record<string, string>>({});
-export const useCiudadSkin = () => useContext(CiudadSkinContexto);
+/**
+ * Las imágenes de la plaza que cambia la skin (nombre → ruta subida): las capas de la
+ * ciudad del centro y la silla vacía vista desde cada ángulo.
+ */
+export interface ImagenesSkin {
+  ciudad: Record<string, string>;
+  sillas: Record<string, string>;
+}
+export const ImagenesSkinContexto = createContext<ImagenesSkin>({ ciudad: {}, sillas: {} });
+export const useImagenesSkin = () => useContext(ImagenesSkinContexto);

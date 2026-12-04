@@ -44,8 +44,8 @@ export interface DefinicionSkin {
   resplandor?: { color: string; intensidad: number; latido: boolean };
   ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
-  plaza?: { silla?: string; halo?: string; ciudad?: Record<string, string> };
-  sonidos?: { ambiente?: string; volumen?: number; gong?: string; campana?: string };
+  plaza?: { silla?: string; sillas?: Record<string, string>; halo?: string; ciudad?: Record<string, string> };
+  sonidos?: { ambiente?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
 }
 
 export interface Skin {
