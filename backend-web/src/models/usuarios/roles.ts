@@ -17,8 +17,8 @@ export function esNarrador(cuenta: ConRoles): boolean {
 }
 
 /**
- * Quien organiza la comunidad: narradores y administración. Convocan y gestionan
- * rituales, borran fotos ajenas, resuelven las solicitudes de rol y cambian roles.
+ * Quien organiza la comunidad: narradores y administración. Cambian y cancelan
+ * cualquier ritual (los convoca cualquiera), borran fotos ajenas, resuelven las solicitudes de rol y cambian roles.
  */
 export function organiza(cuenta: ConRoles): boolean {
   return esNarrador(cuenta) || esAdmin(cuenta);

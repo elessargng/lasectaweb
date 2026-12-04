@@ -41,8 +41,8 @@ export class RitualPhotoRepository extends BaseBDRepository implements IRitualPh
     await this.bd.transaccion(async (bd) => {
       for (const p of photos) {
         await bd.ejecutar(
-          'INSERT INTO ritual_photos (id, ritualId, src, alt, public, uploadedBy, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [p.id, ritualId, p.src, p.alt, p.public ? 1 : 0, p.uploadedBy, p.uploadedAt]
+          'INSERT INTO ritual_photos (id, ritualId, src, alt, public, uploadedBy, createdAt, occurrence) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [p.id, ritualId, p.src, p.alt, p.public ? 1 : 0, p.uploadedBy, p.uploadedAt, p.occurrence ?? '']
         );
       }
     });
@@ -64,7 +64,8 @@ export class RitualPhotoRepository extends BaseBDRepository implements IRitualPh
       public: !!row.public,
       uploadedBy: row.uploadedBy,
       uploadedByUsername: row.uploadedByUsername ?? undefined,
-      uploadedAt: row.createdAt
+      uploadedAt: row.createdAt,
+      occurrence: row.occurrence || undefined
     };
   }
 }

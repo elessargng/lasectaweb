@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { comprobarIntervalo, listasDeInscripcion, modoDeAsistencia, partidaAjena } from '../src/models/rituales/agenda';
 import { comprobarRitual, publicacionEnVillacuervos, textoLimpio } from '../src/models/rituales/convocatoria';
 import { noApuntado, repeticionAApuntarse, yaApuntado } from '../src/models/rituales/inscripcion';
-import { comprobarCupoDeFotos, comprobarEventoConFotos, llevaFotos, puedeBorrarFoto } from '../src/models/rituales/fotos';
+import { comprobarCupoDeFotos, comprobarEventoConFotos, puedeBorrarFoto, repeticionDeLasFotos } from '../src/models/rituales/fotos';
+import { admiteFotos } from '../src/models/rituales/rituals';
 import type { RitualDto } from '../src/dto/rituales/RitualDto';
 import type { RitualPhotoDto } from '../src/dto/rituales/RitualPhotoDto';
 
@@ -94,14 +95,23 @@ describe('apuntarse a un ritual (models/rituales)', () => {
   });
 });
 
-describe('las fotos de un evento (models/rituales)', () => {
-  it('solo los eventos llevan fotos, con un cupo por persona', () => {
-    expect(llevaFotos(ritual({ type: 'jornada' }))).toBe(true);
-    expect(llevaFotos(ritual({ type: 'jornada', source: 'villacuervos' }))).toBe(false);
+describe('las fotos de un evento o partida presencial (models/rituales)', () => {
+  it('solo los eventos y las partidas presenciales de La Secta llevan fotos, con un cupo por persona', () => {
+    expect(admiteFotos(ritual({ type: 'jornada' }))).toBe(true);
+    expect(admiteFotos(ritual())).toBe(true);
+    expect(admiteFotos(ritual({ type: 'jornada', source: 'villacuervos' }))).toBe(false);
     expect(() => comprobarEventoConFotos(undefined)).toThrow('El ritual no existe.');
-    expect(() => comprobarEventoConFotos(ritual())).toThrow('Solo los eventos llevan fotos.');
+    expect(() => comprobarEventoConFotos(ritual({ type: 'partida_online' }))).toThrow('Solo los eventos y las partidas presenciales llevan fotos.');
     expect(() => comprobarCupoDeFotos(39, 1)).not.toThrow();
     expect(() => comprobarCupoDeFotos(39, 2)).toThrow('(llevas 39)');
+  });
+
+  it('en una serie, cada foto es de una repetición que cae dentro de la serie', () => {
+    const serie = ritual({ recurrenceDays: 7, recurrenceUntil: '2030-03-01T00:00:00Z' });
+    expect(repeticionDeLasFotos(ritual(), undefined)).toBeUndefined();
+    expect(repeticionDeLasFotos(serie, '2030-01-19T18:00:00Z')).toBe('2030-01-19T18:00:00.000Z');
+    expect(() => repeticionDeLasFotos(serie, undefined)).toThrow('Indica de qué partida');
+    expect(() => repeticionDeLasFotos(serie, '2030-04-01T18:00:00Z')).toThrow('no pertenece a la serie');
   });
 
   it('la borra quien la subió o quien organiza', () => {

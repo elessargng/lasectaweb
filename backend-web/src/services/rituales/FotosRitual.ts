@@ -1,12 +1,12 @@
 import { randomUUID } from 'crypto';
-import { puedeVerFoto } from '../../models/rituales/rituals';
+import { admiteFotos, puedeVerFoto } from '../../models/rituales/rituals';
 import {
   comprobarCambioDeVisibilidad,
   comprobarCupoDeFotos,
   comprobarEventoConFotos,
   comprobarFotos,
-  llevaFotos,
-  puedeBorrarFoto
+  puedeBorrarFoto,
+  repeticionDeLasFotos
 } from '../../models/rituales/fotos';
 import type { RitualDto } from '../../dto/rituales/RitualDto';
 import type { RitualPhotoDto } from '../../dto/rituales/RitualPhotoDto';
@@ -24,8 +24,9 @@ import { UserModel } from '../../models/usuarios/UserModel';
 import { organiza } from '../../models/usuarios/roles';
 
 /**
- * Las fotos de los eventos: las sube cualquier persona registrada (antes, durante o
- * después del evento), cada una pública o privada (solo la ve quien la subió).
+ * Las fotos de los eventos y de las partidas presenciales: las sube cualquier persona
+ * registrada (antes, durante o después), cada una pública o privada (solo la ve quien
+ * la subió). En una serie periódica, cada foto es de una repetición.
  */
 export class FotosRitual {
   private readonly fotos: FotoRitualModel;
@@ -43,9 +44,9 @@ export class FotosRitual {
     this.usuarios = new UserModel(usuarios);
   }
 
-  /** A los eventos, las fotos que puede ver quien los pide (los demás rituales no llevan). */
+  /** A los eventos y partidas presenciales, las fotos que puede ver quien los pide (los demás rituales no llevan). */
   async adjuntar(rituals: RitualDto[], viewerId?: string): Promise<RitualDto[]> {
-    const eventos = rituals.filter(llevaFotos);
+    const eventos = rituals.filter(admiteFotos);
     const porEvento = await this.fotos.deRituales(eventos.map((r) => r.id));
     for (const r of eventos) {
       const visibles = (porEvento.get(r.id) ?? []).filter((f) => puedeVerFoto(f, viewerId));
@@ -54,15 +55,22 @@ export class FotosRitual {
     return rituals;
   }
 
-  /** Los eventos con fotos que puede ver quien la pide, del más reciente al más antiguo. */
+  /**
+   * Los eventos y partidas presenciales con fotos que puede ver quien la pide, del más
+   * reciente al más antiguo (una serie, una vez: el cliente la reparte por repeticiones).
+   */
   async lineaDeTiempo(viewerId?: string): Promise<RitualDto[]> {
     return (await this.adjuntar(await this.rituales.conFotos(), viewerId)).filter((r) => r.photos);
   }
 
-  /** Sube fotos a un evento: se comprueban todas antes de guardar nada. */
-  async subir(userId: string, ritualId: string, raw: unknown): Promise<void> {
+  /**
+   * Sube fotos a un evento o partida presencial (en una serie, a una de sus
+   * repeticiones): se comprueban todas antes de guardar nada.
+   */
+  async subir(userId: string, ritualId: string, raw: unknown, rawOccurrence?: unknown): Promise<void> {
     const ritual = await this.rituales.buscar(ritualId);
     comprobarEventoConFotos(ritual);
+    const occurrence = repeticionDeLasFotos(ritual, rawOccurrence);
     const nuevas = comprobarFotos(raw);
     comprobarCupoDeFotos(await this.fotos.subidasPor(ritualId, userId), nuevas.length);
 
@@ -76,7 +84,8 @@ export class FotosRitual {
           alt: f.alt,
           public: f.public,
           uploadedBy: userId,
-          uploadedAt: ahora
+          uploadedAt: ahora,
+          occurrence
         });
       }
       await this.fotos.guardar(ritualId, guardadas);

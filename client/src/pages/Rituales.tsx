@@ -23,18 +23,22 @@ import {
   keyOf,
   monthGrid,
   parseDayKey,
+  photosByOccurrence,
   startOfDay,
   startOfWeek
 } from '../components/rituales/ritualDates';
 import { useAuth } from '../context/AuthContext';
 import { RUTA_BOTC } from '../components/rituales/botcLaSecta';
 import {
+  acceptRitualSignup,
   createRitual,
   deleteRitual,
   leaveRitual,
   listPhotoTimeline,
+  listRitualSignupCandidates,
   listRituals,
   listStorytellers,
+  removeRitualSignup,
   signUpForRitual,
   updateRitual,
   type Ritual,
@@ -61,7 +65,11 @@ function parseView(raw: string | null): View {
 
 const Rituales = () => {
   const { user, token } = useAuth();
-  const canManage = !!token && ((user?.roles || []).includes('narrador') || (user?.roles || []).includes('admin'));
+  const roles = user?.roles || [];
+  /** Narradores y administradores: cambian cualquier ritual y borran cualquier foto. */
+  const canManage = !!token && (roles.includes('narrador') || roles.includes('admin'));
+  /** Convocar puede cualquier persona registrada. */
+  const canCreate = !!token;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialDay = parseDayKey(searchParams.get('dia')) ?? parseDayKey(searchParams.get('nuevo')) ?? startOfDay(new Date());
@@ -130,7 +138,7 @@ const Rituales = () => {
 
   const fetchTimeline = useCallback(async () => {
     try {
-      setTimeline(await listPhotoTimeline(token));
+      setTimeline(photosByOccurrence(await listPhotoTimeline(token)));
     } catch (err) {
       setTimeline([]);
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las fotos.');
@@ -142,21 +150,21 @@ const Rituales = () => {
   }, [view, fetchTimeline]);
 
   useEffect(() => {
-    if (canManage && token) {
+    if (canCreate && token) {
       listStorytellers(token).then(setStorytellers).catch(() => setStorytellers([]));
     }
-  }, [canManage, token]);
+  }, [canCreate, token]);
 
   // Enlace directo para convocar (desde el widget del Atrio, por ejemplo).
   useEffect(() => {
     const nuevo = parseDayKey(searchParams.get('nuevo'));
-    if (nuevo && canManage) {
+    if (nuevo && canCreate) {
       openCreate(nuevo);
       writeUrl(nuevo, view);
     }
     // Solo al llegar a la página (o al terminar de cargar la sesión).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canManage]);
+  }, [canCreate]);
 
   // Tras elegir un día en el mes, en el móvil su lista va debajo del calendario: se baja hasta ella.
   useEffect(() => {
@@ -295,12 +303,23 @@ const Rituales = () => {
     }
   };
 
+  // Evento gestionado: quien organiza acepta, inscribe o quita, y se recarga para ver la lista.
+  // El error lo enseña la propia ficha, que es lo que está a la vista.
+  const manageSignup = async (ritual: Ritual, userId: string, accept: boolean) => {
+    if (!token) return;
+    await (accept ? acceptRitualSignup(token, ritual.id, userId) : removeRitualSignup(token, ritual.id, userId));
+    await fetchRituals();
+  };
+
   const signup: SignupActions = {
     userId: token ? user?.id : undefined,
     now,
     busyKey: signupBusy,
     onSignUp: (r) => changeSignup(r, true),
-    onLeave: (r) => changeSignup(r, false)
+    onLeave: (r) => changeSignup(r, false),
+    onAcceptSignup: (r, id) => manageSignup(r, id, true),
+    onRemoveSignup: (r, id) => manageSignup(r, id, false),
+    loadSignupCandidates: (r) => (token ? listRitualSignupCandidates(token, r.id) : Promise.resolve([]))
   };
 
   const monthName = month.toLocaleDateString('es-ES', { month: 'long' });
@@ -318,7 +337,7 @@ const Rituales = () => {
       rituals={dayRituals}
       focusedKey={focusedKey}
       loading={loading && rituals.length === 0}
-      canManage={canManage}
+      canCreate={canCreate}
       userId={signup.userId}
       onCreate={() => openCreate(selectedDay)}
       onOpen={openFromPanel}
@@ -340,7 +359,7 @@ const Rituales = () => {
           {/* Cabecera: mes, navegación y vista */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7">
             {enFotos ? (
-              <h2 className="font-display text-3xl md:text-[2.6rem] text-gilded leading-tight">Fotos de los eventos</h2>
+              <h2 className="font-display text-3xl md:text-[2.6rem] text-gilded leading-tight">Fotos de eventos y partidas</h2>
             ) : (
             <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
               <div>
@@ -380,7 +399,7 @@ const Rituales = () => {
                   </button>
                 ))}
               </div>
-              {canManage && (
+              {canCreate && (
                 <Button variant="primary" onClick={() => openCreate(selectedDay)} className="px-4 py-2">
                   <span className="inline-flex items-center gap-2 text-sm">
                     <Plus className="w-4 h-4" /> Convocar
@@ -390,7 +409,7 @@ const Rituales = () => {
             </div>
           </div>
 
-          {/* Leyenda: también sirve de filtro (no en las fotos, que son todas de eventos) */}
+          {/* Leyenda: también sirve de filtro (no en las fotos, que son solo de eventos y partidas presenciales) */}
           {/* El color de cada tipo solo vive en su icono; el chip en sí sigue el latón de la web */}
           {!enFotos && (
           <div role="group" aria-label="Mostrar tipos de ritual" className="flex flex-wrap gap-2 mb-7 pb-6 border-b border-outline-ghost/60">
@@ -435,7 +454,7 @@ const Rituales = () => {
                   month={month}
                   rituals={visible}
                   selectedDay={selectedDay}
-                  canCreate={canManage}
+                  canCreate={canCreate}
                   onSelectDay={pickDay}
                   onSelectRitual={pickRitual}
                   onCreateOnDay={openCreate}
@@ -447,7 +466,7 @@ const Rituales = () => {
                   anchor={selectedDay}
                   rituals={visible}
                   selectedDay={selectedDay}
-                  canCreate={canManage}
+                  canCreate={canCreate}
                   onSelectDay={pickDay}
                   onSelectRitual={pickRitual}
                   onCreateOnDay={openCreate}
@@ -516,6 +535,7 @@ const Rituales = () => {
         ritual={editing}
         initialDay={formDay}
         storytellers={storytellers}
+        canPublishVillacuervos={roles.includes('narrador')}
         onClose={() => setFormOpen(false)}
         onSave={handleSave}
       />
@@ -528,14 +548,14 @@ interface DayPanelProps {
   rituals: Ritual[];
   focusedKey: string | null;
   loading: boolean;
-  canManage: boolean;
+  canCreate: boolean;
   userId?: string;
   onCreate: () => void;
   onOpen: (ritual: Ritual) => void;
 }
 
 /** El día elegido, con el resumen de sus rituales; cada uno abre su detalle. */
-const DayPanel = ({ day, rituals, focusedKey, loading, canManage, userId, onCreate, onOpen }: DayPanelProps) => (
+const DayPanel = ({ day, rituals, focusedKey, loading, canCreate, userId, onCreate, onOpen }: DayPanelProps) => (
   <>
     <div className="pb-3 mb-1 border-b border-theme-main/25">
       <h3 className="font-display text-xl text-gilded leading-tight first-letter:uppercase">{formatLongDay(day)}</h3>
@@ -554,7 +574,7 @@ const DayPanel = ({ day, rituals, focusedKey, loading, canManage, userId, onCrea
       <div className="text-center py-10 px-4 border border-dashed border-theme-main/25 rounded-sm bg-[radial-gradient(ellipse_at_center,rgba(18,26,51,0.6),transparent_70%)] text-on-surface-muted">
         <div aria-hidden="true" className="ornament-divider w-24 mx-auto mb-4"><span className="ornament-diamond" /></div>
         <p className="font-['Cormorant_Garamond',serif] italic text-lg mb-4">La noche está en calma.</p>
-        {canManage && (
+        {canCreate && (
           <button type="button" onClick={onCreate} className="btn-sello">
             <Plus className="w-3.5 h-3.5" /> Convocar un ritual este día
           </button>

@@ -57,7 +57,20 @@ export interface RitualDto {
    * las de todas sus repeticiones, cada una con su occurrence.
    */
   attendees?: RitualAttendeeDto[];
-  /** Solo en los eventos: las fotos que puede ver quien lo pide, en el orden en que se subieron. */
+  /**
+   * Evento gestionado: quien se apunta queda pendiente hasta que la organización
+   * acepta su inscripción. En attendees solo van las aceptadas, en el orden en que
+   * se aceptaron.
+   */
+  managedSignups?: boolean;
+  /**
+   * En un evento gestionado, las solicitudes pendientes que puede ver quien lo pide:
+   * todas (en el orden en que se pidieron) si organiza; la suya, si la tiene.
+   */
+  pendingAttendees?: RitualAttendeeDto[];
+  /** Si quien lo pide organiza el evento gestionado: acepta, rechaza e inscribe. */
+  canManageSignups?: boolean;
+  /** Solo en los eventos y las partidas presenciales: las fotos que puede ver quien lo pide, en el orden en que se subieron. */
   photos?: RitualPhotoDto[];
   status: RitualStatus;
   createdBy: string;

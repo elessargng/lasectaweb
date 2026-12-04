@@ -19,4 +19,6 @@ export interface RitualInputDto {
   status?: RitualStatus;
   /** Al crear una online publicada también en Villacuervos: llevar aquí la inscripción. */
   signupsInLaSecta?: boolean;
+  /** Solo en los eventos: la organización acepta cada inscripción. */
+  managedSignups?: boolean;
 }

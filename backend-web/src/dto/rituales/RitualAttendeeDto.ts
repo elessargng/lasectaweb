@@ -6,4 +6,6 @@ export interface RitualAttendeeDto {
   username: string;
   profilePicture?: string;
   signedUpAt: string;
+  /** En un evento gestionado: cuándo aceptó la organización la inscripción (sin él, está pendiente). */
+  acceptedAt?: string;
 }

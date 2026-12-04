@@ -118,7 +118,9 @@ export function comprobarRitual(raw: any, narradorExiste: boolean): RitualInputD
     status,
     // Solo surte efecto en las online publicadas en Villacuervos (ver modoDeAsistencia);
     // al crear, el servicio lo ajusta según si de verdad se publica allí.
-    signupsInLaSecta: raw.signupsInLaSecta === true
+    signupsInLaSecta: raw.signupsInLaSecta === true,
+    // Gestionar la inscripción es cosa de los eventos
+    managedSignups: type === 'jornada' && raw.managedSignups === true
   };
 }
 

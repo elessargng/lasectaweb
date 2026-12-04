@@ -2,7 +2,7 @@ import type { RitualDto } from '../../dto/rituales/RitualDto';
 import type { RitualSignupListDto } from '../../dto/rituales/RitualSignupListDto';
 import type { ListaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/ListaVillacuervosDto';
 import type { PartidaPublicadaVillacuervosDto } from '@lasecta/backend-comun/dto/villacuervos/PartidaPublicadaVillacuervosDto';
-import type { RitualAttendanceMode } from './rituals';
+import { esGestionado, type RitualAttendanceMode } from './rituals';
 
 /** Lo más que abarca una consulta de la agenda. */
 export const MAX_RANGE_DAYS = 120;
@@ -25,7 +25,8 @@ export function comprobarIntervalo(from: string, to: string): { desde: string; h
  * online de La Secta tienen inscripción, salvo las publicadas también en
  * Villacuervos, porque allí ya tienen sus listas (a no ser que se lleve la
  * inscripción aquí). En las presenciales y los eventos solo se avisa de que se
- * piensa ir.
+ * piensa ir, salvo en un evento gestionado, que es una inscripción de verdad
+ * (la acepta la organización).
  */
 export function modoDeAsistencia(ritual: RitualDto): RitualAttendanceMode | undefined {
   if (ritual.source !== 'secta') return undefined;
@@ -33,6 +34,7 @@ export function modoDeAsistencia(ritual: RitualDto): RitualAttendanceMode | unde
     if (ritual.villacuervosPlayId) return ritual.signupsInLaSecta ? 'inscripcion' : undefined;
     return 'inscripcion';
   }
+  if (esGestionado(ritual)) return 'inscripcion';
   return 'intencion';
 }
 

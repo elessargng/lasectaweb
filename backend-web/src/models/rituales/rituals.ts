@@ -1,4 +1,5 @@
 import type { ReglaImagen } from '@lasecta/backend-comun/models/imagenes';
+import type { RitualDto } from '../../dto/rituales/RitualDto';
 import type { RitualPhotoDto } from '../../dto/rituales/RitualPhotoDto';
 
 export type RitualType = 'partida_online' | 'partida_presencial' | 'jornada';
@@ -21,18 +22,33 @@ export function puedeVerFoto(foto: RitualPhotoDto, userId?: string): boolean {
   return foto.public || (!!userId && foto.uploadedBy === userId);
 }
 
+/** Si a un ritual se le pueden subir fotos: los eventos y las partidas presenciales de La Secta. */
+export function admiteFotos(ritual: Pick<RitualDto, 'type' | 'source'>): boolean {
+  return ritual.source === 'secta' && (ritual.type === 'jornada' || ritual.type === 'partida_presencial');
+}
+
+/** Si la organización de un ritual gestiona su inscripción: solo en los eventos de La Secta. */
+export function admiteGestion(ritual: Pick<RitualDto, 'type' | 'source'>): boolean {
+  return ritual.source === 'secta' && ritual.type === 'jornada';
+}
+
+/** Si un ritual es un evento gestionado: quien se apunta queda pendiente hasta que la organización lo acepta. */
+export function esGestionado(ritual: Pick<RitualDto, 'type' | 'source' | 'managedSignups'>): boolean {
+  return !!ritual.managedSignups && admiteGestion(ritual);
+}
+
 export const MAX_RECURRENCE_DAYS = 365;
 export const MAX_RECURRENCE_MONTHS = 12;
 
 /** Cuántas fotos se suben de una vez. */
 export const MAX_PHOTOS_PER_UPLOAD = 8;
-/** Cuántas fotos puede subir cada persona a un evento. */
+/** Cuántas fotos puede subir cada persona a un evento o partida presencial. */
 export const MAX_PHOTOS_PER_PERSON = 40;
 /** Lo que puede ocupar la descripción de cada foto. */
 export const MAX_RITUAL_PHOTO_ALT = 300;
 
 /**
- * Las fotos de un evento: imágenes de verdad (nunca SVG). El cliente las manda ya
+ * Las fotos de un evento o partida presencial: imágenes de verdad (nunca SVG). El cliente las manda ya
  * reducidas (1600 px, JPEG), así que sobra margen.
  */
 export const FOTO_RITUAL: ReglaImagen = {

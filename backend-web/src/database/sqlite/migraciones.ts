@@ -1039,4 +1039,30 @@ export async function migrar(db: Database): Promise<void> {
        WHERE COALESCE(accessLevel, 'all') != 'roles' AND COALESCE(allowedRoles, '[]') != '[]';
     `);
   });
+
+  // Migración 038: fotos de las partidas presenciales, cada una de su repetición
+  //
+  // (Con el nombre con que se creó en main, como 036, para que no se repita donde ya se aplicó.)
+  // Las partidas presenciales también llevan fotos y pueden ser periódicas: cada
+  // foto se queda con la repetición de la serie en la que se hizo (su inicio, en
+  // ISO), como las inscripciones. Vacío en lo que no es una serie.
+  await applyMigration('036_ritual_photos_occurrence', async (db) => {
+    await db.exec(`ALTER TABLE ritual_photos ADD COLUMN occurrence TEXT NOT NULL DEFAULT '';`);
+  });
+
+  // Migración 039: eventos gestionados
+  //
+  // (Con el nombre con que se creó en main, como 037.)
+  // Quien convoca un evento puede gestionar su inscripción: quien se apunta queda
+  // pendiente hasta que la organización la acepta (el pago suele ir por fuera, un
+  // Bizum…). acceptedAt marca la inscripción aceptada y acceptedSeq fija el orden
+  // en que se aceptó, que es el que se muestra (no el de la solicitud). En lo que
+  // no se gestiona no se usan: ahí todo el que se apunta cuenta.
+  await applyMigration('037_ritual_managed_signups', async (db) => {
+    await db.exec(`
+      ALTER TABLE rituals ADD COLUMN managedSignups INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE ritual_signups ADD COLUMN acceptedAt DATETIME;
+      ALTER TABLE ritual_signups ADD COLUMN acceptedSeq INTEGER;
+    `);
+  });
 }

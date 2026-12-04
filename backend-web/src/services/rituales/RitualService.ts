@@ -6,6 +6,7 @@ import type { IRitualSignupRepository } from '../../interfaces/repositories/ritu
 import type { RitualDto } from '../../dto/rituales/RitualDto';
 import type { RitualInputDto } from '../../dto/rituales/RitualInputDto';
 import type { PartidaVillacuervosDto } from '../../dto/rituales/PartidaVillacuervosDto';
+import type { RitualSignupCandidateDto } from '../../dto/rituales/RitualSignupCandidateDto';
 import { UserRepository } from '../../repositories/sqlite/usuarios/UserRepository';
 import type { IUserRepository } from '../../interfaces/repositories/usuarios/IUserRepository';
 import { VillacuervosService } from '../villacuervos/VillacuervosService';
@@ -15,8 +16,19 @@ import { InscripcionRitualModel } from '../../models/rituales/InscripcionRitualM
 import { UserModel } from '../../models/usuarios/UserModel';
 import { comprobarIntervalo, listasDeInscripcion, modoDeAsistencia, partidaAjena } from '../../models/rituales/agenda';
 import { comprobarRitual, publicacionEnVillacuervos, textoLimpio } from '../../models/rituales/convocatoria';
-import { noApuntado, repeticionAApuntarse, yaApuntado } from '../../models/rituales/inscripcion';
-import { esNarrador, organiza } from '../../models/usuarios/roles';
+import {
+  candidatosAInscribir,
+  comprobarGestion,
+  comprobarQuePuedeRetirarse,
+  inscripcionesSinGestion,
+  noApuntado,
+  puedeCambiarRitual,
+  repartirInscripciones,
+  repeticionAApuntarse,
+  yaApuntado
+} from '../../models/rituales/inscripcion';
+import { esGestionado } from '../../models/rituales/rituals';
+import { esNarrador } from '../../models/usuarios/roles';
 
 function villacuervosPlayUrl(playId: number, slug: string): string {
   return `https://villacuervos.es/partidas/${process.env.VILLACUERVOS_CULT_SLUG}/${playId}/${slug}`;
@@ -57,25 +69,87 @@ export class RitualService {
     this.inscripciones = new InscripcionRitualModel(inscripciones);
   }
 
-  private async withAttendees(rituals: RitualDto[]): Promise<RitualDto[]> {
+  /**
+   * La gente apuntada, la que puede ver quien lo pide: en un evento gestionado, solo las
+   * inscripciones aceptadas (más las pendientes que le tocan, ver repartirInscripciones).
+   */
+  private async withAttendees(rituals: RitualDto[], viewerId?: string): Promise<RitualDto[]> {
     const open = rituals.filter((r) => modoDeAsistencia(r));
     const attendees = await this.inscripciones.deRituales(open.map((r) => r.id));
+    const viewer = open.some(esGestionado) && viewerId ? await this.usuarios.buscar(viewerId) : undefined;
     for (const r of open) {
       r.signupsEnabled = true;
       r.attendanceMode = modoDeAsistencia(r);
-      r.attendees = attendees.get(r.id) ?? [];
+      const guardadas = attendees.get(r.id) ?? [];
+      if (esGestionado(r)) {
+        Object.assign(r, repartirInscripciones(guardadas, r, viewer));
+      } else {
+        r.managedSignups = undefined;
+        r.attendees = inscripcionesSinGestion(guardadas);
+      }
     }
     return rituals;
   }
 
-  /** Convocar, modificar y cancelar rituales es cosa de narradores y administradores. */
-  private async checkOrganizerPermission(userId: string): Promise<void> {
+  /** Un evento gestionado que organiza quien pide: si no, el error que corresponda. */
+  private async managedTarget(actorId: string, id: string): Promise<RitualDto> {
+    const ritual = await this.rituales.buscar(id);
+    comprobarGestion(ritual, ritual ? await this.usuarios.buscar(actorId) : undefined);
+    return ritual;
+  }
+
+  /**
+   * Quien organiza un evento gestionado da por buena la inscripción de alguien: la que
+   * pidió (por ejemplo, al recibir su pago) o una que no pidió desde la web. Pasa a
+   * verse, detrás de las ya aceptadas.
+   */
+  async acceptSignup(actorId: string, id: string, userId: string): Promise<RitualDto> {
+    await this.managedTarget(actorId, id);
+    const user = await this.usuarios.buscar(userId);
+    if (!user) {
+      throw new Error('La persona que quieres inscribir no existe.');
+    }
+    if (!(await this.inscripciones.aceptar({ ritualId: id, occurrence: '', userId }))) {
+      throw new Error(`${user.username} ya estaba inscrita.`);
+    }
+    return (await this.getById(id, actorId))!;
+  }
+
+  /** Quien organiza un evento gestionado rechaza una solicitud o quita una inscripción. */
+  async removeSignup(actorId: string, id: string, userId: string): Promise<RitualDto> {
+    await this.managedTarget(actorId, id);
+    if (!(await this.inscripciones.desapuntar({ ritualId: id, occurrence: '', userId }))) {
+      throw new Error('Esa persona no estaba apuntada.');
+    }
+    return (await this.getById(id, actorId))!;
+  }
+
+  /** A quién puede inscribir la organización: las cuentas confirmadas que aún no están inscritas. */
+  async listSignupCandidates(actorId: string, id: string): Promise<RitualSignupCandidateDto[]> {
+    await this.managedTarget(actorId, id);
+    const guardadas = (await this.inscripciones.deRituales([id])).get(id) ?? [];
+    return candidatosAInscribir(await this.usuarios.todos(), guardadas);
+  }
+
+  /** Convocar partidas y eventos puede cualquier persona registrada. */
+  private async checkCanConvoke(userId: string): Promise<void> {
+    if (!(await this.usuarios.buscar(userId))) {
+      throw new Error('Usuario no encontrado.');
+    }
+  }
+
+  /** Modificar o cancelar un ritual es cosa de quien lo convocó, o de narradores y administradores. */
+  private async checkCanEdit(userId: string, id: string): Promise<void> {
     const user = await this.usuarios.buscar(userId);
     if (!user) {
       throw new Error('Usuario no encontrado.');
     }
-    if (!organiza(user)) {
-      throw new Error('Acceso denegado. Se requiere el rol de narrador.');
+    const ritual = await this.rituales.buscar(id);
+    if (!ritual) {
+      throw new Error('El ritual no existe.');
+    }
+    if (!puedeCambiarRitual(ritual, user)) {
+      throw new Error('Acceso denegado. Solo quien convocó el ritual (o un narrador) puede cambiarlo.');
     }
   }
 
@@ -89,7 +163,7 @@ export class RitualService {
   async listBetween(from: string, to: string, viewerId?: string): Promise<RitualDto[]> {
     const { desde: fromIso, hasta: toIso } = comprobarIntervalo(from, to);
     const own = await this.fotos.adjuntar(
-      await this.withAttendees((await this.rituales.entre(fromIso, toIso)).map(withVillacuervosUrl)),
+      await this.withAttendees((await this.rituales.entre(fromIso, toIso)).map(withVillacuervosUrl), viewerId),
       viewerId
     );
     const external = await this.listVillacuervosPlays(fromIso, toIso, own);
@@ -99,7 +173,7 @@ export class RitualService {
 
   /** Quién puede narrar: para elegirlo al convocar un ritual. */
   async listStorytellers(userId: string): Promise<Array<{ id: string; username: string }>> {
-    await this.checkOrganizerPermission(userId);
+    await this.checkCanConvoke(userId);
     return (await this.usuarios.todos())
       .filter(esNarrador)
       .map((u) => ({ id: u.id, username: u.username }))
@@ -110,7 +184,7 @@ export class RitualService {
   async getById(id: string, viewerId?: string): Promise<RitualDto | undefined> {
     const ritual = await this.rituales.buscar(id);
     if (!ritual) return undefined;
-    return (await this.fotos.adjuntar(await this.withAttendees([withVillacuervosUrl(ritual)]), viewerId))[0];
+    return (await this.fotos.adjuntar(await this.withAttendees([withVillacuervosUrl(ritual)], viewerId), viewerId))[0];
   }
 
   /**
@@ -138,8 +212,15 @@ export class RitualService {
     return (await this.getById(id, userId))!;
   }
 
+  /**
+   * Se desapunta uno mismo. En un evento gestionado solo se retira una solicitud
+   * pendiente: una inscripción aceptada la quita la organización.
+   */
   async leave(userId: string, id: string, rawOccurrence: unknown): Promise<RitualDto> {
     const { ritual, occurrence } = await this.signupTarget(id, rawOccurrence);
+    if (ritual.managedSignups) {
+      comprobarQuePuedeRetirarse(ritual, await this.inscripciones.buscar({ ritualId: id, occurrence, userId }));
+    }
     if (!(await this.inscripciones.desapuntar({ ritualId: id, occurrence, userId }))) {
       throw new Error(noApuntado(ritual));
     }
@@ -152,7 +233,7 @@ export class RitualService {
    * guarda nada, para que no quede una mitad sin la otra.
    */
   async create(userId: string, raw: any): Promise<RitualDto> {
-    await this.checkOrganizerPermission(userId);
+    await this.checkCanConvoke(userId);
     const input = await this.validate(raw);
     // El id, antes de publicarla en Villacuervos: su descripción enlaza aquí
     const id = crypto.randomUUID();
@@ -173,20 +254,14 @@ export class RitualService {
   }
 
   async update(userId: string, id: string, raw: any): Promise<RitualDto> {
-    await this.checkOrganizerPermission(userId);
-    if (!(await this.rituales.buscar(id))) {
-      throw new Error('El ritual no existe.');
-    }
+    await this.checkCanEdit(userId, id);
     const input = await this.validate(raw);
     await this.rituales.modificar(id, input);
     return (await this.getById(id, userId))!;
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    await this.checkOrganizerPermission(userId);
-    if (!(await this.rituales.buscar(id))) {
-      throw new Error('El ritual no existe.');
-    }
+    await this.checkCanEdit(userId, id);
     // Sus fotos, del disco (de la base de datos se van con el ritual)
     await this.fotos.borrarDelRitual(id);
     await this.rituales.borrar(id);

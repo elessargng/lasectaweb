@@ -14,7 +14,7 @@ import {
   Users,
   X
 } from 'lucide-react';
-import type { Ritual } from '../../utils/ritualsApi';
+import { admiteFotos, type Ritual } from '../../utils/ritualsApi';
 import RitualPhotos from './RitualPhotos';
 import Dialog from '../Dialog';
 import { RITUAL_KINDS, alpha, kindOf } from './ritualKinds';
@@ -72,7 +72,8 @@ export const RitualDetailModal = ({ ritual, canManage, token, userId, onPhotosCh
   const style = RITUAL_KINDS[kindOf(ritual)];
   const Icon = style.icon;
   const cancelled = ritual.status === 'cancelado';
-  const editable = canManage && ritual.source === 'secta';
+  // Lo cambia quien lo convocó, o un narrador o administrador
+  const editable = (canManage || (!!userId && ritual.createdBy === userId)) && ritual.source === 'secta';
   const repeats = describeRecurrence(ritual);
   const lists = [...(ritual.signupLists ?? [])].sort((a, b) => a.order - b.order);
   const titleId = 'ritual-detalle-titulo';
@@ -211,8 +212,8 @@ export const RitualDetailModal = ({ ritual, canManage, token, userId, onPhotosCh
             </section>
           )}
 
-          {/* Fotos: solo en los eventos de La Secta; las sube cualquier persona registrada */}
-          {ritual.type === 'jornada' && ritual.source === 'secta' && (
+          {/* Fotos: en los eventos y las partidas presenciales de La Secta; las sube cualquier persona registrada */}
+          {admiteFotos(ritual) && (
             <RitualPhotos ritual={ritual} token={token} userId={userId} canManage={canManage} onChanged={onPhotosChanged} />
           )}
 

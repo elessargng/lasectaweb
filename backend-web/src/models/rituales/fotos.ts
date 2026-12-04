@@ -1,7 +1,7 @@
 import { comprobarImagen, leerDataUrl, type FormatoImagen } from '@lasecta/backend-comun/models/imagenes';
 import type { RitualDto } from '../../dto/rituales/RitualDto';
 import type { RitualPhotoDto } from '../../dto/rituales/RitualPhotoDto';
-import { FOTO_RITUAL, MAX_PHOTOS_PER_PERSON, MAX_PHOTOS_PER_UPLOAD, MAX_RITUAL_PHOTO_ALT } from './rituals';
+import { admiteFotos, FOTO_RITUAL, MAX_PHOTOS_PER_PERSON, MAX_PHOTOS_PER_UPLOAD, MAX_RITUAL_PHOTO_ALT } from './rituals';
 
 /** Una foto que llega, ya comprobada y por guardar. */
 export interface FotoNueva {
@@ -11,15 +11,24 @@ export interface FotoNueva {
   datos: Buffer;
 }
 
-/** Solo los eventos de La Secta llevan fotos. */
-export function llevaFotos(ritual: RitualDto): boolean {
-  return ritual.type === 'jornada' && ritual.source === 'secta';
+/** El ritual al que se suben fotos tiene que existir y ser un evento o una partida presencial. */
+export function comprobarEventoConFotos(ritual: RitualDto | undefined): asserts ritual is RitualDto {
+  if (!ritual) throw new Error('El ritual no existe.');
+  if (!admiteFotos(ritual)) throw new Error('Solo los eventos y las partidas presenciales llevan fotos.');
 }
 
-/** El ritual al que se suben fotos tiene que existir y ser un evento. */
-export function comprobarEventoConFotos(ritual: RitualDto | undefined): void {
-  if (!ritual) throw new Error('El ritual no existe.');
-  if (ritual.type !== 'jornada') throw new Error('Solo los eventos llevan fotos.');
+/**
+ * La repetición de la serie a la que van las fotos (su inicio, en ISO), o undefined
+ * si el ritual no es una serie. Tiene que caer dentro de la serie.
+ */
+export function repeticionDeLasFotos(ritual: RitualDto, raw: unknown): string | undefined {
+  if (!ritual.recurrenceDays && !ritual.recurrenceMonths) return undefined;
+  const date = new Date(String(raw ?? ''));
+  if (isNaN(date.getTime())) throw new Error('Indica de qué partida de la serie son las fotos.');
+  if (date < new Date(ritual.startsAt) || (ritual.recurrenceUntil && date > new Date(ritual.recurrenceUntil))) {
+    throw new Error('Esa fecha no pertenece a la serie.');
+  }
+  return date.toISOString();
 }
 
 /** Las fotos que llegan (en data URL), comprobadas: cada una con lo que se ve en ella y si es pública. */
@@ -40,10 +49,10 @@ export function comprobarFotos(raw: unknown): FotoNueva[] {
   });
 }
 
-/** Cada persona sube a un evento un número limitado de fotos. */
+/** Cada persona sube a un evento o partida un número limitado de fotos. */
 export function comprobarCupoDeFotos(yaSubidas: number, nuevas: number): void {
   if (yaSubidas + nuevas > MAX_PHOTOS_PER_PERSON) {
-    throw new Error(`Cada persona puede subir ${MAX_PHOTOS_PER_PERSON} fotos a un evento como mucho (llevas ${yaSubidas}).`);
+    throw new Error(`Cada persona puede subir ${MAX_PHOTOS_PER_PERSON} fotos a un evento o partida como mucho (llevas ${yaSubidas}).`);
   }
 }
 

@@ -23,6 +23,7 @@ const RUTAS = [
   'DELETE /rituals/:id obligatoria - -',
   'DELETE /rituals/:id/photos/:photoId obligatoria - -',
   'DELETE /rituals/:id/signups obligatoria - -',
+  'DELETE /rituals/:id/signups/:userId obligatoria - -',
   'GET /auth/confirm - - -',
   'GET /auth/profile obligatoria - -',
   'GET /auth/role-requests/my obligatoria - -',
@@ -42,6 +43,7 @@ const RUTAS = [
   'GET /plaza/proposals/:id/verify - - -',
   'GET /rituals opcional - -',
   'GET /rituals/:id opcional - -',
+  'GET /rituals/:id/signups/candidates obligatoria - -',
   'GET /rituals/photos opcional - -',
   'GET /rituals/storytellers obligatoria - -',
   'GET /threads - - -',
@@ -84,6 +86,7 @@ const RUTAS = [
   'PUT /library/pov-matches/:id obligatoria - -',
   'PUT /library/sections/:id obligatoria - -',
   'PUT /rituals/:id obligatoria - -',
+  'PUT /rituals/:id/signups/:userId obligatoria - -',
 ];
 
 const filas = () =>

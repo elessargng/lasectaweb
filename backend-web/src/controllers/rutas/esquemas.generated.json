@@ -959,6 +959,10 @@
       },
       "signedUpAt": {
         "type": "string"
+      },
+      "acceptedAt": {
+        "type": "string",
+        "description": "En un evento gestionado: cuándo aceptó la organización la inscripción (sin él, está pendiente)."
       }
     },
     "required": [
@@ -1059,12 +1063,27 @@
         },
         "description": "Gente apuntada, en el orden en que se apuntó. En una serie periódica van las de todas sus repeticiones, cada una con su occurrence."
       },
+      "managedSignups": {
+        "type": "boolean",
+        "description": "Evento gestionado: quien se apunta queda pendiente hasta que la organización acepta su inscripción. En attendees solo van las aceptadas, en el orden en que se aceptaron."
+      },
+      "pendingAttendees": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RitualAttendeeDto"
+        },
+        "description": "En un evento gestionado, las solicitudes pendientes que puede ver quien lo pide: todas (en el orden en que se pidieron) si organiza; la suya, si la tiene."
+      },
+      "canManageSignups": {
+        "type": "boolean",
+        "description": "Si quien lo pide organiza el evento gestionado: acepta, rechaza e inscribe."
+      },
       "photos": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/RitualPhotoDto"
         },
-        "description": "Solo en los eventos: las fotos que puede ver quien lo pide, en el orden en que se subieron."
+        "description": "Solo en los eventos y las partidas presenciales: las fotos que puede ver quien lo pide, en el orden en que se subieron."
       },
       "status": {
         "$ref": "#/components/schemas/RitualStatus"
@@ -1132,6 +1151,10 @@
       },
       "uploadedAt": {
         "type": "string"
+      },
+      "occurrence": {
+        "type": "string",
+        "description": "En una serie periódica, el inicio (ISO) de la repetición a la que pertenece."
       }
     },
     "required": [
@@ -1142,7 +1165,26 @@
       "uploadedBy",
       "uploadedAt"
     ],
-    "description": "Una foto de un evento, que sube cualquier persona registrada (antes, durante o después): lo que se ve en ella (para quien no la ve) y si la ve todo el mundo o solo quien la subió."
+    "description": "Una foto de un evento o de una partida presencial, que sube cualquier persona registrada (antes, durante o después): lo que se ve en ella (para quien no la ve) y si la ve todo el mundo o solo quien la subió."
+  },
+  "RitualSignupCandidateDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "username"
+    ],
+    "description": "Una persona a la que la organización de un evento gestionado puede inscribir."
   },
   "RitualSignupListDto": {
     "type": "object",

@@ -17,6 +17,51 @@
     ]
   },
   {
+    "version": "1.8.2",
+    "date": "2026-11-13",
+    "title": "Panel Desplegable",
+    "description": "El panel lateral de la sala se pliega pulsando la pestaña que ya está abierta, las llamadas entrantes salen como un aviso emergente encima de la columna y el Relojero deja de recibir un 0. Las partidas presenciales también tienen fotos. Además, se puede elegir la voz neuronal del narrador virtual.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Al pulsar la pestaña abierta del panel lateral (Mensajes, Conversaciones, Faroles…), el panel se pliega."
+        ]
+      },
+      {
+        "category": "Comunicaciones",
+        "items": [
+          "Las llamadas entrantes salen como un aviso emergente encima de la columna lateral, a la vista sea cual sea la pestaña abierta.",
+          "Las llamadas dicen «te llama» y se responden con los botones de descolgar y colgar.",
+          "El botón de descolgar muestra la tecla que coge la llamada, y el lector de pantalla la lee con su nombre.",
+          "Las llamadas que haces salen en el mismo aviso, con el botón de colgar para retirarlas.",
+          "Eliminada la opción de Accesibilidad para mostrar las llamadas fuera del panel de Charlas, que ya salen siempre fuera.",
+          "Añadida un asa en la esquina de la conversación privada para agrandarla o achicarla, con las cámaras a la misma escala. El tamaño se recuerda."
+        ]
+      },
+      {
+        "category": "Narrador",
+        "items": [
+          "Corregido el Relojero: nunca recibe un 0, ni borracho ni envenenado, ni con un Espía que no registra como esbirro.",
+          "Añadida la elección de la voz neuronal del narrador virtual, con su acento, calidad y tamaño."
+        ]
+      },
+      {
+        "category": "Rituales",
+        "items": [
+          "Las partidas presenciales también llevan fotos: cualquier persona registrada sube las suyas desde la ficha de la partida, públicas o privadas.",
+          "En las partidas presenciales periódicas, cada foto se queda en la sesión en la que se subió.",
+          "Las fotos de las partidas presenciales salen en la vista «Fotos», en la lista y en el carrusel de la línea, junto a las de los eventos.",
+          "La vista «Fotos» muestra de entrada el último año (los doce meses hasta el actual), con su atajo en «Periodo» junto a cada año; «Desde» y «Hasta» eligen mes y año, y el periodo puede cruzar de un año a otro.",
+          "Añadido el interruptor «Gestionar evento» al convocar un evento: quien se apunta pide la inscripción y queda pendiente hasta que la organización la acepta (por ejemplo, al recibir el pago). Mientras tanto, solo esa persona ve que está apuntada.",
+          "En los eventos gestionados, los inscritos salen en el orden en que la organización los acepta, y quien organiza puede inscribir a cualquier persona registrada aunque no lo haya pedido desde la web.",
+          "En los eventos gestionados, una solicitud pendiente se puede retirar; una inscripción ya confirmada solo la quita quien organiza.",
+          "Cualquier persona registrada puede convocar partidas y eventos. Cada ritual lo modifica o cancela quien lo convocó, o un narrador o administrador; publicar también en Villacuervos sigue siendo cosa de narradores."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.8.1",
     "date": "2026-11-11",
     "title": "Voz Neuronal",

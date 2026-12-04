@@ -14,6 +14,11 @@ function photoId(req: Request): string {
   return Array.isArray(raw) ? raw[0] : raw;
 }
 
+function signupUserId(req: Request): string {
+  const raw = (req.params as Record<string, string | string[]>).userId;
+  return Array.isArray(raw) ? raw[0] : raw;
+}
+
 function errorStatus(message: string): number {
   if (message.includes('Acceso denegado')) return 403;
   if (message.includes('no existe')) return 404;
@@ -66,10 +71,10 @@ export class RitualController {
     }
   };
 
-  /** Cualquier persona registrada sube fotos a un evento. */
+  /** Cualquier persona registrada sube fotos a un evento o partida presencial (en una serie, a una repetición). */
   @Post('/:id/photos', {
     sesion: 'obligatoria',
-    resumen: 'Subir fotos del evento (cualquier persona registrada)',
+    resumen: 'Subir fotos de un evento o partida presencial (cualquier persona registrada; en una serie, con occurrence)',
     respuesta: 'RitualDto',
   })
   uploadPhotos = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -78,7 +83,7 @@ export class RitualController {
         res.status(401).json({ error: 'No autorizado.' });
         return;
       }
-      await this.fotos.subir(req.user.id, ritualId(req), req.body?.photos);
+      await this.fotos.subir(req.user.id, ritualId(req), req.body?.photos, req.body?.occurrence);
       res.status(201).json(await this.ritualService.getById(ritualId(req), req.user.id));
     } catch (error: any) {
       res.status(errorStatus(error.message)).json({ error: error.message });
@@ -129,7 +134,7 @@ export class RitualController {
     }
   };
 
-  @Post('/', { sesion: 'obligatoria', resumen: 'Convocar un ritual (narradores)', respuesta: 'RitualDto' })
+  @Post('/', { sesion: 'obligatoria', resumen: 'Convocar un ritual (cualquier persona registrada)', respuesta: 'RitualDto' })
   create = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       if (!req.user) {
@@ -181,6 +186,60 @@ export class RitualController {
         return;
       }
       res.json(await this.ritualService.leave(req.user.id, ritualId(req), req.query.occurrence));
+    } catch (error: any) {
+      res.status(errorStatus(error.message)).json({ error: error.message });
+    }
+  };
+
+  /** Quien organiza un evento gestionado acepta una inscripción, o inscribe a alguien que no la pidió. */
+  @Put('/:id/signups/:userId', {
+    sesion: 'obligatoria',
+    resumen: 'Aceptar una inscripción o inscribir a alguien (quien organiza el evento gestionado)',
+    respuesta: 'RitualDto',
+  })
+  acceptSignup = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autorizado.' });
+        return;
+      }
+      res.json(await this.ritualService.acceptSignup(req.user.id, ritualId(req), signupUserId(req)));
+    } catch (error: any) {
+      res.status(errorStatus(error.message)).json({ error: error.message });
+    }
+  };
+
+  /** Quien organiza un evento gestionado rechaza una solicitud o quita una inscripción. */
+  @Delete('/:id/signups/:userId', {
+    sesion: 'obligatoria',
+    resumen: 'Rechazar una solicitud o quitar una inscripción (quien organiza el evento gestionado)',
+    respuesta: 'RitualDto',
+  })
+  removeSignup = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autorizado.' });
+        return;
+      }
+      res.json(await this.ritualService.removeSignup(req.user.id, ritualId(req), signupUserId(req)));
+    } catch (error: any) {
+      res.status(errorStatus(error.message)).json({ error: error.message });
+    }
+  };
+
+  /** A quién puede inscribir quien organiza un evento gestionado. */
+  @Get('/:id/signups/candidates', {
+    sesion: 'obligatoria',
+    resumen: 'A quién puede inscribir quien organiza el evento gestionado',
+    respuesta: 'RitualSignupCandidateDto[]',
+  })
+  listSignupCandidates = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autorizado.' });
+        return;
+      }
+      res.json(await this.ritualService.listSignupCandidates(req.user.id, ritualId(req)));
     } catch (error: any) {
       res.status(errorStatus(error.message)).json({ error: error.message });
     }
