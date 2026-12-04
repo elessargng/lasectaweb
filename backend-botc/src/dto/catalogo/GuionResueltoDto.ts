@@ -1,8 +1,8 @@
-import type { PersonajeDeGuion } from './PersonajeDeGuion';
-import type { ReglaDjinnDto } from '../../dto/catalogo/ReglaDjinnDto';
+import type { PersonajeDeGuion } from '../../models/catalogo/PersonajeDeGuion';
+import type { ReglaDjinnDto } from './ReglaDjinnDto';
 
 /** Un guion listo para usar: sus personajes (en el orden del guion) y el orden de cada noche. */
-export interface GuionResuelto {
+export interface GuionResueltoDto {
   nombre: string;
   autor: string | null;
   /** La edición oficial («troublebrewing»…) si es uno de los guiones por defecto; null si se ha importado. */

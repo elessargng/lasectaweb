@@ -23,6 +23,9 @@ import { BolsasRecientesModel } from '../../models/sala/BolsasRecientesModel';
 import { dependenciasDeLaSala } from './dependenciasSala';
 import { VERSION_PARTIDA_GUARDADA, type DependenciasSala, type DifusorSala, type PartidaGuardada } from './puertos';
 import type { SalaLlegadaDto } from '../../dto/sala/SalaLlegadaDto';
+import { VistaPartida } from './VistaPartida';
+import { mensajeChatDto, susurroDto } from './VistaChat';
+import type { SalaDto } from '../../dto/sala/SalaDto';
 
 /** Quien llega a la sala, antes de entrar. */
 export interface PeticionLlegada {
@@ -239,7 +242,7 @@ export class SalaService {
   }
 
   /** Lo que se ve de la sala además de la partida, para montar lo que ve cada uno. */
-  contextoVista() {
+  private contextoVista() {
     return {
       conversaciones: this.conversaciones.lista(),
       invitacionesDe: (participanteId: string) => this.conversaciones.invitacionesDe(participanteId),
@@ -320,8 +323,8 @@ export class SalaService {
       const { mensaje, lectores, susurro } = this.chat.enviar(autorId, para, texto);
       responder({ ok: true });
       const conexiones = this.juego.sala.participantes.conexiones().filter(({ id }) => lectores.includes(id));
-      this.difusor.mensaje(mensaje, conexiones.map((c) => c.socketId));
-      if (susurro) this.difusor.susurro(susurro);
+      this.difusor.mensaje(mensajeChatDto(mensaje), conexiones.map((c) => c.socketId));
+      if (susurro) this.difusor.susurro(susurroDto(susurro));
     } catch (e) {
       responder({ ok: false, error: e instanceof ChatError ? e.message : 'No se ha podido mandar el mensaje.' });
     }
@@ -330,7 +333,7 @@ export class SalaService {
   /** Le manda los mensajes que puede leer (cambian con su papel). */
   mandarHistorial(clave: string, conexion: string): void {
     const yo = this.participanteDe(clave);
-    if (yo) this.difusor.historial(conexion, this.chat.historial(yo));
+    if (yo) this.difusor.historial(conexion, this.chat.historial(yo).map(mensajeChatDto));
   }
 
   /** El pase a la videollamada: la plaza («principal») o su conversación privada. */
@@ -392,12 +395,19 @@ export class SalaService {
     this.difusor.guion(guion.actual());
   }
 
+  /** Lo que ve cada conexión de la sala (ver VistaPartida). */
+  private estados(): { conexion: string; estado: SalaDto }[] {
+    const { participantes } = this.juego.sala;
+    const vista = new VistaPartida(this.juego, this.contextoVista());
+    return participantes.conexiones().map(({ socketId, clave }) => ({ conexion: socketId, estado: vista.para(participantes.participanteDe(clave)!) }));
+  }
+
   /** Tras cada cambio: todo al día con la sala, a cada uno lo suyo, el narrador virtual mira si le toca algo y se guarda. */
   private difundir(): void {
     // Las conversaciones y el servidor de vídeo, al día con la sala (papeles, fase, quién está)
     this.conversaciones.depurar();
     this.videollamada?.sincronizar();
-    this.difusor.estado();
+    this.difusor.estado(this.estados());
     this.narradorVirtual.alCambiarSala();
     this.guardarPronto();
   }

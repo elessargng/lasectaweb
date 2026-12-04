@@ -14,7 +14,7 @@ import type { RevelacionController } from '../sala/RevelacionController';
 import type { SenalamientoController } from '../sala/SenalamientoController';
 import type { Credenciales, SalaController, Sesion } from '../sala/SalaController';
 import type { SalaService } from '../../services/sala/SalaService';
-import { DifusorSocketIo } from '../../views/DifusorSocketIo';
+import { DifusorSocketIo } from './DifusorSocketIo';
 
 /** Bajo /api para que pase por el mismo proxy que el resto de la API. */
 export const SALA_SOCKET_PATH = '/api/socket.io';
@@ -196,7 +196,7 @@ export function abrirSalaPorSocket(
     // Un fondo de la sala subido desde el ordenador (data URL) puede pasar de 1 MB
     maxHttpBufferSize: 8 * 1024 * 1024,
   });
-  salaService.difundirCon(new DifusorSocketIo(io, salaService));
+  salaService.difundirCon(new DifusorSocketIo(io));
 
   // Aquí solo se identifica: se entra en la sala al completarse la conexión. Si se
   // entrase ya y la conexión se cortara ahora (StrictMode, recarga rápida), nunca

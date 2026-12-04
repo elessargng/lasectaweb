@@ -1,4 +1,4 @@
-import type { GuionResuelto } from '../src/models/catalogo/GuionResuelto';
+import type { GuionResueltoDto } from '../src/dto/catalogo/GuionResueltoDto';
 import type { PersonajeDeGuion } from '../src/models/catalogo/PersonajeDeGuion';
 import type { TipoPersonaje } from '../src/models/catalogo/TipoPersonaje';
 import { Bolsa, type PoderDe } from '../src/models/partida/Bolsa';
@@ -26,7 +26,7 @@ export const personaje = (id: string, tipo: TipoPersonaje, recordatorios: string
  * Un guion pequeño con los personajes que usan los tests: aldeanos, un
  * forastero, esbirros y un demonio; los viajeros y NPCs, del catálogo (no del guion).
  */
-export const guionDePrueba = (): GuionResuelto => ({
+export const guionDePrueba = (): GuionResueltoDto => ({
   nombre: 'Guion de prueba',
   autor: null,
   edicion: null,
@@ -80,7 +80,7 @@ export const conCuenta = (userId: string, nombre: string, partidasJugadas: numbe
 });
 
 /** Trouble Brewing, con lo que usan los tests del despertar guiado (los personajes con sus recordatorios). */
-export const guionTroubleBrewing = (): GuionResuelto => ({
+export const guionTroubleBrewing = (): GuionResueltoDto => ({
   ...guionDePrueba(),
   nombre: 'Trouble Brewing',
   edicion: 'troublebrewing',
@@ -110,7 +110,7 @@ export const guionTroubleBrewing = (): GuionResuelto => ({
 });
 
 /** No Greater Joy (para 5 o 6 jugadores), con lo que usan los tests. */
-export const guionNoGreaterJoy = (): GuionResuelto => ({
+export const guionNoGreaterJoy = (): GuionResueltoDto => ({
   ...guionDePrueba(),
   nombre: 'No Greater Joy',
   edicion: 'nogreaterjoy',

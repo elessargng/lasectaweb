@@ -1,5 +1,5 @@
 import { GUION_DE_LA_SALA, NARRADORES_VIRTUALES, type EtapaNarradorVirtual, type GuionNarrable, type IdNarradorVirtual } from '../../models/narradorVirtual/narradores';
-import type { GuionResuelto } from '../../models/catalogo/GuionResuelto';
+import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import { desconocidos, jugadoresDelGuion, noSabeNarrar } from '../../models/narradorVirtual/guionNarrable';
 import type { ServicioGuiones } from './puertos';
 import { opcionesNarradorVirtual, type OpcionesNarradorVirtual } from '../../models/narradorVirtual/NarradorVirtual';
@@ -90,7 +90,7 @@ export class NarradorVirtualService {
   async guionesNarrables(yoId: string): Promise<{ ok: true; valor: GuionNarrable[] } | { ok: false; error: string }> {
     return this.usos.consultar(yoId, 'narradorVirtual:anadir', async () => {
       const deLaSala = this.juego.partida.guion.actual();
-      const candidatos: { id: string; nombre: string; guion: GuionResuelto | null }[] = [
+      const candidatos: { id: string; nombre: string; guion: GuionResueltoDto | null }[] = [
         ...(deLaSala ? [{ id: GUION_DE_LA_SALA, nombre: deLaSala.nombre, guion: deLaSala }] : []),
         ...(await Promise.all(
           this.guiones.predeterminados().map(async ({ id, nombre }) => ({ id, nombre, guion: await this.guiones.guionPredeterminado(id).catch(() => null) })),
@@ -120,7 +120,7 @@ export class NarradorVirtualService {
   }
 
   /** El guion que se pide: el de la sala o un predeterminado; o el error. */
-  private async guionPedido(id: string): Promise<GuionResuelto | string> {
+  private async guionPedido(id: string): Promise<GuionResueltoDto | string> {
     if (id === GUION_DE_LA_SALA) return this.juego.partida.guion.actual() ?? 'La sala aún no tiene guion.';
     if (!this.guiones.predeterminados().some((g) => g.id === id)) return 'Ese guion no existe.';
     return this.guiones.guionPredeterminado(id).catch(() => 'No se ha podido cargar ese guion.');

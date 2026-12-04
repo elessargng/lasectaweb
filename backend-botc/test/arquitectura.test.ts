@@ -6,8 +6,9 @@ import { PODERES_BOLSA } from '../src/models/personajes';
 
 /**
  * Las capas del servidor de Clocktower online y quién puede usar a quién. El dominio (models) y los casos
- * de uso (services) no saben cómo se envían las cosas: los Dto del estado de la sala
- * (los que importan las vistas) solo los montan las vistas (VistaPartida) y los usan los controladores.
+ * de uso (services) no saben cómo se envían las cosas. Lo que ve cada uno de la sala (los Dto
+ * del estado) lo montan los servicios (VistaPartida, VistaChat), no el dominio; los controladores
+ * solo lo mandan (por HTTP o, la sala, por socket.io: DifusorSocketIo).
  */
 
 const SRC = path.resolve(__dirname, '../src');
@@ -29,19 +30,15 @@ function importsDe(archivo: string): string[] {
   );
 }
 
-/** Los Dto que montan las vistas (el estado de la sala que se manda a cada conexión). */
-const DTO_DE_LAS_VISTAS = new Set(archivos('views').flatMap(importsDe).filter((i) => i.startsWith('dto/')));
-
-/** Los que importan algo de views o un Dto de los que montan las vistas: lo que hay que corregir. */
-const usaVistas = (archivo: string) =>
-  importsDe(archivo).some((i) => i === 'views' || i.startsWith('views/') || DTO_DE_LAS_VISTAS.has(i));
+/** Lo que ve cada uno de la sala: los Dto que montan VistaPartida y VistaChat. */
+const VISTAS = ['services/sala/VistaPartida.ts', 'services/sala/VistaChat.ts'];
+const DTO_DE_LA_SALA = new Set(VISTAS.flatMap(importsDe).filter((i) => i.startsWith('dto/')));
 
 describe('arquitectura', () => {
-  const capas = ['models', 'services'].flatMap(archivos);
-
-  it('el dominio y los servicios no usan los Dto: los monta la vista', () => {
-    const fuera = capas.filter(usaVistas);
-    expect(fuera, 'Estos archivos usan views/ o un Dto de los que montan las vistas: el Dto se monta en la vista, no aquí').toEqual([]);
+  it('el dominio no usa los Dto de lo que ve cada uno de la sala: los montan los servicios (VistaPartida, VistaChat)', () => {
+    expect(VISTAS.every((f) => fs.existsSync(path.join(SRC, f)))).toBe(true);
+    const fuera = archivos('models').filter((f) => importsDe(f).some((i) => DTO_DE_LA_SALA.has(i)));
+    expect(fuera, 'Estos modelos usan un Dto de la sala: que lo monte el servicio').toEqual([]);
   });
 
   it('en dto solo hay Dto (interfaces, o types si son uniones) y en interfaces solo interfaces (las de los repositorios, IXRepository): uno por archivo, que se llama como él', () => {
@@ -164,7 +161,7 @@ describe('arquitectura', () => {
     });
 
     it('solo la base de los repositorios toma la conexión (database/conexionBD), y solo conoce su interfaz (IConexionBD)', () => {
-      const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'config']
+      const fuera = ['models', 'services', 'controllers', 'repositories', 'config']
         .flatMap(archivos)
         .filter((f) => f !== 'repositories/BaseBDRepository.ts' && importsDe(f).some((i) => i.startsWith('database/')));
       expect(fuera).toEqual([]);
@@ -259,9 +256,9 @@ describe('arquitectura', () => {
     });
   });
 
-  it('en src solo hay capas (controllers, services, models, dto, interfaces, repositories, views), la base de datos (database) y la configuración (config): no hay «infra»', () => {
+  it('en src solo hay capas (controllers, services, models, dto, interfaces, repositories), la base de datos (database) y la configuración (config): no hay «infra» ni «views»', () => {
     const carpetas = fs.readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
-    expect(carpetas).toEqual(["config","controllers","database","dto","interfaces","models","repositories","services","views"]);
+    expect(carpetas).toEqual(["config","controllers","database","dto","interfaces","models","repositories","services"]);
   });
 
   /**

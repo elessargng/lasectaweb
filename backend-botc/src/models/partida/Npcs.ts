@@ -1,4 +1,4 @@
-import type { GuionResuelto } from '../catalogo/GuionResuelto';
+import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import { NPC_SILENCIO, NPC_STORMCATCHER } from './personajesEspeciales';
 
 /**
@@ -26,7 +26,7 @@ export class Npcs {
 
   constructor(
     /** El guion de la sala, o null. */
-    private readonly guion: () => GuionResuelto | null,
+    private readonly guion: () => GuionResueltoDto | null,
   ) {}
 
   /** Los legendarios y lóricos que trae el guion: en juego desde el principio de cada partida. */

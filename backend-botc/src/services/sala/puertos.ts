@@ -7,8 +7,10 @@ import type { IChatRepository } from '../../interfaces/repositories/sala/IChatRe
 import type { IBolsasRecientesRepository } from '../../interfaces/repositories/sala/IBolsasRecientesRepository';
 import type { IImagenRepository } from '@lasecta/backend-comun/interfaces/repositories/IImagenRepository';
 import type { GuionPredeterminado } from '../../models/catalogo/GuionPredeterminado';
-import type { GuionResuelto } from '../../models/catalogo/GuionResuelto';
-import type { MensajeChat, Susurro } from '../../models/chat';
+import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
+import type { MensajeChatDto } from '../../dto/chat/MensajeChatDto';
+import type { SusurroDto } from '../../dto/chat/SusurroDto';
+import type { SalaDto } from '../../dto/sala/SalaDto';
 import type { RegistroPartida } from '../../models/partida/proyecciones/resumenPartida';
 import type { Azar } from '../../models/partida/azar';
 import type { Ajustes } from '../../models/partida/Configuracion';
@@ -28,8 +30,8 @@ import type { IImagenBibliotecaRepository } from '../../interfaces/repositories/
 export interface ServicioGuiones {
   /** Los que se pueden elegir sin cargar un archivo. */
   predeterminados(): GuionPredeterminado[];
-  guionPredeterminado(id: string): Promise<GuionResuelto>;
-  importar(contenido: unknown, nombreArchivo?: string): Promise<GuionResuelto>;
+  guionPredeterminado(id: string): Promise<GuionResueltoDto>;
+  importar(contenido: unknown, nombreArchivo?: string): Promise<GuionResueltoDto>;
 }
 
 /** Por qué se saca a alguien de la sala: entra con su cuenta desde otro sitio, o lo expulsa un narrador. */
@@ -37,22 +39,23 @@ export type MotivoExpulsion = 'otraConexion' | 'narrador';
 
 /**
  * Cómo le llega a cada uno lo que pasa en la sala. Hoy, por socket.io (ver
- * views/DifusorSocketIo); con otra tecnología, basta con otra implementación.
- * Las conexiones son las de Participantes (un id opaco para la sala).
+ * controllers/rutas/DifusorSocketIo); con otra tecnología, basta con otra implementación.
+ * Las conexiones son las de Participantes (un id opaco para la sala). Todo llega ya
+ * montado (los Dto, ver VistaPartida y VistaChat): el difusor solo lo manda.
  */
 export interface DifusorSala {
   /** La sala ha cambiado: a cada conexión, lo que le toca ver. */
-  estado(): void;
+  estado(estados: { conexion: string; estado: SalaDto }[]): void;
   /** El guion, aparte del estado porque es grande: a todos cuando cambia, o a una conexión al entrar. */
-  guion(guion: GuionResuelto | null, conexion?: string): void;
+  guion(guion: GuionResueltoDto | null, conexion?: string): void;
   /** Los mensajes que puede leer quien está en esa conexión. */
-  historial(conexion: string, mensajes: MensajeChat[]): void;
+  historial(conexion: string, mensajes: MensajeChatDto[]): void;
   /** Lo que dice el narrador virtual, para que lo oigan todos. */
   voz(texto: string): void;
   /** Un mensaje de texto, a las conexiones de quienes pueden leerlo. */
-  mensaje(mensaje: MensajeChat, conexiones: string[]): void;
+  mensaje(mensaje: MensajeChatDto, conexiones: string[]): void;
   /** Las ondas de un susurro entre jugadores, a todos. */
-  susurro(susurro: Susurro): void;
+  susurro(susurro: SusurroDto): void;
   /** Avisa a una conexión de que se la saca de la sala y la cierra. */
   expulsar(conexion: string, motivo: MotivoExpulsion): void;
   /** Si una conexión sigue abierta. */

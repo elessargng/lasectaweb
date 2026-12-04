@@ -1,13 +1,13 @@
-import type { GuionResuelto } from '../catalogo/GuionResuelto';
+import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
 
 /** El guion de la partida (ya resuelto por GuionService) y sus personajes. */
 export class Guion {
-  private guion: GuionResuelto | null = null;
+  private guion: GuionResueltoDto | null = null;
   /** Sube cada vez que cambia el guion, para mandarlo solo entonces. */
   private versionActual = 0;
 
-  actual(): GuionResuelto | null {
+  actual(): GuionResueltoDto | null {
     return this.guion;
   }
 
@@ -15,7 +15,7 @@ export class Guion {
     return this.versionActual;
   }
 
-  cambiar(guion: GuionResuelto): void {
+  cambiar(guion: GuionResueltoDto): void {
     this.guion = guion;
     this.versionActual += 1;
   }
@@ -24,12 +24,12 @@ export class Guion {
    * El guion de ahora, para volver a él (ver restaurar). No se copia: un guion
    * resuelto no se cambia nunca, se sustituye.
    */
-  instantanea(): GuionResuelto | null {
+  instantanea(): GuionResueltoDto | null {
     return this.guion;
   }
 
   /** Vuelve a ese guion; si es otro, sube la versión (para mandarlo). */
-  restaurar(guion: GuionResuelto | null): void {
+  restaurar(guion: GuionResueltoDto | null): void {
     if (guion === this.guion) return;
     this.guion = guion;
     this.versionActual += 1;

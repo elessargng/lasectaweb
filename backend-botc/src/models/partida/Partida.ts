@@ -7,7 +7,7 @@ import { SALA_FORMAS_MANO, type FormaMano } from '../sala/persona';
 import { CAUSAS_DE_ESBIRRO, CAUSAS_FIN_PARTIDA } from './causasFin';
 import type { RegistroVotacion } from './tiposPartida';
 import type { AsientoDiario, EntradaDiario, FotoAsiento, HechoDiario } from './diario';
-import type { GuionResuelto } from '../catalogo/GuionResuelto';
+import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import { TIPOS_NPC, type TipoPersonaje } from '../catalogo/TipoPersonaje';
 import type { Participante } from '../sala/Participantes';
 import type { Sala } from '../sala/Sala';
@@ -222,7 +222,7 @@ export class Partida {
    * Cambia el guion de la sala. Es otra partida: antes se limpia el grimorio
    * (fichas, bolsa, faroles, registro, fase…, ver limpiarGrimorio).
    */
-  cambiarGuion(guion: GuionResuelto): void {
+  cambiarGuion(guion: GuionResueltoDto): void {
     this.limpiarGrimorio();
     this.guion.cambiar(guion);
     // Si el guion trae su imagen de fondo, es la de la sala (luego se puede cambiar)

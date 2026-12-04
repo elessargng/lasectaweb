@@ -2,7 +2,7 @@ import type { PersonajeDto } from '../../dto/catalogo/PersonajeDto';
 import type { ReglaDjinnDto } from '../../dto/catalogo/ReglaDjinnDto';
 import type { GuionImportado } from './GuionImportado';
 import type { GuionPredeterminado } from './GuionPredeterminado';
-import type { GuionResuelto } from './GuionResuelto';
+import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import { ESPECIAL_REPETIBLE } from './Personaje';
 import type { PersonajeDeGuion } from './PersonajeDeGuion';
 import type { PersonajePropio } from './PersonajePropio';
@@ -48,7 +48,7 @@ export function resolverGuion(
   guion: GuionImportado,
   edicion: string | null,
   datos: { delCatalogo: Map<string, PersonajeDto>; catalogo: PersonajeDto[]; djinn: ReglaDjinnDto[] }
-): GuionResuelto {
+): GuionResueltoDto {
   const { delCatalogo } = datos;
   const conOrden = guion.entradas.map((e) =>
     typeof e === 'string' ? deCatalogo(e, delCatalogo.get(e)) : propio(e),

@@ -27,17 +27,7 @@ function importsDe(archivo: string): string[] {
   );
 }
 
-/** Los que importan algo de views: lo que hay que corregir. */
-const usaVistas = (archivo: string) => importsDe(archivo).some((i) => i === 'views' || i.startsWith('views/'));
-
 describe('arquitectura', () => {
-  const capas = ['models', 'services'].flatMap(archivos);
-
-  it('el dominio y los servicios no usan los Dto: los monta la vista', () => {
-    const fuera = capas.filter(usaVistas);
-    expect(fuera, 'Estos archivos usan views/: el Dto se monta en la vista, no aquí').toEqual([]);
-  });
-
   it('en dto solo hay Dto y en interfaces solo interfaces (las de los repositorios, IXRepository): uno por archivo, que se llama como él, con sus constantes', () => {
     const propio = (f: string) => path.posix.basename(f, '.ts');
     /** La declaración del archivo (sin contar sus constantes), o null si no hay justo una. */
@@ -136,7 +126,7 @@ describe('arquitectura', () => {
     });
 
     it('solo la base de los repositorios toma la conexión (database/conexionBD), y solo conoce su interfaz (IConexionBD)', () => {
-      const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'config']
+      const fuera = ['models', 'services', 'controllers', 'repositories', 'config']
         .flatMap(archivos)
         .filter((f) => f !== 'repositories/BaseBDRepository.ts' && importsDe(f).some((i) => i.startsWith('database/')));
       expect(fuera).toEqual([]);
@@ -232,7 +222,7 @@ describe('arquitectura', () => {
   });
 
 
-  it('en src solo hay capas (controllers, services, models, dto, interfaces, repositories), la base de datos (database) y la configuración (config): no hay «infra»', () => {
+  it('en src solo hay capas (controllers, services, models, dto, interfaces, repositories), la base de datos (database) y la configuración (config): no hay «infra» ni «views»', () => {
     const carpetas = fs.readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
     expect(carpetas).toEqual(["config","controllers","database","dto","interfaces","models","repositories","services"]);
   });

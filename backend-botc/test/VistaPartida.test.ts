@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SALA_CUENTA_ATRAS_MS } from '../src/models/partida/Nominaciones';
 import { SalaDeJuego } from '../src/models/SalaDeJuego';
-import { VistaPartida, type ContextoVista } from '../src/views/VistaPartida';
+import { VistaPartida, type ContextoVista } from '../src/services/sala/VistaPartida';
 import { guionDePrueba, invitado, conSemilla } from './guionDePrueba';
 
 /** Lo que ve cada uno, sin sockets: la vista se prueba sola. */
