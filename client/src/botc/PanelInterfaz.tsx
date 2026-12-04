@@ -56,7 +56,7 @@ function ElegirEstilo<T extends string>({ id, leyenda, estilos, valor, onCambiar
             />
             <label
               htmlFor={`${id}-${e.id}`}
-              className="flex h-full cursor-pointer flex-col items-center gap-2 rounded-[3px] border border-outline-ghost bg-background/50 px-2 pb-2.5 pt-4 text-center transition-colors hover:border-gold/45 peer-checked:border-gold peer-checked:bg-theme-container peer-checked:shadow-[0_0_16px_rgba(212,175,106,0.18),inset_0_1px_0_rgba(212,175,106,0.25)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-theme-main motion-reduce:transition-none"
+              className="flex h-full cursor-pointer flex-col items-center gap-2 rounded-[3px] border border-outline-ghost bg-background/50 px-2 pb-2.5 pt-4 text-center transition-colors hover:border-gold/45 peer-checked:border-gold peer-checked:bg-theme-container peer-checked:shadow-[0_0_16px_rgba(var(--gold-rgb),0.18),inset_0_1px_0_rgba(var(--gold-rgb),0.25)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-theme-main motion-reduce:transition-none"
             >
               <span aria-hidden="true" className="block [--sala-ficha:3.5rem]">
                 {muestra(e.id)}

@@ -176,7 +176,7 @@ const PanelChat = ({
             ref={listaRef}
             className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background/70 px-3 py-2 text-[0.95rem]"
             style={{
-              backgroundImage: 'radial-gradient(rgba(212,175,106,0.05) 1px, transparent 1px)',
+              backgroundImage: 'radial-gradient(rgba(var(--gold-rgb),0.05) 1px, transparent 1px)',
               backgroundSize: '14px 14px',
             }}
           >
