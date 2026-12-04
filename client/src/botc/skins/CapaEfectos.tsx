@@ -9,6 +9,7 @@ import {
   parpadeoSeguro,
   type AjustesEfecto,
 } from './efectos';
+import { sello, VARIANTES_SELLO } from './sellos';
 import type { EfectoSkin } from './tipos';
 
 interface Particula {
@@ -29,7 +30,7 @@ interface Particula {
   /** Remolino: radio y velocidad angular (rad/s). */
   radio: number;
   vuelta: number;
-  /** La runa que dibuja, o los puntos del arco de un chispazo. */
+  /** El sello que dibuja (su variante), o los puntos del arco de un chispazo. */
   runa: number;
   puntos: [number, number][];
 }
@@ -43,15 +44,6 @@ interface Capa {
   /** Relámpago: cuándo toca el siguiente y cuánto queda del actual. */
   relampago: { siguiente: number; alfa: number };
 }
-
-/** Sellos arcanos: trazos en coordenadas de -1 a 1, dentro del doble círculo. */
-const RUNAS: [number, number, number, number][][] = [
-  [[0, -0.6, 0, 0.6], [-0.4, -0.2, 0.4, 0.2], [-0.4, 0.2, 0.4, -0.2]],
-  [[-0.5, 0.5, 0, -0.6], [0, -0.6, 0.5, 0.5], [-0.3, 0.1, 0.3, 0.1]],
-  [[0, -0.6, 0, 0.6], [0, -0.6, 0.45, -0.25], [0, -0.1, 0.45, -0.25], [0, 0.1, -0.4, 0.45]],
-  [[-0.45, -0.45, 0.45, 0.45], [-0.45, 0.45, 0.45, -0.45], [0, -0.65, 0, 0.65]],
-  [[-0.5, -0.3, 0.5, -0.3], [-0.5, 0.3, 0.5, 0.3], [0, -0.6, 0, 0.6], [-0.25, 0, 0.25, 0]],
-];
 
 /** Si un color (#rrggbb) es claro: con luz. */
 function esClaro(hex: string): boolean {
@@ -133,7 +125,7 @@ function nacer(a: AjustesEfecto, ancho: number, alto: number, inicio: boolean): 
     fase: Math.random() * Math.PI * 2,
     radio: a.remolino ? a.remolino * (0.4 + Math.random() * 0.6) : 0,
     vuelta: a.vueltas ? azar(a.vueltas) * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1) : 0,
-    runa: Math.floor(Math.random() * RUNAS.length),
+    runa: Math.floor(Math.random() * VARIANTES_SELLO),
     puntos: a.forma === 'chispa' ? arco(tam) : [],
   };
 }
@@ -242,22 +234,15 @@ function dibujar(g: CanvasRenderingContext2D, p: Particula, a: AjustesEfecto, al
       break;
     }
     case 'runa': {
+      // El sello: el aro gira hacia un lado y el interior hacia el otro; al nacer crece un poco
+      const r = p.vida === Infinity ? 1 : Math.min(1, p.edad / (p.vida * 0.25));
+      const s = p.tam * 2 * (128 / 118) * (0.85 + 0.15 * r);
       g.save();
       g.translate(p.x, p.y);
       g.rotate(p.angulo);
-      g.strokeStyle = p.color;
-      g.lineWidth = 1.4;
-      g.shadowColor = p.color;
-      g.shadowBlur = luz ? 10 : 0;
-      g.beginPath();
-      g.arc(0, 0, p.tam, 0, Math.PI * 2);
-      g.moveTo(p.tam * 0.8, 0);
-      g.arc(0, 0, p.tam * 0.8, 0, Math.PI * 2);
-      for (const [x1, y1, x2, y2] of RUNAS[p.runa]) {
-        g.moveTo(x1 * p.tam, y1 * p.tam);
-        g.lineTo(x2 * p.tam, y2 * p.tam);
-      }
-      g.stroke();
+      g.drawImage(sello(p.color, p.runa, 'fuera'), -s / 2, -s / 2, s, s);
+      g.rotate(-p.angulo * 2.6);
+      g.drawImage(sello(p.color, p.runa, 'dentro'), -s / 2, -s / 2, s, s);
       g.restore();
       break;
     }
