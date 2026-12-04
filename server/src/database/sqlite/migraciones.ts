@@ -1,4 +1,5 @@
 import type { Database } from 'sqlite';
+import { aplicarMigracion, prepararMigraciones } from '@lasecta/backend-comun/database/sqlite/migraciones';
 import { computeVersionHash, GENESIS_HASH } from '../../models/web/plaza/ledger';
 
 /**
@@ -9,13 +10,7 @@ import { computeVersionHash, GENESIS_HASH } from '../../models/web/plaza/ledger'
 export async function migrar(db: Database): Promise<void> {
   const applyMigration = (name: string, migrationFn: (db: Database) => Promise<void>) => aplicarMigracion(db, name, migrationFn);
   // Crear tabla de tracking de migraciones
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT UNIQUE NOT NULL,
-      appliedAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
+  await prepararMigraciones(db);
 
   // Migración 001: Tablas iniciales (Usuarios, Roles, Solicitudes)
   await applyMigration('001_initial_tables', async (db) => {
@@ -1044,23 +1039,4 @@ export async function migrar(db: Database): Promise<void> {
        WHERE COALESCE(accessLevel, 'all') != 'roles' AND COALESCE(allowedRoles, '[]') != '[]';
     `);
   });
-}
-
-/** Aplica una migración si aún no lo está: en una transacción, y la apunta en schema_migrations. */
-async function aplicarMigracion(db: Database, name: string, migrationFn: (db: Database) => Promise<void>): Promise<void> {
-  const row = await db.get('SELECT name FROM schema_migrations WHERE name = ?', [name]);
-  if (!row) {
-    console.log(`[MIGRATION] Aplicando migración: ${name}`);
-    await db.exec('BEGIN TRANSACTION;');
-    try {
-      await migrationFn(db);
-      await db.run('INSERT INTO schema_migrations (name) VALUES (?)', [name]);
-      await db.exec('COMMIT;');
-      console.log(`[MIGRATION] Migración ${name} aplicada con éxito.`);
-    } catch (err) {
-      await db.exec('ROLLBACK;');
-      console.error(`[MIGRATION ERROR] Error aplicando migración ${name}. Se realizó ROLLBACK.`, err);
-      throw err;
-    }
-  }
 }

@@ -1,0 +1,41 @@
+{
+  "version": "1.0.0",
+  "name": "@lasecta/backend-botc",
+  "description": "El servidor de Clocktower online: el catálogo de personajes, la sala de juego (por socket), la videollamada y las estadísticas.",
+  "main": "dist/index.js",
+  "scripts": {
+    "comun": "tsc -b ../backend-comun",
+    "predev": "npm run comun",
+    "dev": "nodemon src/index.ts",
+    "build": "tsc -b",
+    "start": "node dist/index.js",
+    "test": "npm run comun && tsc -p tsconfig.test.json && vitest run",
+    "test:watch": "vitest",
+    "docs:esquemas": "npm run comun && ts-node scripts/esquemas.ts",
+    "livekit": "tools\\livekit\\livekit-server.exe --dev"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@lasecta/backend-comun": "1.0.0",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "livekit-server-sdk": "^2.19.1",
+    "socket.io": "^4.8.4",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^6.0.1",
+    "swagger-ui-express": "5.0.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.6.0",
+    "@types/swagger-ui-express": "4.1.8",
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.4",
+    "ts-json-schema-generator": "2.10.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.2",
+    "vitest": "^5.0.5"
+  }
+}

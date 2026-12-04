@@ -6,7 +6,7 @@ import http from 'http';
 import cors from 'cors';
 import { carpetaUploads, RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
 import { conexionBD } from './database/conexionBD';
-import { rutasApi, rutasSala } from './routes';
+import { rutasApi } from './routes';
 import { arrancarTareas } from './tareas';
 
 const PORT = process.env.PORT || 5000;
@@ -19,25 +19,17 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
-// Las subidas (fotos de perfil, imágenes de la sala, iconos…)
+// Las subidas (fotos de perfil, fotos de los rituales, la Biblioteca…)
 app.use(RUTA_UPLOADS, express.static(carpetaUploads()));
 app.use('/api', rutasApi());
 
-// Primero la base de datos; después las tareas, la sala y el servidor
+// Primero la base de datos; después las tareas y el servidor (Clocktower online va aparte: backend-botc)
 conexionBD().abrir()
   .then(async () => {
     console.log('Database initialized successfully');
     await arrancarTareas();
 
-    const httpServer = http.createServer(app);
-    const salaService = rutasSala(httpServer);
-    // La partida que había antes de reiniciar, antes de que entre nadie
-    await salaService.recuperar();
-    // Al apagar, lo último que haya cambiado (se guarda al rato de cada cambio) no se pierde
-    for (const senal of ['SIGINT', 'SIGTERM'] as const) {
-      process.once(senal, () => void salaService.guardarAhora().finally(() => process.exit(0)));
-    }
-    httpServer.listen(PORT, () => {
+    http.createServer(app).listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
   })

@@ -1,11 +1,8 @@
-import { leerConfigPersonajes } from './config/personajes';
-import { TareaProgramada } from '@lasecta/backend-comun/infra/TareaProgramada';
 import { seedAdminUser } from './infra/semillas/seeder';
 import { UserRepository } from './repositories/sqlite/web/usuarios/UserRepository';
 import { UserService } from './services/web/usuarios/UserService';
 import { CodiceService } from './services/web/codice/CodiceService';
 import { PlazaVigilanteService } from './services/web/plaza/PlazaVigilanteService';
-import { SincronizacionCatalogoService } from './services/botc/catalogo/SincronizacionCatalogoService';
 
 /** Lo que se hace al arrancar (con la base de datos ya abierta) y lo que se repite después. */
 export async function arrancarTareas(): Promise<void> {
@@ -23,11 +20,4 @@ export async function arrancarTareas(): Promise<void> {
   // El Códice fundacional y el vigilante de La Plaza
   await new CodiceService().cargarFundacional();
   new PlazaVigilanteService().start();
-
-  // El catálogo: una vez por semana y, al arrancar, lo que esté caducado o no haya
-  const catalogo = new SincronizacionCatalogoService();
-  new TareaProgramada('SincronizacionPersonajes', leerConfigPersonajes().cronSincronizacion, () =>
-    catalogo.sincronizar(false),
-  ).iniciar();
-  void catalogo.sincronizar(true);
 }

@@ -60,5 +60,5 @@ CLAUDE.md
 
 #Evitamos subir la bbdd
 database.sqlite*
-# --- Servidor de vídeo LiveKit para desarrollo (npm run livekit en server/) ---
-server/tools/livekit/
+# --- Servidor de vídeo LiveKit para desarrollo (npm run livekit en backend-botc/) ---
+backend-botc/tools/livekit/

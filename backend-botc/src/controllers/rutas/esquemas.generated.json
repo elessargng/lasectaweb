@@ -1,0 +1,2827 @@
+{
+  "Alineamiento": {
+    "type": "string",
+    "enum": [
+      "bueno",
+      "malvado"
+    ]
+  },
+  "AsientoDiario": {
+    "type": "object",
+    "properties": {
+      "numero": {
+        "type": "number"
+      },
+      "nombre": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "userId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "numero",
+      "nombre"
+    ],
+    "description": "Un asiento tal como estaba al apuntarlo: su número en la plaza y quien se sentaba (null: libre); su id y la cuenta de quien se sentaba (no están en los diarios antiguos)."
+  },
+  "AsientoHistorialDto": {
+    "type": "object",
+    "properties": {
+      "numero": {
+        "type": "number",
+        "description": "Su número en la plaza (1, el de las 12)."
+      },
+      "nombre": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Quien se sienta (su nombre en la sala), o null si está libre."
+      },
+      "userId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Su cuenta, si la tiene."
+      },
+      "personaje": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Quien es de verdad (su «Is The …» o su ficha)."
+      },
+      "ficha": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "La ficha que lleva, si no es quien es de verdad (el Borracho que se cree Lavandera)."
+      },
+      "alineamiento": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Alineamiento"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "muerto": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string",
+        "description": "Su id (no está en las partidas guardadas antes)."
+      },
+      "droison": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "envenenado",
+          "borracho",
+          null
+        ],
+        "description": "Si está envenenado o borracho (no está en las partidas guardadas antes)."
+      },
+      "oculto": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "alineamiento",
+      "ficha",
+      "muerto",
+      "nombre",
+      "numero",
+      "personaje",
+      "userId"
+    ],
+    "description": "Un asiento de la mesa en el historial; si quien se sentaba no se puede ver, va vacío y oculto."
+  },
+  "CausaMuerte": {
+    "type": "string",
+    "description": "Por qué muere alguien: lo ejecuta la plaza, lo expulsa (un viajero), lo mata el narrador a mano o lo mata una habilidad (el id del personaje: el demonio, el Exterminador…)."
+  },
+  "ConteoDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "veces": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "veces"
+    ],
+    "description": "Cuántas veces sale algo (un rol, una causa, un guion)."
+  },
+  "Despertar": {
+    "type": "object",
+    "properties": {
+      "orden": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Posición en el orden de esa noche (menor, antes); null si no se despierta."
+      },
+      "recordatorio": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "orden",
+      "recordatorio"
+    ],
+    "description": "Cuándo se despierta un personaje en una noche: su posición y lo que hace el narrador."
+  },
+  "EntradaDiario": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "despertar"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "delNarrador": {
+            "type": "boolean"
+          },
+          "ficha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FichaDespertar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tarjeta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TarjetaDespertar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jugadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsientoDiario"
+            }
+          },
+          "personajes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alineamiento": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Alineamiento"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eleccion": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "alineamiento",
+          "asiento",
+          "delNarrador",
+          "eleccion",
+          "fase",
+          "ficha",
+          "hora",
+          "jugadores",
+          "personajes",
+          "tarjeta",
+          "texto",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "muere"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "causa": {
+            "$ref": "#/components/schemas/CausaMuerte"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "revive"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "anunciaMuerte"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "ejecucion"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "personaje"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "personaje": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "personaje",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "alineamiento"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "alineamiento": {
+            "$ref": "#/components/schemas/Alineamiento"
+          }
+        },
+        "required": [
+          "alineamiento",
+          "asiento",
+          "fase",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "recordatorio"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "personaje": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "quitado": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "personaje",
+          "quitado",
+          "texto",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "votoMuerto"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "gastado": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "gastado",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "grimorio"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "farol"
+          },
+          "asiento": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AsientoDiario"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "posicion": {
+            "type": "number"
+          },
+          "personaje": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "personaje",
+          "posicion",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "copiaFaroles"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "personajes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "personajes",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "usaFarol"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "personaje": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "personaje",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "senala"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "objetivo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AsientoDiario"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "objetivo",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "exterminador"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "objetivo": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "muere": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "muere",
+          "objetivo",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "patoso"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "objetivo": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "porElNarrador": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "objetivo",
+          "porElNarrador",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "artista"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "pregunta": {
+            "type": "string"
+          },
+          "respuesta": {
+            "$ref": "#/components/schemas/RespuestaPregunta"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "pregunta",
+          "respuesta",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "anochece"
+          },
+          "desdePreparacion": {
+            "type": "boolean"
+          },
+          "plaza": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FotoAsiento"
+            }
+          },
+          "calavera": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AsientoDiario"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "calavera",
+          "desdePreparacion",
+          "fase",
+          "hora",
+          "plaza",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "amanece"
+          },
+          "plaza": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FotoAsiento"
+            }
+          }
+        },
+        "required": [
+          "fase",
+          "hora",
+          "plaza",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "informacion"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "personaje": {
+            "type": "string"
+          },
+          "verdadera": {
+            "$ref": "#/components/schemas/EnvioDespertar"
+          },
+          "dada": {
+            "$ref": "#/components/schemas/EnvioDespertar"
+          },
+          "droison": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "envenenado",
+              "borracho",
+              null
+            ]
+          }
+        },
+        "required": [
+          "asiento",
+          "dada",
+          "droison",
+          "fase",
+          "hora",
+          "personaje",
+          "tipo",
+          "verdadera"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "causa"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fase",
+          "hora",
+          "id",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "nuevaPartida"
+          },
+          "partida": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fase",
+          "hora",
+          "partida",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "nominacion"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "objetivo": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "expulsion": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asiento",
+          "expulsion",
+          "fase",
+          "hora",
+          "objetivo",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "voto"
+          },
+          "asiento": {
+            "$ref": "#/components/schemas/AsientoDiario"
+          },
+          "valor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "asiento",
+          "fase",
+          "hora",
+          "tipo",
+          "valor"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "reinicioVotacion"
+          }
+        },
+        "required": [
+          "fase",
+          "hora",
+          "tipo"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "votacion"
+          },
+          "votos": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fase",
+          "hora",
+          "tipo",
+          "votos"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "fase": {
+            "type": "object",
+            "properties": {
+              "momento": {
+                "type": "string",
+                "enum": [
+                  "preparacion",
+                  "noche",
+                  "dia"
+                ]
+              },
+              "numero": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "momento",
+              "numero"
+            ]
+          },
+          "hora": {
+            "type": "number",
+            "description": "ms"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "final"
+          },
+          "ganador": {
+            "$ref": "#/components/schemas/Alineamiento"
+          },
+          "causas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "plaza": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FotoAsiento"
+            }
+          },
+          "narradores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nombre": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "userId",
+                "nombre"
+              ]
+            }
+          },
+          "npcs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "guion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "edicion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "causas",
+          "edicion",
+          "fase",
+          "ganador",
+          "guion",
+          "hora",
+          "narradores",
+          "npcs",
+          "plaza",
+          "tipo"
+        ]
+      }
+    ],
+    "description": "Un hecho del diario, con cuándo pasó."
+  },
+  "EnvioDespertar": {
+    "type": "object",
+    "properties": {
+      "ficha": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/FichaDespertar"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "tarjeta": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/TarjetaDespertar"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "jugadores": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "ids de jugador."
+      },
+      "personajes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "ids de personaje."
+      },
+      "texto": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "alineamiento": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Alineamiento"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "«Tú eres»: el alineamiento, si se dice."
+      }
+    },
+    "required": [
+      "ficha",
+      "tarjeta",
+      "jugadores",
+      "personajes",
+      "texto",
+      "alineamiento"
+    ],
+    "description": "Lo que se manda en un despertar, sin quién, cuándo ni elección."
+  },
+  "EstadoSincronizacionVisibleDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "$ref": "#/components/schemas/IdSincronizacion"
+      },
+      "nombre": {
+        "type": "string"
+      },
+      "ultimoIntento": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "ultimoExito": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "error": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "nombre",
+      "ultimoIntento",
+      "ultimoExito",
+      "error"
+    ],
+    "description": "El estado de una sincronización para enseñarlo (fechas en ISO; null si nunca)."
+  },
+  "FichaDespertar": {
+    "type": "string",
+    "enum": [
+      "entendido",
+      "si",
+      "no",
+      "bueno",
+      "malvado",
+      "cero",
+      "uno",
+      "dos",
+      "tres",
+      "cuatro",
+      "cinco",
+      "jugador",
+      "personaje",
+      "personalizado"
+    ]
+  },
+  "FotoAsiento": {
+    "type": "object",
+    "properties": {
+      "numero": {
+        "type": "number",
+        "description": "Su número en la plaza (1, el de las 12)."
+      },
+      "nombre": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Quien se sienta (su nombre en la sala), o null si está libre."
+      },
+      "userId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Su cuenta, si la tiene."
+      },
+      "personaje": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Quien es de verdad (su «Is The …» o su ficha)."
+      },
+      "ficha": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "La ficha que lleva, si no es quien es de verdad (el Borracho que se cree Lavandera)."
+      },
+      "alineamiento": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Alineamiento"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "muerto": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string",
+        "description": "Su id (no está en las partidas guardadas antes)."
+      },
+      "droison": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "envenenado",
+          "borracho",
+          null
+        ],
+        "description": "Si está envenenado o borracho (no está en las partidas guardadas antes)."
+      }
+    },
+    "required": [
+      "numero",
+      "nombre",
+      "userId",
+      "personaje",
+      "ficha",
+      "alineamiento",
+      "muerto"
+    ],
+    "description": "Un asiento de la plaza en un momento de la partida (al anochecer, al amanecer, al terminar)."
+  },
+  "GuionPredeterminado": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "nombre": {
+        "type": "string"
+      },
+      "autor": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "nombre",
+      "autor"
+    ],
+    "description": "Un guion por defecto que se puede elegir."
+  },
+  "HistorialPartidaDto": {
+    "type": "object",
+    "properties": {
+      "partidaId": {
+        "type": "string"
+      },
+      "fecha": {
+        "type": "string"
+      },
+      "guion": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "edicion": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "ganador": {
+        "type": "string",
+        "enum": [
+          "bueno",
+          "malvado"
+        ]
+      },
+      "dias": {
+        "type": "number"
+      },
+      "causas": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "narradoresNombres": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "npcs": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "votaciones": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegistroVotacion"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "diario": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntradaDiario"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "null en las partidas de antes de guardar el diario."
+      },
+      "propia": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ParticipanteConLogrosDto"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Lo de la persona cuyo historial es."
+      },
+      "participantes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ParticipanteHistorialDto"
+        },
+        "description": "Los demás con cuenta que se pueden ver."
+      },
+      "ocultos": {
+        "type": "number",
+        "description": "Los que no se pueden ver (estadísticas privadas, y quien mira no estuvo)."
+      },
+      "mesa": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsientoHistorialDto"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "causas",
+      "diario",
+      "dias",
+      "edicion",
+      "fecha",
+      "ganador",
+      "guion",
+      "mesa",
+      "narradoresNombres",
+      "npcs",
+      "ocultos",
+      "participantes",
+      "partidaId",
+      "propia",
+      "votaciones"
+    ],
+    "description": "Una partida del historial, como la ve quien mira (ver EstadisticasService.historial)."
+  },
+  "HistorialPartidasDto": {
+    "type": "object",
+    "properties": {
+      "partidas": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HistorialPartidaDto"
+        }
+      }
+    },
+    "required": [
+      "partidas"
+    ],
+    "description": "El historial de partidas de alguien."
+  },
+  "IdSincronizacion": {
+    "type": "string",
+    "enum": [
+      "personajes",
+      "traducciones",
+      "djinn"
+    ]
+  },
+  "IdiomaDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Id del paquete («castelgard»); «en» es el original, en inglés."
+      },
+      "nombre": {
+        "type": "string",
+        "description": "Nombre que se muestra («Castelgard», «Català»…)."
+      },
+      "codigo": {
+        "type": "string",
+        "description": "Código de idioma para el navegador y los lectores de pantalla («es», «ca»…)."
+      },
+      "tieneGeneros": {
+        "type": "boolean",
+        "description": "Tiene una versión de los textos para cada género (masculino y femenino)."
+      }
+    },
+    "required": [
+      "id",
+      "nombre",
+      "codigo",
+      "tieneGeneros"
+    ],
+    "description": "Un idioma (paquete de traducción) en el que se pueden ver los personajes."
+  },
+  "JugadorPublicoDto": {
+    "type": "object",
+    "properties": {
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "partidas": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "userId",
+      "username",
+      "profilePicture",
+      "partidas"
+    ],
+    "description": "Quien tiene sus estadísticas públicas, con cuántas partidas lleva."
+  },
+  "ParticipacionPartidaDto": {
+    "type": "object",
+    "properties": {
+      "partidaId": {
+        "type": "string"
+      },
+      "fecha": {
+        "type": "string"
+      },
+      "guion": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "edicion": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "ganador": {
+        "type": "string",
+        "enum": [
+          "bueno",
+          "malvado"
+        ]
+      },
+      "dias": {
+        "type": "number"
+      },
+      "jugadores": {
+        "type": "number"
+      },
+      "papel": {
+        "type": "string",
+        "enum": [
+          "jugador",
+          "narrador"
+        ]
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "rolFinal": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "alineamientoInicial": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "alineamientoFinal": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "gano": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "vivo": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "causas": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "nominaciones": {
+        "type": "number"
+      },
+      "nominado": {
+        "type": "number"
+      },
+      "votos": {
+        "type": "number"
+      },
+      "ejecutado": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "partidaId",
+      "fecha",
+      "guion",
+      "edicion",
+      "ganador",
+      "dias",
+      "jugadores",
+      "papel",
+      "roles",
+      "rolFinal",
+      "alineamientoInicial",
+      "alineamientoFinal",
+      "gano",
+      "vivo",
+      "causas",
+      "nominaciones",
+      "nominado",
+      "votos",
+      "ejecutado"
+    ],
+    "description": "Lo que ha hecho alguien en una partida (como jugador o como narrador), con la partida."
+  },
+  "ParticipanteConLogrosDto": {
+    "type": "object",
+    "properties": {
+      "papel": {
+        "type": "string",
+        "enum": [
+          "jugador",
+          "narrador"
+        ]
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "rolFinal": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "alineamientoInicial": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "alineamientoFinal": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "gano": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "vivo": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "causas": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "nominaciones": {
+        "type": "number"
+      },
+      "nominado": {
+        "type": "number"
+      },
+      "votos": {
+        "type": "number"
+      },
+      "ejecutado": {
+        "type": "number"
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "estadisticasPublicas": {
+        "type": "boolean"
+      },
+      "logros": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "alineamientoFinal",
+      "alineamientoInicial",
+      "causas",
+      "ejecutado",
+      "estadisticasPublicas",
+      "gano",
+      "logros",
+      "nominaciones",
+      "nominado",
+      "papel",
+      "profilePicture",
+      "rolFinal",
+      "roles",
+      "userId",
+      "username",
+      "vivo",
+      "votos"
+    ],
+    "description": "La persona cuyo historial es, en una partida, con los logros que le cuentan (sus causas; las que exigen ganar, si ganó)."
+  },
+  "ParticipanteHistorialDto": {
+    "type": "object",
+    "properties": {
+      "papel": {
+        "type": "string",
+        "enum": [
+          "jugador",
+          "narrador"
+        ]
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "rolFinal": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "alineamientoInicial": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "alineamientoFinal": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "bueno",
+          "malvado",
+          null
+        ]
+      },
+      "gano": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "vivo": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "causas": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "nominaciones": {
+        "type": "number"
+      },
+      "nominado": {
+        "type": "number"
+      },
+      "votos": {
+        "type": "number"
+      },
+      "ejecutado": {
+        "type": "number"
+      },
+      "userId": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string"
+      },
+      "profilePicture": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "estadisticasPublicas": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "alineamientoFinal",
+      "alineamientoInicial",
+      "causas",
+      "ejecutado",
+      "estadisticasPublicas",
+      "gano",
+      "nominaciones",
+      "nominado",
+      "papel",
+      "profilePicture",
+      "rolFinal",
+      "roles",
+      "userId",
+      "username",
+      "vivo",
+      "votos"
+    ],
+    "description": "Alguien con cuenta en una partida del historial, con su nombre y si sus estadísticas son públicas."
+  },
+  "PersonajeDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Id normalizado: minúsculas, sin separadores («fortuneteller»)."
+      },
+      "nombre": {
+        "type": "string"
+      },
+      "tipo": {
+        "$ref": "#/components/schemas/TipoPersonaje"
+      },
+      "edicion": {
+        "type": "string"
+      },
+      "habilidad": {
+        "type": "string"
+      },
+      "recordatorios": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "recordatoriosGlobales": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "primeraNoche": {
+        "$ref": "#/components/schemas/Despertar"
+      },
+      "otrasNoches": {
+        "$ref": "#/components/schemas/Despertar"
+      },
+      "preparacion": {
+        "type": "boolean",
+        "description": "Afecta a la preparación de la partida (p. ej. el Barón)."
+      },
+      "especial": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "icono": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Rutas públicas de las copias locales de los iconos: el de por defecto (el de su alineamiento o, los viajeros, neutral) y el que se usa cuando el personaje es bueno o malvado. null si no lo hay; puede ser el mismo que el de por defecto."
+      },
+      "iconoBueno": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "iconoMalvado": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "nombre",
+      "tipo",
+      "edicion",
+      "habilidad",
+      "recordatorios",
+      "recordatoriosGlobales",
+      "primeraNoche",
+      "otrasNoches",
+      "preparacion",
+      "especial",
+      "icono",
+      "iconoBueno",
+      "iconoMalvado"
+    ],
+    "description": "Un personaje del catálogo (copia local sincronizada desde la fuente). Es el modelo propio de La Secta: no depende del formato de ninguna fuente externa (cada fuente se traduce a este)."
+  },
+  "RegistroVotacion": {
+    "type": "object",
+    "properties": {
+      "hora": {
+        "type": "number",
+        "description": "Cuándo se nominó (ms)."
+      },
+      "dia": {
+        "type": "number",
+        "description": "El día de la partida en que se nominó."
+      },
+      "nomina": {
+        "type": "string",
+        "description": "«Ana» o, si el asiento está libre, «asiento 1»."
+      },
+      "nominado": {
+        "type": "string"
+      },
+      "nominaAsiento": {
+        "type": "string",
+        "description": "Los asientos que nominan y que son nominados (no los hay en las partidas guardadas antes)."
+      },
+      "nominadoAsiento": {
+        "type": "string"
+      },
+      "expulsion": {
+        "type": "boolean",
+        "description": "Era la expulsión de un viajero (ver la nominación), no una nominación."
+      },
+      "votantes": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Nombres de quienes votaron, en el orden en que votaron; null si no se llegó a votar."
+      },
+      "votos": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "hora",
+      "dia",
+      "nomina",
+      "nominado",
+      "votantes",
+      "votos"
+    ],
+    "description": "Una nominación del día y, si se votó, su votación, para el registro del narrador."
+  },
+  "RespuestaPregunta": {
+    "type": "string",
+    "enum": [
+      "si",
+      "no",
+      "reformular",
+      "broma"
+    ],
+    "description": "«broma»: a quien no es el Artista ni cree serlo, el narrador no le contesta en serio."
+  },
+  "ResumenEstadisticasDto": {
+    "type": "object",
+    "properties": {
+      "usuario": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "profilePicture": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "username",
+          "profilePicture"
+        ]
+      },
+      "publicas": {
+        "type": "boolean"
+      },
+      "jugadas": {
+        "type": "number"
+      },
+      "ganadas": {
+        "type": "number"
+      },
+      "porBando": {
+        "type": "object",
+        "properties": {
+          "bueno": {
+            "type": "object",
+            "properties": {
+              "jugadas": {
+                "type": "number"
+              },
+              "ganadas": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "jugadas",
+              "ganadas"
+            ]
+          },
+          "malvado": {
+            "type": "object",
+            "properties": {
+              "jugadas": {
+                "type": "number"
+              },
+              "ganadas": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "jugadas",
+              "ganadas"
+            ]
+          }
+        },
+        "required": [
+          "bueno",
+          "malvado"
+        ],
+        "description": "Las que acabó en cada bando y cuántas de ellas ganó."
+      },
+      "empezo": {
+        "type": "object",
+        "properties": {
+          "bueno": {
+            "type": "number"
+          },
+          "malvado": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "bueno",
+          "malvado"
+        ],
+        "description": "Con qué bando empezó."
+      },
+      "cambiosDeBando": {
+        "type": "number",
+        "description": "Las que acabó en otro bando del que empezó."
+      },
+      "vivoAlFinal": {
+        "type": "number"
+      },
+      "nominaciones": {
+        "type": "number"
+      },
+      "nominado": {
+        "type": "number"
+      },
+      "votos": {
+        "type": "number"
+      },
+      "ejecutado": {
+        "type": "number"
+      },
+      "narradas": {
+        "type": "number"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ConteoDto"
+        }
+      },
+      "causas": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ConteoDto"
+        }
+      },
+      "causasConVictoria": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Los logros que solo cuentan si se gana la partida."
+      },
+      "guiones": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ConteoDto"
+        }
+      },
+      "personajes": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "nombre": {
+              "type": "string"
+            },
+            "icono": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tipo": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "nombre",
+            "icono",
+            "tipo"
+          ]
+        },
+        "description": "Nombre e icono de los personajes que salen (roles y causas)."
+      },
+      "ultimas": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ParticipacionPartidaDto"
+        },
+        "description": "Las últimas partidas, de la más reciente a la más antigua."
+      }
+    },
+    "required": [
+      "usuario",
+      "publicas",
+      "jugadas",
+      "ganadas",
+      "porBando",
+      "empezo",
+      "cambiosDeBando",
+      "vivoAlFinal",
+      "nominaciones",
+      "nominado",
+      "votos",
+      "ejecutado",
+      "narradas",
+      "roles",
+      "causas",
+      "causasConVictoria",
+      "guiones",
+      "personajes",
+      "ultimas"
+    ],
+    "description": "Las estadísticas de un jugador, calculadas de sus partidas guardadas."
+  },
+  "TarjetaDespertar": {
+    "type": "string",
+    "enum": [
+      "habilidad",
+      "eleccion",
+      "noEnJuego",
+      "demonio",
+      "esbirros",
+      "tuEres",
+      "esteJugadorEs",
+      "teHaElegido"
+    ]
+  },
+  "TipoPersonaje": {
+    "type": "string",
+    "enum": [
+      "townsfolk",
+      "outsider",
+      "minion",
+      "demon",
+      "traveller",
+      "fabled",
+      "loric"
+    ]
+  },
+  "TraduccionPersonajeDto": {
+    "type": "object",
+    "properties": {
+      "personajeId": {
+        "type": "string"
+      },
+      "nombre": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "habilidad": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "recordatorios": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "recordatoriosGlobales": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "recordatorioPrimeraNoche": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "recordatorioOtrasNoches": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "personajeId",
+      "nombre",
+      "habilidad",
+      "recordatorios",
+      "recordatoriosGlobales",
+      "recordatorioPrimeraNoche",
+      "recordatorioOtrasNoches"
+    ],
+    "description": "Lo que cambia de un personaje en otro idioma (lo que no se traduce, se queda en el original)."
+  },
+  "TraduccionesDeIdiomaDto": {
+    "type": "object",
+    "properties": {
+      "idioma": {
+        "$ref": "#/components/schemas/IdiomaDto"
+      },
+      "traducciones": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TraduccionPersonajeDto"
+        }
+      }
+    },
+    "required": [
+      "idioma",
+      "traducciones"
+    ],
+    "description": "Las traducciones de un idioma (en un género, si los distingue)."
+  }
+}

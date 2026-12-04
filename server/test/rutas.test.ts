@@ -23,8 +23,6 @@ const RUTAS = [
   'DELETE /rituals/:id obligatoria - -',
   'DELETE /rituals/:id/photos/:photoId obligatoria - -',
   'DELETE /rituals/:id/signups obligatoria - -',
-  'DELETE /sala/perfiles/:id obligatoria - -',
-  'GET /admin/sincronizaciones obligatoria admin -',
   'GET /auth/confirm - - -',
   'GET /auth/profile obligatoria - -',
   'GET /auth/role-requests/my obligatoria - -',
@@ -34,18 +32,10 @@ const RUTAS = [
   'GET /codice/rules/:id/history - - -',
   'GET /codice/sections - - -',
   'GET /codice/verify - - -',
-  'GET /estadisticas - - -',
-  'GET /estadisticas/:userId opcional - -',
-  'GET /estadisticas/:userId/historial opcional - -',
-  'GET /estadisticas/mias obligatoria - -',
-  'GET /guiones/predeterminados - - -',
-  'GET /idiomas - - -',
-  'GET /idiomas/:id/traducciones - - -',
   'GET /library/pov-matches/:id opcional - -',
   'GET /library/tree opcional - -',
   'GET /library/versions/:id/download opcional - -',
   'GET /library/versions/:id/download/:filename opcional - -',
-  'GET /personajes - - -',
   'GET /plaza/proposals - - -',
   'GET /plaza/proposals/:id opcional - -',
   'GET /plaza/proposals/:id/record - - -',
@@ -54,7 +44,6 @@ const RUTAS = [
   'GET /rituals/:id opcional - -',
   'GET /rituals/photos opcional - -',
   'GET /rituals/storytellers obligatoria - -',
-  'GET /sala/configuracion obligatoria - -',
   'GET /threads - - -',
   'GET /usuarios/:userId/perfil - - -',
   'GET /usuarios/perfiles - - -',
@@ -84,7 +73,6 @@ const RUTAS = [
   'POST /rituals obligatoria - -',
   'POST /rituals/:id/photos obligatoria - -',
   'POST /rituals/:id/signups obligatoria - -',
-  'POST /sala/perfiles obligatoria - -',
   'POST /threads - - -',
   'POST /threads/:threadId/comments - - -',
   'POST /villacuervos/plays obligatoria - -',
@@ -96,7 +84,6 @@ const RUTAS = [
   'PUT /library/pov-matches/:id obligatoria - -',
   'PUT /library/sections/:id obligatoria - -',
   'PUT /rituals/:id obligatoria - -',
-  'PUT /sala/configuracion obligatoria - -',
 ];
 
 const filas = () =>
@@ -119,7 +106,6 @@ describe('las rutas de la API', () => {
     const prefijos = controladoresApi().map((c) => definicionDe(c).prefijo);
     expect(new Set(prefijos).size).toBe(prefijos.length);
     expect(() => montar(controladoresApi(), { buscarRoles: async () => [], subir: () => (_req, _res, sigue) => sigue() })).not.toThrow();
-    expect(() => montar(controladoresApi(), { subir: () => (_req, _res, sigue) => sigue() }), 'una ruta pide un rol: hay que decir de dónde salen').toThrow('pide un rol');
     expect(() => montar(controladoresApi(), { buscarRoles: async () => [] }), 'una ruta sube un archivo: hay que decir cómo').toThrow('sube un archivo');
   });
 

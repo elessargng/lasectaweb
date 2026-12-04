@@ -1,0 +1,4 @@
+import type { IdiomaDto } from '../../dto/catalogo/IdiomaDto';
+
+/** El idioma original de los personajes. */
+export const IDIOMA_ORIGINAL: IdiomaDto = { id: 'en', nombre: 'English', codigo: 'en', tieneGeneros: false };

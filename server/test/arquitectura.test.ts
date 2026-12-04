@@ -2,12 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { PODERES_BOLSA } from '../src/models/botc/personajes';
 
 /**
- * Las capas del servidor y quién puede usar a quién. El dominio (models) y los casos
- * de uso (services) no saben cómo se envían las cosas: los Dto (views/dto) solo los
- * montan las vistas (VistaPartida) y los usan los controladores.
+ * Las capas del servidor de la web y quién puede usar a quién (las de Clocktower
+ * online, en backend-botc/test/arquitectura.test.ts).
  */
 
 const SRC = path.resolve(__dirname, '../src');
@@ -15,6 +13,7 @@ const SRC = path.resolve(__dirname, '../src');
 /** Los archivos .ts de una carpeta de src, con su ruta relativa a src. */
 function archivos(carpeta: string): string[] {
   const dir = path.join(SRC, carpeta);
+  if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((f) => f.endsWith('.ts'))
     .map((f) => path.posix.join(carpeta, f.split(path.sep).join('/')));
@@ -39,16 +38,7 @@ describe('arquitectura', () => {
     expect(fuera, 'Estos archivos usan views/: el Dto se monta en la vista, no aquí').toEqual([]);
   });
 
-  const CONTRATO = ['dto', 'interfaces', 'tipos'].map((c) => `views/${c}`);
-
-  it('el contrato con el cliente (views/dto, interfaces y tipos) no usa nada del dominio (lo comprueba views/botc/contrato.ts)', () => {
-    const fuera = CONTRATO.flatMap(archivos).filter((f) =>
-      importsDe(f).some((i) => !CONTRATO.some((c) => i.startsWith(`${c}/`))),
-    );
-    expect(fuera, 'Estos usan algo de fuera del contrato: que copien el tipo y lo comprueben en contrato.ts').toEqual([]);
-  });
-
-  it('en dto solo hay Dto, en interfaces solo interfaces (las de los repositorios, IXRepository) y en tipos solo types: uno por archivo, que se llama como él, con sus constantes', () => {
+  it('en dto solo hay Dto y en interfaces solo interfaces (las de los repositorios, IXRepository): uno por archivo, que se llama como él, con sus constantes', () => {
     const propio = (f: string) => path.posix.basename(f, '.ts');
     /** La declaración del archivo (sin contar sus constantes), o null si no hay justo una. */
     const declaracion = (f: string) => {
@@ -56,21 +46,11 @@ describe('arquitectura', () => {
       return d.length === 1 && d[0][2] === propio(f) ? { clase: d[0][1], nombre: d[0][2] } : null;
     };
     const mal = [
-      ...['views/dto', 'dto'].flatMap(archivos).filter((f) => declaracion(f)?.clase !== 'interface' || !propio(f).endsWith('Dto')),
+      ...archivos('dto').filter((f) => declaracion(f)?.clase !== 'interface' || !propio(f).endsWith('Dto')),
       ...archivos('interfaces/repositories').filter((f) => declaracion(f)?.clase !== 'interface' || !/^I\w+Repository$/.test(propio(f))),
       ...archivos('interfaces/database').filter((f) => declaracion(f)?.clase !== 'interface' || !/^I\w+$/.test(propio(f))),
-      ...archivos('views/interfaces').filter((f) => declaracion(f)?.clase !== 'interface' || propio(f).endsWith('Dto')),
-      ...archivos('views/tipos').filter((f) => declaracion(f)?.clase !== 'type'),
     ];
     expect(mal).toEqual([]);
-  });
-
-  it('los servicios y los controladores no conocen a ningún personaje: usan la lista de models/botc/personajes', () => {
-    const comunes = ['models/botc/personajes', 'models/botc/personajes/DeclaracionDia', 'models/botc/personajes/idPersonaje'];
-    const fuera = ['services', 'controllers'].flatMap(archivos).filter((f) =>
-      importsDe(f).some((i) => i.startsWith('models/botc/personajes') && !comunes.includes(i)),
-    );
-    expect(fuera, 'Estos archivos usan un personaje concreto: que lo traiga su archivo y vaya en la lista').toEqual([]);
   });
 
   it('cada manejador HTTP de un controlador declara su ruta con un decorador (@Get, @Post…), y su controlador, su prefijo', () => {
@@ -95,23 +75,9 @@ describe('arquitectura', () => {
     expect(fuera, 'Estos controladores se saltan el servicio').toEqual([]);
   });
 
-  it('la bolsa no conoce a ningún personaje: cada uno declara su poder en su archivo (PODERES_BOLSA)', () => {
-    const texto = fs.readFileSync(path.join(SRC, 'models/botc/partida/Bolsa.ts'), 'utf8');
-    const nombrados = [...PODERES_BOLSA.keys()].filter((id) => new RegExp(`['"\`]${id}['"\`]`).test(texto));
-    expect(nombrados).toEqual([]);
-  });
-
-  it('el dominio no saca el azar de ningún sitio: se le pasa (models/botc/partida/azar, Azar)', () => {
+  it('el dominio no saca el azar de ningún sitio: se le pasa', () => {
     const fuera = archivos('models').filter((f) => /Math\.random|randomInt/.test(fs.readFileSync(path.join(SRC, f), 'utf8')));
     expect(fuera, 'Estos archivos sacan el azar por su cuenta: que lo reciban').toEqual([]);
-  });
-
-  it('las proyecciones del diario (también el resumen de las estadísticas) son funciones puras: solo leen el diario, sus valores y otras proyecciones', () => {
-    const valores = ['diario', 'despertar', 'alineamiento', 'causasFin', 'tiposPartida', 'preguntaPartida', 'recordatorio'].map((v) => `models/botc/partida/${v}`);
-    const fuera = archivos('models/botc/partida/proyecciones').filter((f) =>
-      importsDe(f).some((i) => !valores.includes(i) && !i.startsWith('models/botc/partida/proyecciones/')),
-    );
-    expect(fuera, 'Estas proyecciones dependen de algo con estado').toEqual([]);
   });
 
   describe('el patrón repositorio', () => {
