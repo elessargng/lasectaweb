@@ -6,8 +6,8 @@ import { PODERES_BOLSA } from '../src/models/personajes';
 
 /**
  * Las capas del servidor de Clocktower online y quién puede usar a quién. El dominio (models) y los casos
- * de uso (services) no saben cómo se envían las cosas: los Dto (views/dto) solo los
- * montan las vistas (VistaPartida) y los usan los controladores.
+ * de uso (services) no saben cómo se envían las cosas: los Dto del estado de la sala
+ * (los que importan las vistas) solo los montan las vistas (VistaPartida) y los usan los controladores.
  */
 
 const SRC = path.resolve(__dirname, '../src');
@@ -29,27 +29,22 @@ function importsDe(archivo: string): string[] {
   );
 }
 
-/** Los que importan algo de views: lo que hay que corregir. */
-const usaVistas = (archivo: string) => importsDe(archivo).some((i) => i === 'views' || i.startsWith('views/'));
+/** Los Dto que montan las vistas (el estado de la sala que se manda a cada conexión). */
+const DTO_DE_LAS_VISTAS = new Set(archivos('views').flatMap(importsDe).filter((i) => i.startsWith('dto/')));
+
+/** Los que importan algo de views o un Dto de los que montan las vistas: lo que hay que corregir. */
+const usaVistas = (archivo: string) =>
+  importsDe(archivo).some((i) => i === 'views' || i.startsWith('views/') || DTO_DE_LAS_VISTAS.has(i));
 
 describe('arquitectura', () => {
   const capas = ['models', 'services'].flatMap(archivos);
 
   it('el dominio y los servicios no usan los Dto: los monta la vista', () => {
     const fuera = capas.filter(usaVistas);
-    expect(fuera, 'Estos archivos usan views/: el Dto se monta en la vista, no aquí').toEqual([]);
+    expect(fuera, 'Estos archivos usan views/ o un Dto de los que montan las vistas: el Dto se monta en la vista, no aquí').toEqual([]);
   });
 
-  const CONTRATO = ['dto', 'interfaces', 'tipos'].map((c) => `views/${c}`);
-
-  it('el contrato con el cliente (views/dto, interfaces y tipos) no usa nada del dominio (lo comprueba views/contrato.ts)', () => {
-    const fuera = CONTRATO.flatMap(archivos).filter((f) =>
-      importsDe(f).some((i) => !CONTRATO.some((c) => i.startsWith(`${c}/`))),
-    );
-    expect(fuera, 'Estos usan algo de fuera del contrato: que copien el tipo y lo comprueben en contrato.ts').toEqual([]);
-  });
-
-  it('en dto solo hay Dto, en interfaces solo interfaces (las de los repositorios, IXRepository) y en tipos solo types: uno por archivo, que se llama como él, con sus constantes', () => {
+  it('en dto solo hay Dto (interfaces, o types si son uniones) y en interfaces solo interfaces (las de los repositorios, IXRepository): uno por archivo, que se llama como él', () => {
     const propio = (f: string) => path.posix.basename(f, '.ts');
     /** La declaración del archivo (sin contar sus constantes), o null si no hay justo una. */
     const declaracion = (f: string) => {
@@ -57,11 +52,9 @@ describe('arquitectura', () => {
       return d.length === 1 && d[0][2] === propio(f) ? { clase: d[0][1], nombre: d[0][2] } : null;
     };
     const mal = [
-      ...['views/dto', 'dto'].flatMap(archivos).filter((f) => declaracion(f)?.clase !== 'interface' || !propio(f).endsWith('Dto')),
+      ...archivos('dto').filter((f) => !['interface', 'type'].includes(declaracion(f)?.clase ?? '') || !propio(f).endsWith('Dto')),
       ...archivos('interfaces/repositories').filter((f) => declaracion(f)?.clase !== 'interface' || !/^I\w+Repository$/.test(propio(f))),
       ...archivos('interfaces/database').filter((f) => declaracion(f)?.clase !== 'interface' || !/^I\w+$/.test(propio(f))),
-      ...archivos('views/interfaces').filter((f) => declaracion(f)?.clase !== 'interface' || propio(f).endsWith('Dto')),
-      ...archivos('views/tipos').filter((f) => declaracion(f)?.clase !== 'type'),
     ];
     expect(mal).toEqual([]);
   });

@@ -1,6 +1,5 @@
 /**
  * Los despertares de noche: lo que se dicen el narrador y el jugador despierto, y lo que propone el despertar guiado.
- * Lo que viaja al cliente tiene su copia en el contrato (views/{dto,interfaces,tipos}, ver views/contrato.ts).
  */
 import type { Alineamiento } from './alineamiento';
 import type { Fase } from './tiposPartida';

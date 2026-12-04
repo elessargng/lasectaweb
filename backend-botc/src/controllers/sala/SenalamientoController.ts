@@ -1,6 +1,6 @@
 import type { Responder } from '../../services/sala/SalaService';
 import type { SenalamientoService } from '../../services/sala/SenalamientoService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
@@ -19,7 +19,7 @@ export class SenalamientoController {
   constructor(private readonly senalamientoService: SenalamientoService) {}
 
   /** Empieza un señalamiento: { mensaje?, segundos: number | null, senaladores?: jugadorId[], objetivos?: jugadorId[] }. */
-  empezar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  empezar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { mensaje, segundos, senaladores, objetivos } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (segundos !== null && typeof segundos !== 'number') return { ok: false, error: 'Indica cuántos segundos dura la cuenta atrás.' };
@@ -31,16 +31,16 @@ export class SenalamientoController {
     });
   };
 
-  lilmonsta = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  lilmonsta = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.senalamientoService.lilmonsta(yoId));
   };
 
-  terminar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  terminar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.senalamientoService.terminar(yoId));
   };
 
   /** Señala a un asiento o deja de señalar: { jugadorId: string | null }. */
-  senalar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  senalar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       jugadorId === null || typeof jugadorId === 'string'

@@ -1,6 +1,6 @@
 import type { DiaService } from '../../services/sala/DiaService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
@@ -15,7 +15,7 @@ export class DiaController {
   constructor(private readonly diaService: DiaService) {}
 
   /** Da la palabra: { participanteId | null }. */
-  darPalabra = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  darPalabra = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { participanteId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       participanteId === null || typeof participanteId === 'string'
@@ -25,7 +25,7 @@ export class DiaController {
   };
 
   /** Nomina: { desde, hasta (ids de asiento), comoAldeano? }. */
-  nominar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  nominar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { desde, hasta, comoAldeano } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof desde === 'string' && typeof hasta === 'string'
@@ -34,12 +34,12 @@ export class DiaController {
     );
   };
 
-  cerrarNominacion = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  cerrarNominacion = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.diaService.cerrarNominacion(yoId));
   };
 
   /** Los votos que hacen falta: { votos: number | null }. */
-  votosNecesarios = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  votosNecesarios = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { votos } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       votos === null || typeof votos === 'number'
@@ -48,16 +48,16 @@ export class DiaController {
     );
   };
 
-  cuentaAtras = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  cuentaAtras = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.diaService.cuentaAtras(yoId));
   };
 
-  reiniciarVotacion = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  reiniciarVotacion = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.diaService.reiniciarVotacion(yoId));
   };
 
   /** La calavera: { jugadorId, marcado: boolean, cerrarNominacion?: boolean (por defecto, sí) }. */
-  marcar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  marcar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, marcado, cerrarNominacion } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof jugadorId !== 'string') return ASIENTO_DESCONOCIDO;
@@ -66,12 +66,12 @@ export class DiaController {
     });
   };
 
-  desmarcar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  desmarcar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.diaService.desmarcar(yoId));
   };
 
   /** Ejecuta a quien lleva la calavera: { jugadorId }. */
-  ejecutar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  ejecutar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.como(sesion, responder, (yoId) => (typeof jugadorId === 'string' ? this.diaService.ejecutar(yoId, jugadorId) : ASIENTO_DESCONOCIDO));
   };

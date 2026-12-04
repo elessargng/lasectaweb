@@ -1,6 +1,6 @@
 import type { RelojService } from '../../services/sala/RelojService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
@@ -12,12 +12,12 @@ import type { Sesion } from './SalaController';
 export class RelojController {
   constructor(private readonly relojService: RelojService) {}
 
-  sonarGong = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  sonarGong = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.relojService.sonarGong(yoId));
   };
 
   /** Pone el reloj: { segundos, mensaje? }. */
-  poner = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  poner = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { segundos, mensaje } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof segundos !== 'number') return { ok: false, error: 'Indica cuánto dura el reloj.' };
@@ -26,11 +26,11 @@ export class RelojController {
     });
   };
 
-  terminar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  terminar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.relojService.terminar(yoId));
   };
 
-  quitar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  quitar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.relojService.quitar(yoId));
   };
 

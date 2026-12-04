@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SalaDeJuego } from '../src/models/SalaDeJuego';
-import type { HabilidadNocheDto } from '../src/views/dto/despertar/HabilidadNocheDto';
+import type { HabilidadNocheDto } from '../src/dto/despertar/HabilidadNocheDto';
 import {
   describirPreguntaPartida,
   leerPreguntaPartida,

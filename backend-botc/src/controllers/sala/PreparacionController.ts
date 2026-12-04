@@ -1,6 +1,6 @@
 import type { PreparacionService } from '../../services/sala/PreparacionService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, comoAsincrono, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 import type { CambiosAjustesDto } from '../../dto/sala/CambiosAjustesDto';
@@ -42,13 +42,13 @@ export class PreparacionController {
    * Ajustes de la partida: cualquiera de { grimorioJugadores: boolean, segundosPorFicha:
    * número, mensajes: 'ninguno' | 'vecinos' | 'todos', ocultarCamarasConversacion: boolean }.
    */
-  configurar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  configurar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const cambios = ajustes(peticion);
     this.como(sesion, responder, (yoId) => (cambios ? this.preparacionService.configurar(yoId, cambios) : AJUSTE_DESCONOCIDO));
   };
 
   /** Abre o cierra los privados: { abiertos: boolean }. */
-  privados = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  privados = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { abiertos } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof abiertos === 'boolean' ? this.preparacionService.privados(yoId, abiertos) : { ok: false, error: 'Estado desconocido.' },
@@ -56,14 +56,14 @@ export class PreparacionController {
   };
 
   /** Carga un guion: { predeterminado: id } o { json: texto del archivo, archivo?: su nombre }. */
-  guion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  guion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { predeterminado, json, archivo } = campos(peticion);
     const pedido = typeof predeterminado === 'string' ? { predeterminado } : { json, archivo: typeof archivo === 'string' ? archivo : undefined };
     comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, (yoId) => this.preparacionService.guion(yoId, pedido));
   };
 
   /** Cambia el fondo: { predeterminado: true }, { imagen: data URL } o { biblioteca: id de la versión }. */
-  fondo = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  fondo = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { predeterminado, imagen, biblioteca } = campos(peticion);
     comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, async (yoId) => {
       if (predeterminado === true) return this.preparacionService.fondo(yoId, { predeterminado: true });
@@ -74,7 +74,7 @@ export class PreparacionController {
   };
 
   /** Pone o quita un NPC: { personajeId }. */
-  npc = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  npc = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof personajeId === 'string' ? this.preparacionService.npc(yoId, personajeId) : { ok: false, error: 'Ese personaje no existe.' },
@@ -82,7 +82,7 @@ export class PreparacionController {
   };
 
   /** Las reglas del Bootlegger: { reglas: string[] | null } (lo que no es texto, fuera). */
-  bootlegger = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  bootlegger = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { reglas } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (reglas === null) return this.preparacionService.bootlegger(yoId, null);
@@ -92,7 +92,7 @@ export class PreparacionController {
   };
 
   /** El personaje del Storm Catcher: { personajeId: string | null }. */
-  stormcatcher = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  stormcatcher = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       personajeId === null || typeof personajeId === 'string'
@@ -102,18 +102,18 @@ export class PreparacionController {
   };
 
   /** Pide silencio o lo levanta: { activo: boolean }. */
-  silencio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  silencio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { activo } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof activo === 'boolean' ? this.preparacionService.silencio(yoId, activo) : { ok: false, error: 'Petición desconocida.' },
     );
   };
 
-  asignarPersonajes = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  asignarPersonajes = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.preparacionService.asignarPersonajes(yoId));
   };
 
-  entregarFichas = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  entregarFichas = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.preparacionService.entregarFichas(yoId));
   };
 

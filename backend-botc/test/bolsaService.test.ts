@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ResultadoBolsaAlAzar } from '../src/views/tipos/sala/ResultadoBolsaAlAzar';
+import type { ResultadoBolsaAlAzarDto } from '../src/dto/sala/ResultadoBolsaAlAzarDto';
 import { Arnes, Cliente } from './arnes';
 import { conSemilla } from './guionDePrueba';
 
@@ -54,7 +54,7 @@ describe('la bolsa', () => {
     await arnes.hacer(narradora, 'preparacion:guion', { predeterminado: 'prueba' });
     // 8 jugadores: 1 forastero, y en el guion de prueba el único es el Borracho
     await arnes.accion(narradora, 'sala:asientos', { cambio: 'añadir' });
-    const r = await arnes.pedir<ResultadoBolsaAlAzar>(narradora, 'bolsa:llenarAlAzar');
+    const r = await arnes.pedir<ResultadoBolsaAlAzarDto>(narradora, 'bolsa:llenarAlAzar');
     expect(r).toMatchObject({ ok: true, fuera: [{ personaje: 'drunk', falta: 'outsider' }], escasos: [] });
     expect(narradora.estado.bolsa).toHaveLength(8);
     expect(narradora.estado.bolsa).not.toContain('drunk');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canalPrivado } from '../src/models/canalesChat';
-import type { ParticipanteDto } from '../src/views/dto/ParticipanteDto';
+import type { ParticipanteDto } from '../src/dto/ParticipanteDto';
 import type { IChatRepository } from '../src/interfaces/repositories/sala/IChatRepository';
 import { ChatService } from '../src/services/sala/ChatService';
 import type { SalaDeJuego } from '../src/models/SalaDeJuego';

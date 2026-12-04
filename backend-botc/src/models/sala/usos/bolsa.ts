@@ -1,10 +1,5 @@
 import type { Permiso } from './permiso';
 
-/** Llenada al azar: lo que ha salido y no va (con el tipo que falta) y los tipos de los que el guion no tiene bastantes. */
-export type ResultadoBolsaAlAzar =
-  | { ok: true; fuera: { personaje: string; falta: string }[]; escasos: string[] }
-  | { ok: false; error: string };
-
 /** Lo que se puede hacer con la bolsa (son también los nombres que recibe el cliente para pintar sus botones). */
 export const USOS_BOLSA = ['bolsa:meter', 'bolsa:cantidad', 'bolsa:vaciar', 'bolsa:llenarAlAzar', 'bolsa:aceptarReparto'] as const;
 export type UsoBolsa = (typeof USOS_BOLSA)[number] | 'bolsa:llenar';

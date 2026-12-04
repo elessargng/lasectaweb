@@ -1,6 +1,5 @@
 /**
  * Quién está en la sala: su papel y quién es (persona).
- * Lo que viaja al cliente tiene su copia en el contrato (views/{dto,interfaces,tipos}, ver views/contrato.ts).
  */
 import type { IdNarradorVirtual } from '../narradorVirtual/narradores';
 

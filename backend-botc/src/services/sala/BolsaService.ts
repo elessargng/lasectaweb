@@ -2,7 +2,8 @@ import type { Bolsa } from '../../models/partida/Bolsa';
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { type ResultadoBolsaAlAzar, USOS_BOLSA, type UsoBolsa, PERMISOS } from '../../models/sala/usos/bolsa';
+import type { ResultadoBolsaAlAzarDto } from '../../dto/sala/ResultadoBolsaAlAzarDto';
+import { USOS_BOLSA, type UsoBolsa, PERMISOS } from '../../models/sala/usos/bolsa';
 
 /**
  * Los casos de uso de la bolsa de la sala: quién puede hacer qué, se lo pide a la
@@ -54,7 +55,7 @@ export class BolsaService {
   }
 
   /** Llena la bolsa al azar con los personajes del guion. */
-  llenarAlAzar(yoId: string): ResultadoBolsaAlAzar {
+  llenarAlAzar(yoId: string): ResultadoBolsaAlAzarDto {
     let sorteo: { fuera: { personaje: string; falta: string }[]; escasos: string[] } = { fuera: [], escasos: [] };
     const hecho = this.hacer(yoId, 'bolsa:llenarAlAzar', (bolsa) => {
       const r = bolsa.llenarAlAzar();

@@ -21,8 +21,8 @@ import { abrirSalaPorSocket, SALA_SOCKET_PATH } from '../src/controllers/rutas/s
 import { SalaService } from '../src/services/sala/SalaService';
 import type { DependenciasSala, ServicioGuiones } from '../src/services/sala/puertos';
 import { MemoriaImagenRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
-import type { SalaDto } from '../src/views/dto/sala/SalaDto';
-import type { ResultadoAccion } from '../src/views/tipos/sala/ResultadoAccion';
+import type { SalaDto } from '../src/dto/sala/SalaDto';
+import type { ResultadoAccionDto } from '../src/dto/sala/ResultadoAccionDto';
 import { conSemilla, guionDePrueba } from './guionDePrueba';
 
 /** Los guiones predeterminados de los tests (cada test dice qué guion resuelve cada uno). */
@@ -174,14 +174,14 @@ export class Arnes {
    * estado nuevo les llegue a todos (cada petición que sale bien se difunde). Falla
    * si la petición falla.
    */
-  async accion(cliente: Cliente, accion: string, datos?: unknown): Promise<ResultadoAccion> {
+  async accion(cliente: Cliente, accion: string, datos?: unknown): Promise<ResultadoAccionDto> {
     const resultado = await this.intentar(cliente, accion, datos);
     if (!resultado.ok) throw new Error(`${cliente.nombre} no ha podido ${accion}: ${resultado.error}`);
     return resultado;
   }
 
   /** Como accion, pero devuelve el resultado aunque falle. */
-  async intentar(cliente: Cliente, accion: string, datos?: unknown): Promise<ResultadoAccion> {
+  async intentar(cliente: Cliente, accion: string, datos?: unknown): Promise<ResultadoAccionDto> {
     return this.pedir(cliente, accion, datos);
   }
 
@@ -192,7 +192,7 @@ export class Arnes {
   }
 
   /** Una petición por su evento (la bolsa: 'bolsa:meter'…) y, si sale bien, espera a que llegue la sala a todos. */
-  async pedir<R extends { ok: boolean } = ResultadoAccion>(cliente: Cliente, evento: string, datos?: unknown): Promise<R> {
+  async pedir<R extends { ok: boolean } = ResultadoAccionDto>(cliente: Cliente, evento: string, datos?: unknown): Promise<R> {
     const antes = this.recuento();
     const resultado = await new Promise<R>((resolver) => cliente.socket.emit(evento, datos, resolver));
     if (resultado.ok) await this.esperarA(antes);

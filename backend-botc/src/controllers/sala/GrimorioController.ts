@@ -1,6 +1,6 @@
 import type { GrimorioService } from '../../services/sala/GrimorioService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 import type { BorradorRecordatorioDto } from '../../dto/sala/BorradorRecordatorioDto';
@@ -41,13 +41,13 @@ export class GrimorioController {
   constructor(private readonly grimorioService: GrimorioService) {}
 
   /** El personaje de una ficha: { jugadorId, personajeId: string | null }. */
-  personaje = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  personaje = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, personajeId } = campos(peticion);
     this.como(sesion, responder, (yoId) => this.grimorioService.personaje(yoId, cadena(jugadorId), personajeId === null ? null : cadena(personajeId)));
   };
 
   /** Intercambia dos fichas: { desde, hasta } (ids de asiento). */
-  intercambiar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  intercambiar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { desde, hasta } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof desde === 'string' && typeof hasta === 'string' ? this.grimorioService.intercambiar(yoId, desde, hasta) : ASIENTO_DESCONOCIDO,
@@ -55,7 +55,7 @@ export class GrimorioController {
   };
 
   /** El alineamiento de una ficha: { jugadorId, alineamiento: 'bueno' | 'malvado' }. */
-  alineamiento = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  alineamiento = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, alineamiento } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof jugadorId !== 'string') return ASIENTO_DESCONOCIDO;
@@ -65,7 +65,7 @@ export class GrimorioController {
   };
 
   /** Mata o revive: { jugadorId, muerto: boolean }. */
-  vida = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  vida = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, muerto } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof jugadorId !== 'string') return ASIENTO_DESCONOCIDO;
@@ -75,13 +75,13 @@ export class GrimorioController {
   };
 
   /** Anuncia una muerte pendiente: { jugadorId }. */
-  confirmarMuerte = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  confirmarMuerte = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.como(sesion, responder, (yoId) => (typeof jugadorId === 'string' ? this.grimorioService.confirmarMuerte(yoId, jugadorId) : ASIENTO_DESCONOCIDO));
   };
 
   /** El voto de un muerto: { jugadorId, gastado: boolean }. */
-  voto = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  voto = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, gastado } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof jugadorId !== 'string') return ASIENTO_DESCONOCIDO;
@@ -90,12 +90,12 @@ export class GrimorioController {
     });
   };
 
-  barquero = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  barquero = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.grimorioService.barquero(yoId));
   };
 
   /** Pone un recordatorio de un personaje: { jugadorId, personajeId, indice }. */
-  recordatorio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  recordatorio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, personajeId, indice } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       this.grimorioService.recordatorio(yoId, cadena(jugadorId), cadena(personajeId), typeof indice === 'number' ? indice : NaN),
@@ -103,13 +103,13 @@ export class GrimorioController {
   };
 
   /** Pone un recordatorio con texto propio: { jugadorId, texto, icono? }. */
-  recordatorioTexto = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  recordatorioTexto = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, texto: escrito, icono } = campos(peticion);
     this.como(sesion, responder, (yoId) => this.grimorioService.recordatorioTexto(yoId, cadena(jugadorId), cadena(escrito), icono));
   };
 
   /** Quita un recordatorio: { jugadorId, recordatorioId }. */
-  quitarRecordatorio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  quitarRecordatorio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, recordatorioId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof jugadorId === 'string' && typeof recordatorioId === 'string'
@@ -119,13 +119,13 @@ export class GrimorioController {
   };
 
   /** Escribe la nota de un asiento: { jugadorId, texto }. */
-  nota = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  nota = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, texto: escrito } = campos(peticion);
     this.como(sesion, responder, (yoId) => (typeof jugadorId === 'string' ? this.grimorioService.nota(yoId, jugadorId, cadena(escrito)) : ASIENTO_DESCONOCIDO));
   };
 
   /** Borra la nota de un asiento: { jugadorId }. */
-  borrarNota = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  borrarNota = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof jugadorId === 'string' ? this.grimorioService.borrarNota(yoId, jugadorId) : { ok: false, error: 'Petición desconocida.' },
@@ -133,7 +133,7 @@ export class GrimorioController {
   };
 
   /** Envía un grimorio: { jugadorId, fichas: FichaEnviadaDto[], faroles?: string[] }. */
-  enviar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  enviar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, fichas, faroles = [] } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof jugadorId !== 'string') return ASIENTO_DESCONOCIDO;

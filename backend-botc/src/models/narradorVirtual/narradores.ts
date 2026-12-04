@@ -1,6 +1,5 @@
 /**
  * El narrador virtual: quiénes hay, qué guiones llevan y por dónde va.
- * Lo que viaja al cliente tiene su copia en el contrato (views/{dto,interfaces,tipos}, ver views/contrato.ts).
  */
 
 /**

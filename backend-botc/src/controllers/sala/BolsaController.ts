@@ -1,7 +1,7 @@
 import type { BolsaService } from '../../services/sala/BolsaService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
-import type { ResultadoBolsaAlAzar } from '../../views/tipos/sala/ResultadoBolsaAlAzar';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
+import type { ResultadoBolsaAlAzarDto } from '../../dto/sala/ResultadoBolsaAlAzarDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
@@ -16,7 +16,7 @@ export class BolsaController {
   constructor(private readonly bolsaService: BolsaService) {}
 
   /** Mete un personaje en la bolsa o lo saca: { personajeId }. */
-  meter = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  meter = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof personajeId === 'string' ? this.bolsaService.meter(yoId, personajeId) : PERSONAJE_DESCONOCIDO,
@@ -24,7 +24,7 @@ export class BolsaController {
   };
 
   /** Cuántas fichas de un personaje: { personajeId, cantidad }. */
-  cantidad = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  cantidad = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId, cantidad } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof personajeId !== 'string') return PERSONAJE_DESCONOCIDO;
@@ -33,16 +33,16 @@ export class BolsaController {
     });
   };
 
-  vaciar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  vaciar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.bolsaService.vaciar(yoId));
   };
 
-  llenarAlAzar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoBolsaAlAzar>): void => {
+  llenarAlAzar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoBolsaAlAzarDto>): void => {
     this.como(sesion, responder, (yoId) => this.bolsaService.llenarAlAzar(yoId));
   };
 
   /** Da por bueno el reparto (su firma, «7:5/0/1/1») o deja de darlo: { firma: string | null }. */
-  aceptarReparto = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  aceptarReparto = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { firma } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       firma === null || (typeof firma === 'string' && firma.length <= 100)

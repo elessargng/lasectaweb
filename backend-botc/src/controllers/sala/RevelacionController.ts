@@ -1,6 +1,6 @@
 import type { RevelacionService } from '../../services/sala/RevelacionService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
@@ -19,7 +19,7 @@ export class RevelacionController {
   constructor(private readonly revelacionService: RevelacionService) {}
 
   /** Revela el grimorio: { ganador: 'bueno' | 'malvado', causas?: string[], esbirros?: { [causa]: jugadorId } }. */
-  empezar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  empezar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { ganador, causas = [], esbirros = {} } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (ganador !== 'bueno' && ganador !== 'malvado') return { ok: false, error: 'Bando desconocido.' };
@@ -31,7 +31,7 @@ export class RevelacionController {
   };
 
   /** Revela la ficha de un asiento: { jugadorId }. */
-  revelarFicha = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  revelarFicha = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof jugadorId === 'string'
@@ -40,7 +40,7 @@ export class RevelacionController {
     );
   };
 
-  terminar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  terminar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.revelacionService.terminar(yoId));
   };
 

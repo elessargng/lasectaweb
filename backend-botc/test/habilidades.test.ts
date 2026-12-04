@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SalaDeJuego } from '../src/models/SalaDeJuego';
-import type { HabilidadNocheDto } from '../src/views/dto/despertar/HabilidadNocheDto';
+import type { HabilidadNocheDto } from '../src/dto/despertar/HabilidadNocheDto';
 import { Arnes } from './arnes';
 import { ficha } from '../src/models/partida/habilidades/HabilidadNocturna';
 import { guionDePrueba, guionTroubleBrewing, invitado, conSemilla } from './guionDePrueba';

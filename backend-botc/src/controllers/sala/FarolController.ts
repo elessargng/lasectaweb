@@ -1,6 +1,6 @@
 import type { FarolService } from '../../services/sala/FarolService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
@@ -21,19 +21,19 @@ export class FarolController {
   constructor(private readonly farolService: FarolService) {}
 
   /** El narrador prepara un farol del demonio: { posicion: 0..2, personajeId: string | null }. */
-  preparar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  preparar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const farol = casilla(peticion);
     this.como(sesion, responder, (yoId) => ('ok' in farol ? farol : this.farolService.preparar(yoId, farol.posicion, farol.personajeId)));
   };
 
   /** Un jugador se pone un farol: { posicion: 0..2, personajeId: string | null }. */
-  poner = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  poner = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const farol = casilla(peticion);
     this.como(sesion, responder, (yoId) => ('ok' in farol ? farol : this.farolService.poner(yoId, farol.posicion, farol.personajeId)));
   };
 
   /** Un jugador dice qué farol usa: { personajeId: string | null }. */
-  usar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  usar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId = null } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       personajeId === null || typeof personajeId === 'string'
@@ -43,7 +43,7 @@ export class FarolController {
   };
 
   /** El jugador despierto copia los que le ha enseñado el narrador: { personajes: id[] }. */
-  copiar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  copiar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajes } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       Array.isArray(personajes) && personajes.every((id) => typeof id === 'string')

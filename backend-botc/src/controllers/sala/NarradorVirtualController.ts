@@ -1,11 +1,11 @@
 import type { NarradorVirtualService } from '../../services/sala/NarradorVirtualService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
-import type { ResultadoGuionesNarrables } from '../../views/tipos/sala/ResultadoGuionesNarrables';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
+import type { ResultadoGuionesNarrablesDto } from '../../dto/sala/ResultadoGuionesNarrablesDto';
 import { campos, como, comoAsincrono, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
-type Atender = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>) => void;
+type Atender = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>) => void;
 
 /**
  * El narrador virtual (hoy por WebSocket, ver controllers/rutas/salaPorSocket): añadirlo, quitarlo y
@@ -17,12 +17,12 @@ export class NarradorVirtualController {
   constructor(private readonly narradorVirtualService: NarradorVirtualService) {}
 
   /** Los guiones que puede llevar, con cuántos jugadores (ver NarradorVirtualService.guionesNarrables). */
-  guiones = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoGuionesNarrables>): void => {
+  guiones = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoGuionesNarrablesDto>): void => {
     comoAsincrono((clave) => this.narradorVirtualService.quienEs(clave), sesion, responder, (yoId) => this.narradorVirtualService.guionesNarrables(yoId));
   };
 
   /** Añade un narrador virtual: { narrador, guion, jugadores }. */
-  anadir = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  anadir = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { narrador, guion, jugadores } = campos(peticion);
     this.comoAsincrono(sesion, responder, async (yoId) => {
       if (typeof narrador !== 'string') return { ok: false, error: 'Ese narrador virtual aún no está disponible.' };
@@ -32,12 +32,12 @@ export class NarradorVirtualController {
     });
   };
 
-  quitar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  quitar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     como((clave) => this.narradorVirtualService.quienEs(clave), sesion, responder, (yoId) => this.narradorVirtualService.quitarPor(yoId));
   };
 
   /** Un jugador nomina a otro: { jugadorId } del nominado. */
-  nominar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  nominar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.comoAsincrono(sesion, responder, async (yoId) =>
       typeof jugadorId === 'string' ? this.narradorVirtualService.turno(yoId, 'nominar', { jugadorId }) : { ok: false, error: 'Ese asiento ya no existe.' },
@@ -45,25 +45,25 @@ export class NarradorVirtualController {
   };
 
   /** Quien nomina termina su acusación. */
-  defensa = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  defensa = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.comoAsincrono(sesion, responder, (yoId) => this.narradorVirtualService.turno(yoId, 'defensa'));
   };
 
   /** El nominado termina su defensa. */
-  voto = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  voto = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.comoAsincrono(sesion, responder, (yoId) => this.narradorVirtualService.turno(yoId, 'voto'));
   };
 
-  listo = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  listo = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.comoAsincrono(sesion, responder, (yoId) => this.narradorVirtualService.turno(yoId, 'listo'));
   };
 
-  seguirNominando = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  seguirNominando = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.comoAsincrono(sesion, responder, (yoId) => this.narradorVirtualService.turno(yoId, 'seguirNominando'));
   };
 
   /** Quien lo añadió termina su reloj. */
-  terminarReloj = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  terminarReloj = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.comoAsincrono(sesion, responder, (yoId) => this.narradorVirtualService.terminarReloj(yoId));
   };
 

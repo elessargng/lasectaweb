@@ -1,6 +1,6 @@
 import type { NocheService } from '../../services/sala/NocheService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 import type { BorradorDespertarDto } from '../../dto/sala/BorradorDespertarDto';
@@ -36,7 +36,7 @@ export class NocheController {
   constructor(private readonly nocheService: NocheService) {}
 
   /** Abre el despertar de un asiento: { jugadorId }. */
-  despertar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  despertar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.como(sesion, responder, (yoId) => (typeof jugadorId === 'string' ? this.nocheService.despertar(yoId, jugadorId) : ASIENTO_DESCONOCIDO));
   };
@@ -45,7 +45,7 @@ export class NocheController {
    * Un mensaje en un despertar: { jugadorId | jugadorIds (solo el narrador), ficha |
    * tarjeta, jugadores?, personajes?, texto?, alineamiento? } (según lo que lleve).
    */
-  enviar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  enviar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId, jugadorIds } = campos(peticion);
     // A varios (sin repetir) o, si no, a uno
     const destinos = Array.isArray(jugadorIds) ? [...new Set(textos(jugadorIds) ?? [])] : typeof jugadorId === 'string' ? [jugadorId] : [];
@@ -53,7 +53,7 @@ export class NocheController {
   };
 
   /** El despertar guiado de una fila del orden de noche: { personajeId }. */
-  despertarHabilidad = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  despertarHabilidad = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof personajeId === 'string' ? this.nocheService.despertarHabilidad(yoId, personajeId) : SIN_HABILIDAD,
@@ -61,7 +61,7 @@ export class NocheController {
   };
 
   /** El despertar guiado, revisado: { personajeId, ficha | tarjeta, jugadores?, personajes?, texto?, alineamiento? }. */
-  resolverHabilidad = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  resolverHabilidad = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId } = campos(peticion);
     this.como(sesion, responder, (yoId) =>
       typeof personajeId === 'string' ? this.nocheService.resolverHabilidad(yoId, personajeId, borrador(peticion)) : SIN_HABILIDAD,
@@ -69,13 +69,13 @@ export class NocheController {
   };
 
   /** El nuevo Imp: { jugadorId }. */
-  nuevoImp = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  nuevoImp = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { jugadorId } = campos(peticion);
     this.como(sesion, responder, (yoId) => (typeof jugadorId === 'string' ? this.nocheService.nuevoImp(yoId, jugadorId) : ASIENTO_DESCONOCIDO));
   };
 
   /** La estrella de una fila del orden de noche: { id: personaje del guion | 'esbirros' | 'demonios', activo }. */
-  recordatorio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  recordatorio = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { id, activo } = campos(peticion);
     this.como(sesion, responder, (yoId) => {
       if (typeof id !== 'string') return { ok: false, error: 'Ese personaje no está en el guion.' };

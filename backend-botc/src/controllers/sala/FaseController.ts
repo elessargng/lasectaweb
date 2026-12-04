@@ -1,6 +1,6 @@
 import type { FaseService } from '../../services/sala/FaseService';
 import type { Responder } from '../../services/sala/SalaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 
@@ -12,24 +12,24 @@ import type { Sesion } from './SalaController';
 export class FaseController {
   constructor(private readonly faseService: FaseService) {}
 
-  irANoche = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  irANoche = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.faseService.irANoche(yoId));
   };
 
-  amanecer = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  amanecer = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.faseService.amanecer(yoId));
   };
 
-  volverAtras = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  volverAtras = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.faseService.volverAtras(yoId));
   };
 
   /** Contesta (valor) qué se ha deshecho: el caso de uso de ese paso. */
-  deshacer = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  deshacer = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.faseService.deshacer(yoId));
   };
 
-  limpiarGrimorio = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  limpiarGrimorio = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.faseService.limpiarGrimorio(yoId));
   };
 

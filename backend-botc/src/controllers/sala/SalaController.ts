@@ -1,6 +1,6 @@
 import type { Responder, SalaService } from '../../services/sala/SalaService';
 import type { PaseVideo } from '../../services/sala/VideollamadaService';
-import type { ResultadoAccion } from '../../views/tipos/sala/ResultadoAccion';
+import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { usuarioDelToken } from '@lasecta/backend-comun/controllers/middlewares/auth';
 import type { SalaLlegadaDto } from '../../dto/sala/SalaLlegadaDto';
 
@@ -20,8 +20,8 @@ export interface Credenciales {
 const campos = (peticion: unknown): Record<string, unknown> =>
   typeof peticion === 'object' && peticion !== null ? (peticion as Record<string, unknown>) : {};
 
-const DESCONOCIDA: ResultadoAccion = { ok: false, error: 'Petición desconocida.' };
-const FUERA: ResultadoAccion = { ok: false, error: 'Ya no estás en la sala.' };
+const DESCONOCIDA: ResultadoAccionDto = { ok: false, error: 'Petición desconocida.' };
+const FUERA: ResultadoAccionDto = { ok: false, error: 'Ya no estás en la sala.' };
 
 /**
  * La sala de juego en tiempo real (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada
@@ -61,7 +61,7 @@ export class SalaController {
   };
 
   /** Un mensaje de texto: { para: 'general' | 'visitantes' | id de participante, texto }. */
-  enviarMensaje = ({ clave }: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  enviarMensaje = ({ clave }: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { para, texto } = campos(peticion);
     const yo = this.salaService.participanteDe(clave);
     if (!yo || typeof para !== 'string' || typeof texto !== 'string') return responder({ ok: false, error: 'Mensaje desconocido.' });
@@ -74,7 +74,7 @@ export class SalaController {
   };
 
   /** El pase a la videollamada: { sala: 'principal' (la plaza) | su conversación privada }. */
-  pase = async ({ clave }: Sesion, peticion: unknown, responder: Responder<ResultadoAccion & Partial<PaseVideo>>): Promise<void> => {
+  pase = async ({ clave }: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto & Partial<PaseVideo>>): Promise<void> => {
     const { sala } = campos(peticion);
     const yo = this.salaService.participanteDe(clave);
     if (!yo || typeof sala !== 'string') return responder(DESCONOCIDA);
@@ -83,33 +83,33 @@ export class SalaController {
 
   // Conversaciones privadas
 
-  invitar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void =>
+  invitar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
     this.conversacion(sesion, peticion, 'con', responder, (yoId, con) => this.salaService.invitar(yoId, con, responder));
 
-  pedirUnirse = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void =>
+  pedirUnirse = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
     this.conversacion(sesion, peticion, 'con', responder, (yoId, con) => this.salaService.pedirUnirse(yoId, con, responder));
 
-  responderInvitacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void =>
+  responderInvitacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
     this.conversacion(sesion, peticion, 'invitacion', responder, (yoId, invitacion) =>
       this.salaService.responderInvitacion(yoId, invitacion, campos(peticion).aceptar === true, responder),
     );
 
-  cancelarInvitacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void =>
+  cancelarInvitacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
     this.conversacion(sesion, peticion, 'invitacion', responder, (yoId, invitacion) =>
       this.salaService.cancelarInvitacion(yoId, invitacion, responder),
     );
 
-  entrarEnConversacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void =>
+  entrarEnConversacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
     this.conversacion(sesion, peticion, 'conversacion', responder, (yoId, conversacion) =>
       this.salaService.entrarEnConversacion(yoId, conversacion, responder),
     );
 
-  escucharConversacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccion>): void =>
+  escucharConversacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
     this.conversacion(sesion, peticion, 'conversacion', responder, (yoId, conversacion) =>
       this.salaService.escucharConversacion(yoId, conversacion, responder),
     );
 
-  salirDeConversacion = ({ clave }: Sesion, _peticion: unknown, responder: Responder<ResultadoAccion>): void => {
+  salirDeConversacion = ({ clave }: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const yo = this.salaService.participanteDe(clave);
     if (!yo) return responder(FUERA);
     this.salaService.salirDeConversacion(yo.id, responder);
@@ -120,7 +120,7 @@ export class SalaController {
     { clave }: Sesion,
     peticion: unknown,
     campo: string,
-    responder: Responder<ResultadoAccion>,
+    responder: Responder<ResultadoAccionDto>,
     hacer: (yoId: string, valor: string) => void,
   ): void {
     const yo = this.salaService.participanteDe(clave);
