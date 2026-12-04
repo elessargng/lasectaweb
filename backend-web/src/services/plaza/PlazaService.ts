@@ -12,7 +12,7 @@ import { ComentarioPlazaModel } from '../../models/plaza/ComentarioPlazaModel';
 import type { ProposalDto } from '../../dto/plaza/ProposalDto';
 import type { ProposalCommentDto } from '../../dto/plaza/ProposalCommentDto';
 import type { ConvocatoriaDto } from '../../dto/plaza/ConvocatoriaDto';
-import type { PlazaResultAnnouncement } from '../../infra/mailer';
+import type { AnuncioResultadoDto } from '../../dto/plaza/AnuncioResultadoDto';
 import { CodiceService } from '../codice/CodiceService';
 import { AvisosPlazaService } from './AvisosPlazaService';
 import type { VoteChoice, Tally, ReceiptLookup, VerificationResult } from '../../models/plaza/plaza';
@@ -56,7 +56,7 @@ export class PlazaService {
   constructor(
     plaza: IPlazaRepository = new PlazaRepository(),
     codice?: CodiceService,
-    private resultNotifier?: (result: PlazaResultAnnouncement) => Promise<void>,
+    private resultNotifier?: (result: AnuncioResultadoDto) => Promise<void>,
   ) {
     this.propuestas = new PropuestaModel(plaza);
     this.votacion = new VotacionModel(plaza);
@@ -353,7 +353,7 @@ export class PlazaService {
       const verification = await this.verifyProposal(proposalId);
       const target = await this.propuestas.objetivo(proposalId);
 
-      let change: PlazaResultAnnouncement['change'];
+      let change: AnuncioResultadoDto['change'];
       if (target.targetAction) {
         let where = 'norma';
         if (target.targetRuleId) {

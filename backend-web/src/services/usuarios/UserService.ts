@@ -6,7 +6,12 @@ import type { PerfilPublicoDto } from '../../dto/usuarios/PerfilPublicoDto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import { sendConfirmationEmail, sendPasswordResetEmail } from '../../infra/mailer';
+import { CorreoRepository } from '../../repositories/api/correo/CorreoRepository';
+import type { ICorreoRepository } from '../../interfaces/repositories/correo/ICorreoRepository';
+import { CorreoModel } from '../../models/correo/CorreoModel';
+import { correoDeConfirmacion, correoDeRestablecer } from '../../models/correo/correos';
+import { urlDelCliente } from '../../config/cliente';
+import { leerConfigAdministrador, type ConfigAdministrador } from '../../config/administrador';
 import { RoleRequestRepository } from '../../repositories/sqlite/usuarios/RoleRequestRepository';
 import type { RoleRequestDto } from '../../dto/usuarios/RoleRequestDto';
 import type { IRoleRequestRepository } from '../../interfaces/repositories/usuarios/IRoleRequestRepository';
@@ -19,6 +24,8 @@ import { organiza, problemaAlCambiarRoles, veLasCuentas } from '../../models/usu
 import {
   PASSWORD_RESET_REQUESTED_MESSAGE,
   PASSWORD_RESET_TTL_MS,
+  administradorAlDia,
+  administradorNuevo,
   cambiosDePerfil,
   confirmacion,
   cuentaNueva,
@@ -41,15 +48,42 @@ export class UserService {
   private readonly usuarios: UserModel;
   private readonly solicitudes: SolicitudRolModel;
   private readonly fotosPerfil: FotoPerfilModel;
+  private readonly correos: CorreoModel;
 
   constructor(
     usuarios: IUserRepository = new UserRepository(),
     solicitudes: IRoleRequestRepository = new RoleRequestRepository(),
-    imagenes: IImagenRepository = new ImagenDiscoRepository()
+    imagenes: IImagenRepository = new ImagenDiscoRepository(),
+    correos: ICorreoRepository = new CorreoRepository()
   ) {
     this.usuarios = new UserModel(usuarios);
     this.solicitudes = new SolicitudRolModel(solicitudes);
     this.fotosPerfil = new FotoPerfilModel(imagenes);
+    this.correos = new CorreoModel(correos);
+  }
+
+  /**
+   * La cuenta de administración inicial (ADMIN_USERNAME y ADMIN_PASSWORD, al arrancar):
+   * si no existe se crea y, si existe, se pone al día con el entorno.
+   */
+  async sembrarAdministrador(admin: ConfigAdministrador | null = leerConfigAdministrador()): Promise<void> {
+    if (!admin) {
+      console.log('Seed: ADMIN_USERNAME or ADMIN_PASSWORD not set in env. Skipping admin seeding.');
+      return;
+    }
+    try {
+      const existente = await this.usuarios.porNombre(admin.username);
+      const passwordHash = await bcrypt.hash(admin.password, 10);
+      if (existente) {
+        await this.usuarios.actualizar(administradorAlDia(existente, admin, passwordHash));
+        console.log(`Seed: Admin user "${admin.username}" credentials updated from .env.`);
+        return;
+      }
+      await this.usuarios.crear(administradorNuevo(admin, passwordHash, Date.now()));
+      console.log(`Seed: Admin user "${admin.username}" created successfully.`);
+    } catch (error) {
+      console.error('Seed: Error seeding admin user:', error);
+    }
   }
 
   /**
@@ -101,7 +135,7 @@ export class UserService {
     await this.usuarios.crear(user);
     
     try {
-      await sendConfirmationEmail(user.email, user.username, confirmationToken);
+      await this.correos.enviar(correoDeConfirmacion(user, confirmationToken, urlDelCliente()));
     } catch (emailError) {
       console.error('Error al enviar el correo de confirmación:', emailError);
       // We don't fail the registration if email sending fails in dev, but in production we might want to.
@@ -190,7 +224,7 @@ export class UserService {
       const token = crypto.randomBytes(32).toString('hex');
       await this.usuarios.guardarEnlaceRestablecer(user.id, token, new Date(Date.now() + PASSWORD_RESET_TTL_MS));
       try {
-        await sendPasswordResetEmail(user.email, user.username, token);
+        await this.correos.enviar(correoDeRestablecer(user, token, urlDelCliente()));
       } catch (emailError) {
         console.error('Error al enviar el correo de recuperación de contraseña:', emailError);
       }

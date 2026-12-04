@@ -70,8 +70,8 @@ describe('arquitectura', () => {
     expect(sinRuta, 'Estos manejadores no tienen ruta: @Get(…) encima y @Controlador(…) en la clase').toEqual([]);
   });
 
-  it('los controladores no usan los modelos, los repositorios ni la infraestructura: piden todo a su servicio (lo que le pasan, en dto)', () => {
-    const fuera = archivos('controllers').filter((f) => importsDe(f).some((i) => /^(models|repositories|infra)(\/|$)/.test(i)));
+  it('los controladores no usan los modelos ni los repositorios: piden todo a su servicio (lo que le pasan, en dto)', () => {
+    const fuera = archivos('controllers').filter((f) => importsDe(f).some((i) => /^(models|repositories)(\/|$)/.test(i)));
     expect(fuera, 'Estos controladores se saltan el servicio').toEqual([]);
   });
 
@@ -136,7 +136,7 @@ describe('arquitectura', () => {
     });
 
     it('solo la base de los repositorios toma la conexión (database/conexionBD), y solo conoce su interfaz (IConexionBD)', () => {
-      const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'infra']
+      const fuera = ['models', 'services', 'controllers', 'repositories', 'views', 'config']
         .flatMap(archivos)
         .filter((f) => f !== 'repositories/BaseBDRepository.ts' && importsDe(f).some((i) => i.startsWith('database/')));
       expect(fuera).toEqual([]);
@@ -149,8 +149,8 @@ describe('arquitectura', () => {
     });
   });
 
-  it('el dominio no usa los servicios, los controladores, los repositorios ni la infraestructura', () => {
-    const fuera = archivos('models').filter((f) => importsDe(f).some((i) => /^(services|controllers|repositories|infra)(\/|$)/.test(i)));
+  it('el dominio no usa los servicios, los controladores, los repositorios ni la configuración (lo que necesita del entorno se lo pasan)', () => {
+    const fuera = archivos('models').filter((f) => importsDe(f).some((i) => /^(services|controllers|repositories|config)(\/|$)/.test(i)));
     expect(fuera).toEqual([]);
   });
 
@@ -219,8 +219,8 @@ describe('arquitectura', () => {
       expect(guardan.sort()).toEqual([...SERVICIOS_CON_REPOSITORIOS].sort());
     });
 
-    /** Lo que aún crea repositorios fuera de los servicios (las semillas de arranque). */
-    const CREAN_REPOSITORIOS = ['tareas.ts'];
+    /** Lo que aún crea repositorios fuera de los servicios (si algún cambio lo necesita, que lo apunte aquí). */
+    const CREAN_REPOSITORIOS: string[] = [];
 
     it('solo los servicios crean repositorios (new XRepository)', () => {
       const crean = fs.readdirSync(SRC, { withFileTypes: true })
@@ -231,6 +231,11 @@ describe('arquitectura', () => {
     });
   });
 
+
+  it('en src solo hay capas (controllers, services, models, dto, interfaces, repositories), la base de datos (database) y la configuración (config): no hay «infra»', () => {
+    const carpetas = fs.readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    expect(carpetas).toEqual(["config","controllers","database","dto","interfaces","models","repositories","services"]);
+  });
 
   /**
    * La web y Clocktower online son dos servidores: lo que uno necesita del otro lo pide

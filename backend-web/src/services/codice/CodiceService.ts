@@ -13,7 +13,7 @@ import type { RuleWithHistoryDto } from '../../dto/codice/RuleWithHistoryDto';
 import type { CodiceSectionDto } from '../../dto/codice/CodiceSectionDto';
 import type { CodiceProblemDto } from '../../dto/codice/CodiceProblemDto';
 import { VerificationResult } from '../../models/plaza/plaza';
-import seed from '../../infra/semillas/codiceSeed.json';
+import seed from '../../models/codice/codiceFundacional.json';
 import { PlazaService } from '../plaza/PlazaService';
 
 /** El Códice anterior a La Plaza, del repositorio. */

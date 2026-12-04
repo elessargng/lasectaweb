@@ -91,6 +91,35 @@ export function cuentaNueva(
   };
 }
 
+/** Lo que se sabe de la cuenta de administración inicial (lo da el entorno). */
+interface Administrador {
+  username: string;
+  email: string;
+  realName: string;
+}
+
+/** La cuenta de administración inicial, nueva: confirmada y con el rol de administración. */
+export function administradorNuevo(admin: Administrador, passwordHash: string, ahora: number): UserDto {
+  return {
+    id: 'admin-' + ahora,
+    username: admin.username,
+    realName: admin.realName,
+    botcUsername: '',
+    email: admin.email,
+    telegramUsername: '',
+    passwordHash,
+    profilePicture: '/avatar.png',
+    isConfirmed: true,
+    roles: ['admin'],
+    createdAt: new Date(ahora),
+  };
+}
+
+/** La cuenta de administración inicial que ya existía, al día con el entorno (y solo con el rol de administración). */
+export function administradorAlDia(existente: UserDto, admin: Administrador, passwordHash: string): UserDto {
+  return { ...existente, passwordHash, email: admin.email, realName: admin.realName, isConfirmed: true, roles: ['admin'] };
+}
+
 /** Por qué no puede entrar una cuenta con la contraseña ya comprobada, o null si puede. */
 export function problemaAlEntrar(user: UserDto): string | null {
   return user.isConfirmed ? null : 'Por favor, confirma tu correo electrónico antes de iniciar sesión.';
