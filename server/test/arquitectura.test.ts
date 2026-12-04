@@ -287,6 +287,12 @@ describe('arquitectura', () => {
       expect(cruces.sort()).toEqual([...PENDIENTES_CRUCES].sort());
     });
 
+    it('lo común no usa nada de web ni de botc: irá al paquete que comparten', () => {
+      const comun = CAPAS.flatMap(archivos).filter((f) => /^(?:[^/]+\/)*?comun\//.test(f));
+      const fuera = comun.flatMap((f) => importsDe(f).filter((i) => area(i)).map((i) => `${f} -> ${i}`));
+      expect(fuera).toEqual([]);
+    });
+
     it('en cada capa solo hay web, botc y comun (y lo transversal que ya estaba: middlewares, rutas, la base de los repositorios)', () => {
       const PERMITIDAS: Record<string, string[]> = {
         controllers: ['web', 'botc', 'middlewares', 'rutas'],

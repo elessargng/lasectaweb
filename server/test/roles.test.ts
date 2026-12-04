@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { falso } from './falso';
-import { VillacuervosService } from '../src/services/comun/villacuervos/VillacuervosService';
+import { VillacuervosService } from '../src/services/web/villacuervos/VillacuervosService';
 import type { IVillacuervosRepository } from '../src/interfaces/repositories/comun/IVillacuervosRepository';
 import type { IUserRepository } from '../src/interfaces/repositories/web/usuarios/IUserRepository';
 import {

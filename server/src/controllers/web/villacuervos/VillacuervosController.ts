@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { VillacuervosService } from '../../../services/comun/villacuervos/VillacuervosService';
+import { VillacuervosService } from '../../../services/web/villacuervos/VillacuervosService';
 import { AuthRequest } from '../../middlewares/auth';
 import { Controlador, Get, Patch, Post } from '../../rutas/decoradores';
 

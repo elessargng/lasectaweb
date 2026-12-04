@@ -5,7 +5,7 @@ import { montar } from './controllers/rutas/montar';
 import { documentoOpenApi } from './controllers/rutas/openapi';
 import { AuthController } from './controllers/web/usuarios/AuthController';
 import { ThreadController } from './controllers/web/hilos/ThreadController';
-import { VillacuervosController } from './controllers/botc/catalogo/VillacuervosController';
+import { VillacuervosController } from './controllers/web/villacuervos/VillacuervosController';
 import { PersonajeController } from './controllers/botc/catalogo/PersonajeController';
 import { GuionController } from './controllers/botc/catalogo/GuionController';
 import { TraduccionController } from './controllers/botc/catalogo/TraduccionController';
@@ -42,6 +42,7 @@ export function controladoresWeb(): object[] {
   return [
     new AuthController(),
     new ThreadController(),
+    new VillacuervosController(),
     new RitualController(),
     new UsuarioController(),
     new LibraryController(),
@@ -53,7 +54,6 @@ export function controladoresWeb(): object[] {
 /** Los de Clocktower online (el catálogo, las estadísticas y la configuración de la sala). */
 export function controladoresBotc(): object[] {
   return [
-    new VillacuervosController(),
     new PersonajeController(),
     new GuionController(),
     new TraduccionController(),

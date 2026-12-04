@@ -8,7 +8,7 @@ import type { RitualInputDto } from '../../../dto/web/rituales/RitualInputDto';
 import type { PartidaVillacuervosDto } from '../../../dto/web/rituales/PartidaVillacuervosDto';
 import { UserRepository } from '../../../repositories/sqlite/web/usuarios/UserRepository';
 import type { IUserRepository } from '../../../interfaces/repositories/web/usuarios/IUserRepository';
-import { VillacuervosService } from '../../comun/villacuervos/VillacuervosService';
+import { VillacuervosService } from '../villacuervos/VillacuervosService';
 import { FotosRitual } from './FotosRitual';
 import { RitualModel } from '../../../models/web/rituales/RitualModel';
 import { InscripcionRitualModel } from '../../../models/web/rituales/InscripcionRitualModel';
