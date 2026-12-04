@@ -303,27 +303,6 @@ const VentanaConversacion = ({
           const ficha = fichaVista(asiento, conGrimorioPropio, fichas);
           return (
             <li key={p.id} className="flex min-w-0 flex-col items-center gap-1">
-              <span className="relative block w-full">
-                <span
-                  className={`block w-full overflow-hidden rounded-[3px] border border-outline-ghost bg-background ${
-                    minimizada ? 'aspect-square' : 'aspect-video'
-                  } ${muertos.has(p.id) ? '[&_img]:grayscale [&_video]:grayscale' : ''}`}
-                >
-                  {suyas?.video ? (
-                    <VideoPista pista={suyas.video} espejo={soyYo} />
-                  ) : (
-                    p.avatar && <ImagenAvatar avatar={p.avatar} className="h-full w-full object-contain" />
-                  )}
-                </span>
-                {/* El mismo aro que en la plaza, encima del cuadro (fuera de él): no tapa la cámara */}
-                <BordeHabla id={p.id} activo={!!suyas?.hablando} />
-                {/* Su ficha, como la ve quien mira en su grimorio: en la esquina, sin tapar la cara */}
-                {asiento && ficha && (
-                  <span className="pointer-events-none absolute -bottom-2 -right-2 z-10">
-                    <FichaEnConversacion jugador={asiento} ficha={ficha} pequena={minimizada} />
-                  </span>
-                )}
-              </span>
               <span className={`flex max-w-full items-center gap-1 ${minimizada ? 'text-[0.65rem]' : 'text-sm'}`}>
                 {suyas && !suyas.microfono && (
                   <>
@@ -347,6 +326,28 @@ const VentanaConversacion = ({
                   </>
                 )}
               </span>
+              <span className="relative block w-full">
+                <span
+                  className={`block w-full overflow-hidden rounded-[3px] border border-outline-ghost bg-background ${
+                    minimizada ? 'aspect-square' : 'aspect-video'
+                  } ${muertos.has(p.id) ? '[&_img]:grayscale [&_video]:grayscale' : ''}`}
+                >
+                  {suyas?.video ? (
+                    <VideoPista pista={suyas.video} espejo={soyYo} />
+                  ) : (
+                    p.avatar && <ImagenAvatar avatar={p.avatar} className="h-full w-full object-contain" />
+                  )}
+                </span>
+                {/* El mismo aro que en la plaza, encima del cuadro (fuera de él): no tapa la cámara */}
+                <BordeHabla id={p.id} activo={!!suyas?.hablando} />
+              </span>
+              {/* Su ficha, como la ve quien mira en su grimorio: centrada bajo el cuadro, montando
+                  un poco sobre su borde (sin tapar la cara) */}
+              {asiento && ficha && (
+                <span className={`pointer-events-none relative z-10 ${minimizada ? '-mt-3' : '-mt-6'}`}>
+                  <FichaEnConversacion jugador={asiento} ficha={ficha} pequena={minimizada} />
+                </span>
+              )}
             </li>
           );
         })}

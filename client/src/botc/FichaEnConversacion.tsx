@@ -5,7 +5,7 @@ import type { PersonajeMostrado } from './guiones';
 import type { Alineamiento, Jugador } from './useSala';
 
 /**
- * La ficha de quien está en la conversación privada, pequeña, junto a su cámara: el
+ * La ficha de quien está en la conversación privada, bajo su cámara: el
  * personaje que ve en ella quien mira, y si está muerto. Solo visual: quien la usa
  * dice el personaje con el nombre.
  */
@@ -18,7 +18,7 @@ const FichaEnConversacion = ({
   ficha: { personaje: PersonajeMostrado; alineamiento: Alineamiento | null };
   pequena: boolean;
 }) => (
-  <span aria-hidden="true" className="block" style={{ '--sala-ficha': pequena ? '2rem' : '3.25rem' } as CSSProperties}>
+  <span aria-hidden="true" className="block" style={{ '--sala-ficha': pequena ? '2.75rem' : '4.5rem' } as CSSProperties}>
     <FichaRedonda muerto={jugador.muerto} muertePendiente={jugador.muertePendiente} votoGastado={jugador.votoGastado}>
       <PersonajeEnFicha personaje={ficha.personaje} alineamiento={ficha.alineamiento} />
     </FichaRedonda>
