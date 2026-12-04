@@ -2,10 +2,23 @@
  * La pregunta del Artista en palabras, para enseñarla antes de enviarla
  * («¿Es Paco o Marta el demonio?»), y lo que significa cada respuesta.
  */
-import type { PreguntaPartida } from '../tiposApi/tipos/preguntaPartida/PreguntaPartida';
-import type { QuienPregunta } from '../tiposApi/tipos/preguntaPartida/QuienPregunta';
-import type { RespuestaPregunta } from '../tiposApi/tipos/preguntaPartida/RespuestaPregunta';
-import type { TipoPreguntable } from '../tiposApi/tipos/preguntaPartida/TipoPreguntable';
+import type { PreguntaPartida, QuienPregunta, RespuestaPregunta, TipoPreguntable, TipoPreguntaPartida } from './tipos/preguntaPartida';
+
+/** Lo que cabe en una pregunta libre. */
+export const MAX_PREGUNTA_LIBRE = 300;
+
+/** Cada clase de pregunta, en el orden en que se ofrecen, con cómo se llama. */
+export const PREGUNTAS_PARTIDA: { tipo: TipoPreguntaPartida; nombre: string }[] = [
+  { tipo: 'es', nombre: 'Si unos jugadores son algo' },
+  { tipo: 'enJuego', nombre: 'Si algo está en juego' },
+  { tipo: 'eligio', nombre: 'Si alguien eligió a un jugador de noche' },
+  { tipo: 'entre', nombre: 'Si algo se sienta entre dos jugadores' },
+  { tipo: 'silla', nombre: 'Si algo se sienta en silla par o impar' },
+  { tipo: 'inicial', nombre: 'Si el nombre de algo empieza por una letra' },
+];
+
+/** Los tipos de personaje por los que se puede preguntar. */
+export const TIPOS_PREGUNTABLES = ['townsfolk', 'outsider', 'minion', 'demon'] as const satisfies readonly TipoPreguntable[];
 
 const TIPO_SINGULAR: Record<TipoPreguntable, string> = { townsfolk: 'aldeano', outsider: 'forastero', minion: 'esbirro', demon: 'demonio' };
 const TIPO_PLURAL: Record<TipoPreguntable, string> = { townsfolk: 'aldeanos', outsider: 'forasteros', minion: 'esbirros', demon: 'demonios' };

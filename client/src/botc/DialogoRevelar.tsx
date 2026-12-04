@@ -7,10 +7,10 @@ import { botonSecundario, campo } from './estilos';
 import { describirAsiento } from './nombresAsiento';
 import { identidadDe, useFichas } from './fichas';
 import Interruptor from './Interruptor';
-import type { AccionesRevelacion, Alineamiento, SalaDto } from './useSala';
+import type { AccionesRevelacion, Alineamiento, EstadoSala } from './useSala';
 
 interface DialogoRevelarProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Revela el grimorio (ver AccionesRevelacion). */
   revelar: AccionesRevelacion['empezar'];
   onCerrar: () => void;

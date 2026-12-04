@@ -8,14 +8,14 @@ import { contarBolsa, gruposViajeros, TIPOS_REPARTO, useFichas } from './fichas'
 import type { PersonajeMostrado } from './guiones';
 import PestanasDialogo from './PestanasDialogo';
 import RejillaFichas from './RejillaFichas';
-import type { AccionesBolsa, Distribucion, RepartoDto, ResultadoAccion } from './useSala';
+import type { AccionesBolsa, Distribucion, Reparto, ResultadoAccion } from './useSala';
 
 interface DialogoBolsaProps {
   bolsa: string[];
   /** El reparto de la partida; sus jugadores son los asientos a los que se reparte (sin viajeros). */
   distribucion: Distribucion;
   /** Lo que toca de cada tipo y lo que no cuadra con lo que hay en la bolsa (lo calcula el servidor). */
-  reparto: RepartoDto['bolsa'];
+  reparto: Reparto['bolsa'];
   /** Los NPCs en juego (con el Pope, los aldeanos y forasteros pueden ir repetidos). */
   npcs: string[];
   /** Se pueden repartir los personajes (solo en la preparación); si no, no sale «Asignar personajes». */

@@ -1,17 +1,10 @@
-import type { EtapaNarradorVirtual } from '../tipos/narradorVirtual/EtapaNarradorVirtual';
-import type { IdNarradorVirtual } from '../tipos/narradorVirtual/IdNarradorVirtual';
-import type { TurnoNominacion } from '../tipos/TurnoNominacion';
-
-/** Cuántos jugadores puede tener una partida con narrador virtual. */
-export const JUGADORES_NARRADOR_VIRTUAL = { min: 5, max: 15 } as const;
+import type { TurnoNominacion } from './partida';
 
 /** El narrador virtual de la sala, para todos. */
-export interface NarradorVirtualDto {
+export interface NarradorVirtual {
   id: IdNarradorVirtual;
   /** Su participante (con `rol: 'narrador'` y `virtual`). */
   participante: string;
-  /** Quien lo añadió: el único que puede quitarlo. */
-  creador: string;
   /** Un predeterminado (su id) o el de la sala (GUION_DE_LA_SALA). */
   guion: string;
   jugadores: number;
@@ -26,3 +19,23 @@ export interface NarradorVirtualDto {
   /** Los jugadores listos para pasar a la noche (quien ya ha nominado lo está siempre). */
   listos: string[];
 }
+
+/** Un guion que puede llevar el narrador virtual: uno predeterminado (su id) o el de la sala (GUION_DE_LA_SALA), y con cuántos jugadores se llena su bolsa. */
+export interface GuionNarrable {
+  id: string;
+  nombre: string;
+  jugadores: number[];
+}
+
+/** Por dónde va la partida del narrador virtual. */
+export type EtapaNarradorVirtual =
+  | 'esperandoJugadores'
+  | 'noche'
+  | 'privados'
+  | 'puestaEnComun'
+  | 'nominaciones'
+  | 'violinista'
+  | 'revelando';
+
+/** Los narradores virtuales (quiénes son, en botc/narradoresVirtuales.ts). */
+export type IdNarradorVirtual = 'tontoYTu' | 'jarvis';

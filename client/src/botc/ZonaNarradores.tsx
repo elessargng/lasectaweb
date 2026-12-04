@@ -8,16 +8,16 @@ import CuadroNarrador from './CuadroNarrador';
 import { useFichas } from './fichas';
 import { botonPrincipal, botonSecundario } from './estilos';
 import { ID_SIN_NARRADOR } from './ids';
-import type { AccionesParticipantes, SalaDto, ParticipanteDto, ResultadoAccion } from './useSala';
+import type { AccionesParticipantes, EstadoSala, Participante, ResultadoAccion } from './useSala';
 
 interface ZonaNarradoresProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Hacerse narrador, pedir ver el grimorio y responder a quien lo pide (ver AccionesParticipantes). */
   participantes: Pick<AccionesParticipantes, 'hacerseNarrador' | 'solicitarGrimorio' | 'accesoGrimorio'>;
   /** Para avisar de errores de las acciones. */
   onError: (mensaje: string) => void;
   /** Escribir y conversar con un narrador (lo que se pueda). */
-  contacto?: (participante: ParticipanteDto) => ContactoParticipante | undefined;
+  contacto?: (participante: Participante) => ContactoParticipante | undefined;
   /** Lo que se ve y se oye de cada uno en la plaza. */
   pistas?: Map<string, PistasParticipante>;
   /** Abre el diálogo para añadir un narrador virtual (ver DialogoNarradorVirtual). */

@@ -6,14 +6,13 @@ import { useAriaLive } from './avisosConfig';
 import { botonPrincipal, botonSecundario } from './estilos';
 import { listaFaroles } from './fichas';
 import type { PersonajeMostrado } from './guiones';
-import { asientosElegibles, nombreDeAsiento, textoEleccion } from './despertar';
+import { asientosElegibles, FICHAS_RESPUESTA_GUIADA, nombreDeAsiento, textoEleccion } from './despertar';
 import { BotoneraDespertar, EditorAdjunto, HistorialDespertar, MensajeVisto } from './PiezasDespertar';
-import type { AccionesFaroles, AccionesNoche, DespertarDto, SalaDto } from './useSala';
-import { FICHAS_RESPUESTA_GUIADA } from '../tiposApi/tipos/despertar/FichaDespertar';
+import type { AccionesFaroles, AccionesNoche, DespertarEnCurso, EstadoSala } from './useSala';
 
 interface DespertarJugadorProps {
-  estado: SalaDto;
-  despertar: DespertarDto;
+  estado: EstadoSala;
+  despertar: DespertarEnCurso;
   /** Mis faroles, si soy el demonio (para copiar los que me enseña el narrador); si no, null. */
   faroles: (string | null)[] | null;
   personajes: PersonajeMostrado[];

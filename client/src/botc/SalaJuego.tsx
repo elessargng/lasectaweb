@@ -55,8 +55,8 @@ import {
   privadosPropios,
   puedeEscribirA,
   sinLeerDe,
-  type MensajeChatDto,
-  type SusurroDto,
+  type MensajeChat,
+  type Susurro,
 } from './chat';
 import RepartoPartida from './RepartoPartida';
 import { duracionReloj, RELOJ_TRAS_FIN_MS } from './reloj';
@@ -97,11 +97,11 @@ import { nombreMano } from './formasMano';
 import {
   useSala,
   type FormaMano,
-  type ConfiguracionDto,
-  type DespertarDto,
-  type SalaDto,
-  type HabilidadNocheDto,
-  type ParticipanteDto,
+  type Configuracion,
+  type DespertarEnCurso,
+  type EstadoSala,
+  type HabilidadNoche,
+  type Participante,
   type Recordatorio,
   type AccionesBolsa,
   type AccionesReloj,
@@ -143,10 +143,10 @@ const MENSAJE_CONEXION = {
   error: 'No se pudo entrar en la sala. Recarga la página para intentarlo de nuevo.',
 };
 
-const narradoresDe = (estado: SalaDto) => estado.participantes.filter((p) => p.rol === 'narrador');
+const narradoresDe = (estado: EstadoSala) => estado.participantes.filter((p) => p.rol === 'narrador');
 
 /** A dónde va el foco tras un cambio de narradores: el cuadro de uno mismo, el primero, o el aviso de que no hay. */
-function destinoFoco(estado: SalaDto): string {
+function destinoFoco(estado: EstadoSala): string {
   const narradores = narradoresDe(estado);
   const yo = narradores.find((n) => n.id === estado.yo);
   const destino = yo ?? narradores[0];
@@ -208,7 +208,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     if (avisosActivos[tipo]) setAnuncio(texto);
   };
 
-  const alCambiar = (anterior: SalaDto | null, nuevo: SalaDto) => {
+  const alCambiar = (anterior: EstadoSala | null, nuevo: EstadoSala) => {
     if (!anterior) return;
     // ¿Este cambio viene de una acción propia? (La marca vale para el siguiente cambio.)
     const propia = accionPropiaRef.current;
@@ -315,7 +315,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     }
 
     // Mi personaje: al repartir la bolsa (lo único que me llega de mi ficha), se me dice.
-    const miFicha = (e: SalaDto) => e.plaza.find((a) => a.participanteId === e.yo);
+    const miFicha = (e: EstadoSala) => e.plaza.find((a) => a.participanteId === e.yo);
     const antes = miFicha(anterior);
     const ahora = miFicha(nuevo);
     if (ahora && (ahora.personaje !== antes?.personaje || ahora.alineamiento !== antes?.alineamiento)) {
@@ -430,7 +430,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
 
     // Cambio de narradores: si es fruto de la propia acción y le afecta a uno, el
     // foco va a su cuadro o al aviso de que no hay; si no, se rescata si se pierde.
-    const ids = (e: SalaDto) =>
+    const ids = (e: EstadoSala) =>
       narradoresDe(e)
         .map((p) => p.id)
         .join();
@@ -465,8 +465,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   // Quien ha muerto esta noche (sudario transparente, sin anunciar) ya no cuenta como vivo:
   // no se despierta. Salvo los personajes que actúan precisamente por morir esa noche
   // (el Ravenkeeper, el Sage…, ver actuaAlMorir).
-  const sigueVivo = (a: SalaDto['plaza'][number]) => !a.muerto && !a.muertePendiente;
-  const recordatoriosNoche = (e: SalaDto) => {
+  const sigueVivo = (a: EstadoSala['plaza'][number]) => !a.muerto && !a.muertePendiente;
+  const recordatoriosNoche = (e: EstadoSala) => {
     const actua = (id: string) => {
       const p = guion?.personajes.find((x) => x.id === id);
       return !!p && actuaAlMorir(p);
@@ -526,8 +526,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       },
     };
   };
-  // El despertar guiado (ver HabilidadNocheDto): cómo se dice lo que avisa el servidor
-  const contextoHabilidades = (e: SalaDto): ContextoHabilidades => ({
+  // El despertar guiado (ver HabilidadNoche): cómo se dice lo que avisa el servidor
+  const contextoHabilidades = (e: EstadoSala): ContextoHabilidades => ({
     estado: e,
     porId: personajesGuionPorId,
     indiceRecordatorio: (personaje, texto) =>
@@ -535,7 +535,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   });
   // Listo: se hace solo (y se dice qué). Si no, se abre su despertar (para revisarlo o verlo;
   // los esbirros, el de cada uno)
-  const despertarHabilidad = async (h: HabilidadNocheDto) => {
+  const despertarHabilidad = async (h: HabilidadNoche) => {
     if (h.estado !== 'listo') {
       for (const jugadorId of h.jugadores) await abrirDespertar(jugadorId);
       return;
@@ -548,7 +548,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     anunciar('despertar', enviado ? `${nombre}: enviado ${enviado}.` : `${nombre}: despertado.`);
   };
   // Los despertares guiados que el narrador tiene que revisar, por asiento (ver VentanaDespertar)
-  const revisionesDe = (e: SalaDto) => {
+  const revisionesDe = (e: EstadoSala) => {
     const c = contextoHabilidades(e);
     return new Map(
       e.habilidadesNoche
@@ -580,7 +580,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   // Si el panel de mensajes es el que se ve en la columna de la izquierda (lo que llega, queda leído)
   const chatVisibleRef = useRef(true);
 
-  const alMensaje = (m: MensajeChatDto) => {
+  const alMensaje = (m: MensajeChat) => {
     if (!estado) return;
     // Un privado entre jugadores (solo les llega a los narradores y a los visitantes con grimorio): va a Susurros
     const ajeno = esAjeno(m.canal, estado.yo);
@@ -597,7 +597,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   };
 
   // Un susurro: ondas de un asiento a otro (unos segundos) y, a los demás, quién a quién
-  const alSusurro = (s: SusurroDto) => {
+  const alSusurro = (s: Susurro) => {
     if (!estado) return;
     const desde = estado.plaza.findIndex((a) => a.id === s.desde);
     const hasta = estado.plaza.findIndex((a) => a.id === s.hasta);
@@ -693,7 +693,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     elegirCanal(canal);
     window.setTimeout(() => entradaChatRef.current?.focus(), 0);
   };
-  const mensajePara = (otro: ParticipanteDto) =>
+  const mensajePara = (otro: Participante) =>
     estado && yo && puedeEscribirA(estado, yo, otro) ? () => abrirPrivado(otro.id) : undefined;
 
   const {
@@ -737,7 +737,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   // Los visitantes que ven el grimorio también ven los despertares (solo para leer)
   const veoDespertares = narro || (yo?.rol === 'visitante' && yo.accesoGrimorio === 'concedido');
   const abiertosNarrador = veoDespertares
-    ? wakesAbiertos.map((id) => despertares.find((d) => d.jugador === id)).filter((d): d is DespertarDto => !!d)
+    ? wakesAbiertos.map((id) => despertares.find((d) => d.jugador === id)).filter((d): d is DespertarEnCurso => !!d)
     : [];
   const activoNarrador = abiertosNarrador.some((d) => d.jugador === wakeActivo) ? wakeActivo : (abiertosNarrador[0]?.jugador ?? null);
   const ultimaDelJugador = (jugadorId: string) =>
@@ -897,13 +897,13 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   // Invitar a conversar (a una nueva o a la propia). De día, jugadores y narradores;
   // de noche, el narrador a cualquiera y los jugadores solo al narrador (no ven si ya
   // conversa con otro: su invitación espera). Quien ya está en otra no se puede invitar.
-  const conversa = (p: ParticipanteDto) => p.rol === 'jugador' || p.rol === 'narrador';
+  const conversa = (p: Participante) => p.rol === 'jugador' || p.rol === 'narrador';
   // Con la Institutriz viva: un jugador solo conversa con sus vecinos (tiene que serlo de
   // todos los jugadores de la conversación en la que entra)
   const vecinoDeTodos = (quien: string, con: string[]) =>
     !estado?.institutriz ||
     con.every((id) => id === quien || estado.participantes.find((p) => p.id === id)?.rol !== 'jugador' || sonVecinos(estado, quien, id));
-  const puedeInvitarA = (otro: ParticipanteDto) => {
+  const puedeInvitarA = (otro: Participante) => {
     if (!estado?.video || !yo || yo.id === otro.id) return false;
     if (!conversa(yo) || !conversa(otro)) return false;
     if (noche && yo.rol !== 'narrador' && otro.rol !== 'narrador') return false;
@@ -914,7 +914,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     return !estado.conversaciones.some((c) => c.miembros.includes(otro.id));
   };
   // Pedir unirse a la conversación de alguien (con las mismas reglas que invitar)
-  const puedePedirUnirseA = (otro: ParticipanteDto) => {
+  const puedePedirUnirseA = (otro: Participante) => {
     if (!estado?.video || !yo || yo.id === otro.id) return false;
     if (!conversa(yo) || !conversa(otro)) return false;
     if (noche && yo.rol !== 'narrador') return false;
@@ -922,12 +922,12 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     if (suya && yo.rol === 'jugador' && !vecinoDeTodos(yo.id, suya.miembros)) return false;
     return !!suya && !suya.miembros.includes(yo.id);
   };
-  const pedirUnirseA = async (otro: ParticipanteDto) => {
+  const pedirUnirseA = async (otro: Participante) => {
     const r = await pedirUnirse(otro.id);
     if (!r.ok) setAviso(r.error);
     else anunciar('conversaciones', `Petición enviada para unirte a la conversación de ${otro.nombre}.`);
   };
-  const invitar = async (otro: ParticipanteDto) => {
+  const invitar = async (otro: Participante) => {
     const r = await invitarAConversar(otro.id);
     if (!r.ok) setAviso(r.error);
     else anunciar('conversaciones', `Invitación enviada a ${otro.nombre}.`);
@@ -976,7 +976,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   const puedeSeguir = !!estado?.video && (yo?.rol === 'visitante' || yo?.rol === 'narrador');
   const seguido = siguiendo ? estado?.participantes.find((p) => p.id === siguiendo) : undefined;
   const sigoA = puedeSeguir && seguido?.rol === 'jugador' ? seguido : null;
-  const alternarSeguir = (jugador: ParticipanteDto) => setSiguiendo((s) => (s === jugador.id ? null : jugador.id));
+  const alternarSeguir = (jugador: Participante) => setSiguiendo((s) => (s === jugador.id ? null : jugador.id));
   const dejarDeSeguir = (salvoConversacion?: string) => {
     if (!sigoA) return;
     const suya = estado?.conversaciones.find((c) => c.miembros.includes(sigoA.id));
@@ -1078,7 +1078,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
    */
   // El nombre del botón cambia («Dejar de vigilar a…»), pero no todos los lectores
   // lo releen: se confirma.
-  const alternarVigilar = (otro: ParticipanteDto) => {
+  const alternarVigilar = (otro: Participante) => {
     const vigilaba = vigilados.has(otro.id);
     setVigilados((v) => {
       const nuevos = new Set(v);
@@ -1118,7 +1118,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     }),
     [llamadaBotc, iconosLlamada, preferencias.iconosLlamada],
   );
-  const contacto = (otro: ParticipanteDto): ContactoParticipante | undefined => {
+  const contacto = (otro: Participante): ContactoParticipante | undefined => {
     const onMensaje = mensajePara(otro);
     let conversar: ContactoParticipante['conversar'];
     if (estado?.video && yo?.rol === 'visitante') {
@@ -1586,7 +1586,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     return fallo;
   };
 
-  const configurarPartida = async (cambios: Partial<ConfiguracionDto>) => {
+  const configurarPartida = async (cambios: Partial<Configuracion>) => {
     const r = await preparacion.configurar(cambios);
     if (!r.ok) setAviso(r.error);
   };

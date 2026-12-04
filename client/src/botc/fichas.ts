@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { PersonajeMostrado, Texto } from './guiones';
-import { RECORDATORIO_TEXTO } from '../tiposApi/interfaces/Recordatorio';
-import type { Alineamiento, JugadorDto, Recordatorio } from './useSala';
+import type { Alineamiento, Jugador, Recordatorio } from './useSala';
 
 /**
  * Los personajes en las fichas de la plaza: qué personajes se pueden poner (los
@@ -10,11 +9,16 @@ import type { Alineamiento, JugadorDto, Recordatorio } from './useSala';
  */
 
 /**
- * Recordatorios con texto propio (sin personaje): su «personaje» es este y su
- * texto, el que se escribió, de hasta RECORDATORIO_TEXTO_MAX (van en redondo en
- * una ficha pequeña). Vienen de la API (tiposApi/interfaces/Recordatorio).
+ * El «personaje» de un recordatorio con texto propio (escrito por el narrador, sin
+ * personaje ni icono): su texto es el que se escribió, de hasta RECORDATORIO_TEXTO_MAX.
  */
-export { RECORDATORIO_TEXTO, SALA_RECORDATORIO_TEXTO_MAX as RECORDATORIO_TEXTO_MAX } from '../tiposApi/interfaces/Recordatorio';
+export const RECORDATORIO_TEXTO = '_texto';
+
+export const RECORDATORIO_TEXTO_MAX = 14;
+
+/** El largo máximo de la nota del narrador sobre un jugador. */
+export const NOTA_LARGO_MAX = 500;
+
 export const esRecordatorioTexto = (r: Recordatorio) => r.personaje === RECORDATORIO_TEXTO;
 
 /**
@@ -29,7 +33,6 @@ export const ICONOS_LIBRES = [
 export const ICONO_LIBRE_INICIAL = ICONOS_LIBRES[0].id;
 
 /** El largo máximo de la nota de un asiento. */
-export { SALA_NOTA_LARGO_MAX as NOTA_LARGO_MAX } from '../tiposApi/dto/sala/SalaDto';
 
 /** Los tipos que pueden ir en la ficha de un jugador (no los legendarios ni los lóricos). */
 export const TIPOS_EN_FICHA = ['townsfolk', 'outsider', 'minion', 'demon', 'traveller'];
@@ -125,7 +128,7 @@ export const FichasContexto = createContext<ContextoFichas>({
  * (solo le llegan a quien ve el grimorio) y, con grimorio propio, los anotados.
  */
 export function recordatoriosDeFicha(
-  jugador: JugadorDto,
+  jugador: Jugador,
   anotados: Record<string, Recordatorio[]> | null,
 ): Recordatorio[] {
   return [...(jugador.recordatorios ?? []), ...(anotados?.[jugador.id] ?? [])];
@@ -196,7 +199,7 @@ export const esRecordatorioDeIdentidad = (r: Recordatorio) => !esRecordatorioTex
  * o, sin él, el de su ficha. Solo lo sabe quien ve los recordatorios (el
  * grimorio): a los jugadores no les llegan.
  */
-export function identidadDe(jugador: JugadorDto): { personaje: string | null; porRecordatorio: boolean } {
+export function identidadDe(jugador: Jugador): { personaje: string | null; porRecordatorio: boolean } {
   const r = [...(jugador.recordatorios ?? [])].reverse().find(esRecordatorioDeIdentidad);
   return r ? { personaje: r.personaje, porRecordatorio: true } : { personaje: jugador.personaje, porRecordatorio: false };
 }
@@ -207,7 +210,7 @@ export function identidadDe(jugador: JugadorDto): { personaje: string | null; po
  * Marioneta con la de un aldeano, malvada). Un viajero de verdad (el Aprendiz)
  * es del bando de la habilidad que gana: el de su ficha. null: el de su ficha.
  */
-export function alineamientoReal(jugador: JugadorDto, porId: Map<string, PersonajeMostrado>): Alineamiento | null {
+export function alineamientoReal(jugador: Jugador, porId: Map<string, PersonajeMostrado>): Alineamiento | null {
   if (jugador.alineamiento) return jugador.alineamiento;
   const { personaje, porRecordatorio } = identidadDe(jugador);
   const real = porRecordatorio && personaje ? porId.get(personaje) : undefined;

@@ -1,11 +1,52 @@
-import type { AsientoDiario } from '../../interfaces/diario/AsientoDiario';
-import type { FotoAsiento } from '../../interfaces/diario/FotoAsiento';
-import type { Alineamiento } from '../Alineamiento';
-import type { EnvioDespertar } from '../despertar/EnvioDespertar';
-import type { FichaDespertar } from '../despertar/FichaDespertar';
-import type { TarjetaDespertar } from '../despertar/TarjetaDespertar';
-import type { CausaMuerte } from './CausaMuerte';
-import type { RespuestaPregunta } from '../preguntaPartida/RespuestaPregunta';
+import type { EnvioDespertar, IdFichaDespertar, IdTarjetaDespertar } from './despertar';
+import type { Fase } from './partida';
+import type { RespuestaPregunta } from './preguntaPartida';
+import type { Alineamiento } from './sala';
+
+/**
+ * Un asiento tal como estaba al apuntarlo: su número en la plaza y quien se sentaba
+ * (null: libre); su id y la cuenta de quien se sentaba (no están en los diarios antiguos).
+ */
+export interface AsientoDiario {
+  numero: number;
+  nombre: string | null;
+  id?: string;
+  userId?: string | null;
+}
+
+/** Un asiento de la plaza en un momento de la partida (al anochecer, al amanecer, al terminar). */
+export interface FotoAsiento {
+  /** Su número en la plaza (1, el de las 12). */
+  numero: number;
+  /** Quien se sienta (su nombre en la sala), o null si está libre. */
+  nombre: string | null;
+  /** Su cuenta, si la tiene. */
+  userId: string | null;
+  /** Quien es de verdad (su «Is The …» o su ficha). */
+  personaje: string | null;
+  /** La ficha que lleva, si no es quien es de verdad (el Borracho que se cree Lavandera). */
+  ficha: string | null;
+  alineamiento: Alineamiento | null;
+  muerto: boolean;
+  /** Su id (no está en las partidas guardadas antes). */
+  id?: string;
+  /** Si está envenenado o borracho (no está en las partidas guardadas antes). */
+  droison?: 'envenenado' | 'borracho' | null;
+}
+
+/**
+ * Por qué muere alguien: lo ejecuta la plaza, lo expulsa (un viajero), lo mata el
+ * narrador a mano o lo mata una habilidad (el id del personaje: el demonio, el
+ * Exterminador…).
+ */
+export type CausaMuerte = 'ejecucion' | 'expulsion' | 'narrador' | (string & {});
+
+/** Un hecho del diario, con cuándo pasó. */
+export type EntradaDiario = HechoDiario & {
+  fase: { momento: Fase['momento']; numero: number };
+  /** ms */
+  hora: number;
+};
 
 export type HechoDiario =
   /** Un mensaje en un despertar: del narrador al asiento o del jugador al narrador. `eleccion`: a cuántos le pide elegir. */
@@ -13,8 +54,8 @@ export type HechoDiario =
       tipo: 'despertar';
       asiento: AsientoDiario;
       delNarrador: boolean;
-      ficha: FichaDespertar | null;
-      tarjeta: TarjetaDespertar | null;
+      ficha: IdFichaDespertar | null;
+      tarjeta: IdTarjetaDespertar | null;
       jugadores: AsientoDiario[];
       personajes: string[];
       texto: string | null;
@@ -67,7 +108,6 @@ export type HechoDiario =
       asiento: AsientoDiario;
       personaje: string;
       verdadera: EnvioDespertar;
-      dada: EnvioDespertar;
       droison: 'envenenado' | 'borracho' | null;
     }
   /** El narrador virtual apunta lo que acaba la partida o conviene dejar dicho (CAUSAS_FIN_PARTIDA): de ahí salen los logros. */

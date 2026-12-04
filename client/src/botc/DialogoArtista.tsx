@@ -1,23 +1,17 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { MAX_PREGUNTA_LIBRE } from '../tiposApi/tipos/preguntaPartida/PreguntaPartida';
-import { TIPOS_PREGUNTABLES } from '../tiposApi/tipos/preguntaPartida/TipoPreguntable';
-import { PREGUNTAS_PARTIDA } from '../tiposApi/tipos/preguntaPartida/TipoPreguntaPartida';
-import type { PreguntaPartida } from '../tiposApi/tipos/preguntaPartida/PreguntaPartida';
-import type { QuienPregunta } from '../tiposApi/tipos/preguntaPartida/QuienPregunta';
-import type { RespuestaPregunta } from '../tiposApi/tipos/preguntaPartida/RespuestaPregunta';
-import type { TipoPreguntable } from '../tiposApi/tipos/preguntaPartida/TipoPreguntable';
-import type { TipoPreguntaPartida } from '../tiposApi/tipos/preguntaPartida/TipoPreguntaPartida';
+import { MAX_PREGUNTA_LIBRE, TIPOS_PREGUNTABLES, PREGUNTAS_PARTIDA } from './preguntaPartida';
+import type { PreguntaPartida, QuienPregunta, RespuestaPregunta, TipoPreguntable, TipoPreguntaPartida } from './tipos/preguntaPartida';
 import { describirPreguntaPartida, RESPUESTAS_PREGUNTA } from './preguntaPartida';
 import Dialog from '../components/Dialog';
 import { useAriaLive } from './avisosConfig';
 import { botonPrincipal, botonSecundario, campo } from './estilos';
 import { TIPOS_REPARTO, useFichas } from './fichas';
 import { nombreDeAsiento } from './despertar';
-import type { SalaDto, ResultadoAccion } from './useSala';
+import type { EstadoSala, ResultadoAccion } from './useSala';
 
 interface DialogoArtistaProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Mi asiento: de él se dice «tú». */
   miAsiento: string;
   /** Pregunta libre (Jarvis la entiende); si no, se monta con piezas. */

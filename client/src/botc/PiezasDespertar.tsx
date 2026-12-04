@@ -23,7 +23,7 @@ import { botonPrincipal, botonSecundario, campo } from './estilos';
 import { useElegirEnPlaza } from './elegirEnPlaza';
 import { alineamientoDe, iconoDe } from './fichas';
 import { porTipos, type PersonajeMostrado } from './guiones';
-import type { AccionesNoche, MensajeDespertar, Alineamiento, SalaDto, ResultadoAccion } from './useSala';
+import type { AccionesNoche, MensajeDespertar, Alineamiento, EstadoSala, ResultadoAccion } from './useSala';
 
 const foco = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main';
 const MAX_TEXTO = 200;
@@ -66,7 +66,7 @@ const PersonajeVisto = ({
 
 interface MensajeVistoProps {
   mensaje: MensajeDespertar;
-  estado: SalaDto;
+  estado: EstadoSala;
   personajes: Map<string, PersonajeMostrado>;
   /** En grande: lo último que muestra el narrador al jugador despierto. */
   grande?: boolean;
@@ -115,7 +115,7 @@ export const MensajeVisto = ({ mensaje, estado, personajes, grande = false }: Me
 
 interface HistorialProps {
   mensajes: MensajeDespertar[];
-  estado: SalaDto;
+  estado: EstadoSala;
   personajes: Map<string, PersonajeMostrado>;
   /** id del título que lo nombra. */
   tituloId: string;
@@ -510,7 +510,7 @@ export const EditorAdjunto = ({
 };
 
 interface BotoneraDespertarProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** El narrador: el asiento del despertar al que manda. El jugador: null (va al suyo). */
   jugadorId: string | null;
   /** Todos los personajes del guion. */

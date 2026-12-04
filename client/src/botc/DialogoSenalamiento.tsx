@@ -4,10 +4,10 @@ import Dialog from '../components/Dialog';
 import { useAriaLive } from './avisosConfig';
 import { botonPrincipal, botonSecundario, campo } from './estilos';
 import { datosAsiento, describirAsiento } from './nombresAsiento';
-import { SENALAMIENTO, type AccionesSenalamiento, type SalaDto } from './useSala';
+import { SENALAMIENTO, type AccionesSenalamiento, type EstadoSala } from './useSala';
 
 interface DialogoSenalamientoProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Pide que se señale (ver AccionesSenalamiento). */
   empezar: AccionesSenalamiento['empezar'];
   onCerrar: () => void;

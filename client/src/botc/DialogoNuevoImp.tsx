@@ -5,10 +5,10 @@ import { nombreDeAsiento } from './despertar';
 import { NombreAsiento } from './NombreAsiento';
 import { botonPrincipal, botonSecundario } from './estilos';
 import type { PersonajeMostrado } from './guiones';
-import type { AccionesNoche, SalaDto } from './useSala';
+import type { AccionesNoche, EstadoSala } from './useSala';
 
 interface DialogoNuevoImpProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** El asiento del Imp que se ha elegido a sí mismo (muere esta noche). */
   muere: string;
   porId: Map<string, PersonajeMostrado>;

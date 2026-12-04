@@ -1,15 +1,15 @@
 import { asientoEnFrase, enumerarFrases, fraseDeMensaje, type Envio, type Frase } from './despertar';
 import { textoRecordatorio } from './fichas';
 import type { PersonajeMostrado } from './guiones';
-import type { AvisoHabilidad, EnvioDespertar, SalaDto, HabilidadNocheDto, OpcionDespertar, Registro } from './useSala';
+import type { AvisoHabilidad, EnvioDespertar, EstadoSala, HabilidadNoche, OpcionDespertar, Registro } from './useSala';
 
 /**
- * El despertar guiado del orden de noche (ver tiposApi/dto/despertar/HabilidadNocheDto):
+ * El despertar guiado del orden de noche (ver HabilidadNoche, en tipos/despertar):
  * cómo se dice cada cosa que avisa el servidor. Los nombres de los personajes y
  * de los recordatorios, en el idioma elegido.
  */
 export interface ContextoHabilidades {
-  estado: SalaDto;
+  estado: EstadoSala;
   porId: Map<string, PersonajeMostrado>;
   /** La posición de un recordatorio (por su texto en el original) entre los de su personaje, o -1. */
   indiceRecordatorio: (personaje: string, texto: string) => number;
@@ -104,7 +104,7 @@ export const aEnvio = (e: EnvioDespertar): Envio => ({
 });
 
 /** Lo que pone en la fila del orden de noche, según cómo está. */
-export const ESTADO_HABILIDAD: Record<HabilidadNocheDto['estado'], string> = {
+export const ESTADO_HABILIDAD: Record<HabilidadNoche['estado'], string> = {
   listo: 'Listo',
   falta: 'Falta algo',
   revisar: 'Para revisar',

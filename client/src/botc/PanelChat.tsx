@@ -15,14 +15,14 @@ import {
   sinLeerDe,
   otroDelPrivado,
   privadosPropios,
-  type MensajeChatDto,
+  type MensajeChat,
 } from './chat';
-import type { SalaDto, ParticipanteDto, ResultadoAccion } from './useSala';
+import type { EstadoSala, Participante, ResultadoAccion } from './useSala';
 
 interface PanelChatProps {
-  estado: SalaDto;
-  yo: ParticipanteDto;
-  mensajes: MensajeChatDto[];
+  estado: EstadoSala;
+  yo: Participante;
+  mensajes: MensajeChat[];
   /** La conversación que se ve (un canal), o null: la primera. */
   activo: string | null;
   /** Conversaciones privadas abiertas aunque aún no tengan mensajes. */
@@ -50,7 +50,7 @@ function colorDeAutor(id: string): string {
 }
 
 /** Dos mensajes seguidos de la misma persona (a quien sea, en menos de 5 minutos) van juntos, sin repetir nombre. */
-const vaJunto = (m: MensajeChatDto, anterior: MensajeChatDto | undefined) =>
+const vaJunto = (m: MensajeChat, anterior: MensajeChat | undefined) =>
   !!anterior && anterior.autor === m.autor && anterior.canal === m.canal && m.hora - anterior.hora < 5 * 60 * 1000;
 
 /**

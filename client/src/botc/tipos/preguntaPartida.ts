@@ -1,8 +1,3 @@
-import type { QuienPregunta } from './QuienPregunta';
-
-/** Lo que cabe en una pregunta libre. */
-export const MAX_PREGUNTA_LIBRE = 300;
-
 /**
  * Las preguntas que se pueden montar. Cuentan todos los jugadores, vivos o muertos
  * (y los libres, que también son jugadores); las sillas se cuentan desde la 1, la
@@ -21,3 +16,17 @@ export type PreguntaPartida =
   | { tipo: 'entre'; quien: QuienPregunta; desde: string; hasta: string }
   /** ¿Ha elegido algún bueno a Pepe anoche (o alguna noche)? */
   | { tipo: 'eligio'; quien: QuienPregunta; a: string; cuando: 'anoche' | 'algunaNoche' };
+
+/** De quién se pregunta: un personaje, un tipo de personaje o un bando. */
+export type QuienPregunta =
+  | { por: 'personaje'; personaje: string }
+  | { por: 'tipo'; tipo: TipoPreguntable }
+  | { por: 'alineamiento'; alineamiento: 'bueno' | 'malvado' };
+
+/** «broma»: a quien no es el Artista ni cree serlo, el narrador no le contesta en serio. */
+export type RespuestaPregunta = 'si' | 'no' | 'reformular' | 'broma';
+
+export type TipoPreguntaPartida = PreguntaPartida['tipo'];
+
+/** Los tipos de personaje por los que se puede preguntar. */
+export type TipoPreguntable = 'townsfolk' | 'outsider' | 'minion' | 'demon';

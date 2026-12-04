@@ -9,13 +9,13 @@ import MiniGrimorio, { nombresDeAsientos } from './MiniGrimorio';
 import { nombreDeAsiento } from './despertar';
 import { botonIcono, botonPrincipal, botonSecundario } from './estilos';
 import { alineamientoDe, describirRecordatorio, RECORDATORIO_TEXTO, useFichas } from './fichas';
-import type { AccionesGrimorio, Alineamiento, SalaDto, FichaEnviadaDto, Recordatorio } from './useSala';
+import type { AccionesGrimorio, Alineamiento, EstadoSala, FichaEnviada, Recordatorio } from './useSala';
 
 /** Los personajes que ven el grimorio del narrador: se les envía desde su despertar. */
 export const PERSONAJES_GRIMORIO = ['spy', 'widow'];
 
 /** Una copia del grimorio de ahora, tal como lo ve el narrador. */
-const copiaDelGrimorio = (estado: SalaDto): FichaEnviadaDto[] =>
+const copiaDelGrimorio = (estado: EstadoSala): FichaEnviada[] =>
   estado.plaza.map((a) => ({
     jugadorId: a.id,
     personaje: a.personaje,
@@ -25,7 +25,7 @@ const copiaDelGrimorio = (estado: SalaDto): FichaEnviadaDto[] =>
   }));
 
 interface EnviarGrimorioProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** El asiento al que se envía (quien se sienta en él lo verá). */
   destino: string;
   /** Envía la copia (ver AccionesGrimorio). */
@@ -76,7 +76,7 @@ const EnviarGrimorio = ({ estado, destino, enviar: enviarCopia, onEnviado, onCer
   const numero = ficha ? fichas.indexOf(ficha) + 1 : 0;
   const nombreFicha = ficha ? `asiento ${numero} (${nombres[ficha.jugadorId] ?? ''})` : '';
   const personaje = ficha?.personaje ? todosPorId.get(ficha.personaje) : undefined;
-  const cambiar = (cambio: Partial<FichaEnviadaDto>) =>
+  const cambiar = (cambio: Partial<FichaEnviada>) =>
     setFichas((fs) => fs.map((f) => (f.jugadorId === elegida ? { ...f, ...cambio } : f)));
   const ponerRecordatorio = (r: Omit<Recordatorio, 'id'>) =>
     setFichas((fs) =>

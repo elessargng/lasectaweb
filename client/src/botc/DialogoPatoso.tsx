@@ -4,10 +4,10 @@ import Dialog from '../components/Dialog';
 import { useAriaLive } from './avisosConfig';
 import { nombreDeAsiento } from './despertar';
 import { botonPrincipal, botonSecundario } from './estilos';
-import type { SalaDto, ResultadoAccion } from './useSala';
+import type { EstadoSala, ResultadoAccion } from './useSala';
 
 interface DialogoPatosoProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   miAsiento: string;
   /** Es el Patoso de verdad (su ficha lo dice): tiene que elegir, no puede cancelar. */
   obligado: boolean;

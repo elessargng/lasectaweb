@@ -4,7 +4,7 @@ import { IconoGente, IconoLibroSecreto } from './IconosJuego';
 import ConAyuda from './ConAyuda';
 import { useEffect, useRef, useState } from 'react';
 import { botonIcono } from './estilos';
-import type { ParticipanteDto, Rol } from './useSala';
+import type { Participante, Rol } from './useSala';
 import ImagenAvatar from './ImagenAvatar';
 import VolumenParticipante from './VolumenParticipante';
 
@@ -31,7 +31,7 @@ const Distintivo = ({ tono = 'normal', children }: { tono?: keyof typeof TONOS; 
 );
 
 interface ListaParticipantesProps {
-  participantes: ParticipanteDto[];
+  participantes: Participante[];
   yo: string;
   /** Quienes escuchan una conversación (solo llega a narradores y visitantes): una oreja delante. */
   escuchando: Set<string>;

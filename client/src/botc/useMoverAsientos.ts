@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { idAsaMover } from './ids';
-import type { AccionesParticipantes, JugadorDto, ParticipanteDto } from './useSala';
+import type { AccionesParticipantes, Jugador, Participante } from './useSala';
 
 interface Movimiento {
   /** Asiento del que se coge al jugador. */
@@ -15,8 +15,8 @@ interface Movimiento {
 }
 
 interface Opciones {
-  plaza: JugadorDto[];
-  participantes: ParticipanteDto[];
+  plaza: Jugador[];
+  participantes: Participante[];
   /** La plaza: dentro están los asientos, marcados con data-asiento. */
   plazaRef: RefObject<HTMLElement | null>;
   /** Cambia los asientos (ver AccionesParticipantes). */
@@ -50,7 +50,7 @@ export function useMoverAsientos({ plaza, participantes, plazaRef, asientos, onE
     movimiento && ocupanteDe(movimiento.desde) && plaza.some((a) => a.id === movimiento.hasta) ? movimiento : null;
 
   /** Quién se ve en cada asiento, con el movimiento provisional aplicado. */
-  const ocupanteVisible = (jugador: JugadorDto): string | null => {
+  const ocupanteVisible = (jugador: Jugador): string | null => {
     if (!activo || activo.desde === activo.hasta) return jugador.participanteId;
     if (jugador.id === activo.desde) return ocupanteDe(activo.hasta);
     if (jugador.id === activo.hasta) return ocupanteDe(activo.desde);

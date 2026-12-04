@@ -49,7 +49,7 @@ import DialogoIntercambio from './DialogoIntercambio';
 import DialogoPatoso from './DialogoPatoso';
 import DialogoRegistroEspia from './DialogoRegistroEspia';
 import { useNominacion } from './useNominacion';
-import type { AccionesDia, AccionesGrimorio, AccionesParticipantes, AccionesNarradorVirtual, AccionesPreparacion, AccionesReloj, AccionesRevelacion, AccionesSenalamiento, SalaDto, ParticipanteDto, Recordatorio, ResultadoAccion } from './useSala';
+import type { AccionesDia, AccionesGrimorio, AccionesParticipantes, AccionesNarradorVirtual, AccionesPreparacion, AccionesReloj, AccionesRevelacion, AccionesSenalamiento, EstadoSala, Participante, Recordatorio, ResultadoAccion } from './useSala';
 
 export interface TamanosPlaza {
   avatar: number;
@@ -66,7 +66,7 @@ export interface FocoAsiento {
 const ASIENTOS_MAX = 20;
 
 interface PlazaProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Mostrar en el centro los botones para añadir y eliminar asientos. */
   editando: boolean;
   /** Jugador con grimorio: puede cambiar las fichas en su grimorio. */
@@ -108,7 +108,7 @@ interface PlazaProps {
   /** Reloj del servidor menos el de aquí (ms), para la cuenta atrás. */
   desfaseReloj: number;
   /** Escribir y conversar con quien se sienta (lo que se pueda). */
-  contacto?: (participante: ParticipanteDto) => ContactoParticipante | undefined;
+  contacto?: (participante: Participante) => ContactoParticipante | undefined;
   /** Lo que se ve y se oye de cada uno en la plaza (cámaras, quién habla). */
   pistas: Map<string, PistasParticipante>;
   /** Susurros en curso: ondas de un asiento a otro. */
@@ -141,7 +141,7 @@ interface PlazaProps {
    * Visitantes y narradores: a quién siguen (id) y cómo seguir o dejar de seguir
    * al jugador de una ficha. null si no pueden seguir a nadie.
    */
-  seguimiento: { siguiendo: string | null; onAlternar: (jugador: ParticipanteDto) => void } | null;
+  seguimiento: { siguiendo: string | null; onAlternar: (jugador: Participante) => void } | null;
 }
 
 /**
@@ -506,7 +506,7 @@ const Plaza = ({
   };
 
   // Seguir al jugador de una ficha (no a uno mismo, ni editando asientos o revelando el grimorio)
-  const seguirA = (ocupante: ParticipanteDto | null) => {
+  const seguirA = (ocupante: Participante | null) => {
     if (!seguimiento || editando || estado.revelacion || !ocupante || ocupante.id === estado.yo || ocupante.rol !== 'jugador') return undefined;
     return { siguiendo: seguimiento.siguiendo === ocupante.id, onAlternar: () => seguimiento.onAlternar(ocupante) };
   };

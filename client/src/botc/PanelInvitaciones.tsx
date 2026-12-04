@@ -1,15 +1,15 @@
 import { botonPrincipal, botonSecundario } from './estilos';
 import TeclaAtajo from './TeclaAtajo';
 import type { Atajo } from './atajos';
-import type { ConversacionDto, InvitacionDto, ParticipanteDto } from './useSala';
+import type { Conversacion, Invitacion, Participante } from './useSala';
 
 interface PanelInvitacionesProps {
-  invitaciones: InvitacionDto[];
-  conversaciones: ConversacionDto[];
-  participantes: ParticipanteDto[];
+  invitaciones: Invitacion[];
+  conversaciones: Conversacion[];
+  participantes: Participante[];
   yo: string;
-  onResponder: (invitacion: InvitacionDto, aceptar: boolean) => void;
-  onCancelar: (invitacion: InvitacionDto) => void;
+  onResponder: (invitacion: Invitacion, aceptar: boolean) => void;
+  onCancelar: (invitacion: Invitacion) => void;
   /** La tecla rápida que coge esa llamada entrante (su slot), si tiene. */
   teclaLlamada?: (invitacionId: string) => Atajo | undefined;
   /** Fuera del panel de Charlas, encima de la columna: con borde propio en vez de la línea de separación. */

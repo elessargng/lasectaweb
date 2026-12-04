@@ -8,12 +8,12 @@ import { botonPrincipal, botonSecundario } from './estilos';
 import type { PersonajeMostrado } from './guiones';
 import { ID_TITULO_DESPERTAR } from './ids';
 import { BotoneraDespertar, EditorAdjunto, HistorialDespertar, type Propuesta } from './PiezasDespertar';
-import type { AccionesGrimorio, AccionesNoche, DespertarDto, SalaDto } from './useSala';
+import type { AccionesGrimorio, AccionesNoche, DespertarEnCurso, EstadoSala } from './useSala';
 
 interface VentanaDespertarProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Los despertares que el narrador tiene abiertos en la ventana, en orden. */
-  abiertos: DespertarDto[];
+  abiertos: DespertarEnCurso[];
   /** El que se ve (id de asiento). */
   activo: string;
   /** Asientos con mensajes del jugador que el narrador aún no ha visto. */

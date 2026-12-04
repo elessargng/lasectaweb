@@ -4,16 +4,16 @@ import PersonajeEnFicha from './PersonajeEnFicha';
 import RecordatoriosFicha from './RecordatoriosFicha';
 import { ESCALA_RECORDATORIO } from './FichaRecordatorio';
 import { describirRecordatorio, useFichas } from './fichas';
-import type { SalaDto, FichaEnviadaDto, Recordatorio } from './useSala';
+import type { EstadoSala, FichaEnviada, Recordatorio } from './useSala';
 
 /** El nombre corto de cada asiento: quien se sienta, o «Asiento 3» si está libre. */
-export const nombresDeAsientos = (estado: SalaDto): Record<string, string> =>
+export const nombresDeAsientos = (estado: EstadoSala): Record<string, string> =>
   Object.fromEntries(
     estado.plaza.map((a, i) => [a.id, estado.participantes.find((p) => p.id === a.participanteId)?.nombre ?? `Asiento ${i + 1}`]),
   );
 
 interface MiniGrimorioProps {
-  fichas: FichaEnviadaDto[];
+  fichas: FichaEnviada[];
   /** Los faroles del demonio (ids de personaje): van en el centro. */
   faroles?: string[];
   /** El nombre corto de cada asiento («Ana», o «Asiento 3» si está libre). */

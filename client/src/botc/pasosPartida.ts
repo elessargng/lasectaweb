@@ -1,6 +1,6 @@
 /**
  * Lo que deshace «Deshacer», en palabras: cada caso de uso de la sala que cambia
- * la partida (ver SalaDto.deshacer), como lo que se deshace («la muerte o
+ * la partida (ver EstadoSala.deshacer), como lo que se deshace («la muerte o
  * resurrección»). Lo que no está aquí se dice «la última acción».
  */
 const PASOS: Record<string, string> = {

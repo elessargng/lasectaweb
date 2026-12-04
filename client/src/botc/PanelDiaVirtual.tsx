@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { botonPrincipal, botonSecundario } from './estilos';
-import type { AccionesNarradorVirtual, SalaDto, TurnoVirtual } from './useSala';
+import type { AccionesNarradorVirtual, EstadoSala, TurnoVirtual } from './useSala';
 
 interface PanelDiaVirtualProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Lo que pide en su turno (ver AccionesNarradorVirtual). */
   turno: AccionesNarradorVirtual['turno'];
   onError: (mensaje: string) => void;

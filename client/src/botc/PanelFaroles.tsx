@@ -6,7 +6,7 @@ import DialogoPersonaje from './DialogoPersonaje';
 import { botonIcono, botonPrincipal, botonSecundario } from './estilos';
 import { useFichas } from './fichas';
 import CasillaFarol from './CasillaFarol';
-import type { AccionesFaroles, SalaDto } from './useSala';
+import type { AccionesFaroles, EstadoSala } from './useSala';
 
 interface PanelFarolesProps {
   /**
@@ -17,7 +17,7 @@ interface PanelFarolesProps {
   modo: 'narrador' | 'visitante' | 'jugador' | 'esbirro';
   /** Las 3 casillas (id de personaje o null). */
   faroles: (string | null)[];
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Preparar, ponerse y usar faroles (ver AccionesFaroles). */
   acciones: Pick<AccionesFaroles, 'preparar' | 'poner' | 'usar'>;
   onError: (mensaje: string) => void;

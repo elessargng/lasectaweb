@@ -3,7 +3,7 @@ import { Fragment, useRef, useState } from 'react';
 import { useAriaLive } from './avisosConfig';
 import { botonSecundario } from './estilos';
 import { TIPOS_REPARTO } from './fichas';
-import type { Distribucion, RepartoDto, ResultadoAccion } from './useSala';
+import type { Distribucion, Reparto, ResultadoAccion } from './useSala';
 
 interface RepartoPartidaProps {
   distribucion: Distribucion;
@@ -11,7 +11,7 @@ interface RepartoPartidaProps {
    * Lo que hay y lo que toca (solo el narrador; lo calcula el servidor): en la bolsa
    * mientras se prepara o, en cuanto hay personajes en la plaza, en juego. null para los demás.
    */
-  reparto: RepartoDto['cuenta'] | null;
+  reparto: Reparto['cuenta'] | null;
   /** Da el reparto por bueno aunque no cuadre (su firma). */
   aceptarReparto: (firma: string) => Promise<ResultadoAccion>;
   onError: (mensaje: string) => void;

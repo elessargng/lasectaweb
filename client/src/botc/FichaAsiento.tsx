@@ -23,16 +23,16 @@ import type { PersonajeMostrado } from './guiones';
 import MenuDesplegable, { type OpcionMenu } from './MenuDesplegable';
 import { idFichaNominar, idRevelarFicha } from './ids';
 import { describirAsiento } from './nombresAsiento';
-import type { AccionesDia, AccionesGrimorio, Alineamiento, JugadorDto, ParticipanteDto } from './useSala';
+import type { AccionesDia, AccionesGrimorio, Alineamiento, Jugador, Participante } from './useSala';
 
 interface FichaAsientoProps {
-  jugador: JugadorDto;
+  jugador: Jugador;
   /** Lleva la calavera. */
   marcado: boolean;
   /** Su número en la plaza (1 es el de las 12). */
   numero: number;
   /** Quien está sentado (o se ve sentado, si se le está moviendo), o null. */
-  ocupante: ParticipanteDto | null;
+  ocupante: Participante | null;
   /**
    * - narrador: botón con las opciones de la partida (matar o revivir…).
    * - grimorio: jugador con grimorio; botón para cambiar la ficha en su grimorio

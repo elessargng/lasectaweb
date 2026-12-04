@@ -2,12 +2,12 @@ import { IconoConversar } from './IconosJuego';
 import type { ReactNode } from 'react';
 import { botonSecundario } from './estilos';
 import NombresOyentes from './NombresOyentes';
-import type { ConversacionDto, ParticipanteDto } from './useSala';
+import type { Conversacion, Participante } from './useSala';
 
 interface PanelConversacionesProps {
-  conversaciones: ConversacionDto[];
-  participantes: ParticipanteDto[];
-  yo: ParticipanteDto;
+  conversaciones: Conversacion[];
+  participantes: Participante[];
+  yo: Participante;
   /** Visitantes y narradores: entrar a escuchar una (sin invitación; los jugadores no lo saben). */
   onEscuchar: (conversacionId: string) => void;
   /** Narradores: entrar en una como uno más (se les ve y se les oye). */

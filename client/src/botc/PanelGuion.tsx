@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { IconoLuna, IconoSol } from './IconosJuego';
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ESTADO_HABILIDAD } from './habilidadesNoche';
-import type { HabilidadNocheDto } from './useSala';
+import type { HabilidadNoche } from './useSala';
 import type { Frase } from './despertar';
 import { FraseVista } from './NombreAsiento';
 import { urlDelServidor } from '../utils/api';
@@ -63,7 +63,7 @@ export interface RecordatoriosNoche {
  * está hecha (`manual`), para abrir el despertar normal de quien lleva su ficha.
  */
 export interface DespertarFila {
-  estado: HabilidadNocheDto['estado'] | 'manual';
+  estado: HabilidadNoche['estado'] | 'manual';
   /** Lo que avisa el servidor, ya en frases (con los asientos: ver Frase). */
   avisos: Frase[];
   onPulsar: () => void;

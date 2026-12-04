@@ -2,53 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { notifySessionExpired } from '../utils/session';
 import { API_BOTC } from '../utils/api';
-import type { SalaDto } from '../tiposApi/dto/sala/SalaDto';
-import type { ResultadoAccion } from '../tiposApi/tipos/sala/ResultadoAccion';
-import type { ResultadoBolsaAlAzar } from '../tiposApi/tipos/sala/ResultadoBolsaAlAzar';
-import type { ConfiguracionDto } from '../tiposApi/dto/partida/ConfiguracionDto';
-import type { FichaEnviadaDto } from '../tiposApi/dto/grimorio/FichaEnviadaDto';
-import type { MensajeChatDto } from '../tiposApi/dto/chat/MensajeChatDto';
-import type { SusurroDto } from '../tiposApi/dto/chat/SusurroDto';
-import type { Alineamiento } from '../tiposApi/tipos/Alineamiento';
-import type { GuionNarrable } from '../tiposApi/interfaces/GuionNarrable';
+import type { EstadoSala, ResultadoAccion, ResultadoBolsaAlAzar, FichaEnviada, Alineamiento } from './tipos/sala';
+import type { Configuracion } from './tipos/partida';
+import type { MensajeChat, Susurro } from './tipos/chat';
+import type { GuionNarrable } from './tipos/narradorVirtual';
 import type { GuionResuelto } from './guiones';
 import type { Envio } from './despertar';
 
-// Lo que manda y recibe la API de Clocktower online, descrito por el cliente en tiposApi.
+// Lo que manda y recibe la API de Clocktower online, con los tipos del cliente (botc/tipos).
 // Se reexporta aquí para que la sala lo siga importando de useSala.
-export type { EleccionDespertar } from '../tiposApi/interfaces/despertar/EleccionDespertar';
-export type { MensajeDespertar } from '../tiposApi/interfaces/despertar/MensajeDespertar';
-export type { OpcionDespertar } from '../tiposApi/interfaces/despertar/OpcionDespertar';
-export type { AvisoHabilidad } from '../tiposApi/tipos/despertar/AvisoHabilidad';
-export type { EnvioDespertar } from '../tiposApi/tipos/despertar/EnvioDespertar';
-export type { Registro } from '../tiposApi/tipos/despertar/Registro';
-export type { DespertarDto } from '../tiposApi/dto/despertar/DespertarDto';
-export type { HabilidadNocheDto } from '../tiposApi/dto/despertar/HabilidadNocheDto';
-export type { Recordatorio } from '../tiposApi/interfaces/Recordatorio';
-export type { FichaEnviadaDto } from '../tiposApi/dto/grimorio/FichaEnviadaDto';
-export type { GrimorioEnviadoDto } from '../tiposApi/dto/grimorio/GrimorioEnviadoDto';
-export type { Alineamiento } from '../tiposApi/tipos/Alineamiento';
-export type { JugadorDto } from '../tiposApi/dto/JugadorDto';
-export type { FormaMano } from '../tiposApi/tipos/participante/FormaMano';
-export type { Persona } from '../tiposApi/tipos/participante/Persona';
-export type { Rol } from '../tiposApi/tipos/participante/Rol';
-export type { ParticipanteDto } from '../tiposApi/dto/ParticipanteDto';
-export type { Distribucion } from '../tiposApi/interfaces/partida/Distribucion';
-export type { Fase } from '../tiposApi/interfaces/partida/Fase';
-export type { RegistroVotacion } from '../tiposApi/interfaces/partida/RegistroVotacion';
-export type { ConfiguracionDto } from '../tiposApi/dto/partida/ConfiguracionDto';
-export type { NominacionDto } from '../tiposApi/dto/partida/NominacionDto';
-export type { RelojDto } from '../tiposApi/dto/partida/RelojDto';
-export type { RevelacionDto } from '../tiposApi/dto/partida/RevelacionDto';
-export type { SenalamientoDto } from '../tiposApi/dto/partida/SenalamientoDto';
-export type { VotacionDto } from '../tiposApi/dto/partida/VotacionDto';
-export type { ConversacionDto } from '../tiposApi/dto/sala/ConversacionDto';
-export type { InvitacionDto } from '../tiposApi/dto/sala/InvitacionDto';
-export type { RepartoDto } from '../tiposApi/dto/sala/RepartoDto';
-export type { SalaDto } from '../tiposApi/dto/sala/SalaDto';
-export type { ResultadoAccion } from '../tiposApi/tipos/sala/ResultadoAccion';
-export type { ResultadoBolsaAlAzar } from '../tiposApi/tipos/sala/ResultadoBolsaAlAzar';
-export { SALA_SENALAMIENTO as SENALAMIENTO } from '../tiposApi/dto/partida/SenalamientoDto';
+export type { EleccionDespertar, MensajeDespertar, OpcionDespertar, AvisoHabilidad, EnvioDespertar, Registro, DespertarEnCurso, HabilidadNoche } from './tipos/despertar';
+export type { Recordatorio, FichaEnviada, GrimorioEnviado, Alineamiento, Jugador, FormaMano, Persona, Rol, Participante, Conversacion, Invitacion, Reparto, EstadoSala, ResultadoAccion, ResultadoBolsaAlAzar } from './tipos/sala';
+export type { Distribucion, Fase, RegistroVotacion, Configuracion, Nominacion, Reloj, Revelacion, Senalamiento, Votacion } from './tipos/partida';
+
+/** Los límites de un señalamiento: segundos de la cuenta atrás (10 por defecto) y largo del mensaje. */
+export const SENALAMIENTO = { minSegundos: 3, maxSegundos: 120, defectoSegundos: 10, mensajeMax: 120 };
 
 /** El pase para conectarse al servidor de vídeo. */
 export type PaseVideo = { ok: true; url: string; token: string } | { ok: false; error: string };
@@ -87,27 +55,27 @@ export function useSala(
   perfil: { alias: string; avatar: string },
   avisos: {
     /** Cada estado nuevo junto al anterior, para avisar de cambios. */
-    alCambiar?: (anterior: SalaDto | null, nuevo: SalaDto) => void;
+    alCambiar?: (anterior: EstadoSala | null, nuevo: EstadoSala) => void;
     /** El servidor no deja entrar como invitado con ese nombre: ya lo usa otro. */
     alNombreOcupado?: () => void;
     /** Ha cambiado el guion de la sala (no al entrar, cuando llega el que ya había). */
     alCambiarGuion?: (guion: GuionResuelto | null) => void;
     /** Ha llegado un mensaje de texto (también los propios). */
-    alMensaje?: (mensaje: MensajeChatDto) => void;
+    alMensaje?: (mensaje: MensajeChat) => void;
     /** Dos jugadores se han escrito en privado: las ondas de un asiento al otro. */
-    alSusurro?: (susurro: SusurroDto) => void;
+    alSusurro?: (susurro: Susurro) => void;
     /** El narrador virtual dice algo (para oírlo con la voz del navegador). */
     alVoz?: (texto: string) => void;
   } = {},
 ) {
-  const [estado, setEstado] = useState<SalaDto | null>(null);
+  const [estado, setEstado] = useState<EstadoSala | null>(null);
   const [conexion, setConexion] = useState<SalaConexion>('conectando');
   // El guion de la sala: llega aparte del estado (solo al entrar y cuando cambia).
   const [guion, setGuion] = useState<GuionResuelto | null>(null);
   // Diferencia entre el reloj del servidor y el de aquí (ms), para las cuentas atrás.
   const [desfaseReloj, setDesfaseReloj] = useState(0);
   // Los mensajes de texto que se pueden leer (el historial llega al entrar y se le añaden los nuevos).
-  const [mensajes, setMensajes] = useState<MensajeChatDto[]>([]);
+  const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
   const socketRef = useRef<Socket | null>(null);
   const avisosRef = useRef(avisos);
   const perfilRef = useRef(perfil);
@@ -131,7 +99,7 @@ export function useSala(
     });
     socketRef.current = socket;
 
-    let anterior: SalaDto | null = null;
+    let anterior: EstadoSala | null = null;
     let expulsada = false;
     let guionRecibido = false;
     socket.on('sala:guion', (nuevo: GuionResuelto | null) => {
@@ -139,18 +107,18 @@ export function useSala(
       guionRecibido = true;
       setGuion(nuevo);
     });
-    socket.on('sala:estado', (nuevo: SalaDto) => {
+    socket.on('sala:estado', (nuevo: EstadoSala) => {
       avisosRef.current.alCambiar?.(anterior, nuevo);
       anterior = nuevo;
       setEstado(nuevo);
       setDesfaseReloj(nuevo.ahora - Date.now());
     });
-    socket.on('chat:historial', (lista: MensajeChatDto[]) => setMensajes(lista));
-    socket.on('chat:mensaje', (mensaje: MensajeChatDto) => {
+    socket.on('chat:historial', (lista: MensajeChat[]) => setMensajes(lista));
+    socket.on('chat:mensaje', (mensaje: MensajeChat) => {
       setMensajes((previos) => (previos.some((m) => m.id === mensaje.id) ? previos : [...previos, mensaje]));
       avisosRef.current.alMensaje?.(mensaje);
     });
-    socket.on('sala:susurro', (susurro: SusurroDto) => avisosRef.current.alSusurro?.(susurro));
+    socket.on('sala:susurro', (susurro: Susurro) => avisosRef.current.alSusurro?.(susurro));
     socket.on('sala:voz', ({ texto }: { texto: string }) => avisosRef.current.alVoz?.(texto));
     socket.on('connect', () => {
       expulsada = false;
@@ -525,13 +493,13 @@ export interface AccionesGrimorio {
   nota(jugadorId: string, texto: string): Promise<ResultadoAccion>;
   borrarNota(jugadorId: string): Promise<ResultadoAccion>;
   /** Envía una copia del grimorio (el Espía, la Viuda) a quien se sienta en un asiento. */
-  enviar(jugadorId: string, fichas: FichaEnviadaDto[], faroles: string[]): Promise<ResultadoAccion>;
+  enviar(jugadorId: string, fichas: FichaEnviada[], faroles: string[]): Promise<ResultadoAccion>;
 }
 
 /** Lo que hace el narrador al preparar la partida (ver useSala). */
 export interface AccionesPreparacion {
   /** Los ajustes de la partida (Preferencias > Partida). */
-  configurar(cambios: Partial<ConfiguracionDto>): Promise<ResultadoAccion>;
+  configurar(cambios: Partial<Configuracion>): Promise<ResultadoAccion>;
   /** Carga un guion: uno por defecto o uno importado de un JSON. */
   guion(datos: { predeterminado: string } | { json: string; archivo: string }): Promise<ResultadoAccion>;
   /** El fondo de la sala: el de por defecto, una imagen subida o una de la Biblioteca. */
@@ -607,7 +575,7 @@ export interface AccionesFase {
   amanecer(): Promise<ResultadoAccion>;
   /** La máquina del tiempo: la partida como estaba justo antes del último cambio de fase. */
   volverAtras(): Promise<ResultadoAccion>;
-  /** Deshace lo último que cambió la partida (contesta, en valor, qué paso era: ver SalaDto.deshacer). */
+  /** Deshace lo último que cambió la partida (contesta, en valor, qué paso era: ver EstadoSala.deshacer). */
   deshacer(): Promise<ResultadoAccion>;
   /** Vuelve a la preparación, con las fichas como al principio. */
   limpiarGrimorio(): Promise<ResultadoAccion>;

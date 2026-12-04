@@ -9,7 +9,7 @@ import MenuDesplegable, { type OpcionMenu } from './MenuDesplegable';
 import PanelGuion, { type RecordatoriosNoche } from './PanelGuion';
 import { botonIcono } from './estilos';
 import { aspectoDeGuion, usePredeterminados, type Genero, type GuionResuelto } from './guiones';
-import type { AccionesBolsa, AccionesPreparacion, Distribucion, RepartoDto } from './useSala';
+import type { AccionesBolsa, AccionesPreparacion, Distribucion, Reparto } from './useSala';
 
 interface TituloGuionProps {
   guion: GuionResuelto | null;
@@ -32,7 +32,7 @@ interface TituloGuionProps {
   bolsa: {
     bolsa: string[];
     distribucion: Distribucion;
-    reparto: RepartoDto['bolsa'];
+    reparto: Reparto['bolsa'];
     npcs: string[];
     puedeAsignar: boolean;
     acciones: AccionesBolsa;

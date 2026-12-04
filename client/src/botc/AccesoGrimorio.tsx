@@ -1,11 +1,11 @@
 import { useRef } from 'react';
 import { botonPrincipal, botonSecundario } from './estilos';
 import { idNombreNarrador } from './ids';
-import type { AccionesParticipantes, SalaDto, ParticipanteDto, ResultadoAccion } from './useSala';
+import type { AccionesParticipantes, EstadoSala, Participante, ResultadoAccion } from './useSala';
 
 interface AccesoGrimorioProps {
-  estado: SalaDto;
-  yo: ParticipanteDto;
+  estado: EstadoSala;
+  yo: Participante;
   /** Responde a quien pide ver el grimorio (ver AccionesParticipantes). */
   responderAcceso: AccionesParticipantes['accesoGrimorio'];
   onError: (mensaje: string) => void;
@@ -31,7 +31,7 @@ const AccesoGrimorio = ({ estado, yo, responderAcceso, onError }: AccesoGrimorio
     if (piden.length === 0) return null;
 
     // La fila respondida desaparece: el foco va al título (o, si ya no queda nada, al propio nombre).
-    const responder = async (p: ParticipanteDto, conceder: boolean) => {
+    const responder = async (p: Participante, conceder: boolean) => {
       if (!(await actuar(() => responderAcceso(p.id, conceder)))) return;
       window.setTimeout(() => {
         (tituloRef.current ?? document.getElementById(idNombreNarrador(yo.id)))?.focus();

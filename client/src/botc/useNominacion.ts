@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ID_CUENTA_ATRAS, ID_REINICIAR, idFichaNominar } from './ids';
 import { datosAsiento, describirAsiento } from './nombresAsiento';
-import type { AccionesDia, SalaDto, ResultadoAccion } from './useSala';
+import type { AccionesDia, EstadoSala, ResultadoAccion } from './useSala';
 import type { TrasVotacion } from './PanelNominacion';
 
 interface Opciones {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Las nominaciones y la calavera (ver AccionesDia). */
   dia: AccionesDia;
   onError: (mensaje: string) => void;

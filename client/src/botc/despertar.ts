@@ -15,13 +15,14 @@ import {
 import { IconoCalavera, IconoEspadas, IconoGente, IconoHuella, IconoLuna, IconoMascaras, IconoOjo, IconoPalma, type IconoSala, IconoSinVer } from './IconosJuego';
 import type { PersonajeMostrado } from './guiones';
 import { datosAsiento, describirAsiento } from './nombresAsiento';
-import type { MensajeDespertar, Alineamiento, DespertarDto, EnvioDespertar, SalaDto } from './useSala';
+import type { MensajeDespertar, Alineamiento, DespertarEnCurso, EnvioDespertar, EstadoSala } from './useSala';
+import type { IdFichaDespertar } from './tipos/despertar';
 
 export const NOMBRE_BANDO: Record<Alineamiento, string> = { bueno: 'Bueno', malvado: 'Malvado' };
 
 /**
  * Lo que se puede mandar al despertar a alguien de noche. Es el mismo catálogo
- * que el de la API (tiposApi/tipos/despertar/FichaDespertar.ts y TarjetaDespertar.ts): las fichas las usan el
+ * que el de la API (sus ids, IdFichaDespertar e IdTarjetaDespertar, en tipos/despertar.ts): las fichas las usan el
  * narrador y el jugador despierto; las tarjetas, solo el narrador.
  */
 
@@ -67,6 +68,9 @@ export interface TarjetaDespertar {
   adjunto?: AdjuntoDespertar;
 }
 
+/** Con lo que contesta el jugador a lo que le manda el despertar guiado (si no le pide que elija). */
+export const FICHAS_RESPUESTA_GUIADA: readonly IdFichaDespertar[] = ['entendido', 'personalizado'];
+
 export const TARJETAS_DESPERTAR: TarjetaDespertar[] = [
   { id: 'habilidad', texto: '¿Quieres usar tu habilidad?', Icono: IconoLuna, fondo: 'from-gold-deep to-blood-deep' },
   { id: 'eleccion', texto: 'Haz una elección', Icono: IconoEspadas, fondo: 'from-gold-deep to-blood-deep' },
@@ -95,7 +99,7 @@ export interface Envio {
 export const textoEleccion = (cantidad: number) => `Elige ${cantidad} ${cantidad === 1 ? 'jugador' : 'jugadores'}`;
 
 /** «asiento 3 (Bea)» con mayúscula: así empieza una frase o una línea. */
-export const nombreDeAsiento = (estado: SalaDto, jugadorId: string) => {
+export const nombreDeAsiento = (estado: EstadoSala, jugadorId: string) => {
   const { numero, ocupante } = datosAsiento(estado, jugadorId);
   const texto = numero > 0 ? describirAsiento(numero, ocupante) : 'un asiento que ya no está';
   return texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
@@ -109,7 +113,7 @@ export interface AsientoElegible {
 }
 
 /** Los asientos de la plaza (también los libres: cuentan como jugadores), para elegirlos (se ven con NombreVisto). */
-export const asientosElegibles = (estado: SalaDto): AsientoElegible[] =>
+export const asientosElegibles = (estado: EstadoSala): AsientoElegible[] =>
   estado.plaza.map((a) => ({ id: a.id, nombre: nombreDeAsiento(estado, a.id), jugador: datosAsiento(estado, a.id).ocupante?.nombre ?? null }));
 
 /**
@@ -121,7 +125,7 @@ export type Frase = readonly (string | ParteAsiento)[];
 export type ParteAsiento = Pick<AsientoElegible, 'nombre' | 'jugador'>;
 
 /** Un asiento como trozo de una frase. */
-export const asientoEnFrase = (estado: SalaDto, jugadorId: string): ParteAsiento => ({
+export const asientoEnFrase = (estado: EstadoSala, jugadorId: string): ParteAsiento => ({
   nombre: nombreDeAsiento(estado, jugadorId),
   jugador: datosAsiento(estado, jugadorId).ocupante?.nombre ?? null,
 });
@@ -143,7 +147,7 @@ export const enumerar = (nombres: string[]) =>
  */
 export function fraseDeMensaje(
   m: EnvioDespertar & Partial<Pick<MensajeDespertar, 'eleccion'>>,
-  estado: SalaDto,
+  estado: EstadoSala,
   personajes: Map<string, PersonajeMostrado>,
 ): Frase {
   // «Personalizado»: solo su texto
@@ -164,12 +168,12 @@ export function fraseDeMensaje(
 /** Un mensaje en una frase, para el lector (ver fraseDeMensaje). */
 export const describirMensaje = (
   m: EnvioDespertar & Partial<Pick<MensajeDespertar, 'eleccion'>>,
-  estado: SalaDto,
+  estado: EstadoSala,
   personajes: Map<string, PersonajeMostrado>,
 ): string => paraLector(fraseDeMensaje(m, estado, personajes));
 
 /** Quién manda un mensaje: «Narrador», «Tú» o el asiento del jugador. */
-export const autorDe = (m: MensajeDespertar, estado: SalaDto) =>
+export const autorDe = (m: MensajeDespertar, estado: EstadoSala) =>
   m.autor === 'narrador'
     ? 'Narrador'
     : estado.plaza.find((a) => a.id === m.autor)?.participanteId === estado.yo
@@ -180,4 +184,4 @@ export const autorDe = (m: MensajeDespertar, estado: SalaDto) =>
  * Lo último del despertar es un «Entendido» (del jugador o del narrador): ya está
  * hablado. En la plaza, la luna de su ficha es un pulgar arriba.
  */
-export const esEntendido = (d: DespertarDto) => d.mensajes[d.mensajes.length - 1]?.ficha === 'entendido';
+export const esEntendido = (d: DespertarEnCurso) => d.mensajes[d.mensajes.length - 1]?.ficha === 'entendido';

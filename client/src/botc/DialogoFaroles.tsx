@@ -8,7 +8,7 @@ import { TIPOS_REPARTO, useFichas } from './fichas';
 import type { PersonajeMostrado } from './guiones';
 import CasillaFarol from './CasillaFarol';
 import RejillaFichas from './RejillaFichas';
-import type { AccionesFaroles, JugadorDto } from './useSala';
+import type { AccionesFaroles, Jugador } from './useSala';
 import Interruptor from './Interruptor';
 
 interface DialogoFarolesProps {
@@ -16,7 +16,7 @@ interface DialogoFarolesProps {
   faroles: (string | null)[];
   /** La bolsa y las fichas de la plaza: lo que está en juego («asignado»). */
   bolsa: string[];
-  plaza: JugadorDto[];
+  plaza: Jugador[];
   /** Pone un personaje en una casilla (ver AccionesFaroles). */
   preparar: AccionesFaroles['preparar'];
   onCerrar: () => void;

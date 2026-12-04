@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { nombreDeAsiento, type Frase } from './despertar';
 import { datosAsiento } from './nombresAsiento';
-import type { SalaDto } from './useSala';
+import type { EstadoSala } from './useSala';
 
 /**
  * Un nombre de asiento ya calculado: a la vista, el del jugador sentado (más grande
@@ -21,7 +21,7 @@ export const NombreVisto = ({ nombre, jugador }: { nombre: string; jugador: stri
 };
 
 /** El nombre de un asiento en los despertares (ver NombreVisto). */
-export const NombreAsiento = ({ estado, jugadorId }: { estado: SalaDto; jugadorId: string }) => (
+export const NombreAsiento = ({ estado, jugadorId }: { estado: EstadoSala; jugadorId: string }) => (
   <NombreVisto nombre={nombreDeAsiento(estado, jugadorId)} jugador={datosAsiento(estado, jugadorId).ocupante?.nombre ?? null} />
 );
 
@@ -35,7 +35,7 @@ export const FraseVista = ({ frase }: { frase: Frase }) => (
 );
 
 /** Varios, como enumerar: «Ana, Luis y Bea». */
-export const NombresAsiento = ({ estado, ids }: { estado: SalaDto; ids: readonly string[] }) => (
+export const NombresAsiento = ({ estado, ids }: { estado: EstadoSala; ids: readonly string[] }) => (
   <>
     {ids.map((id, i) => (
       <Fragment key={id}>

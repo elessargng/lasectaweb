@@ -9,10 +9,10 @@ import MenuDesplegable, { type OpcionMenu } from './MenuDesplegable';
 import { botonIcono } from './estilos';
 import { ID_MENU_NARRADOR } from './ids';
 import type { Atajo } from './atajos';
-import type { AccionesFase, AccionesParticipantes, AccionesReloj, AccionesRevelacion, AccionesSenalamiento, SalaDto, ParticipanteDto, ResultadoAccion } from './useSala';
+import type { AccionesFase, AccionesParticipantes, AccionesReloj, AccionesRevelacion, AccionesSenalamiento, EstadoSala, Participante, ResultadoAccion } from './useSala';
 
 interface MenuNarradorProps {
-  estado: SalaDto;
+  estado: EstadoSala;
   /** Pide una acción a la sala (ver `useSala`). */
   /** Lo que el narrador hace con quién está en la sala (ver AccionesParticipantes). */
   participantes: AccionesParticipantes;
@@ -52,8 +52,8 @@ const ELEGIR: Record<
     titulo: string;
     confirmar: string;
     sinCandidatos: string;
-    candidatos: (e: SalaDto) => ParticipanteDto[];
-    detalle?: (e: SalaDto, p: ParticipanteDto) => string;
+    candidatos: (e: EstadoSala) => Participante[];
+    detalle?: (e: EstadoSala, p: Participante) => string;
     /** Lo que se hace con quien se elige. */
     hacer: (participantes: AccionesParticipantes, participanteId: string) => Promise<ResultadoAccion>;
   }

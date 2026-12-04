@@ -1,4 +1,4 @@
-import type { EntradaDiario } from '../tiposApi/tipos/diario/EntradaDiario';
+import type { EntradaDiario } from '../botc/tipos/diario';
 import { API_BOTC, API_WEB, parseApiResponse } from './api';
 
 

@@ -3,7 +3,7 @@ import type { PersonajeMostrado } from './guiones';
 import { datosAsiento } from './nombresAsiento';
 import { anuncioReloj } from './reloj';
 import type { TipoAviso } from './avisosConfig';
-import type { SalaDto, ParticipanteDto, Fase } from './useSala';
+import type { EstadoSala, Participante, Fase } from './useSala';
 
 /**
  * Qué decirle al lector cuando cambia la sala por algo que han hecho otros:
@@ -31,7 +31,7 @@ export const nombreFase = (f: Fase) =>
  * votos que hacen falta, ni el recuento, ni quién vota salvo él, ni las manos de los
  * demás. Los narradores y quien ve el grimorio lo ven todo.
  */
-export function votacionOculta(e: SalaDto): boolean {
+export function votacionOculta(e: EstadoSala): boolean {
   if (!e.nominacion?.privada) return false;
   const yo = e.participantes.find((p) => p.id === e.yo);
   return !(yo?.rol === 'narrador' || (yo?.rol === 'visitante' && yo.accesoGrimorio === 'concedido'));
@@ -45,8 +45,8 @@ export const hacenFalta = (votos: number) => `Hacen falta ${votos === 1 ? '1 vot
  * o la baja (manosVigiladas); aquí no se repite.
  */
 export function avisosDeCambio(
-  anterior: SalaDto,
-  nuevo: SalaDto,
+  anterior: EstadoSala,
+  nuevo: EstadoSala,
   vigilados: Set<string> = new Set(),
   /** Los personajes del guion: para el nombre de una mano que es un personaje. */
   personajes?: Map<string, PersonajeMostrado>,
@@ -54,7 +54,7 @@ export function avisosDeCambio(
   const yo = nuevo.yo;
   const antes = new Map(anterior.participantes.map((p) => [p.id, p]));
   const ahora = new Map(nuevo.participantes.map((p) => [p.id, p]));
-  const narra = (p?: ParticipanteDto) => p?.rol === 'narrador';
+  const narra = (p?: Participante) => p?.rol === 'narrador';
   const avisos: Aviso[] = [];
   const avisa = (tipo: TipoAviso, texto: string) => {
     avisos.push({ tipo, texto });
@@ -113,7 +113,7 @@ export function avisosDeCambio(
     const n = ids.map(nombreDe);
     return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`;
   };
-  const suConversacion = (e: SalaDto, id: string) =>
+  const suConversacion = (e: EstadoSala, id: string) =>
     e.conversaciones.find((c) => c.miembros.includes(id) || c.oyentes.includes(id));
   const miAntes = suConversacion(anterior, yo);
   const miAhora = suConversacion(nuevo, yo);
@@ -187,7 +187,7 @@ export function avisosDeCambio(
   }
 
   // Asientos: quién se sienta y quién se levanta (o se va y lo deja libre).
-  const asientoDe = (e: SalaDto, id: string) => e.plaza.findIndex((a) => a.participanteId === id) + 1;
+  const asientoDe = (e: EstadoSala, id: string) => e.plaza.findIndex((a) => a.participanteId === id) + 1;
   for (const a of anterior.plaza) {
     if (!a.participanteId || a.participanteId === yo || asientoDe(nuevo, a.participanteId)) continue;
     const quien = antes.get(a.participanteId);
@@ -204,7 +204,7 @@ export function avisosDeCambio(
     if (quien) avisa('asientos', `${quien.nombre} se sienta en el asiento ${asientoDe(nuevo, a.participanteId)}.`);
   }
 
-  const forma = (p: ParticipanteDto) => nombreMano(p.formaMano, personajes).toLocaleLowerCase('es');
+  const forma = (p: Participante) => nombreMano(p.formaMano, personajes).toLocaleLowerCase('es');
   // La propia, bajada sola al empezar una nominación por no tener ya voto
   const miMano = { antes: antes.get(yo)?.manoLevantada, ahora: ahora.get(yo)?.manoLevantada };
   const nominacionNueva =
@@ -256,13 +256,13 @@ export function avisosDeCambio(
   // Fichas: quién (o qué asiento) muere, revive o lleva la calavera (al cambiar de
   // fase se quita la calavera: ya se ha dicho que anochece).
   // «Bea» si hay alguien sentado; si no, «la ficha del asiento 3». A uno mismo, «Has muerto».
-  const quien = (e: SalaDto, jugadorId: string) => {
+  const quien = (e: EstadoSala, jugadorId: string) => {
     const { numero, ocupante } = datosAsiento(e, jugadorId);
     return ocupante ? (ocupante.id === yo ? null : ocupante.nombre) : `la ficha del asiento ${numero}`;
   };
   const mayuscula = (t: string) => t.charAt(0).toLocaleUpperCase('es') + t.slice(1);
   const antesAsiento = new Map(anterior.plaza.map((a) => [a.id, a]));
-  const marcado = (e: SalaDto, id: string) => e.calavera?.jugadorId === id;
+  const marcado = (e: EstadoSala, id: string) => e.calavera?.jugadorId === id;
   const seMarca = nuevo.plaza.some((a) => marcado(nuevo, a.id) && !marcado(anterior, a.id));
   // Los muertos que acaban de votar: eso ya lo dice la votación (y que gastan su voto)
   const votacionAntes = anterior.nominacion?.votacion;
@@ -296,7 +296,7 @@ export function avisosDeCambio(
   // Nominación: de qué ficha a qué ficha, la cuenta atrás y el cierre.
   const nomAntes = anterior.nominacion;
   const nomAhora = nuevo.nominacion;
-  const nominacionDe = (e: SalaDto, id: string) => {
+  const nominacionDe = (e: EstadoSala, id: string) => {
     const { numero, ocupante } = datosAsiento(e, id);
     return ocupante ? ocupante.nombre : `el asiento ${numero}`;
   };
@@ -341,7 +341,7 @@ export function avisosDeCambio(
       }
       // Un muerto que vota gasta su único voto: se dice (su vela se apaga)
       // (la Banshee con su habilidad, o con el Voudon vivo, no lo gasta)
-      const gastado = (e: SalaDto) => !!e.plaza.find((a) => a.id === id)?.votoGastado;
+      const gastado = (e: EstadoSala) => !!e.plaza.find((a) => a.id === id)?.votoGastado;
       const gasta = typeof resultado === 'number' && gastado(nuevo) && !gastado(anterior) ? ', gasta su voto' : '';
       // Si su voto no vale 1 (Banshee, Burócrata, Ladrón), se dice cuánto
       const valor = votAhora.valores?.[id];
@@ -374,8 +374,8 @@ export function avisosDeCambio(
 
 /** Las manos que se vigilan: siempre que la levantan o la bajan, para leerlo al momento (assertive). */
 export function manosVigiladas(
-  anterior: SalaDto,
-  nuevo: SalaDto,
+  anterior: EstadoSala,
+  nuevo: EstadoSala,
   vigilados: Set<string>,
   personajes?: Map<string, PersonajeMostrado>,
 ): string[] {

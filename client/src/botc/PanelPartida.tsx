@@ -1,7 +1,7 @@
 import Deslizador from './Deslizador';
 import FondoSala, { type CambioFondo } from './FondoSala';
 import type { MensajesPrivados } from './chat';
-import type { ConfiguracionDto, ResultadoAccion } from './useSala';
+import type { Configuracion, ResultadoAccion } from './useSala';
 import { campo } from './estilos';
 import Interruptor from './Interruptor';
 
@@ -9,9 +9,9 @@ import Interruptor from './Interruptor';
 const SEGUNDOS_POR_FICHA = { min: 0.25, max: 2, paso: 0.25, defecto: 1 };
 
 interface PanelPartidaProps {
-  configuracion: ConfiguracionDto;
+  configuracion: Configuracion;
   /** Pide el cambio al servidor: estos ajustes valen para toda la sala. */
-  onCambiar: (cambios: Partial<ConfiguracionDto>) => void;
+  onCambiar: (cambios: Partial<Configuracion>) => void;
   /** Cambia el fondo de la sala (subida, Biblioteca o el de por defecto). */
   onCambiarFondo: (cambio: CambioFondo) => Promise<ResultadoAccion>;
 }
