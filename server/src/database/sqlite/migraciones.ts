@@ -1029,6 +1029,21 @@ export async function migrar(db: Database): Promise<void> {
       );
     `);
   });
+
+  // Migración 037: los roles de La Biblioteca, solo donde el acceso es por roles
+  //
+  // Los documentos, enlaces y partidas POV guardaban los roles elegidos aunque su
+  // acceso no fuera 'roles' (y una sección, si se cambiaban los roles sin cambiar
+  // el nivel). No se usaban, pero al pasar luego a 'roles' volvían sin que nadie
+  // los eligiera. Desde ahora no se guardan; aquí se vacían los que ya había.
+  await applyMigration('037_biblioteca_roles_solo_por_roles', async (db) => {
+    await db.exec(`
+      UPDATE library_items SET allowedRoles = '[]'
+       WHERE COALESCE(accessLevel, 'all') != 'roles' AND COALESCE(allowedRoles, '[]') != '[]';
+      UPDATE library_sections SET allowedRoles = '[]'
+       WHERE COALESCE(accessLevel, 'all') != 'roles' AND COALESCE(allowedRoles, '[]') != '[]';
+    `);
+  });
 }
 
 /** Aplica una migración si aún no lo está: en una transacción, y la apunta en schema_migrations. */

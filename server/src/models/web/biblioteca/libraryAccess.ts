@@ -104,3 +104,60 @@ export function parseAllowedRoles(raw: unknown): string[] | undefined {
 
   return undefined;
 }
+
+/**
+ * El acceso con que se guarda algo nuevo: 'all' si no se dice, y los roles solo
+ * si el acceso es por roles (en otro nivel no significan nada y, si luego se
+ * pasara a 'roles', volverían sin que nadie los hubiera elegido).
+ */
+export function accesoNuevo(dto: AccessControlled): { accessLevel: LibraryAccessLevel; allowedRoles: string[] } {
+  const accessLevel = dto.accessLevel || 'all';
+  return { accessLevel, allowedRoles: accessLevel === 'roles' ? dto.allowedRoles || [] : [] };
+}
+
+/**
+ * Los cambios de acceso que se guardan: el nivel, si llega, y los roles solo si
+ * el nivel con que queda es 'roles' (si no, se vacían).
+ */
+export function accesoAlCambiar(
+  actual: AccessControlled,
+  cambios: AccessControlled
+): { accessLevel?: LibraryAccessLevel; allowedRoles?: string[] } {
+  const nivel = cambios.accessLevel ?? actual.accessLevel ?? 'all';
+  return { accessLevel: cambios.accessLevel, allowedRoles: nivel === 'roles' ? cambios.allowedRoles : [] };
+}
+
+/** Qué se abre de La Biblioteca fuera del árbol: la descarga de un documento o una partida POV. */
+export type ElementoQueSeAbre = 'documento' | 'partida';
+
+const SIN_ACCESO: Record<ElementoQueSeAbre, { elemento: string; carpeta: string; carpetaSinSesion: string }> = {
+  documento: {
+    elemento: 'No tienes permisos suficientes para descargar este documento.',
+    carpeta: 'No tienes permisos suficientes para acceder a la carpeta que contiene este documento.',
+    carpetaSinSesion: 'No tienes permisos suficientes para acceder a este documento.'
+  },
+  partida: {
+    elemento: 'No tienes permisos suficientes para acceder a esta partida POV.',
+    carpeta: 'No tienes permisos suficientes para acceder a la carpeta que contiene esta partida.',
+    carpetaSinSesion: 'No tienes permisos suficientes para acceder a esta partida.'
+  }
+};
+
+/**
+ * Por qué no puede abrir ese elemento quien tiene ese contexto, o null si puede:
+ * tiene que poder verlo a él y, en cascada, a su carpeta y las de encima.
+ */
+export function motivoSinAcceso(
+  elemento: AccessControlled & { sectionId: string },
+  secciones: LibrarySectionDto[],
+  ctx: AccessContext,
+  que: ElementoQueSeAbre
+): string | null {
+  const textos = SIN_ACCESO[que];
+  const sinSesion = ctx.isAuthenticated ? '' : ' Debes iniciar sesión.';
+  if (!canAccess(elemento, ctx)) return textos.elemento + sinSesion;
+  if (!seccionesVisibles(secciones, ctx).has(elemento.sectionId)) {
+    return ctx.isAuthenticated ? textos.carpeta : textos.carpetaSinSesion + sinSesion;
+  }
+  return null;
+}

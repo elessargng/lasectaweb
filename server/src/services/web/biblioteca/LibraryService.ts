@@ -24,25 +24,32 @@ import type { CreateLinkDto } from '../../../dto/web/biblioteca/CreateLinkDto';
 import type { UpdateLinkDto } from '../../../dto/web/biblioteca/UpdateLinkDto';
 import type { CreatePovMatchDto } from '../../../dto/web/biblioteca/CreatePovMatchDto';
 import type { UpdatePovMatchDto } from '../../../dto/web/biblioteca/UpdatePovMatchDto';
-import type { CambiosEnlaceDto } from '../../../dto/web/biblioteca/CambiosEnlaceDto';
-import { type AccessContext, canAccess, contextoDeAcceso, seccionesVisibles } from '../../../models/web/biblioteca/libraryAccess';
+import type { ArchivoSubidoDto } from '../../../dto/web/biblioteca/ArchivoSubidoDto';
+import { type AccessContext, contextoDeAcceso, motivoSinAcceso } from '../../../models/web/biblioteca/libraryAccess';
+import {
+  cambiosDeDocumento,
+  cambiosDeEnlace,
+  cambiosDePartida,
+  cambiosDeSeccion,
+  comprobarCambioDeSeccion,
+  comprobarDocumentoNuevo,
+  comprobarEnlaceNuevo,
+  comprobarPartidaNueva,
+  comprobarSeccionNueva,
+  comprobarVersionNueva,
+  documentoNuevo,
+  enlaceNuevo,
+  partidaNueva,
+  seccionNueva,
+  versionNueva
+} from '../../../models/web/biblioteca/gestion';
 import { montarArbol } from '../../../models/web/biblioteca/arbol';
-import { prepararPovs } from '../../../models/web/biblioteca/povs';
-import { tipoDeEnlace } from '../../../models/web/biblioteca/youtube';
 import { SeccionBibliotecaModel } from '../../../models/web/biblioteca/SeccionBibliotecaModel';
 import { DocumentoBibliotecaModel } from '../../../models/web/biblioteca/DocumentoBibliotecaModel';
 import { EnlaceBibliotecaModel } from '../../../models/web/biblioteca/EnlaceBibliotecaModel';
 import { PartidaPovModel } from '../../../models/web/biblioteca/PartidaPovModel';
 import { UserModel } from '../../../models/web/usuarios/UserModel';
 import { esAdmin } from '../../../models/web/usuarios/roles';
-
-/** El archivo que sube el middleware de subida (multer). */
-interface ArchivoSubido {
-  filename: string;
-  originalname: string;
-  mimetype: string;
-  size: number;
-}
 
 export class LibraryService {
   private readonly secciones: SeccionBibliotecaModel;
@@ -85,6 +92,17 @@ export class LibraryService {
     }
   }
 
+  /** Que quien lo pide pueda abrir ese elemento: él y, en cascada, su carpeta. */
+  private async exigirAcceso(
+    elemento: LibraryDocumentDto | LibraryPovMatchDto,
+    userId: string | undefined,
+    que: 'documento' | 'partida'
+  ): Promise<void> {
+    const ctx = await this.buildAccessContext(userId);
+    const motivo = motivoSinAcceso(elemento, await this.secciones.todas(), ctx, que);
+    if (motivo) throw new Error(motivo);
+  }
+
   public async getTree(userId?: string): Promise<LibrarySectionDto[]> {
     const ctx = await this.buildAccessContext(userId);
     return montarArbol(
@@ -102,29 +120,13 @@ export class LibraryService {
   // --- GESTIÓN DE SECCIONES ---
   public async createSection(userId: string, dto: CreateSectionDto): Promise<LibrarySectionDto> {
     await this.verifyAdmin(userId);
-
-    if (!dto.name || dto.name.trim() === '') {
-      throw new Error('El nombre de la sección no puede estar vacío.');
+    comprobarSeccionNueva(dto);
+    if (dto.parentId && !(await this.secciones.buscar(dto.parentId))) {
+      throw new Error('La sección padre especificada no existe.');
     }
-
-    if (dto.parentId) {
-      const parent = await this.secciones.buscar(dto.parentId);
-      if (!parent) {
-        throw new Error('La sección padre especificada no existe.');
-      }
-    }
-
-    const accessLevel = dto.accessLevel || 'all';
-    return this.secciones.crear({
-      id: crypto.randomUUID(),
-      name: dto.name.trim(),
-      parentId: dto.parentId || null,
-      position: dto.position ?? 0,
-      accessLevel,
-      allowedRoles: accessLevel === 'roles' ? (dto.allowedRoles || []) : [],
-      icon: dto.icon ? dto.icon.trim() : null
-    });
+    return this.secciones.crear(seccionNueva(dto, crypto.randomUUID()));
   }
+
 
   public async updateSection(userId: string, id: string, dto: UpdateSectionDto): Promise<LibrarySectionDto> {
     await this.verifyAdmin(userId);
@@ -133,25 +135,15 @@ export class LibraryService {
     if (!section) {
       throw new Error('La sección especificada no existe.');
     }
+    comprobarCambioDeSeccion(id, dto);
 
-    if (dto.parentId === id) {
-      throw new Error('Una sección no puede ser su propio padre.');
-    }
-
-    const updated = await this.secciones.modificar(id, {
-      name: dto.name?.trim(),
-      parentId: dto.parentId,
-      position: dto.position,
-      accessLevel: dto.accessLevel,
-      // Si se pasa a un nivel distinto de 'roles', los roles dejan de tener sentido
-      allowedRoles: dto.accessLevel !== undefined && dto.accessLevel !== 'roles' ? [] : dto.allowedRoles,
-      icon: dto.icon === undefined ? undefined : (dto.icon ? dto.icon.trim() : null)
-    });
+    const updated = await this.secciones.modificar(id, cambiosDeSeccion(section, dto));
     if (!updated) {
       throw new Error('No se pudo actualizar la sección.');
     }
     return updated;
   }
+
 
   public async deleteSection(userId: string, id: string): Promise<boolean> {
     await this.verifyAdmin(userId);
@@ -172,47 +164,19 @@ export class LibraryService {
   public async createDocument(
     userId: string,
     dto: CreateDocumentDto,
-    file?: ArchivoSubido
+    file?: ArchivoSubidoDto
   ): Promise<LibraryDocumentDto> {
     await this.verifyAdmin(userId);
-
-    if (!dto.title || dto.title.trim() === '') {
-      throw new Error('El título del documento es obligatorio.');
-    }
-    if (!dto.sectionId) {
-      throw new Error('Debe especificar una sección para el documento.');
-    }
-    if (!file) {
-      throw new Error('Debe subir al menos una versión en archivo para el documento.');
-    }
-    if (!dto.label || dto.label.trim() === '') {
-      throw new Error('Debe especificar una etiqueta para la versión del documento (ej: PDF).');
-    }
-
+    comprobarDocumentoNuevo(dto, file);
     await this.exigirSeccion(dto.sectionId);
 
     const docId = crypto.randomUUID();
-    await this.documentos.crear({
-      id: docId,
-      sectionId: dto.sectionId,
-      title: dto.title.trim(),
-      description: dto.description,
-      position: dto.position ?? 0,
-      accessLevel: dto.accessLevel || 'all',
-      allowedRoles: dto.allowedRoles || []
-    });
-    await this.documentos.crearVersion({
-      id: crypto.randomUUID(),
-      documentId: docId,
-      label: dto.label.trim(),
-      filename: file.filename,
-      originalFilename: file.originalname,
-      mimeType: file.mimetype,
-      fileSize: file.size
-    });
+    await this.documentos.crear(documentoNuevo(dto, docId));
+    await this.documentos.crearVersion(versionNueva(docId, crypto.randomUUID(), dto.label, file!));
 
     return (await this.documentos.buscar(docId))!;
   }
+
 
   public async updateDocument(userId: string, id: string, dto: UpdateDocumentDto): Promise<LibraryDocumentDto> {
     await this.verifyAdmin(userId);
@@ -226,19 +190,13 @@ export class LibraryService {
       await this.exigirSeccion(dto.sectionId);
     }
 
-    const updated = await this.documentos.modificar(id, {
-      sectionId: dto.sectionId,
-      title: dto.title?.trim(),
-      description: dto.description,
-      position: dto.position,
-      accessLevel: dto.accessLevel,
-      allowedRoles: dto.allowedRoles
-    });
+    const updated = await this.documentos.modificar(id, cambiosDeDocumento(doc, dto));
     if (!updated) {
       throw new Error('No se pudo actualizar el documento.');
     }
     return updated;
   }
+
 
   public async deleteDocument(userId: string, id: string): Promise<boolean> {
     await this.verifyAdmin(userId);
@@ -258,32 +216,11 @@ export class LibraryService {
   // --- GESTIÓN DE ENLACES ---
   public async createLink(userId: string, dto: CreateLinkDto): Promise<LibraryLinkDto> {
     await this.verifyAdmin(userId);
-
-    if (!dto.title || dto.title.trim() === '') {
-      throw new Error('El título del enlace es obligatorio.');
-    }
-    if (!dto.url || dto.url.trim() === '') {
-      throw new Error('La dirección URL del enlace es obligatoria.');
-    }
-    if (!dto.sectionId) {
-      throw new Error('Debe especificar una sección para el enlace.');
-    }
-
+    comprobarEnlaceNuevo(dto);
     await this.exigirSeccion(dto.sectionId);
-
-    const url = dto.url.trim();
-    return this.enlaces.crear({
-      id: crypto.randomUUID(),
-      sectionId: dto.sectionId,
-      title: dto.title.trim(),
-      url,
-      ...tipoDeEnlace(url),
-      description: dto.description,
-      position: dto.position ?? 0,
-      accessLevel: dto.accessLevel || 'all',
-      allowedRoles: dto.allowedRoles || []
-    });
+    return this.enlaces.crear(enlaceNuevo(dto, crypto.randomUUID()));
   }
+
 
   public async updateLink(userId: string, id: string, dto: UpdateLinkDto): Promise<LibraryLinkDto> {
     await this.verifyAdmin(userId);
@@ -297,28 +234,13 @@ export class LibraryService {
       await this.exigirSeccion(dto.sectionId);
     }
 
-    const cambios: CambiosEnlaceDto = {
-      sectionId: dto.sectionId,
-      title: dto.title?.trim(),
-      url: dto.url !== undefined ? dto.url.trim() : currentLink.url,
-      linkType: currentLink.linkType,
-      thumbnailUrl: currentLink.thumbnailUrl,
-      description: dto.description,
-      position: dto.position,
-      accessLevel: dto.accessLevel,
-      allowedRoles: dto.allowedRoles
-    };
-    // Si cambia la URL, cambia con ella su tipo (y su miniatura)
-    if (dto.url !== undefined) {
-      Object.assign(cambios, { thumbnailUrl: undefined }, tipoDeEnlace(cambios.url!));
-    }
-
-    const updated = await this.enlaces.modificar(id, cambios);
+    const updated = await this.enlaces.modificar(id, cambiosDeEnlace(currentLink, dto));
     if (!updated) {
       throw new Error('No se pudo actualizar el enlace.');
     }
     return updated;
   }
+
 
   public async deleteLink(userId: string, id: string): Promise<boolean> {
     await this.verifyAdmin(userId);
@@ -337,50 +259,18 @@ export class LibraryService {
     if (!match) {
       throw new Error('La partida POV especificada no existe.');
     }
-
-    const ctx = await this.buildAccessContext(userId);
-    if (!canAccess(match, ctx)) {
-      throw new Error(
-        ctx.isAuthenticated
-          ? 'No tienes permisos suficientes para acceder a esta partida POV.'
-          : 'No tienes permisos suficientes para acceder a esta partida POV. Debes iniciar sesión.'
-      );
-    }
-
-    if (!seccionesVisibles(await this.secciones.todas(), ctx).has(match.sectionId)) {
-      throw new Error(
-        ctx.isAuthenticated
-          ? 'No tienes permisos suficientes para acceder a la carpeta que contiene esta partida.'
-          : 'No tienes permisos suficientes para acceder a esta partida. Debes iniciar sesión.'
-      );
-    }
-
+    await this.exigirAcceso(match, userId, 'partida');
     return match;
   }
 
+
   public async createPovMatch(userId: string, dto: CreatePovMatchDto): Promise<LibraryPovMatchDto> {
     await this.verifyAdmin(userId);
-
-    if (!dto.title || dto.title.trim() === '') {
-      throw new Error('El título de la partida POV es obligatorio.');
-    }
-    if (!dto.sectionId) {
-      throw new Error('Debe especificar una sección para la partida POV.');
-    }
-
+    comprobarPartidaNueva(dto);
     await this.exigirSeccion(dto.sectionId);
-
-    return this.partidas.crear({
-      id: crypto.randomUUID(),
-      sectionId: dto.sectionId,
-      title: dto.title.trim(),
-      description: dto.description,
-      position: dto.position ?? 0,
-      accessLevel: dto.accessLevel || 'all',
-      allowedRoles: dto.allowedRoles || [],
-      povs: prepararPovs(dto.povs || [], () => crypto.randomUUID())
-    });
+    return this.partidas.crear(partidaNueva(dto, crypto.randomUUID(), () => crypto.randomUUID()));
   }
+
 
   public async updatePovMatch(userId: string, id: string, dto: UpdatePovMatchDto): Promise<LibraryPovMatchDto> {
     await this.verifyAdmin(userId);
@@ -394,21 +284,13 @@ export class LibraryService {
       await this.exigirSeccion(dto.sectionId);
     }
 
-    const updated = await this.partidas.modificar(id, {
-      sectionId: dto.sectionId,
-      title: dto.title?.trim(),
-      description: dto.description,
-      position: dto.position,
-      accessLevel: dto.accessLevel,
-      allowedRoles: dto.allowedRoles,
-      povs: dto.povs !== undefined ? prepararPovs(dto.povs, () => crypto.randomUUID()) : undefined
-    });
-
+    const updated = await this.partidas.modificar(id, cambiosDePartida(currentMatch, dto, () => crypto.randomUUID()));
     if (!updated) {
       throw new Error('No se pudo actualizar la partida POV.');
     }
     return updated;
   }
+
 
   public async deletePovMatch(userId: string, id: string): Promise<boolean> {
     await this.verifyAdmin(userId);
@@ -426,32 +308,19 @@ export class LibraryService {
     userId: string,
     documentId: string,
     label: string,
-    file?: ArchivoSubido
+    file?: ArchivoSubidoDto
   ): Promise<LibraryDocumentVersionDto> {
     await this.verifyAdmin(userId);
-
-    if (!file) {
-      throw new Error('Debe adjuntar un archivo para la nueva versión.');
-    }
-    if (!label || label.trim() === '') {
-      throw new Error('Debe especificar una etiqueta para la versión.');
-    }
+    comprobarVersionNueva(label, file);
 
     const doc = await this.documentos.buscar(documentId);
     if (!doc) {
       throw new Error('El documento especificado no existe.');
     }
 
-    return this.documentos.crearVersion({
-      id: crypto.randomUUID(),
-      documentId,
-      label: label.trim(),
-      filename: file.filename,
-      originalFilename: file.originalname,
-      mimeType: file.mimetype,
-      fileSize: file.size
-    });
+    return this.documentos.crearVersion(versionNueva(documentId, crypto.randomUUID(), label, file!));
   }
+
 
   public async deleteVersion(userId: string, id: string): Promise<boolean> {
     await this.verifyAdmin(userId);
@@ -479,24 +348,7 @@ export class LibraryService {
       throw new Error('El documento solicitado no existe.');
     }
 
-    const ctx = await this.buildAccessContext(userId);
-
-    if (!canAccess(doc, ctx)) {
-      throw new Error(
-        ctx.isAuthenticated
-          ? 'No tienes permisos suficientes para descargar este documento.'
-          : 'No tienes permisos suficientes para descargar este documento. Debes iniciar sesión.'
-      );
-    }
-
-    // Cascada restrictiva: la carpeta contenedora y sus ancestros también deben ser visibles
-    if (!seccionesVisibles(await this.secciones.todas(), ctx).has(doc.sectionId)) {
-      throw new Error(
-        ctx.isAuthenticated
-          ? 'No tienes permisos suficientes para acceder a la carpeta que contiene este documento.'
-          : 'No tienes permisos suficientes para acceder a este documento. Debes iniciar sesión.'
-      );
-    }
+    await this.exigirAcceso(doc, userId, 'documento');
 
     const absolutePath = this.documentos.rutaDelArchivo(version.filename);
     if (!absolutePath) {

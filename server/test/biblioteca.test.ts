@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { falso } from './falso';
 import { montarArbol } from '../src/models/web/biblioteca/arbol';
-import { contextoDeAcceso } from '../src/models/web/biblioteca/libraryAccess';
+import { accesoAlCambiar, accesoNuevo, contextoDeAcceso, motivoSinAcceso } from '../src/models/web/biblioteca/libraryAccess';
+import {
+  comprobarCambioDeSeccion,
+  comprobarDocumentoNuevo,
+  comprobarEnlaceNuevo,
+  comprobarPartidaNueva,
+  comprobarSeccionNueva,
+  comprobarVersionNueva,
+  documentoNuevo,
+  enlaceNuevo
+} from '../src/models/web/biblioteca/gestion';
 import { prepararPovs } from '../src/models/web/biblioteca/povs';
 import { idVideoYoutube, tipoDeEnlace } from '../src/models/web/biblioteca/youtube';
 import { LibraryService } from '../src/services/web/biblioteca/LibraryService';
@@ -62,6 +72,42 @@ describe('las reglas de La Biblioteca (models/web/biblioteca)', () => {
       id: 'nuevo', name: 'Ana', sectaUserId: null, initialAlignment: 'bueno', character: 'Chef', characterType: 'aldeano',
       youtubeUrl: VIDEO, youtubeId: 'dQw4w9WgXcQ', position: 0,
     });
+  });
+
+  it('los roles solo se guardan cuando el acceso es por roles, al crear y al cambiar', () => {
+    expect(accesoNuevo({})).toEqual({ accessLevel: 'all', allowedRoles: [] });
+    expect(accesoNuevo({ accessLevel: 'registered', allowedRoles: ['narrador'] })).toEqual({ accessLevel: 'registered', allowedRoles: [] });
+    expect(accesoNuevo({ accessLevel: 'roles', allowedRoles: ['narrador'] })).toEqual({ accessLevel: 'roles', allowedRoles: ['narrador'] });
+
+    const porRoles = { accessLevel: 'roles' as const, allowedRoles: ['narrador'] };
+    expect(accesoAlCambiar(porRoles, {})).toEqual({ accessLevel: undefined, allowedRoles: undefined });
+    expect(accesoAlCambiar(porRoles, { allowedRoles: ['editor'] }).allowedRoles).toEqual(['editor']);
+    expect(accesoAlCambiar(porRoles, { accessLevel: 'all' }).allowedRoles).toEqual([]);
+    expect(accesoAlCambiar({ accessLevel: 'all' }, { allowedRoles: ['editor'] }).allowedRoles).toEqual([]);
+    // De un documento, un enlace o una partida, igual que de una sección
+    expect(documentoNuevo({ title: ' D ', sectionId: 's', label: 'PDF', allowedRoles: ['narrador'] }, 'd')).toMatchObject({ title: 'D', allowedRoles: [] });
+  });
+
+  it('para abrir un documento o una partida hay que poder verlo a él y a su carpeta', () => {
+    const secciones = [seccion('raiz', null, { accessLevel: 'registered' }), seccion('libre', null)];
+    const anonimo = contextoDeAcceso();
+    expect(motivoSinAcceso({ sectionId: 'libre' }, secciones, anonimo, 'documento')).toBeNull();
+    expect(motivoSinAcceso({ sectionId: 'raiz' }, secciones, anonimo, 'documento'))
+      .toBe('No tienes permisos suficientes para acceder a este documento. Debes iniciar sesión.');
+    expect(motivoSinAcceso({ sectionId: 'libre', accessLevel: 'roles', allowedRoles: ['narrador'] }, secciones, contextoDeAcceso(['editor']), 'partida'))
+      .toBe('No tienes permisos suficientes para acceder a esta partida POV.');
+    expect(motivoSinAcceso({ sectionId: 'raiz', accessLevel: 'registered' }, secciones, anonimo, 'partida'))
+      .toBe('No tienes permisos suficientes para acceder a esta partida POV. Debes iniciar sesión.');
+  });
+
+  it('cada elemento nuevo pide lo suyo', () => {
+    expect(() => comprobarSeccionNueva({ name: ' ' })).toThrow('El nombre de la sección');
+    expect(() => comprobarCambioDeSeccion('s', { parentId: 's' })).toThrow('su propio padre');
+    expect(() => comprobarDocumentoNuevo({ title: 'D', sectionId: 's', label: 'PDF' }, undefined)).toThrow('al menos una versión');
+    expect(() => comprobarVersionNueva(' ', { filename: 'a', originalname: 'a', mimetype: 'x', size: 1 })).toThrow('etiqueta');
+    expect(() => comprobarEnlaceNuevo({ title: 'E', url: ' ', sectionId: 's' })).toThrow('URL');
+    expect(() => comprobarPartidaNueva({ title: 'P', povs: [] } as never)).toThrow('sección para la partida POV');
+    expect(enlaceNuevo({ title: 'V', url: ` ${VIDEO} `, sectionId: 's' }, 'e')).toMatchObject({ url: VIDEO, linkType: 'youtube', position: 0 });
   });
 });
 
