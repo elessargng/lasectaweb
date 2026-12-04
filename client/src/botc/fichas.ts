@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { PersonajeMostrado, Texto } from './guiones';
-import { RECORDATORIO_TEXTO } from '@interfaces/botc/Recordatorio';
+import { RECORDATORIO_TEXTO } from '@interfaces/Recordatorio';
 import type { Alineamiento, JugadorDto, Recordatorio } from './useSala';
 
 /**
@@ -12,9 +12,9 @@ import type { Alineamiento, JugadorDto, Recordatorio } from './useSala';
 /**
  * Recordatorios con texto propio (sin personaje): su «personaje» es este y su
  * texto, el que se escribió, de hasta RECORDATORIO_TEXTO_MAX (van en redondo en
- * una ficha pequeña). Vienen del contrato con el servidor (@interfaces/botc/Recordatorio).
+ * una ficha pequeña). Vienen del contrato con el servidor (@interfaces/Recordatorio).
  */
-export { RECORDATORIO_TEXTO, SALA_RECORDATORIO_TEXTO_MAX as RECORDATORIO_TEXTO_MAX } from '@interfaces/botc/Recordatorio';
+export { RECORDATORIO_TEXTO, SALA_RECORDATORIO_TEXTO_MAX as RECORDATORIO_TEXTO_MAX } from '@interfaces/Recordatorio';
 export const esRecordatorioTexto = (r: Recordatorio) => r.personaje === RECORDATORIO_TEXTO;
 
 /**
@@ -29,7 +29,7 @@ export const ICONOS_LIBRES = [
 export const ICONO_LIBRE_INICIAL = ICONOS_LIBRES[0].id;
 
 /** El largo máximo de la nota de un asiento. */
-export { SALA_NOTA_LARGO_MAX as NOTA_LARGO_MAX } from '@dto/botc/sala/SalaDto';
+export { SALA_NOTA_LARGO_MAX as NOTA_LARGO_MAX } from '@dto/sala/SalaDto';
 
 /** Los tipos que pueden ir en la ficha de un jugador (no los legendarios ni los lóricos). */
 export const TIPOS_EN_FICHA = ['townsfolk', 'outsider', 'minion', 'demon', 'traveller'];

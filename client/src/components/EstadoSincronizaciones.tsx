@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { parseApiResponse } from '../utils/api';
+import { API_BOTC, parseApiResponse } from '../utils/api';
 
 /** Cómo fue la última sincronización de algo con Villacuervos (lo da el servidor). */
 interface EstadoSincronizacion {
@@ -24,9 +24,8 @@ const EstadoSincronizaciones = ({ token }: { token: string }) => {
   const [errorConsulta, setErrorConsulta] = useState(false);
 
   useEffect(() => {
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
     let vigente = true;
-    fetch(`${apiUrl}/admin/sincronizaciones`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${API_BOTC}/admin/sincronizaciones`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => parseApiResponse(r))
       .then((datos: EstadoSincronizacion[]) => vigente && setEstados(datos))
       .catch(() => vigente && setErrorConsulta(true));

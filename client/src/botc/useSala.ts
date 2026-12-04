@@ -1,53 +1,54 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { notifySessionExpired } from '../utils/session';
-import type { SalaDto } from '@dto/botc/sala/SalaDto';
-import type { ResultadoAccion } from '@tipos/botc/sala/ResultadoAccion';
-import type { ResultadoBolsaAlAzar } from '@tipos/botc/sala/ResultadoBolsaAlAzar';
-import type { ConfiguracionDto } from '@dto/botc/partida/ConfiguracionDto';
-import type { FichaEnviadaDto } from '@dto/botc/grimorio/FichaEnviadaDto';
-import type { MensajeChatDto } from '@dto/botc/chat/MensajeChatDto';
-import type { SusurroDto } from '@dto/botc/chat/SusurroDto';
-import type { Alineamiento } from '@tipos/botc/Alineamiento';
-import type { GuionNarrable } from '@interfaces/botc/GuionNarrable';
+import { API_BOTC } from '../utils/api';
+import type { SalaDto } from '@dto/sala/SalaDto';
+import type { ResultadoAccion } from '@tipos/sala/ResultadoAccion';
+import type { ResultadoBolsaAlAzar } from '@tipos/sala/ResultadoBolsaAlAzar';
+import type { ConfiguracionDto } from '@dto/partida/ConfiguracionDto';
+import type { FichaEnviadaDto } from '@dto/grimorio/FichaEnviadaDto';
+import type { MensajeChatDto } from '@dto/chat/MensajeChatDto';
+import type { SusurroDto } from '@dto/chat/SusurroDto';
+import type { Alineamiento } from '@tipos/Alineamiento';
+import type { GuionNarrable } from '@interfaces/GuionNarrable';
 import type { GuionResuelto } from './guiones';
 import type { Envio } from './despertar';
 
 // El contrato con el servidor: lo que manda y recibe (@dto, @interfaces y @tipos, en server/src/views).
 // Se reexporta aquí para que la sala lo siga importando de useSala.
-export type { EleccionDespertar } from '@interfaces/botc/despertar/EleccionDespertar';
-export type { MensajeDespertar } from '@interfaces/botc/despertar/MensajeDespertar';
-export type { OpcionDespertar } from '@interfaces/botc/despertar/OpcionDespertar';
-export type { AvisoHabilidad } from '@tipos/botc/despertar/AvisoHabilidad';
-export type { EnvioDespertar } from '@tipos/botc/despertar/EnvioDespertar';
-export type { Registro } from '@tipos/botc/despertar/Registro';
-export type { DespertarDto } from '@dto/botc/despertar/DespertarDto';
-export type { HabilidadNocheDto } from '@dto/botc/despertar/HabilidadNocheDto';
-export type { Recordatorio } from '@interfaces/botc/Recordatorio';
-export type { FichaEnviadaDto } from '@dto/botc/grimorio/FichaEnviadaDto';
-export type { GrimorioEnviadoDto } from '@dto/botc/grimorio/GrimorioEnviadoDto';
-export type { Alineamiento } from '@tipos/botc/Alineamiento';
-export type { JugadorDto } from '@dto/botc/JugadorDto';
-export type { FormaMano } from '@tipos/botc/participante/FormaMano';
-export type { Persona } from '@tipos/botc/participante/Persona';
-export type { Rol } from '@tipos/botc/participante/Rol';
-export type { ParticipanteDto } from '@dto/botc/ParticipanteDto';
-export type { Distribucion } from '@interfaces/botc/partida/Distribucion';
-export type { Fase } from '@interfaces/botc/partida/Fase';
-export type { RegistroVotacion } from '@interfaces/botc/partida/RegistroVotacion';
-export type { ConfiguracionDto } from '@dto/botc/partida/ConfiguracionDto';
-export type { NominacionDto } from '@dto/botc/partida/NominacionDto';
-export type { RelojDto } from '@dto/botc/partida/RelojDto';
-export type { RevelacionDto } from '@dto/botc/partida/RevelacionDto';
-export type { SenalamientoDto } from '@dto/botc/partida/SenalamientoDto';
-export type { VotacionDto } from '@dto/botc/partida/VotacionDto';
-export type { ConversacionDto } from '@dto/botc/sala/ConversacionDto';
-export type { InvitacionDto } from '@dto/botc/sala/InvitacionDto';
-export type { RepartoDto } from '@dto/botc/sala/RepartoDto';
-export type { SalaDto } from '@dto/botc/sala/SalaDto';
-export type { ResultadoAccion } from '@tipos/botc/sala/ResultadoAccion';
-export type { ResultadoBolsaAlAzar } from '@tipos/botc/sala/ResultadoBolsaAlAzar';
-export { SALA_SENALAMIENTO as SENALAMIENTO } from '@dto/botc/partida/SenalamientoDto';
+export type { EleccionDespertar } from '@interfaces/despertar/EleccionDespertar';
+export type { MensajeDespertar } from '@interfaces/despertar/MensajeDespertar';
+export type { OpcionDespertar } from '@interfaces/despertar/OpcionDespertar';
+export type { AvisoHabilidad } from '@tipos/despertar/AvisoHabilidad';
+export type { EnvioDespertar } from '@tipos/despertar/EnvioDespertar';
+export type { Registro } from '@tipos/despertar/Registro';
+export type { DespertarDto } from '@dto/despertar/DespertarDto';
+export type { HabilidadNocheDto } from '@dto/despertar/HabilidadNocheDto';
+export type { Recordatorio } from '@interfaces/Recordatorio';
+export type { FichaEnviadaDto } from '@dto/grimorio/FichaEnviadaDto';
+export type { GrimorioEnviadoDto } from '@dto/grimorio/GrimorioEnviadoDto';
+export type { Alineamiento } from '@tipos/Alineamiento';
+export type { JugadorDto } from '@dto/JugadorDto';
+export type { FormaMano } from '@tipos/participante/FormaMano';
+export type { Persona } from '@tipos/participante/Persona';
+export type { Rol } from '@tipos/participante/Rol';
+export type { ParticipanteDto } from '@dto/ParticipanteDto';
+export type { Distribucion } from '@interfaces/partida/Distribucion';
+export type { Fase } from '@interfaces/partida/Fase';
+export type { RegistroVotacion } from '@interfaces/partida/RegistroVotacion';
+export type { ConfiguracionDto } from '@dto/partida/ConfiguracionDto';
+export type { NominacionDto } from '@dto/partida/NominacionDto';
+export type { RelojDto } from '@dto/partida/RelojDto';
+export type { RevelacionDto } from '@dto/partida/RevelacionDto';
+export type { SenalamientoDto } from '@dto/partida/SenalamientoDto';
+export type { VotacionDto } from '@dto/partida/VotacionDto';
+export type { ConversacionDto } from '@dto/sala/ConversacionDto';
+export type { InvitacionDto } from '@dto/sala/InvitacionDto';
+export type { RepartoDto } from '@dto/sala/RepartoDto';
+export type { SalaDto } from '@dto/sala/SalaDto';
+export type { ResultadoAccion } from '@tipos/sala/ResultadoAccion';
+export type { ResultadoBolsaAlAzar } from '@tipos/sala/ResultadoBolsaAlAzar';
+export { SALA_SENALAMIENTO as SENALAMIENTO } from '@dto/partida/SenalamientoDto';
 
 /** El pase para conectarse al servidor de vídeo. */
 export type PaseVideo = { ok: true; url: string; token: string } | { ok: false; error: string };
@@ -59,7 +60,6 @@ export type PaseVideo = { ok: true; url: string; token: string } | { ok: false; 
  */
 export type SalaConexion = 'conectando' | 'conectada' | 'reconectando' | 'expulsada' | 'expulsadaPorNarrador' | 'error';
 
-const API_URL: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
 const CLIENTE_KEY = 'sala:cliente';
 
 /** Id de esta pestaña para recuperar el sitio en la sala si se recarga o se corta. */
@@ -117,7 +117,7 @@ export function useSala(
   });
 
   useEffect(() => {
-    const url = new URL(API_URL, window.location.href);
+    const url = new URL(API_BOTC, window.location.href);
     const socket = io(url.origin, {
       path: `${url.pathname.replace(/\/$/, '')}/socket.io`,
       // Se evalúa en cada (re)conexión: así lleva el perfil vigente.

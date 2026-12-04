@@ -2,10 +2,10 @@
  * La pregunta del Artista en palabras, para enseñarla antes de enviarla
  * («¿Es Paco o Marta el demonio?»), y lo que significa cada respuesta.
  */
-import type { PreguntaPartida } from '@tipos/botc/preguntaPartida/PreguntaPartida';
-import type { QuienPregunta } from '@tipos/botc/preguntaPartida/QuienPregunta';
-import type { RespuestaPregunta } from '@tipos/botc/preguntaPartida/RespuestaPregunta';
-import type { TipoPreguntable } from '@tipos/botc/preguntaPartida/TipoPreguntable';
+import type { PreguntaPartida } from '@tipos/preguntaPartida/PreguntaPartida';
+import type { QuienPregunta } from '@tipos/preguntaPartida/QuienPregunta';
+import type { RespuestaPregunta } from '@tipos/preguntaPartida/RespuestaPregunta';
+import type { TipoPreguntable } from '@tipos/preguntaPartida/TipoPreguntable';
 
 const TIPO_SINGULAR: Record<TipoPreguntable, string> = { townsfolk: 'aldeano', outsider: 'forastero', minion: 'esbirro', demon: 'demonio' };
 const TIPO_PLURAL: Record<TipoPreguntable, string> = { townsfolk: 'aldeanos', outsider: 'forasteros', minion: 'esbirros', demon: 'demonios' };

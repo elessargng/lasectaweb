@@ -15,9 +15,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
-      "@dto/*": ["../server/src/views/dto/*"],
-      "@interfaces/*": ["../server/src/views/interfaces/*"],
-      "@tipos/*": ["../server/src/views/tipos/*"]
+      "@dto/*": ["../backend-botc/src/views/dto/*"],
+      "@interfaces/*": ["../backend-botc/src/views/interfaces/*"],
+      "@tipos/*": ["../backend-botc/src/views/tipos/*"]
     },
 
     /* Linting */

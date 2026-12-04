@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { parseApiResponse } from '../utils/api';
+import { API_BOTC, parseApiResponse } from '../utils/api';
 import { KEY_ANTIGUA as KEY_ATAJOS, type AccionAtajo, type Atajo } from './atajos';
 import type { GestosAsignados } from './gestos';
 import { KEY_ANTIGUA as KEY_AVISOS, type AvisosActivos } from './avisosConfig';
@@ -43,12 +43,11 @@ export interface PerfilConfiguracion {
 
 export const NOMBRE_PERFIL_MAX = 40;
 
-const API_URL: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
 /** Lo que se espera desde el último cambio antes de guardarlo (los deslizadores cambian muy seguido). */
 const ESPERA_GUARDADO = 800;
 
 const pedir = <T>(token: string, ruta: string, metodo = 'GET', cuerpo?: unknown, keepalive = false) =>
-  fetch(`${API_URL}${ruta}`, {
+  fetch(`${API_BOTC}${ruta}`, {
     method: metodo,
     keepalive,
     headers: { Authorization: `Bearer ${token}`, ...(cuerpo ? { 'Content-Type': 'application/json' } : {}) },

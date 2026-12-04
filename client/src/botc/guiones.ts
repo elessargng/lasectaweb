@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_BOTC } from '../utils/api';
 
 /**
  * Guiones de la sala, en el cliente: solo presentación. El servidor
@@ -289,14 +290,13 @@ export function etiquetaIdioma(idioma: Idioma): string {
     : idioma.nombre;
 }
 
-const API_URL: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
 let predeterminadosCache: Promise<GuionPredeterminado[]> | null = null;
 
 /** Los guiones por defecto (se piden una vez por página). */
 export function usePredeterminados(): GuionPredeterminado[] | null {
   const [lista, setLista] = useState<GuionPredeterminado[] | null>(null);
   useEffect(() => {
-    predeterminadosCache ??= fetch(`${API_URL}/guiones/predeterminados`)
+    predeterminadosCache ??= fetch(`${API_BOTC}/guiones/predeterminados`)
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => {
         predeterminadosCache = null; // se reintentará la próxima vez
@@ -317,7 +317,7 @@ let idiomasCache: Promise<Idioma[]> | null = null;
 export function useIdiomas(): Idioma[] {
   const [lista, setLista] = useState<Idioma[]>([IDIOMA_ORIGINAL]);
   useEffect(() => {
-    idiomasCache ??= fetch(`${API_URL}/idiomas`)
+    idiomasCache ??= fetch(`${API_BOTC}/idiomas`)
       .then((r) => (r.ok ? (r.json() as Promise<Idioma[]>) : Promise.reject(new Error(String(r.status)))))
       .catch(() => {
         idiomasCache = null; // se reintentará la próxima vez
@@ -341,7 +341,7 @@ function pedirTraducciones(id: string, genero: Genero): Promise<void> {
   const clave = claveTraducciones(id, genero);
   let peticion = traduccionesPedidas.get(clave);
   if (!peticion) {
-    peticion = fetch(`${API_URL}/idiomas/${encodeURIComponent(id)}/traducciones?genero=${genero}`)
+    peticion = fetch(`${API_BOTC}/idiomas/${encodeURIComponent(id)}/traducciones?genero=${genero}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { idioma: Idioma; traducciones: TraduccionPersonaje[] }) => {
         traduccionesCargadas.set(clave, {

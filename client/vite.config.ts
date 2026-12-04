@@ -3,8 +3,8 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // El cliente solo conoce del servidor el contrato de su API: lo que envía y recibe
-// Clocktower online (server/src/views: dto, interfaces y tipos, con sus constantes; nada del dominio).
-const contrato = (carpeta: string) => fileURLToPath(new URL('../server/src/views/' + carpeta, import.meta.url))
+// Clocktower online (backend-botc/src/views: dto, interfaces y tipos, con sus constantes; nada del dominio).
+const contrato = (carpeta: string) => fileURLToPath(new URL('../backend-botc/src/views/' + carpeta, import.meta.url))
 const CONTRATO = ['dto', 'interfaces', 'tipos'] as const
 
 // https://vite.dev/config/
