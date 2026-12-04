@@ -266,4 +266,20 @@ describe('arquitectura', () => {
     });
   });
 
+  /**
+   * La web y Clocktower online son dos servidores: lo que uno necesita del otro lo pide
+   * por su API, y lo que comparten está en el paquete común (@lasecta/backend-comun).
+   */
+  it('el servidor solo usa lo suyo (src) y el paquete común: nada de la web (backend-web)', () => {
+    const todos = fs.readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => f.split(path.sep).join('/'));
+    const fuera = todos.flatMap((f) => {
+      const texto = fs.readFileSync(path.join(SRC, f), 'utf8');
+      const salen = importsDe(f).filter((i) => i.startsWith('../'));
+      const paquetes = [...texto.matchAll(/(?:from|import)\s*\(?\s*'(@lasecta\/[^/']+)/g)].map((m) => m[1]).filter((p) => p !== '@lasecta/backend-comun');
+      return [...salen, ...paquetes].map((i) => `${f} -> ${i}`);
+    });
+    expect(fuera).toEqual([]);
+  });
 });

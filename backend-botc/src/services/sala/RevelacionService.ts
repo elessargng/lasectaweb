@@ -7,7 +7,7 @@ import { USOS_REVELACION, type UsoRevelacion, PERMISOS } from '../../models/sala
 /**
  * Los casos de uso del final de la partida: el narrador revela el grimorio (quién
  * gana y lo que ha pasado) y va dando la vuelta a las fichas. Las reglas están en
- * la partida (Partida.revelarGrimorio) y en models/botc/partida/Revelacion. Si cambia,
+ * la partida (Partida.revelarGrimorio) y en models/partida/Revelacion. Si cambia,
  * avisa para que la sala se mande a todos.
  */
 export class RevelacionService {

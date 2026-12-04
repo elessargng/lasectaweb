@@ -1,6 +1,6 @@
 /**
  * Los recordatorios y las notas del grimorio.
- * Lo que viaja al cliente tiene su copia en el contrato (views/{dto,interfaces,tipos,constantes}/botc, ver views/botc/contrato.ts).
+ * Lo que viaja al cliente tiene su copia en el contrato (views/{dto,interfaces,tipos}, ver views/contrato.ts).
  */
 
 /** El largo máximo de la nota del narrador sobre un jugador. */

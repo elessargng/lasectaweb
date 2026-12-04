@@ -9,7 +9,7 @@ import type { BorradorFichaDto } from '../../dto/sala/BorradorFichaDto';
 /**
  * Los casos de uso del grimorio del narrador: las fichas (personaje, alineamiento,
  * vida, voto), los recordatorios, las notas y enviarlo a un jugador. Las reglas
- * están en models/botc/partida/Grimorio (y en la partida, enviarlo). Si cambia, avisa
+ * están en models/partida/Grimorio (y en la partida, enviarlo). Si cambia, avisa
  * para que la sala se mande a todos.
  */
 export class GrimorioService {

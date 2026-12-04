@@ -8,7 +8,7 @@ import type { CambioAsientosDto } from '../../dto/sala/CambioAsientosDto';
 /**
  * Los casos de uso de quién está en la sala y dónde: el nombre, el avatar, la mano,
  * los asientos, los papeles (narrador, jugador, visitante) y quién ve el grimorio.
- * Las reglas están en models/botc/sala (Participantes, Sala) y en la partida (la mano, el
+ * Las reglas están en models/sala (Participantes, Sala) y en la partida (la mano, el
  * acceso al grimorio). Si cambia, avisa para que la sala se mande a todos.
  */
 export class ParticipantesService {

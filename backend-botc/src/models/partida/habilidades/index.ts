@@ -25,7 +25,7 @@ const deNoche = (...personajes: DefinicionPersonaje[]): HabilidadNocturna[] => p
 /**
  * Todas las habilidades de noche hechas, una por personaje (Esbirros y Demonios,
  * la información de los malvados, como dos más). Un personaje nuevo con la suya es
- * un archivo más y una línea aquí (ver models/botc/personajes).
+ * un archivo más y una línea aquí (ver models/personajes).
  */
 const HABILIDADES: readonly HabilidadNocturna[] = [
   esbirros,

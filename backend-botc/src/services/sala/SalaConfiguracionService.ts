@@ -9,7 +9,7 @@ export class ConfiguracionError extends Error {}
 
 /**
  * La configuración de la sala de cada usuario: la que tiene puesta y sus perfiles
- * con nombre (ver models/botc/sala/configuracion: qué se guarda y cuánto).
+ * con nombre (ver models/sala/configuracion: qué se guarda y cuánto).
  */
 export class SalaConfiguracionService {
   private readonly configuracion: ConfiguracionSalaModel;

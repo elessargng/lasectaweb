@@ -7,7 +7,7 @@ import { USOS_FASE, type UsoFase, PERMISOS } from '../../models/sala/usos/fase';
  * Los casos de uso del paso de las fases: anochecer, amanecer, limpiar el
  * grimorio para empezar otra vez y la máquina del tiempo (deshacer lo último, o
  * volver a antes del último cambio de fase; ver Historia). Las reglas están en la
- * partida (models/botc/partida). Si cambia, avisa para que la sala se mande a todos.
+ * partida (models/partida). Si cambia, avisa para que la sala se mande a todos.
  */
 export class FaseService {
   private readonly usos: UsosSala<UsoFase>;

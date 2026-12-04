@@ -6,7 +6,7 @@ import { USOS_SENALAMIENTO, type UsoSenalamiento, type PeticionSenalamiento, PER
 /**
  * Los casos de uso de los señalamientos (también el de Lil' Monsta): el narrador
  * los empieza y los quita, y los jugadores que señalan eligen. Las reglas están en
- * la partida (Partida.empezarSenalamiento, senalar) y en models/botc/partida/Senalamientos.
+ * la partida (Partida.empezarSenalamiento, senalar) y en models/partida/Senalamientos.
  * Si cambia, avisa para que la sala se mande a todos.
  */
 export class SenalamientoService {

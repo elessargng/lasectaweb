@@ -12,7 +12,7 @@
  * tokens distintos, así que quien consiga un sello ajeno podrá destruir ese
  * voto pero no apropiarse del turno de quien lo emitió.
  *
- * Debe mantenerse en paralelo con server/src/utils/ledger.ts: el diccionario y
+ * Debe mantenerse en paralelo con backend-web/src/models/plaza/ledger.ts: el diccionario y
  * el método de derivación son un contrato entre ambos.
  */
 

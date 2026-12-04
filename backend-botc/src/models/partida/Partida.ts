@@ -121,7 +121,7 @@ export class Partida {
     droison: (jugador) => this.reglas.droison(jugador),
     azar: this.entorno.azar,
   };
-  /** Las reglas de los personajes (ver models/botc/personajes); el final de la partida también les pregunta. */
+  /** Las reglas de los personajes (ver models/personajes); el final de la partida también les pregunta. */
   readonly reglas = new Reglas(this.contextoReglas);
   /** Las nominaciones y votaciones del día (y quién tiene la palabra). */
   readonly nominaciones = new Nominaciones({

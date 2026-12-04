@@ -15,7 +15,7 @@ const ERROR_REPETIDOS = 'Solo con el Pope puede haber aldeanos o forasteros repe
 
 /**
  * Lo que un personaje cambia de la bolsa: datos, no código. Cada personaje que la
- * cambia lo declara en su archivo de models/botc/personajes (ver PODERES_BOLSA).
+ * cambia lo declara en su archivo de models/personajes (ver PODERES_BOLSA).
  */
 export interface PoderBolsa {
   /**

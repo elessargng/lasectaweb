@@ -9,7 +9,7 @@ export interface Plazo {
  * declararse Patoso…): quién ha hecho ya cada una, si solo se puede una vez por
  * partida y persona, y quién puede aún hacerla y hasta cuándo, si solo se puede en
  * un plazo. Cualquiera puede declararse lo que sea, lo sea o no: aquí no se mira
- * quién es nadie. Cada declaración, por su nombre (ver models/botc/personajes).
+ * quién es nadie. Cada declaración, por su nombre (ver models/personajes).
  */
 export class Declaraciones {
   /** Por declaración, los participantes que ya la han hecho. */

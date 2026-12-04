@@ -25,7 +25,7 @@ export interface EnvioMensaje {
 }
 
 /**
- * Los mensajes de la sala: comprueba con sus reglas (models/botc/sala/reglasChat)
+ * Los mensajes de la sala: comprueba con sus reglas (models/sala/reglasChat)
  * quién puede leer y escribir, y los guarda en MensajesSalaModel.
  */
 export class ChatService {

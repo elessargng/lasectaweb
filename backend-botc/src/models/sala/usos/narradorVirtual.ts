@@ -20,7 +20,7 @@ export const USOS_NARRADOR_VIRTUAL = [
 ] as const;
 export type UsoNarradorVirtual = (typeof USOS_NARRADOR_VIRTUAL)[number];
 
-/** El uso de cada declaración del día (ver models/botc/personajes): `declarar:<id>`. */
+/** El uso de cada declaración del día (ver models/personajes): `declarar:<id>`. */
 export const usoDeDeclarar = (id: string) => `declarar:${id}`;
 
 /** El turno de la nominación del narrador virtual en el que está el de ese jugador (quien nomina o el nominado). */

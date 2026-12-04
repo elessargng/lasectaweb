@@ -6,7 +6,7 @@ import { USOS_RELOJ, type UsoReloj, PERMISOS } from '../../models/sala/usos/relo
 
 /**
  * Los casos de uso del tiempo que marca el narrador: el gong y el reloj de la
- * partida (models/botc/partida/RelojSala, donde están las reglas). Si cambia, avisa
+ * partida (models/partida/RelojSala, donde están las reglas). Si cambia, avisa
  * para que la sala se mande a todos.
  */
 export class RelojService {

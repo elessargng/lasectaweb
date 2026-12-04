@@ -37,7 +37,7 @@ export interface ContextoVista {
   invitacionesDe: (participanteId: string) => Invitacion[];
   /** Hay videollamada en la sala. */
   video: boolean;
-  /** Lo que puede pedir ahora un participante (ver los servicios de services/botc). */
+  /** Lo que puede pedir ahora un participante (ver los servicios de services/). */
   accionesDe: (participante: Participante) => string[];
 }
 

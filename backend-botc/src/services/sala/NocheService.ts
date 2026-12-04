@@ -7,7 +7,7 @@ import type { BorradorDespertarDto } from '../../dto/sala/BorradorDespertarDto';
 /**
  * Los casos de uso de la noche: los despertares (también los guiados), el nuevo Imp
  * y la estrella de cada fila del orden de noche. Las reglas están en la partida
- * (Partida.enviarAlDespertar, resolverHabilidad…) y en models/botc/partida/Despertares y
+ * (Partida.enviarAlDespertar, resolverHabilidad…) y en models/partida/Despertares y
  * DespertarGuiado. Si cambia, avisa para que la sala se mande a todos.
  */
 export class NocheService {

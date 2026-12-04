@@ -137,6 +137,6 @@ export interface SalaDto {
   grimorioRecibido: GrimorioEnviadoDto | null;
   /** id del participante que recibe el mensaje. */
   yo: string;
-  /** Lo que puede pedir ahora quien recibe el mensaje (los nombres de sus eventos: ver los servicios de services/botc). */
+  /** Lo que puede pedir ahora quien recibe el mensaje (los nombres de sus eventos: ver los servicios de services/). */
   acciones: string[];
 }

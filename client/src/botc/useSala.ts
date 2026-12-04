@@ -14,7 +14,7 @@ import type { GuionNarrable } from '@interfaces/GuionNarrable';
 import type { GuionResuelto } from './guiones';
 import type { Envio } from './despertar';
 
-// El contrato con el servidor: lo que manda y recibe (@dto, @interfaces y @tipos, en server/src/views).
+// El contrato con el servidor: lo que manda y recibe (@dto, @interfaces y @tipos, en backend-botc/src/views).
 // Se reexporta aquí para que la sala lo siga importando de useSala.
 export type { EleccionDespertar } from '@interfaces/despertar/EleccionDespertar';
 export type { MensajeDespertar } from '@interfaces/despertar/MensajeDespertar';

@@ -342,7 +342,7 @@ export class Participantes {
 
   /**
    * Cambia el papel de alguien. No comprueba permisos: eso lo hace quien lo pide
-   * (ver los servicios de services/botc).
+   * (ver los servicios de services/).
    */
   cambiarRol(id: string, rol: Rol): void {
     const participante = this.buscar(id);

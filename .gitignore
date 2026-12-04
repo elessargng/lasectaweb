@@ -40,7 +40,8 @@ Thumbs.db
 # --- Logs y Temporales ---
 logs
 *.log
-server/logs/
+backend-web/logs/
+backend-botc/logs/
 npm-debug.log*
 yarn-debug.log*
 .eslintcache
@@ -51,8 +52,8 @@ yarn-debug.log*
 database.sqlite
 
 # Compilados de Node/TypeScript
-server/dist/
-server/uploads/
+backend-web/dist/
+backend-web/uploads/
 dist/
 *.tsbuildinfo
 

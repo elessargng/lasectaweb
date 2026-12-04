@@ -74,7 +74,7 @@ export class NarradorVirtualController {
 
   /**
    * Cómo se atiende una declaración del día. Lo que lleva depende de cada una (la
-   * valida su personaje: ver models/botc/personajes), así que va tal cual.
+   * valida su personaje: ver models/personajes), así que va tal cual.
    */
   declarar(id: string): Atender {
     return (sesion, peticion, responder) =>

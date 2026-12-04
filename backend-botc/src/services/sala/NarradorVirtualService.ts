@@ -77,7 +77,7 @@ export class NarradorVirtualService {
     return this.usos.permitidos(yo, [...USOS_NARRADOR_VIRTUAL, ...DECLARACIONES_DIA.map((d) => usoDeDeclarar(d.id))]);
   }
 
-  /** Las declaraciones del día que se pueden hacer (sus ids: ver models/botc/personajes). */
+  /** Las declaraciones del día que se pueden hacer (sus ids: ver models/personajes). */
   declaraciones(): string[] {
     return DECLARACIONES_DIA.map((d) => d.id);
   }
@@ -146,7 +146,7 @@ export class NarradorVirtualService {
     return this.usos.hacerAsincrono(yoId, USO_DE_TURNO[accion], () => this.alPedir(yoId, accion, datos));
   }
 
-  /** Un jugador hace una declaración del día (ver models/botc/personajes): lo que se le contesta, o el error. */
+  /** Un jugador hace una declaración del día (ver models/personajes): lo que se le contesta, o el error. */
   async declarar(yoId: string, id: string, datos: unknown): Promise<ResultadoUso> {
     if (!DECLARACIONES_DIA.some((d) => d.id === id)) return { ok: false, error: 'Esa declaración no existe.' };
     return this.usos.hacerAsincrono(yoId, usoDeDeclarar(id), async () => {

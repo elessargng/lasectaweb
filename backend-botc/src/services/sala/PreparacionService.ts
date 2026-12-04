@@ -22,7 +22,7 @@ export interface DependenciasPreparacion {
  * Los casos de uso de la preparación de la partida: los ajustes, el guion, el fondo,
  * los NPCs (y lo suyo: el Bootlegger, el Storm Catcher, el silencio), los privados
  * y repartir y entregar los personajes (la bolsa: ver BolsaService). Las reglas están
- * en la partida (models/botc/partida/Partida, Configuracion, Npcs). Si cambia, avisa para
+ * en la partida (models/partida/Partida, Configuracion, Npcs). Si cambia, avisa para
  * que la sala se mande a todos.
  */
 export class PreparacionService {

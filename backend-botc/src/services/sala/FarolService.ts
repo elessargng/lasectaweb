@@ -5,7 +5,7 @@ import { USOS_FAROLES, type UsoFaroles, sentado, PERMISOS } from '../../models/s
 
 /**
  * Los casos de uso de los faroles: los que el narrador prepara para el demonio y
- * los que se pone cada jugador. Las reglas están en models/botc/partida/Faroles (y en la
+ * los que se pone cada jugador. Las reglas están en models/partida/Faroles (y en la
  * partida, copiar los que ha enseñado el narrador). Si cambia, avisa para que la
  * sala se mande a todos.
  */

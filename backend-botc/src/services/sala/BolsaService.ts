@@ -6,7 +6,7 @@ import { type ResultadoBolsaAlAzar, USOS_BOLSA, type UsoBolsa, PERMISOS } from '
 
 /**
  * Los casos de uso de la bolsa de la sala: quién puede hacer qué, se lo pide a la
- * bolsa de la partida (models/botc/partida/Bolsa, donde están las reglas) y, si cambia,
+ * bolsa de la partida (models/partida/Bolsa, donde están las reglas) y, si cambia,
  * avisa para que la sala se mande a todos.
  */
 export class BolsaService {

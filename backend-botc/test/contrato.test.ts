@@ -21,7 +21,7 @@ import { NARRADORES_VIRTUALES } from '../src/views/tipos/narradorVirtual/IdNarra
 
 /**
  * El contrato con el cliente (views/dto, interfaces y tipos) copia las constantes del dominio que
- * viajan: tienen que valer lo mismo. Los tipos los comprueba views/botc/contrato.ts.
+ * viajan: tienen que valer lo mismo. Los tipos los comprueba views/contrato.ts.
  */
 describe('el contrato con el cliente vale lo mismo que el dominio', () => {
   it('los canales del chat y su largo', () => {

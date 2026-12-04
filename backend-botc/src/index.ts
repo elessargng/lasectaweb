@@ -10,9 +10,9 @@ import { conexionBD } from './database/conexionBD';
 import { rutasApi, rutasSala } from './routes';
 import { arrancarTareas } from './tareas';
 
-// Las subidas, si no se dice otra carpeta (UPLOAD_DIR), en la de la web: en la misma máquina,
-// los avatares, fondos e iconos de siempre siguen donde estaban
-process.env.UPLOAD_DIR ||= path.resolve(process.cwd(), '../server/uploads');
+// Las subidas, en la carpeta de la web (UPLOAD_DIR, que si es relativa lo es a backend-web, como allí):
+// en la misma máquina, los avatares, fondos e iconos de siempre siguen donde estaban
+process.env.UPLOAD_DIR = path.resolve(process.cwd(), '../backend-web', process.env.UPLOAD_DIR || './uploads');
 
 /** El puerto de Clocktower online (el de la web es PORT). */
 const PORT = process.env.BOTC_PORT || 5010;

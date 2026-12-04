@@ -102,7 +102,7 @@ export interface Voz {
   decir(texto: string): void;
 }
 
-/** El azar (ver models/botc/partida/azar). */
+/** El azar (ver models/partida/azar). */
 export type { Azar } from '../partida/azar';
 
 /**

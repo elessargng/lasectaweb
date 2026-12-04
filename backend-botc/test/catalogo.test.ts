@@ -28,7 +28,7 @@ const deFuente = (id: string, extra: Partial<PersonajeDeFuenteDto> = {}): Person
   ...extra,
 });
 
-describe('las reglas del catálogo (models/botc/catalogo)', () => {
+describe('las reglas del catálogo (models/catalogo)', () => {
   it('la copia vale mientras no pase su vigencia; si no hay copia, no vale', () => {
     const hace = (ms: number) => new Date(Date.now() - ms);
     expect(copiaVigente(hace(1000), 5000)).toBe(true);
@@ -48,7 +48,7 @@ describe('las reglas del catálogo (models/botc/catalogo)', () => {
   });
 });
 
-describe('lo que llega de Villacuervos, en nuestro formato (repositories/api/botc/catalogo)', () => {
+describe('lo que llega de Villacuervos, en nuestro formato (repositories/api/catalogo)', () => {
   it('un rol: el id del catálogo y sus iconos bueno y malvado según el tipo; sin tipo conocido no sirve', () => {
     const rol = {
       key: 'Imp', name: 'Imp', type: 'demon', edition: 'tb', ability: 'Mata', reminders: null, global_reminders: null,
@@ -158,7 +158,7 @@ describe('TraduccionService y GuionService', () => {
   });
 });
 
-describe('los guiones y las estadísticas (models/botc/catalogo/guiones, models/botc/estadisticas)', () => {
+describe('los guiones y las estadísticas (models/catalogo/guiones, models/estadisticas)', () => {
   it('un guion por defecto de lista fija lleva sus personajes en su orden', () => {
     const ngj = PREDETERMINADOS.find((g) => g.id === 'nogreaterjoy')!;
     const encontrados = ['imp', 'investigator', 'baron'].map((id) => ({ id }) as PersonajeDto);

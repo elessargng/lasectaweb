@@ -6,7 +6,7 @@ import { USOS_DIA, type UsoDia, valorFinal, PERMISOS } from '../../models/sala/u
 /**
  * Los casos de uso del día: las nominaciones, la votación, la calavera y la
  * ejecución. Las reglas están en la partida (Partida.nominar, marcar, ejecutarConCalavera…)
- * y en models/botc/partida/Nominaciones. Si cambia, avisa para que la sala se mande a todos.
+ * y en models/partida/Nominaciones. Si cambia, avisa para que la sala se mande a todos.
  */
 export class DiaService {
   private readonly usos: UsosSala<UsoDia>;
