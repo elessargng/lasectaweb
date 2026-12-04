@@ -2422,3 +2422,17 @@
   .sala-despertar *,
   .sala-despertar > img { animation: none !important; transition: none !important; }
 }
+
+/* El resplandor de una skin, latiendo despacio (ver skins/Resplandor.tsx) */
+.sala-resplandor-latido {
+  animation: sala-resplandor-latido 6s ease-in-out infinite;
+}
+@keyframes sala-resplandor-latido {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sala-resplandor-latido {
+    animation: none;
+  }
+}

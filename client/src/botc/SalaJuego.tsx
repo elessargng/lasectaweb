@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useSkins } from './skins/useSkins';
 import { fondoDeSkin, useAplicarSkin } from './skins/useAplicarSkin';
 import FondoVideo from './skins/FondoVideo';
+import CapaEfectos from './skins/CapaEfectos';
+import Resplandor from './skins/Resplandor';
 import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
 import { botonPrincipal } from './estilos';
@@ -2128,7 +2130,9 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       <div className="contents" style={tamanos}>
         {/* De noche, el cielo estrellado detrás de la sala */}
         {fondoSkin?.video && <FondoVideo src={fondoSkin.video} poster={fondoSkin.poster} quieto={skinQuieta} />}
+        {skins.activa?.definicion.resplandor && <Resplandor {...skins.activa.definicion.resplandor} quieto={skinQuieta} />}
         <CieloEstrellado activo={esNoche && preferencias.cieloEstrellado} ajustes={preferencias} />
+        {!skinQuieta && skins.activa?.definicion.efectos && <CapaEfectos efectos={skins.activa.definicion.efectos} noche={esNoche} />}
         <Cabecera
           centro={
             estado && (
