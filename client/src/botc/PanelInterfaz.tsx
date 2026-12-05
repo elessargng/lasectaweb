@@ -140,7 +140,7 @@ interface PanelInterfazProps {
    * Las skins: la del narrador (su nombre; '' mientras llega; null si no hay), la de
    * temporada de hoy, la que se ve y si pone su fondo.
    */
-  skins: { deLaSala: string | null; temporada: string | null; activa: string | null; conFondo: boolean; conSilla: boolean };
+  skins: { deLaSala: string | null; temporada: string | null; activa: string | null; conFondo: boolean; conSilla: boolean; conMano: boolean };
   onCambiar: (cambios: Partial<PreferenciasSala>) => void;
 }
 
@@ -286,7 +286,11 @@ const PanelInterfaz = ({ nombre, preferencias, tamanosPlaza, fondoDeLaSala, skin
     <ElegirEstilo
       id="sala-pref-mano"
       leyenda="Mano levantada"
-      ayuda="Es tu mano: todos la ven así. Las de los demás se ven como las haya elegido cada uno."
+      ayuda={
+        skins.conMano
+          ? `Ahora la skin ${skins.activa} pone una mano para todos. Esta es la que verán los que no la vean.`
+          : 'Es tu mano: todos la ven así. Las de los demás se ven como las haya elegido cada uno.'
+      }
       estilos={ESTILOS_MANO}
       valor={preferencias.mano}
       onCambiar={(mano) => onCambiar({ mano })}

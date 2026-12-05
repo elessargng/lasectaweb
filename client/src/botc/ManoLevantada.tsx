@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import Mano from './Mano';
 import type { EstiloMano } from './marcas';
+import { useManoSkin } from './skins/variables';
 import type { FormaMano } from './useSala';
 
 interface ManoLevantadaProps {
@@ -37,8 +38,9 @@ const SALIDA_ARRIBA = 0.25;
  * sin animación. Solo visual: se dice en el nombre del asiento y en los avisos.
  */
 const ManoLevantada = ({ levantada, forma, enNominacion, dos = false, estilo: estiloDe }: ManoLevantadaProps) => {
-  // (Un estilo que no se conoce se pinta con el de por defecto)
-  const estilo = estiloDe as EstiloMano | undefined;
+  // La de la skin, si impone una; si no, la de quien la levanta (uno que no se conoce, con el de por defecto)
+  const manoSkin = useManoSkin();
+  const estilo = manoSkin ?? (estiloDe as EstiloMano | undefined);
   // Bajándola, la mano sigue un momento a la vista (la animación de bajar)
   const [bajando, setBajando] = useState(false);
   const [antes, setAntes] = useState(levantada);

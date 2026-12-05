@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { urlDelServidor } from '../../utils/api';
-import { ESTILOS_SILLA, type EstiloSilla } from '../marcas';
+import { ESTILOS_MANO, ESTILOS_SILLA, type EstiloMano, type EstiloSilla } from '../marcas';
 import { rgbDe } from './paleta';
 import type { DefinicionSkin } from './tipos';
 
@@ -40,6 +40,24 @@ export function sillaDeSkin(d: DefinicionSkin | undefined): EstiloSilla | null {
   const silla = d?.plaza?.silla;
   return ESTILOS_SILLA.some((e) => e.id === silla && e.id !== 'azar') ? (silla as EstiloSilla) : null;
 }
+
+/** La mano levantada que impone la skin, si es una de las que hay. */
+export function manoDeSkin(d: DefinicionSkin | undefined): EstiloMano | null {
+  const mano = d?.mano;
+  return ESTILOS_MANO.some((e) => e.id === mano && e.id !== 'azar') ? (mano as EstiloMano) : null;
+}
+
+/** La mano que impone la skin que se ve: con ella se pintan todas las manos levantadas (null: cada una la suya). */
+export const ManoSkinContexto = createContext<EstiloMano | null>(null);
+export const useManoSkin = () => useContext(ManoSkinContexto);
+
+/** Los colores de las velas del voto que pone la skin (sin ellos, los de siempre). */
+export interface VelaSkin {
+  cera?: string;
+  llama?: string;
+}
+export const VelaSkinContexto = createContext<VelaSkin>({});
+export const useVelaSkin = () => useContext(VelaSkinContexto);
 
 /**
  * Las imágenes de la plaza que cambia la skin (nombre → ruta subida): las capas de la

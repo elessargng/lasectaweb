@@ -8,7 +8,7 @@ import CapaEfectos from './skins/CapaEfectos';
 import Resplandor from './skins/Resplandor';
 import SonidoAmbiente from './skins/SonidoAmbiente';
 import PanelSkin from './skins/PanelSkin';
-import { ImagenesSkinContexto, sillaDeSkin } from './skins/variables';
+import { ImagenesSkinContexto, ManoSkinContexto, manoDeSkin, sillaDeSkin, VelaSkinContexto } from './skins/variables';
 import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
 import { botonPrincipal } from './estilos';
@@ -88,7 +88,7 @@ import {
 import { AvisosContexto, useAvisosActivos, type TipoAviso } from './avisosConfig';
 import { avisosDeCambio, manosVigiladas, nombreFase } from './avisosSala';
 import { recibidasDe, reconciliarSlots } from './slotsLlamada';
-import { setSonidosActivos, setSonidosSkin, setTonoDespertar, setTonoLlamada, tocarDespertar, tocarPrivado, tocarSinVoto, tocarSolicitud, tocarVoto, type SonidoSkin } from './sonidos';
+import { setSonidosActivos, setSonidosSkin, setTonoDespertar, setTonoLlamada, tocarDespertar, tocarPrivado, tocarSinVoto, tocarSolicitud, tocarVoto, setVolumenSonidosSkin, type SonidoSkin } from './sonidos';
 import { esTeclaLlamadaBotc, LlamadaBotcContexto } from './llamadaBotc';
 import CieloEstrellado from './CieloEstrellado';
 import DialogoFinal, { type FinPropuesto } from './DialogoFinal';
@@ -717,6 +717,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   );
   useEffect(() => setSonidosActivos(preferencias.sonidos), [preferencias.sonidos]);
   useEffect(() => setTonoLlamada(preferencias.tonoLlamada), [preferencias.tonoLlamada]);
+  useEffect(() => setVolumenSonidosSkin(preferencias.volumenSonidosSkin / 100), [preferencias.volumenSonidosSkin]);
   useEffect(() => setTonoDespertar(preferencias.tonoDespertar), [preferencias.tonoDespertar]);
 
   // La skin que se ve: la del narrador (manda) o, si no hay, la de temporada si cada uno
@@ -746,6 +747,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   // Las piezas que pone la skin y mandan sobre las preferencias: la silla (de las que hay o la
   // suya, por ángulos) y la ciudad del centro
   const sillaSkin = sillaDeSkin(skins.activa?.definicion);
+  const manoSkin = manoDeSkin(skins.activa?.definicion);
+  const velaSkin = useMemo(() => skins.activa?.definicion.vela ?? {}, [skins.activa]);
   const imagenesSkin = useMemo(
     () => ({ ciudad: skins.activa?.definicion.plaza?.ciudad ?? {}, sillas: skins.activa?.definicion.plaza?.sillas ?? {} }),
     [skins.activa],
@@ -1690,6 +1693,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
             ...skinsVisibles,
             conFondo: !!fondoSkin,
             conSilla: !!sillaSkin || Object.keys(imagenesSkin.sillas).length > 0,
+            conMano: !!manoSkin,
           }}
           onCambiar={cambiarPreferencias}
         />
@@ -2052,9 +2056,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
                   contenido: (
                     <PanelSkin
                       skins={skinsVisibles}
-                      sonidos={(Object.keys(sonidosSkin ?? {}) as string[]).filter((k): k is SonidoSkin =>
-                        ['gong', 'voto', 'sinVoto', 'cuentaAtras'].includes(k),
-                      )}
+                      conSonidos={['gong', 'voto', 'sinVoto', 'cuentaAtras'].some((k) => !!sonidosSkin?.[k as SonidoSkin])}
+                      mano={manoSkin ? (ESTILOS_MANO.find((e) => e.id === manoSkin)?.nombre ?? null) : null}
                       conAmbiente={!!sonidosSkin?.ambiente}
                       preferencias={preferencias}
                       onCambiar={cambiarPreferencias}
@@ -2129,6 +2132,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   const semillaPartida = `${yo?.nombre ?? ''}:${estado?.fase.reinicios ?? 0}`;
   // Tu mano (la elegida o, al azar, la de esta partida) es tu «skin»: la ven así todos, así que
   // se le dice a la sala cada vez que cambia. Las de los demás se ven con la suya.
+  // (La que impone una skin no se manda: es de quien ve la skin, ver ManoSkinContexto)
   const miEstiloMano = estiloDePartida(preferencias.mano, ESTILOS_MANO, `${semillaPartida}:mano`);
   useEffect(() => {
     if (conexion !== 'conectada' || !yo || yo.estiloMano === miEstiloMano) return;
@@ -2163,10 +2167,12 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       <ElegirEnPlazaContexto.Provider value={elegirEnPlaza}>
       {/* La calavera, la mano, la silla y el voto de los muertos que se pintan: las elegidas o, al azar, unas por partida (y por persona) */}
       <ImagenesSkinContexto.Provider value={imagenesSkin}>
+      <VelaSkinContexto.Provider value={velaSkin}>
+      <ManoSkinContexto.Provider value={manoSkin}>
       <MarcasContexto.Provider
         value={{
           calavera: estiloDePartida(preferencias.calavera, ESTILOS_CALAVERA, `${semillaPartida}:calavera`),
-          mano: miEstiloMano,
+          mano: manoSkin ?? miEstiloMano,
           silla: sillaSkin ?? estiloDePartida(preferencias.silla, ESTILOS_SILLA, `${semillaPartida}:silla`),
           voto: preferencias.voto,
           despertar: preferencias.iconoDespertar,
@@ -2646,6 +2652,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       </LlamadaBotcContexto.Provider>
       </FichasContexto.Provider>
       </MarcasContexto.Provider>
+      </ManoSkinContexto.Provider>
+      </VelaSkinContexto.Provider>
       </ImagenesSkinContexto.Provider>
       </ElegirEnPlazaContexto.Provider>
     </AvisosContexto.Provider>

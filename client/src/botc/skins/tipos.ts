@@ -45,6 +45,10 @@ export interface DefinicionSkin {
   ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
   plaza?: { silla?: string; sillas?: Record<string, string>; halo?: string; ciudad?: Record<string, string> };
+  /** Las velas del voto: el color de la cera y el de la llama. */
+  vela?: { cera?: string; llama?: string };
+  /** La mano levantada que ven todos (una de ESTILOS_MANO); sin ella, cada uno la suya. */
+  mano?: string;
   sonidos?: { ambiente?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
 }
 

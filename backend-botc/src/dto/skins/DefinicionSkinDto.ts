@@ -27,6 +27,10 @@ export interface DefinicionSkinDto {
    * ver ANGULOS_SILLA), color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD).
    */
   plaza?: { silla?: string; sillas?: Record<string, string>; halo?: string; ciudad?: Record<string, string> };
+  /** Las velas del voto de los muertos: el color de la cera y el de la llama. */
+  vela?: { cera?: string; llama?: string };
+  /** La mano levantada que ven todos (ver MANOS_SKIN); sin ella, cada uno la suya. */
+  mano?: string;
   /** Sonidos: el ambiente en bucle (con su volumen 0–1) y los que cambia de la partida: el gong y los de la votación. */
   sonidos?: { ambiente?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
 }

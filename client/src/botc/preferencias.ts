@@ -172,8 +172,10 @@ export interface PreferenciasSala {
   efectosSkin: boolean;
   /** Si suena el ambiente de la skin (con su volumen, volumenAmbiente). Pestañas Sonido y Skin. */
   ambienteSkin: boolean;
-  /** El volumen del sonido de ambiente de la skin, en % (0: sin ambiente). Pestaña Sonido. */
+  /** El volumen del sonido de ambiente de la skin, en % (0: sin ambiente). Pestañas Sonido y Skin. */
   volumenAmbiente: number;
+  /** El volumen de los efectos de sonido que trae la skin (su gong, sus votos…), en %. Pestañas Sonido y Skin. */
+  volumenSonidosSkin: number;
   /** Cámara y micrófono elegidos (deviceId); vacío: los del sistema. Pestaña Comunicaciones. */
   idCamara: string;
   idMicrofono: string;
@@ -187,7 +189,8 @@ type ClaveNumerica =
   | 'densidadCielo'
   | 'brilloCielo'
   | 'parpadeoCielo'
-  | 'volumenAmbiente';
+  | 'volumenAmbiente'
+  | 'volumenSonidosSkin';
 type ClaveSiNo =
   | 'avatarAuto'
   | 'fichaAuto'
@@ -236,6 +239,7 @@ export const RANGOS: Record<ClaveNumerica, Rango> = {
   brilloCielo: { min: 50, max: 200, paso: 10, defecto: 100 },
   parpadeoCielo: { min: 0, max: 100, paso: 10, defecto: 50 },
   volumenAmbiente: { min: 0, max: 100, paso: 5, defecto: 50 },
+  volumenSonidosSkin: { min: 0, max: 100, paso: 5, defecto: 100 },
 };
 
 /** Valor inicial de las de sí o no. */

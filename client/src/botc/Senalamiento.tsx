@@ -4,6 +4,7 @@ import { botonPrincipal } from './estilos';
 import { anguloAsiento } from './geometriaPlaza';
 import Mano from './Mano';
 import type { EstiloMano } from './marcas';
+import { useManoSkin } from './skins/variables';
 import { resultadoSenalamiento } from './senales';
 import { tocarCuentaAtras } from './sonidos';
 import type { EstadoSala, Senalamiento } from './useSala';
@@ -47,6 +48,7 @@ export function ManosSenalamiento({ estado, senalamiento, miAsiento }: ManosSena
   const { plaza, participantes } = estado;
   const total = plaza.length;
   const indice = (id: string) => plaza.findIndex((a) => a.id === id);
+  const manoSkin = useManoSkin();
   if (total === 0) return null;
 
   const senales = Object.entries(senalamiento.senales).flatMap(([desde, hasta]) => {
@@ -64,7 +66,7 @@ export function ManosSenalamiento({ estado, senalamiento, miAsiento }: ManosSena
         // fichas están en el mismo círculo: la dirección no depende de su radio. A sí mismo, hacia
         // fuera de la plaza: a su cuadro (su avatar o su cámara), que está detrás de su ficha.
         giro: (i === j ? Math.atan2(a.x, -a.y) : Math.atan2(b.x - a.x, -(b.y - a.y))) * (180 / Math.PI),
-        estilo: ocupante?.estiloMano as EstiloMano | undefined,
+        estilo: manoSkin ?? (ocupante?.estiloMano as EstiloMano | undefined),
       },
     ];
   });

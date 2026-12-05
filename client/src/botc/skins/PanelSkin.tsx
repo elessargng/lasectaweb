@@ -1,15 +1,14 @@
-import { Volume2 } from 'lucide-react';
 import Deslizador from '../Deslizador';
 import Interruptor from '../Interruptor';
-import { botonIcono } from '../estilos';
 import { RANGOS, type PreferenciasSala } from '../preferencias';
-import { probarSonido, SONIDOS, type SonidoSkin } from '../sonidos';
 import AjustesSkin, { type SkinesVisibles } from './AjustesSkin';
 
 interface PanelSkinProps {
   skins: SkinesVisibles;
-  /** Los sonidos de la partida que cambia la skin que se ve. */
-  sonidos: SonidoSkin[];
+  /** Si la skin que se ve trae sonidos propios de la partida (gong, votos…). */
+  conSonidos: boolean;
+  /** El nombre de la mano que impone la skin, si impone una. */
+  mano: string | null;
   /** Si la skin que se ve trae sonido de ambiente. */
   conAmbiente: boolean;
   preferencias: PreferenciasSala;
@@ -20,11 +19,10 @@ interface PanelSkinProps {
 /**
  * Pestaña Skin del panel lateral (solo si el narrador ha puesto una skin o hay una de
  * temporada): a mano, lo de la skin que está también en Preferencias. Qué skin se ve,
- * sus efectos animados, su ambiente (silenciarlo y su volumen) y los sonidos de la
- * partida que cambia, uno a uno, con «Escuchar». Se aplica al momento.
+ * sus efectos animados, su ambiente (silenciarlo y su volumen) y el volumen de los
+ * efectos de sonido que trae; y, si impone una mano, cuál. Se aplica al momento.
  */
-const PanelSkin = ({ skins, sonidos, conAmbiente, preferencias, onCambiar, menosMovimiento }: PanelSkinProps) => {
-  const nombres = SONIDOS.filter((s) => (sonidos as string[]).includes(s.id));
+const PanelSkin = ({ skins, conSonidos, mano, conAmbiente, preferencias, onCambiar, menosMovimiento }: PanelSkinProps) => {
   return (
     <section aria-labelledby="sala-skin-titulo" className="flex h-full flex-col gap-4 overflow-y-auto p-4">
       <h2 id="sala-skin-titulo" className="rotulo">
@@ -38,7 +36,9 @@ const PanelSkin = ({ skins, sonidos, conAmbiente, preferencias, onCambiar, menos
       </h2>
       <AjustesSkin prefijo="sala-lateral" skins={skins} preferencias={preferencias} onCambiar={onCambiar} menosMovimiento={menosMovimiento} />
 
-      {skins.activa && (conAmbiente || nombres.length > 0) && (
+      {skins.activa && mano && <p className="text-sm">Con esta skin, todas las manos se ven como «{mano}».</p>}
+
+      {skins.activa && (conAmbiente || conSonidos) && (
         <section aria-labelledby="sala-skin-sonidos" className="flex flex-col gap-3">
           <h3 id="sala-skin-sonidos" className="text-sm">
             Sonidos de la skin
@@ -65,26 +65,16 @@ const PanelSkin = ({ skins, sonidos, conAmbiente, preferencias, onCambiar, menos
               )}
             </>
           )}
-          {nombres.length > 0 && (
-            <ul className="flex flex-col divide-y divide-outline-ghost rounded-[3px] border border-outline-ghost bg-background/40">
-              {nombres.map(({ id, nombre }) => (
-                <li key={id} className="flex items-center gap-3 px-3 py-2">
-                  <div className="min-w-0 flex-1">
-                    <Interruptor
-                      id={`sala-lateral-sonido-${id}`}
-                      activo={preferencias.sonidos[id]}
-                      onCambiar={(activo) => onCambiar({ sonidos: { ...preferencias.sonidos, [id]: activo } })}
-                      textoClassName="text-sm"
-                    >
-                      {nombre}
-                    </Interruptor>
-                  </div>
-                  <button type="button" onClick={() => probarSonido(id)} aria-label={`Escuchar: ${nombre}`} className={`${botonIcono} h-8 w-8`}>
-                    <Volume2 size={16} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {conSonidos && (
+            <Deslizador
+              id="sala-lateral-volumen-sonidos-skin"
+              etiqueta="Volumen de los efectos de sonido"
+              valor={preferencias.volumenSonidosSkin}
+              rango={RANGOS.volumenSonidosSkin}
+              unidad="%"
+              ayuda="Los sonidos de la partida que trae la skin (su gong, sus votos…). Al 0 %, no suenan."
+              onCambiar={(volumenSonidosSkin) => onCambiar({ volumenSonidosSkin })}
+            />
           )}
           <p className="text-xs text-on-surface-muted">Lo mismo está en Preferencias, en Interfaz y en Sonido.</p>
         </section>

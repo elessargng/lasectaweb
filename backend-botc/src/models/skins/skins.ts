@@ -57,6 +57,9 @@ export const EFECTOS_SKIN = [
 /** Las sillas de los asientos libres que puede poner una skin (las de la sala: client/src/botc/marcas.ts). */
 export const SILLAS_SKIN = ['comedor', 'clasica', 'tronos'] as const;
 
+/** Las manos levantadas que puede imponer una skin (las de la sala: client/src/botc/marcas.ts, sin «al azar»). */
+export const MANOS_SKIN = ['defecto', 'laton', 'cinco', 'guante', 'esqueleto', 'guantelete'] as const;
+
 /** Los ángulos de la silla vacía (los de la izquierda; los de la derecha, en espejo): una imagen por ángulo. */
 export const ANGULOS_SILLA = ['arriba', 'arriba-izquierda', 'izquierda', 'abajo-izquierda', 'abajo'] as const;
 
@@ -212,7 +215,7 @@ function leerFondo(fo: Record<string, unknown>): DefinicionSkinDto['fondo'] {
 
 /** Cada parte de la definición: cómo se lee. */
 function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
-  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'resplandor', 'ficha', 'camara', 'plaza', 'sonidos'];
+  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'sonidos'];
   const otra = Object.keys(v).find((k) => !conocidas.includes(k));
   if (otra) throw new NoVale(`Una skin no tiene «${otra}».`);
   const parte = (clave: string) => {
@@ -234,6 +237,11 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
   const c = parte('camara');
   const pl = parte('plaza');
   const s = parte('sonidos');
+  const ve = parte('vela');
+  const mano = opcional(v.mano, (x) => {
+    if (!(MANOS_SKIN as readonly unknown[]).includes(x)) throw new NoVale(`La mano tiene que ser una de estas: ${MANOS_SKIN.join(', ')}.`);
+    return x as string;
+  });
 
   const ciudad = pl && opcional(pl.ciudad, (cc) => {
     if (!esObjeto(cc)) throw new NoVale('La ciudad no vale.');
@@ -293,6 +301,11 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
       sillas,
       ciudad,
     }),
+    vela: ve && sinVacios({
+      cera: opcional(ve.cera, (x) => color(x, 'La cera de las velas')),
+      llama: opcional(ve.llama, (x) => color(x, 'La llama de las velas')),
+    }),
+    mano,
     sonidos: s && sinVacios({
       ambiente: opcional(s.ambiente, (x) => recurso(x, 'El sonido de ambiente', AUDIO)),
       volumen: opcional(s.volumen, (x) => numero(x, 'El volumen del ambiente', 0, 1)),

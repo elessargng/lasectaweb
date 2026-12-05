@@ -1,4 +1,45 @@
 import { useId, useState } from 'react';
+import { useVelaSkin } from './skins/variables';
+
+/** Un color #rrggbb llevado hacia otro (t de 0 a 1). */
+function mezcla(a: string, b: string, t: number): string {
+  const c = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+  return '#' + [1, 3, 5].map((i) => Math.round(c(a, i) + (c(b, i) - c(a, i)) * t).toString(16).padStart(2, '0')).join('');
+}
+const NEGRO = '#000000';
+const BLANCO = '#ffffff';
+
+/** Los tonos de la cera: los de siempre o, con una skin, sacados de su color. */
+function tonosCera(cera: string | undefined) {
+  if (!cera) return { c0: '#050408', c1: '#2c2934', c2: '#15131a', c3: '#0d0c11', c4: '#24212b', c5: '#040306', gotaBorde: '#0a090d', gotaLuz: '#3a3644', filo: '#8a8396', pozo: '#060509' };
+  return {
+    c0: mezcla(cera, NEGRO, 0.7),
+    c1: mezcla(cera, BLANCO, 0.12),
+    c2: cera,
+    c3: mezcla(cera, NEGRO, 0.35),
+    c4: mezcla(cera, BLANCO, 0.08),
+    c5: mezcla(cera, NEGRO, 0.75),
+    gotaBorde: mezcla(cera, NEGRO, 0.5),
+    gotaLuz: mezcla(cera, BLANCO, 0.15),
+    filo: mezcla(cera, BLANCO, 0.45),
+    pozo: mezcla(cera, NEGRO, 0.65),
+  };
+}
+
+/** Los tonos de la llama y de su luz: los de siempre o, con una skin, sacados de su color. */
+function tonosLlama(llama: string | undefined) {
+  if (!llama) return { nucleo: '#fffbe8', l1: '#ffe29a', l2: '#f2a33a', l3: '#c45a14', halo: '#ffcf6b', b0: '#ffd98a', b1: '#e3913a', b2: '#7a3510' };
+  return {
+    nucleo: mezcla(llama, BLANCO, 0.85),
+    l1: mezcla(llama, BLANCO, 0.45),
+    l2: llama,
+    l3: mezcla(llama, NEGRO, 0.4),
+    halo: mezcla(llama, BLANCO, 0.25),
+    b0: mezcla(llama, BLANCO, 0.4),
+    b1: llama,
+    b2: mezcla(llama, NEGRO, 0.5),
+  };
+}
 
 interface VelaVotoProps {
   /** Le queda el voto: la vela arde. Si no, está apagada. */
@@ -18,10 +59,15 @@ interface VelaVotoProps {
  * borde. El humo solo sale al apagarse delante de quien mira, no al
  * cargar la sala con la vela ya apagada.
  *
+ * Una skin puede cambiar el color de la cera y el de la llama (ver VelaSkinContexto).
+ *
  * Solo visual (aria-hidden): quien la use dice al lector si le queda el voto.
  */
 const VelaVoto = ({ encendida, className = '' }: VelaVotoProps) => {
   const id = useId().replace(/:/g, '');
+  const skin = useVelaSkin();
+  const c = tonosCera(skin.cera);
+  const l = tonosLlama(skin.llama);
   // El humo, solo al pasar de encendida a apagada (con la sala ya cargada)
   const [antes, setAntes] = useState(encendida);
   const [humo, setHumo] = useState(0);
@@ -36,34 +82,34 @@ const VelaVoto = ({ encendida, className = '' }: VelaVotoProps) => {
         <defs>
           {/* Cera negra, con el brillo a la izquierda */}
           <linearGradient id={`${id}-cera`} x1="0" x2="1">
-            <stop offset="0" stopColor="#050408" />
-            <stop offset="0.18" stopColor="#2c2934" />
-            <stop offset="0.3" stopColor="#15131a" />
-            <stop offset="0.75" stopColor="#0d0c11" />
-            <stop offset="0.9" stopColor="#24212b" />
-            <stop offset="1" stopColor="#040306" />
+            <stop offset="0" stopColor={c.c0} />
+            <stop offset="0.18" stopColor={c.c1} />
+            <stop offset="0.3" stopColor={c.c2} />
+            <stop offset="0.75" stopColor={c.c3} />
+            <stop offset="0.9" stopColor={c.c4} />
+            <stop offset="1" stopColor={c.c5} />
           </linearGradient>
           {/* Los goterones, algo más claros que el cuerpo para que se distingan */}
           <linearGradient id={`${id}-gota`} x1="0" x2="1">
-            <stop offset="0" stopColor="#0a090d" />
-            <stop offset="0.35" stopColor="#3a3644" />
-            <stop offset="1" stopColor="#0a090d" />
+            <stop offset="0" stopColor={c.gotaBorde} />
+            <stop offset="0.35" stopColor={c.gotaLuz} />
+            <stop offset="1" stopColor={c.gotaBorde} />
           </linearGradient>
           {/* La luz de la llama, que se transparenta por el borde de la cera */}
           <radialGradient id={`${id}-brillo`} cx="0.5" cy="0.15" r="0.7">
-            <stop offset="0" stopColor="#ffd98a" stopOpacity="0.95" />
-            <stop offset="0.35" stopColor="#e3913a" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#7a3510" stopOpacity="0" />
+            <stop offset="0" stopColor={l.b0} stopOpacity="0.95" />
+            <stop offset="0.35" stopColor={l.b1} stopOpacity="0.55" />
+            <stop offset="1" stopColor={l.b2} stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`${id}-llama`} cx="0.5" cy="0.72" r="0.65">
-            <stop offset="0" stopColor="#fffbe8" />
-            <stop offset="0.35" stopColor="#ffe29a" />
-            <stop offset="0.75" stopColor="#f2a33a" />
-            <stop offset="1" stopColor="#c45a14" stopOpacity="0" />
+            <stop offset="0" stopColor={l.nucleo} />
+            <stop offset="0.35" stopColor={l.l1} />
+            <stop offset="0.75" stopColor={l.l2} />
+            <stop offset="1" stopColor={l.l3} stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`${id}-halo`}>
-            <stop offset="0" stopColor="#ffcf6b" stopOpacity="0.6" />
-            <stop offset="1" stopColor="#ffcf6b" stopOpacity="0" />
+            <stop offset="0" stopColor={l.halo} stopOpacity="0.6" />
+            <stop offset="1" stopColor={l.halo} stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -87,7 +133,7 @@ const VelaVoto = ({ encendida, className = '' }: VelaVotoProps) => {
         <path
           d="M8.4 29.5 Q8.6 26.8 12 26.4 Q16 25 20 27 Q24 25.5 29 26.5 Q34 25.1 38 26.8 Q43 25.5 47 27 Q51.6 27 51.6 29.5"
           fill="none"
-          stroke="#8a8396"
+          stroke={c.filo}
           strokeOpacity="0.7"
           strokeWidth="0.9"
           strokeLinecap="round"
@@ -112,7 +158,7 @@ const VelaVoto = ({ encendida, className = '' }: VelaVotoProps) => {
         </g>
 
         {/* Arriba, el pozo de cera derretida; encendida, iluminado por la llama */}
-        <ellipse cx="30" cy="29.5" rx="19" ry="3.6" fill="#060509" />
+        <ellipse cx="30" cy="29.5" rx="19" ry="3.6" fill={c.pozo} />
         <path
           d="M8 30 Q8 26.5 12 26 Q16 24.5 20 26.5 Q24 25 29 26 Q34 24.6 38 26.3 Q43 25 47 26.5 Q52 26.5 52 30 L52 44 Q30 48 8 44 Z"
           fill={`url(#${id}-brillo)`}

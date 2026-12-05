@@ -76,6 +76,8 @@ let tonoLlamada: TonoLlamada = TONO_LLAMADA_DEFECTO;
 let tonoDespertar: TonoDespertar = TONO_DESPERTAR_DEFECTO;
 /** Los que cambia la skin que se ve (dirección completa); los demás, los de siempre. */
 let deLaSkin: Partial<Record<SonidoSkin, string>> = {};
+/** El volumen (0–1) de los sonidos que pone la skin (los de siempre, siempre enteros). */
+let volumenSkin = 1;
 /** Los ya cargados, por dirección (al cambiar de skin, cada uno el suyo). */
 const cargados = new Map<string, Promise<AudioBuffer | null>>();
 
@@ -89,6 +91,11 @@ export function setSonidosActivos(si: SonidosActivos): void {
 export function setSonidosSkin(sonidos: Partial<Record<SonidoSkin, string>>): void {
   deLaSkin = sonidos;
   if (contexto) for (const sonido of Object.keys(sonidos) as SonidoSkin[]) void cargar(contexto, sonido);
+}
+
+/** El volumen (0–1) de los sonidos que pone la skin. */
+export function setVolumenSonidosSkin(volumen: number): void {
+  volumenSkin = Math.max(0, Math.min(1, volumen));
 }
 
 export function setTonoLlamada(tono: TonoLlamada): void {
@@ -151,7 +158,12 @@ function sonar(sonido: Archivo, empiezaEn?: number, forzar = false, id: IdSonido
     if (!buffer || parado) return;
     fuente = ctx.createBufferSource();
     fuente.buffer = buffer;
-    fuente.connect(ctx.destination);
+    // Los de la skin, a su volumen; los de siempre, enteros
+    if (deLaSkin[sonido as SonidoSkin]) {
+      const ganancia = ctx.createGain();
+      ganancia.gain.value = volumenSkin;
+      fuente.connect(ganancia).connect(ctx.destination);
+    } else fuente.connect(ctx.destination);
     // Segundos hasta que empieza (negativo: los que lleva sonando)
     const falta = empiezaEn === undefined ? 0 : (empiezaEn - Date.now()) / 1000;
     if (-falta >= buffer.duration) return;

@@ -105,6 +105,15 @@ const PanelSonido = ({ preferencias, onCambiar }: PanelSonidoProps) => {
         ayuda="Al 0 %, tampoco suena."
         onCambiar={(volumenAmbiente) => onCambiar({ volumenAmbiente })}
       />
+      <Deslizador
+        id="sala-pref-volumen-sonidos-skin"
+        etiqueta="Volumen de los efectos de sonido de la skin"
+        valor={preferencias.volumenSonidosSkin}
+        rango={RANGOS.volumenSonidosSkin}
+        unidad="%"
+        ayuda="Los sonidos de la partida que trae la skin que se ve, si trae alguno (su gong, sus votos…). Los de siempre suenan enteros."
+        onCambiar={(volumenSonidosSkin) => onCambiar({ volumenSonidosSkin })}
+      />
     </div>
   );
 };

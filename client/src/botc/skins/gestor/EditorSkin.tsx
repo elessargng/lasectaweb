@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Button from '../../../components/Button';
-import { ESTILOS_SILLA } from '../../marcas';
+import { ESTILOS_MANO, ESTILOS_SILLA } from '../../marcas';
 import { EFECTOS } from '../efectos';
 import { PALETA_DE_SERIE, problemasDeContraste } from '../paleta';
 import type { ColorSkin, DefinicionSkin, EfectoSkin, Skin } from '../tipos';
@@ -601,6 +601,43 @@ const EditorSkin = ({
                 />
               ))}
             </Grupo>
+          </Grupo>
+
+          <Grupo leyenda="Velas y manos">
+            <CampoColor
+              etiqueta="Cera de las velas"
+              valor={d.vela?.cera}
+              deSerie="#15131a"
+              onCambio={(v) => parte('vela', { ...d.vela, cera: v })}
+            />
+            <CampoColor
+              etiqueta="Llama de las velas"
+              valor={d.vela?.llama}
+              deSerie="#f2a33a"
+              onCambio={(v) => parte('vela', { ...d.vela, llama: v })}
+            />
+            <div className="flex items-center gap-3 flex-wrap">
+              <label htmlFor={`${id}-mano`} className="text-sm text-on-surface min-w-40">
+                Mano levantada
+              </label>
+              <select
+                id={`${id}-mano`}
+                className={CLASE_CONTROL}
+                value={d.mano ?? ''}
+                onChange={(e) => parte('mano', e.target.value || undefined)}
+                aria-describedby={`${id}-mano-ayuda`}
+              >
+                <option value="">La que elija cada uno</option>
+                {ESTILOS_MANO.filter((m) => m.id !== 'azar').map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nombre}
+                  </option>
+                ))}
+              </select>
+              <p id={`${id}-mano-ayuda`} className="basis-full text-xs text-on-surface-muted">
+                Si eliges una, quien ve la skin ve todas las manos así.
+              </p>
+            </div>
           </Grupo>
 
           <Grupo leyenda="Sonidos">

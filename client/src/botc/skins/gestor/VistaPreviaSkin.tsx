@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react';
 import { urlDelServidor } from '../../../utils/api';
-import { carpetaSilla } from '../../marcas';
+import Mano from '../../Mano';
+import { carpetaSilla, type EstiloMano } from '../../marcas';
+import VelaVoto from '../../VelaVoto';
+import { VelaSkinContexto } from '../variables';
 import { useMenosMovimiento } from '../../useMenosMovimiento';
 import CapaEfectos from '../CapaEfectos';
 import { PALETA_DE_SERIE, rgbDe } from '../paleta';
@@ -84,11 +87,17 @@ const VistaPreviaSkin = ({ definicion: d, nombre, noche }: { definicion: Definic
         className="absolute left-1/2 top-[30%] h-44 w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]"
         style={{ background: `radial-gradient(ellipse, rgba(${rgbDe(d.plaza?.halo ?? p.acento)}, 0.22), transparent 70%)` }}
       />
-      <div className="absolute inset-x-0 top-6 flex items-end justify-center gap-6">
+      <div className="absolute inset-x-0 top-6 flex flex-wrap items-end justify-center gap-4 px-4">
         <img src={silla} alt="" className="h-24 w-auto object-contain drop-shadow-lg" />
-        <Ficha cara={d.ficha?.anverso} deSerie="/ficha.webp" marco={d.ficha?.marco} />
         <Ficha cara={d.ficha?.reverso} deSerie="/ficha-reverso.webp" marco={d.ficha?.marco} />
         <Ficha cara={d.ficha?.reversoMuerta} deSerie="/ficha-reverso-muerta.webp" marco={d.ficha?.marco} />
+        <span className="relative block h-16 w-16">
+          <Ficha cara={d.ficha?.anverso} deSerie="/ficha.webp" marco={d.ficha?.marco} />
+          <Mano forma="palma" estilo={(d.mano as EstiloMano | undefined) ?? 'defecto'} className="absolute -right-[8%] -top-[12%] w-[55%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
+        </span>
+        <VelaSkinContexto.Provider value={d.vela ?? {}}>
+          <VelaVoto encendida className="h-14 w-12" />
+        </VelaSkinContexto.Provider>
         <span
           className="block h-24 w-20 rounded-sm"
           style={{

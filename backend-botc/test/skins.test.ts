@@ -123,6 +123,13 @@ describe('la definición de una skin', () => {
     expect('error' in prepararDefinicion({ paleta: { texto: '#f0fff0', fondo: '#000000', superficie: '#050805' } })).toBe(false);
   });
 
+  it('las velas (colores) y la mano (una de las de la sala)', () => {
+    const ok = prepararDefinicion({ vela: { cera: '#123456', llama: '#2EE86B' }, mano: 'guantelete' });
+    expect('definicion' in ok && ok.definicion).toEqual({ vela: { cera: '#123456', llama: '#2ee86b' }, mano: 'guantelete' });
+    expect('error' in prepararDefinicion({ mano: 'azar' })).toBe(true);
+    expect('error' in prepararDefinicion({ vela: { llama: 'verde' } })).toBe(true);
+  });
+
   it('las fuentes: una de la sala por su nombre o una subida, y las de la sala no son archivos suyos', () => {
     const r = prepararDefinicion({ fuentes: { titulos: 'Cinzel', rotulos: 'Comic Sans' } });
     expect('error' in r && r.error).toMatch(/rótulos/);

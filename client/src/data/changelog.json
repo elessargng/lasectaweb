@@ -11,7 +11,8 @@
           "Añadidas las skins de la sala.",
           "Añadidas las skins de temporada.",
           "Añadidos los efectos animados de las skins.",
-          "Añadida la pestaña Skin en el panel lateral."
+          "Añadida la pestaña Skin en el panel lateral.",
+          "Añadidas las velas y la mano propias de cada skin."
         ]
       },
       {
@@ -24,7 +25,8 @@
         "category": "Sonido",
         "items": [
           "Añadido el volumen del ambiente de la skin.",
-          "Añadida la opción de silenciar el ambiente de la skin."
+          "Añadida la opción de silenciar el ambiente de la skin.",
+          "Añadido el volumen de los efectos de sonido de la skin."
         ]
       },
       {
