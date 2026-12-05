@@ -1,5 +1,39 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-05",
+    "title": "Skins de la Sala",
+    "description": "La sala de juego puede cambiar de aspecto con skins: colores, letras, fondo, efectos animados, fichas, marcos, sillas y sonidos. El narrador elige la de la partida y en fechas señaladas llega sola la de temporada.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Añadidas las skins de la sala.",
+          "Añadidas las skins de temporada.",
+          "Añadidos los efectos animados de las skins."
+        ]
+      },
+      {
+        "category": "Narrador",
+        "items": [
+          "Añadida la elección de la skin de la sala."
+        ]
+      },
+      {
+        "category": "Sonido",
+        "items": [
+          "Añadido el volumen del ambiente de la skin."
+        ]
+      },
+      {
+        "category": "Gestión",
+        "items": [
+          "Añadido el gestor de skins."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.9.1",
     "date": "2026-12-04",
     "title": "Fichas en Privado",
