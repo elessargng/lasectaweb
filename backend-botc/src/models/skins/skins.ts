@@ -59,6 +59,8 @@ export const SILLAS_SKIN = ['comedor', 'clasica', 'tronos'] as const;
 
 /** Las manos levantadas que puede imponer una skin (las de la sala: client/src/botc/marcas.ts, sin «al azar»). */
 export const MANOS_SKIN = ['defecto', 'laton', 'cinco', 'guante', 'esqueleto', 'guantelete'] as const;
+/** Los gestos de una mano propia de la skin (los de la sala: client/src/botc/formasMano.ts), una imagen cada uno. */
+export const FORMAS_MANO_SKIN = ['palma', 'tijera', 'puno', 'peineta', 'paz', 'cuernos', 'lagarto', 'spock', 'senalar'] as const;
 
 /** Los ángulos de la silla vacía (los de la izquierda; los de la derecha, en espejo): una imagen por ángulo. */
 export const ANGULOS_SILLA = ['arriba', 'arriba-izquierda', 'izquierda', 'abajo-izquierda', 'abajo'] as const;
@@ -235,7 +237,7 @@ function leerFondo(fo: Record<string, unknown>): DefinicionSkinDto['fondo'] {
 
 /** Cada parte de la definición: cómo se lee. */
 function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
-  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'sonidos'];
+  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'manos', 'sonidos'];
   const otra = Object.keys(v).find((k) => !conocidas.includes(k));
   if (otra) throw new NoVale(`Una skin no tiene «${otra}».`);
   const parte = (clave: string) => {
@@ -261,6 +263,16 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
   const mano = opcional(v.mano, (x) => {
     if (!(MANOS_SKIN as readonly unknown[]).includes(x)) throw new NoVale(`La mano tiene que ser una de estas: ${MANOS_SKIN.join(', ')}.`);
     return x as string;
+  });
+  // Una mano propia: su imagen por gesto (los que falten, de la mano que elija cada uno)
+  const manos = opcional(v.manos, (mm) => {
+    if (!esObjeto(mm)) throw new NoVale('Las manos no valen.');
+    const gestos: Record<string, string> = {};
+    for (const [forma, url] of Object.entries(mm)) {
+      if (!(FORMAS_MANO_SKIN as readonly string[]).includes(forma)) throw new NoVale(`La mano no tiene el gesto «${forma}».`);
+      if (url) gestos[forma] = recurso(url, `La mano «${forma}»`, IMAGEN);
+    }
+    return Object.keys(gestos).length ? gestos : undefined;
   });
 
   const ciudad = pl && opcional(pl.ciudad, (cc) => {
@@ -326,6 +338,7 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
       llama: opcional(ve.llama, (x) => color(x, 'La llama de las velas')),
     }),
     mano,
+    manos,
     sonidos: s && sinVacios({
       ambiente: opcional(s.ambiente, (x) => recurso(x, 'El sonido de ambiente', AUDIO)),
       ambienteDia: opcional(s.ambienteDia, (x) => recurso(x, 'El sonido de ambiente de día', AUDIO)),
@@ -363,6 +376,7 @@ export function recursosDe(d: DefinicionSkinDto): string[] {
     ...Object.values(d.ficha ?? {}),
     d.camara?.marco,
     ...Object.values(d.plaza?.sillas ?? {}),
+    ...Object.values(d.manos ?? {}),
     ...Object.values(d.plaza?.ciudad ?? {}),
     d.sonidos?.ambiente,
     d.sonidos?.ambienteDia,

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Button from '../../../components/Button';
+import { FORMAS_MANO } from '../../formasMano';
 import { carpetaSilla, ESTILOS_MANO, ESTILOS_SILLA, SILLA_DEFECTO, type EstiloSilla } from '../../marcas';
 import { EFECTOS } from '../efectos';
 import { PALETA_DE_SERIE, problemasDeContraste } from '../paleta';
@@ -163,6 +164,22 @@ const EditorSkin = ({
       if (sillaPropia) sillasApartadas.current = d.plaza?.sillas;
       setSillaPropia(false);
       parte('plaza', { ...d.plaza, silla: valor || undefined, sillas: undefined });
+    }
+  };
+
+  // La mano, igual: una de las de la sala para todos o una propia (sus gestos, apartados al cambiar)
+  const [manoPropia, setManoPropia] = useState(Object.keys(skin?.definicion.manos ?? {}).length > 0);
+  const manosApartadas = useRef<Record<string, string> | undefined>(undefined);
+  const elegirMano = (valor: string) => {
+    if (valor === 'propia') {
+      setManoPropia(true);
+      parte('mano', undefined);
+      parte('manos', d.manos ?? manosApartadas.current);
+    } else {
+      if (manoPropia) manosApartadas.current = d.manos;
+      setManoPropia(false);
+      parte('mano', valor || undefined);
+      parte('manos', undefined);
     }
   };
 
@@ -657,8 +674,8 @@ const EditorSkin = ({
               <select
                 id={`${id}-mano`}
                 className={CLASE_CONTROL}
-                value={d.mano ?? ''}
-                onChange={(e) => parte('mano', e.target.value || undefined)}
+                value={manoPropia ? 'propia' : (d.mano ?? '')}
+                onChange={(e) => elegirMano(e.target.value)}
                 aria-describedby={`${id}-mano-ayuda`}
               >
                 <option value="">La que elija cada uno</option>
@@ -667,11 +684,26 @@ const EditorSkin = ({
                     {m.nombre}
                   </option>
                 ))}
+                <option value="propia">Una propia (subida)</option>
               </select>
               <p id={`${id}-mano-ayuda`} className="basis-full text-xs text-on-surface-muted">
-                Si eliges una, quien ve la skin ve todas las manos así.
+                {manoPropia
+                  ? 'Una imagen por gesto, cuadrada y con fondo transparente. Los gestos que falten salen de la mano que elija cada uno.'
+                  : 'Si eliges una, quien ve la skin ve todas las manos así. También puede ser una propia, con sus imágenes.'}
               </p>
             </div>
+            {manoPropia &&
+              FORMAS_MANO.map(({ forma, nombre }) => (
+                <CampoArchivo
+                  key={forma}
+                  etiqueta={`Mano: ${nombre.toLowerCase()}`}
+                  valor={d.manos?.[forma]}
+                  deSerie={`/manos/defecto/${forma}.webp`}
+                  tipos={['imagen']}
+                  token={token}
+                  onCambio={(u) => parte('manos', limpia({ ...d.manos, [forma]: u }) as Record<string, string> | undefined)}
+                />
+              ))}
           </Grupo>
 
           <Grupo leyenda="Sonidos">

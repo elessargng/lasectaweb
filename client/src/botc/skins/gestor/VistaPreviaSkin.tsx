@@ -3,7 +3,7 @@ import { urlDelServidor } from '../../../utils/api';
 import Mano from '../../Mano';
 import { carpetaSilla, type EstiloMano } from '../../marcas';
 import VelaVoto from '../../VelaVoto';
-import { VelaSkinContexto } from '../variables';
+import { ManosPropiasSkinContexto, VelaSkinContexto } from '../variables';
 import { useMenosMovimiento } from '../../useMenosMovimiento';
 import CapaEfectos from '../CapaEfectos';
 import { PALETA_DE_SERIE, rgbDe } from '../paleta';
@@ -93,7 +93,9 @@ const VistaPreviaSkin = ({ definicion: d, nombre, noche }: { definicion: Definic
         <Ficha cara={d.ficha?.reversoMuerta} deSerie="/ficha-reverso-muerta.webp" marco={d.ficha?.marco} />
         <span className="relative block h-16 w-16">
           <Ficha cara={d.ficha?.anverso} deSerie="/ficha.webp" marco={d.ficha?.marco} />
-          <Mano forma="palma" estilo={(d.mano as EstiloMano | undefined) ?? 'defecto'} className="absolute -right-[8%] -top-[12%] w-[55%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
+          <ManosPropiasSkinContexto.Provider value={d.manos ?? null}>
+            <Mano forma="palma" conSkin estilo={(d.mano as EstiloMano | undefined) ?? 'defecto'} className="absolute -right-[8%] -top-[12%] w-[55%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
+          </ManosPropiasSkinContexto.Provider>
         </span>
         <VelaSkinContexto.Provider value={d.vela ?? {}}>
           <VelaVoto encendida className="h-14 w-12" />

@@ -51,6 +51,14 @@ export function manoDeSkin(d: DefinicionSkin | undefined): EstiloMano | null {
 export const ManoSkinContexto = createContext<EstiloMano | null>(null);
 export const useManoSkin = () => useContext(ManoSkinContexto);
 
+/** Las imágenes de la mano propia de la skin, por gesto, si trae una (null: ninguna). */
+export function manosDeSkin(d: DefinicionSkin | undefined): Record<string, string> | null {
+  return d?.manos && Object.keys(d.manos).length ? d.manos : null;
+}
+
+/** La mano propia de la skin que se ve: sus gestos mandan sobre el estilo en las manos levantadas (ver Mano, conSkin). */
+export const ManosPropiasSkinContexto = createContext<Record<string, string> | null>(null);
+
 /** Los colores de las velas del voto que pone la skin (sin ellos, los de siempre). */
 export interface VelaSkin {
   cera?: string;

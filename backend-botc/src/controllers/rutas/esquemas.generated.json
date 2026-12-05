@@ -377,6 +377,13 @@
         "type": "string",
         "description": "La mano levantada que ven todos (ver MANOS_SKIN); sin ella, cada uno la suya."
       },
+      "manos": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Una mano propia: su imagen por gesto (ver FORMAS_MANO_SKIN); los que falten, de la que elija cada uno."
+      },
       "sonidos": {
         "type": "object",
         "properties": {

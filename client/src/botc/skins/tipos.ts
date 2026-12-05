@@ -49,6 +49,8 @@ export interface DefinicionSkin {
   vela?: { cera?: string; llama?: string };
   /** La mano levantada que ven todos (una de ESTILOS_MANO); sin ella, cada uno la suya. */
   mano?: string;
+  /** Una mano propia: su imagen por gesto (palma, tijera…); los que falten, de la que elija cada uno. */
+  manos?: Record<string, string>;
   /** El ambiente: el de siempre y, si los hay, el de día y el de noche (en su fase, sustituyen al de siempre). */
   sonidos?: { ambiente?: string; ambienteDia?: string; ambienteNoche?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
 }

@@ -1,8 +1,9 @@
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 import { urlDelServidor } from '../utils/api';
 import { useFichas } from './fichas';
 import { emojiDeMano } from './formasMano';
 import { useMarcas, type EstiloMano } from './marcas';
+import { ManosPropiasSkinContexto } from './skins/variables';
 import {
   MANO_CUERNOS,
   MANO_LAGARTO,
@@ -57,11 +58,13 @@ const DIBUJO_DE: Partial<Record<EstiloMano, (forma: string) => string>> = {
  * Una mano levantada, en el estilo que haya elegido cada uno (Preferencias >
  * Interfaz) o en el que se le pase: dibujada, amarilla (como las de los Simpson), de cinco
  * dedos, el guante o esquelética, cada gesto con su dibujo. Un personaje o un
- * emoticono se ven igual en todos. Solo
+ * emoticono se ven igual en todos. Con `conSkin`, si la skin que se ve trae una mano
+ * propia, su dibujo de ese gesto manda (los gestos que no traiga, en el estilo). Solo
  * visual: quien la usa dice para el lector de quién es y qué forma tiene.
  */
-const Mano = ({ forma, estilo, className = '' }: { forma: FormaMano; estilo?: EstiloMano; className?: string }) => {
+const Mano = ({ forma, estilo, conSkin = false, className = '' }: { forma: FormaMano; estilo?: EstiloMano; conSkin?: boolean; className?: string }) => {
   const preferido = useMarcas().mano;
+  const propias = useContext(ManosPropiasSkinContexto);
   const elegido = estilo ?? preferido;
   const id = useId();
   const { todosPorId } = useFichas();
@@ -83,8 +86,10 @@ const Mano = ({ forma, estilo, className = '' }: { forma: FormaMano; estilo?: Es
     );
   }
 
-  // Los estilos con dibujo propio: el de ese gesto (una forma que ya no existe, la palma)
-  const dibujo = DIBUJO_DE[elegido]?.(FORMAS[forma] ? forma : 'palma');
+  // La mano propia de la skin o los estilos con dibujo propio: el de ese gesto (una forma que ya no existe, la palma)
+  const gesto = FORMAS[forma] ? forma : 'palma';
+  const deSkin = conSkin ? propias?.[gesto] : undefined;
+  const dibujo = deSkin ? urlDelServidor(deSkin) : DIBUJO_DE[elegido]?.(gesto);
   if (dibujo) {
     return (
       <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false" className={className}>

@@ -55,13 +55,14 @@ const ManoLevantada = ({ levantada, forma, enNominacion, dos = false, estilo: es
     if (dos) {
       return (
         <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex w-[96%] -translate-x-1/2 -translate-y-1/2 justify-center">
-          <Mano estilo={estilo} forma="palma" className="w-1/2 -scale-x-100 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]" />
-          <Mano estilo={estilo} forma="palma" className="w-1/2 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]" />
+          <Mano conSkin estilo={estilo} forma="palma" className="w-1/2 -scale-x-100 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]" />
+          <Mano conSkin estilo={estilo} forma="palma" className="w-1/2 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]" />
         </span>
       );
     }
     return (
       <Mano
+        conSkin
         estilo={estilo}
         forma="palma"
         className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[78%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]"
@@ -82,7 +83,7 @@ const ManoLevantada = ({ levantada, forma, enNominacion, dos = false, estilo: es
       }
       onAnimationEnd={() => bajando && setBajando(false)}
     >
-      <Mano estilo={estilo} forma={forma} className="block w-full drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
+      <Mano conSkin estilo={estilo} forma={forma} className="block w-full drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
       {/* La otra mano, en espejo, en la esquina de la izquierda del cuadro (saliéndose lo mismo) */}
       {dos && (
         <span
@@ -90,7 +91,7 @@ const ManoLevantada = ({ levantada, forma, enNominacion, dos = false, estilo: es
           // left = (1 − 2 · SALIDA_DERECHA) · mano − cuadro
           style={{ left: `calc(var(--sala-mano) * ${1 - 2 * SALIDA_DERECHA} - var(--sala-avatar, 10rem))` }}
         >
-          <Mano estilo={estilo} forma={forma} className="block w-full -scale-x-100 drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
+          <Mano conSkin estilo={estilo} forma={forma} className="block w-full -scale-x-100 drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
         </span>
       )}
     </span>

@@ -163,7 +163,7 @@ const MenuMano = ({
       ayuda="Levantar o bajar la mano y elegir su forma"
       // El estado, en la descripción: al bajarse sola (al votar) no se anuncia
       descripcion={`${nombreMano(forma, porId)}, ${manos === 2 ? 'las dos levantadas' : levantada ? 'levantada' : 'bajada'}${sinVoto ? ', sin voto' : ''}`}
-      boton={<Mano forma={forma} className={`h-7 w-7 ${levantada ? '' : 'opacity-60'}`} />}
+      boton={<Mano forma={forma} conSkin className={`h-7 w-7 ${levantada ? '' : 'opacity-60'}`} />}
       botonClassName={botonIcono}
       opciones={opciones}
       extrasGrupo={{

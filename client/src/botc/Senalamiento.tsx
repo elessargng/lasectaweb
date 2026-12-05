@@ -85,7 +85,7 @@ export function ManosSenalamiento({ estado, senalamiento, miAsiento }: ManosSena
       )}
       {senales.map((s) => (
         <span key={s.desde} className={`sala-senal-mano ${enFicha}`} style={{ ...s.sitio, transform: `translate(-50%, -50%) rotate(${s.giro}deg)` }}>
-          <Mano forma="senalar" estilo={s.estilo} className="block h-full w-full drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]" />
+          <Mano forma="senalar" conSkin estilo={s.estilo} className="block h-full w-full drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)]" />
         </span>
       ))}
     </div>

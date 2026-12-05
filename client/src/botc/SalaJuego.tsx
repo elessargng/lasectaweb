@@ -8,7 +8,7 @@ import CapaEfectos from './skins/CapaEfectos';
 import Resplandor from './skins/Resplandor';
 import SonidoAmbiente from './skins/SonidoAmbiente';
 import PanelSkin from './skins/PanelSkin';
-import { ImagenesSkinContexto, ManoSkinContexto, manoDeSkin, sillaDeSkin, VelaSkinContexto } from './skins/variables';
+import { ImagenesSkinContexto, ManoSkinContexto, manoDeSkin, manosDeSkin, ManosPropiasSkinContexto, sillaDeSkin, VelaSkinContexto } from './skins/variables';
 import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
 import { botonPrincipal } from './estilos';
@@ -751,6 +751,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   // suya, por ángulos) y la ciudad del centro
   const sillaSkin = sillaDeSkin(skins.activa?.definicion);
   const manoSkin = manoDeSkin(skins.activa?.definicion);
+  // Una mano propia de la skin (sus gestos, subidos): manda sobre el estilo de cada uno
+  const manosPropiasSkin = useMemo(() => manosDeSkin(skins.activa?.definicion), [skins.activa]);
   const velaSkin = useMemo(() => skins.activa?.definicion.vela ?? {}, [skins.activa]);
   const imagenesSkin = useMemo(
     () => ({ ciudad: skins.activa?.definicion.plaza?.ciudad ?? {}, sillas: skins.activa?.definicion.plaza?.sillas ?? {} }),
@@ -1696,7 +1698,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
             ...skinsVisibles,
             conFondo: !!fondoSkin,
             conSilla: !!sillaSkin || Object.keys(imagenesSkin.sillas).length > 0,
-            conMano: !!manoSkin,
+            conMano: !!manoSkin || !!manosPropiasSkin,
           }}
           onCambiar={cambiarPreferencias}
         />
@@ -2060,7 +2062,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
                     <PanelSkin
                       skins={skinsVisibles}
                       conSonidos={['gong', 'voto', 'sinVoto', 'cuentaAtras'].some((k) => !!sonidosSkin?.[k as SonidoSkin])}
-                      mano={manoSkin ? (ESTILOS_MANO.find((e) => e.id === manoSkin)?.nombre ?? null) : null}
+                      mano={manosPropiasSkin ? 'propia' : manoSkin ? (ESTILOS_MANO.find((e) => e.id === manoSkin)?.nombre ?? null) : null}
                       conAmbiente={conAmbienteSkin}
                       preferencias={preferencias}
                       onCambiar={cambiarPreferencias}
@@ -2172,6 +2174,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       <ImagenesSkinContexto.Provider value={imagenesSkin}>
       <VelaSkinContexto.Provider value={velaSkin}>
       <ManoSkinContexto.Provider value={manoSkin}>
+      <ManosPropiasSkinContexto.Provider value={manosPropiasSkin}>
       <MarcasContexto.Provider
         value={{
           calavera: estiloDePartida(preferencias.calavera, ESTILOS_CALAVERA, `${semillaPartida}:calavera`),
@@ -2655,6 +2658,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
       </LlamadaBotcContexto.Provider>
       </FichasContexto.Provider>
       </MarcasContexto.Provider>
+      </ManosPropiasSkinContexto.Provider>
       </ManoSkinContexto.Provider>
       </VelaSkinContexto.Provider>
       </ImagenesSkinContexto.Provider>

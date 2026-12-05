@@ -7,7 +7,7 @@ interface PanelSkinProps {
   skins: SkinesVisibles;
   /** Si la skin que se ve trae sonidos propios de la partida (gong, votos…). */
   conSonidos: boolean;
-  /** El nombre de la mano que impone la skin, si impone una. */
+  /** El nombre de la mano que impone la skin, si impone una («propia»: una suya, subida). */
   mano: string | null;
   /** Si la skin que se ve trae sonido de ambiente. */
   conAmbiente: boolean;
@@ -36,7 +36,9 @@ const PanelSkin = ({ skins, conSonidos, mano, conAmbiente, preferencias, onCambi
       </h2>
       <AjustesSkin prefijo="sala-lateral" skins={skins} preferencias={preferencias} onCambiar={onCambiar} menosMovimiento={menosMovimiento} />
 
-      {skins.activa && mano && <p className="text-sm">Con esta skin, todas las manos se ven como «{mano}».</p>}
+      {skins.activa && mano && (
+        <p className="text-sm">{mano === 'propia' ? 'Con esta skin, todas las manos se ven con la mano propia de la skin.' : `Con esta skin, todas las manos se ven como «${mano}».`}</p>
+      )}
 
       {skins.activa && (conAmbiente || conSonidos) && (
         <section aria-labelledby="sala-skin-sonidos" className="flex flex-col gap-3">

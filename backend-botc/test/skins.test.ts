@@ -133,6 +133,15 @@ describe('la definición de una skin', () => {
     expect(recursosSobrantes({ sonidos: { ambienteDia: 'd', ambienteNoche: 'n' } }, [])).toEqual(['d', 'n']);
   });
 
+  it('una mano propia: una imagen por gesto', () => {
+    const ok = prepararDefinicion({ manos: { palma: subido(8, 'png'), senalar: subido(9, 'webp'), puno: '' } });
+    expect('definicion' in ok && ok.definicion.manos).toEqual({ palma: subido(8, 'png'), senalar: subido(9, 'webp') });
+    expect('error' in prepararDefinicion({ manos: { pulgar: subido(8, 'png') } })).toBe(true);
+    expect('error' in prepararDefinicion({ manos: { palma: subido(8, 'mp3') } })).toBe(true);
+    expect('error' in prepararDefinicion({ manos: { palma: 'https://otro.sitio/mano.png' } })).toBe(true);
+    expect(recursosSobrantes({ manos: { palma: 'p', paz: 'z' } }, [])).toEqual(['p', 'z']);
+  });
+
   it('las velas (colores) y la mano (una de las de la sala)', () => {
     const ok = prepararDefinicion({ vela: { cera: '#123456', llama: '#2EE86B' }, mano: 'guantelete' });
     expect('definicion' in ok && ok.definicion).toEqual({ vela: { cera: '#123456', llama: '#2ee86b' }, mano: 'guantelete' });

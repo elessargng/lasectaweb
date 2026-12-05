@@ -31,6 +31,8 @@ export interface DefinicionSkinDto {
   vela?: { cera?: string; llama?: string };
   /** La mano levantada que ven todos (ver MANOS_SKIN); sin ella, cada uno la suya. */
   mano?: string;
+  /** Una mano propia: su imagen por gesto (ver FORMAS_MANO_SKIN); los que falten, de la que elija cada uno. */
+  manos?: Record<string, string>;
   /**
    * Sonidos: el ambiente en bucle (con su volumen 0–1): el de siempre y, si los hay, uno de día y
    * otro de noche, que en su fase sustituyen al de siempre; y los que cambia de la partida: el gong
