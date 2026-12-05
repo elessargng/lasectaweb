@@ -3,12 +3,17 @@ import Interruptor from '../Interruptor';
 import { RANGOS, type PreferenciasSala } from '../preferencias';
 import AjustesSkin, { type SkinesVisibles } from './AjustesSkin';
 
+/** «a», «a y b», «a, b y c». */
+const enLista = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+
 interface PanelSkinProps {
   skins: SkinesVisibles;
   /** Si la skin que se ve trae sonidos propios de la partida (gong, votos…). */
   conSonidos: boolean;
   /** El nombre de la mano que impone la skin, si impone una («propia»: una suya, subida). */
   mano: string | null;
+  /** Con una mano propia que no trae todos los gestos, los que sí trae (sus nombres); los demás se ven con la mano de cada uno. */
+  gestosPropios?: string[];
   /** Si la skin que se ve trae sonido de ambiente. */
   conAmbiente: boolean;
   preferencias: PreferenciasSala;
@@ -22,7 +27,7 @@ interface PanelSkinProps {
  * sus efectos animados, su ambiente (silenciarlo y su volumen) y el volumen de los
  * efectos de sonido que trae; y, si impone una mano, cuál. Se aplica al momento.
  */
-const PanelSkin = ({ skins, conSonidos, mano, conAmbiente, preferencias, onCambiar, menosMovimiento }: PanelSkinProps) => {
+const PanelSkin = ({ skins, conSonidos, mano, gestosPropios, conAmbiente, preferencias, onCambiar, menosMovimiento }: PanelSkinProps) => {
   return (
     <section aria-labelledby="sala-skin-titulo" className="flex h-full flex-col gap-4 overflow-y-auto p-4">
       <h2 id="sala-skin-titulo" className="rotulo">
@@ -37,7 +42,13 @@ const PanelSkin = ({ skins, conSonidos, mano, conAmbiente, preferencias, onCambi
       <AjustesSkin prefijo="sala-lateral" skins={skins} preferencias={preferencias} onCambiar={onCambiar} menosMovimiento={menosMovimiento} />
 
       {skins.activa && mano && (
-        <p className="text-sm">{mano === 'propia' ? 'Con esta skin, todas las manos se ven con la mano propia de la skin.' : `Con esta skin, todas las manos se ven como «${mano}».`}</p>
+        <p className="text-sm">
+          {mano !== 'propia'
+            ? `Con esta skin, todas las manos se ven como «${mano}».`
+            : gestosPropios?.length
+              ? `Con esta skin, estos gestos se ven con la mano propia de la skin: ${enLista(gestosPropios)}. Los demás, con la tuya.`
+              : 'Con esta skin, todas las manos se ven con la mano propia de la skin.'}
+        </p>
       )}
 
       {skins.activa && (conAmbiente || conSonidos) && (

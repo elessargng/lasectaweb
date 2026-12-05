@@ -102,7 +102,7 @@ import { sinAvatar, useConfiguracionCuenta, type ConfiguracionSala, type PerfilC
 import PanelPerfiles from './PanelPerfiles';
 import { tamanoFichaAuto, tamanoNarradorAuto } from './tamanosAutomaticos';
 import { anguloAsiento } from './geometriaPlaza';
-import { nombreMano } from './formasMano';
+import { FORMAS_MANO, nombreMano } from './formasMano';
 import {
   useSala,
   type FormaMano,
@@ -753,6 +753,11 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   const manoSkin = manoDeSkin(skins.activa?.definicion);
   // Una mano propia de la skin (sus gestos, subidos): manda sobre el estilo de cada uno
   const manosPropiasSkin = useMemo(() => manosDeSkin(skins.activa?.definicion), [skins.activa]);
+  // Si no trae todos los gestos, cuáles trae (para decirlo en el panel de la skin)
+  const gestosPropiosSkin = useMemo(() => {
+    const traidos = FORMAS_MANO.filter((f) => manosPropiasSkin?.[f.forma]);
+    return traidos.length && traidos.length < FORMAS_MANO.length ? traidos.map((f) => f.nombre.toLowerCase()) : undefined;
+  }, [manosPropiasSkin]);
   const velaSkin = useMemo(() => skins.activa?.definicion.vela ?? {}, [skins.activa]);
   const imagenesSkin = useMemo(
     () => ({ ciudad: skins.activa?.definicion.plaza?.ciudad ?? {}, sillas: skins.activa?.definicion.plaza?.sillas ?? {} }),
@@ -2064,6 +2069,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
                       skins={skinsVisibles}
                       conSonidos={['gong', 'voto', 'sinVoto', 'cuentaAtras'].some((k) => !!sonidosSkin?.[k as SonidoSkin])}
                       mano={manosPropiasSkin ? 'propia' : manoSkin ? (ESTILOS_MANO.find((e) => e.id === manoSkin)?.nombre ?? null) : null}
+                      gestosPropios={gestosPropiosSkin}
                       conAmbiente={conAmbienteSkin}
                       preferencias={preferencias}
                       onCambiar={cambiarPreferencias}
