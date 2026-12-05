@@ -85,13 +85,24 @@ const PanelSonido = ({ preferencias, onCambiar }: PanelSonidoProps) => {
           </li>
         ))}
       </ul>
+      <Interruptor
+        id="sala-pref-ambiente-skin"
+        activo={preferencias.ambienteSkin}
+        onCambiar={(ambienteSkin) => onCambiar({ ambienteSkin })}
+        describedBy="sala-pref-ambiente-skin-ayuda"
+      >
+        Sonido de ambiente de la skin
+      </Interruptor>
+      <p id="sala-pref-ambiente-skin-ayuda" className="-mt-3 ml-12 text-xs text-on-surface-muted">
+        El sonido de fondo de la skin que se ve, si trae uno (lluvia, fuego…).
+      </p>
       <Deslizador
         id="sala-pref-volumen-ambiente"
         etiqueta="Volumen del ambiente de la skin"
         valor={preferencias.volumenAmbiente}
         rango={RANGOS.volumenAmbiente}
         unidad="%"
-        ayuda="El sonido de fondo de la skin que se ve, si trae uno (lluvia, fuego…). Al 0 %, no suena."
+        ayuda="Al 0 %, tampoco suena."
         onCambiar={(volumenAmbiente) => onCambiar({ volumenAmbiente })}
       />
     </div>

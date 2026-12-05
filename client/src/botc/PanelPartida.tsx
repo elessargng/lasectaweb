@@ -27,6 +27,7 @@ interface PanelPartidaProps {
  */
 const PanelPartida = ({ configuracion, onCambiar, onCambiarFondo, skins, onCambiarSkin }: PanelPartidaProps) => (
   <div className="flex flex-col gap-6">
+    <SkinSala skin={configuracion.skin} catalogo={skins.catalogo} temporada={skins.temporada} onCambiar={onCambiarSkin} />
     <div className="flex flex-col gap-1">
       <Interruptor
         id="sala-pref-grimorio"
@@ -86,7 +87,6 @@ const PanelPartida = ({ configuracion, onCambiar, onCambiarFondo, skins, onCambi
         sigue viendo su cámara, pero no se le oye. De noche no hay cámaras en la plaza.
       </p>
     </div>
-    <SkinSala skin={configuracion.skin} catalogo={skins.catalogo} temporada={skins.temporada} onCambiar={onCambiarSkin} />
     <FondoSala fondo={configuracion.fondo} onCambiar={onCambiarFondo} />
   </div>
 );

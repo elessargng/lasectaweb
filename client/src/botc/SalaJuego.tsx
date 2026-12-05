@@ -1,4 +1,4 @@
-import { MessagesSquare, Phone } from 'lucide-react';
+import { MessagesSquare, Palette, Phone } from 'lucide-react';
 import { IconoConversar, IconoDestellos, IconoMascaras } from './IconosJuego';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSkins } from './skins/useSkins';
@@ -7,6 +7,7 @@ import FondoVideo from './skins/FondoVideo';
 import CapaEfectos from './skins/CapaEfectos';
 import Resplandor from './skins/Resplandor';
 import SonidoAmbiente from './skins/SonidoAmbiente';
+import PanelSkin from './skins/PanelSkin';
 import { ImagenesSkinContexto, sillaDeSkin } from './skins/variables';
 import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
@@ -87,7 +88,7 @@ import {
 import { AvisosContexto, useAvisosActivos, type TipoAviso } from './avisosConfig';
 import { avisosDeCambio, manosVigiladas, nombreFase } from './avisosSala';
 import { recibidasDe, reconciliarSlots } from './slotsLlamada';
-import { setSonidosActivos, setSonidosSkin, setTonoDespertar, setTonoLlamada, tocarDespertar, tocarPrivado, tocarSinVoto, tocarSolicitud, tocarVoto } from './sonidos';
+import { setSonidosActivos, setSonidosSkin, setTonoDespertar, setTonoLlamada, tocarDespertar, tocarPrivado, tocarSinVoto, tocarSolicitud, tocarVoto, type SonidoSkin } from './sonidos';
 import { esTeclaLlamadaBotc, LlamadaBotcContexto } from './llamadaBotc';
 import CieloEstrellado from './CieloEstrellado';
 import DialogoFinal, { type FinPropuesto } from './DialogoFinal';
@@ -735,7 +736,13 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     setSonidosSkin(Object.fromEntries(propios.map(([id, ruta]) => [id, urlDelServidor(ruta!)])));
     return () => setSonidosSkin({});
   }, [claveSonidosSkin]);
-  const volumenAmbiente = (sonidosSkin?.volumen ?? 0.6) * (preferencias.volumenAmbiente / 100);
+  const volumenAmbiente = preferencias.ambienteSkin ? (sonidosSkin?.volumen ?? 0.6) * (preferencias.volumenAmbiente / 100) : 0;
+  // Qué skin hay, para Preferencias y la pestaña Skin: la del narrador ('' si aún no ha llegado), la de temporada y la que se ve
+  const skinsVisibles = {
+    deLaSala: estado?.configuracion.skin != null ? (skins.deLaSala?.nombre ?? '') : null,
+    temporada: skins.temporada?.nombre ?? null,
+    activa: skins.activa?.nombre ?? null,
+  };
   // Las piezas que pone la skin y mandan sobre las preferencias: la silla (de las que hay o la
   // suya, por ángulos) y la ciudad del centro
   const sillaSkin = sillaDeSkin(skins.activa?.definicion);
@@ -1680,9 +1687,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
           tamanosPlaza={tamanosPlaza}
           fondoDeLaSala={fondoDeLaSala}
           skins={{
-            deLaSala: estado?.configuracion.skin != null ? (skins.deLaSala?.nombre ?? '') : null,
-            temporada: skins.temporada?.nombre ?? null,
-            activa: skins.activa?.nombre ?? null,
+            ...skinsVisibles,
             conFondo: !!fondoSkin,
             conSilla: !!sillaSkin || Object.keys(imagenesSkin.sillas).length > 0,
           }}
@@ -2032,6 +2037,28 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
                       onAnuncio={(t) => anunciar('faroles', t)}
                       fijados={preferencias.farolesFijados}
                       onFijar={(farolesFijados) => cambiarPreferencias({ farolesFijados })}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          // Skin: solo si el narrador ha puesto una o hay una de temporada
+          ...(skinsVisibles.deLaSala !== null || skinsVisibles.temporada
+            ? [
+                {
+                  id: 'skin' as const,
+                  etiqueta: 'Skin',
+                  Icono: Palette,
+                  contenido: (
+                    <PanelSkin
+                      skins={skinsVisibles}
+                      sonidos={(Object.keys(sonidosSkin ?? {}) as string[]).filter((k): k is SonidoSkin =>
+                        ['gong', 'voto', 'sinVoto', 'cuentaAtras'].includes(k),
+                      )}
+                      conAmbiente={!!sonidosSkin?.ambiente}
+                      preferencias={preferencias}
+                      onCambiar={cambiarPreferencias}
+                      menosMovimiento={menosMovimiento}
                     />
                   ),
                 },

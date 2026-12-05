@@ -1,4 +1,5 @@
 import Interruptor from './Interruptor';
+import AjustesSkin from './skins/AjustesSkin';
 import Deslizador from './Deslizador';
 import FichaRedonda from './FichaRedonda';
 import Mano from './Mano';
@@ -149,49 +150,7 @@ const ElegirSkin = ({ skins, preferencias, onCambiar }: Pick<PanelInterfazProps,
     <h3 id="sala-pref-skin-titulo" className="text-sm">
       Skin
     </h3>
-    {skins.deLaSala !== null ? (
-      <p className="text-sm">
-        {skins.deLaSala ? `El narrador ha puesto la skin ${skins.deLaSala}: la ven todos.` : 'El narrador ha puesto una skin: la ven todos.'}
-      </p>
-    ) : skins.temporada ? (
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="sr-only">Qué skin ves</legend>
-        {[
-          { valor: true, texto: `Skin de temporada (${skins.temporada})` },
-          { valor: false, texto: 'Por defecto' },
-        ].map((o) => (
-          <label key={String(o.valor)} className="flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="sala-pref-skin-temporada"
-              checked={preferencias.skinTemporada === o.valor}
-              onChange={() => onCambiar({ skinTemporada: o.valor })}
-              className="accent-[var(--color-theme-main)]"
-            />
-            {o.texto}
-          </label>
-        ))}
-      </fieldset>
-    ) : (
-      <p className="text-sm text-on-surface-muted">Ahora no hay ninguna skin: la sala se ve como siempre.</p>
-    )}
-    {skins.activa && (
-      <div className="flex flex-col gap-1">
-        <Interruptor
-          id="sala-pref-efectos-skin"
-          activo={preferencias.efectosSkin}
-          onCambiar={(efectosSkin) => onCambiar({ efectosSkin })}
-          describedBy="sala-pref-efectos-skin-ayuda"
-          textoClassName="text-sm"
-        >
-          Efectos animados de la skin
-        </Interruptor>
-        <p id="sala-pref-efectos-skin-ayuda" className="text-xs text-on-surface-muted">
-          Desactivado, la skin se ve quieta: sin efectos ni vídeo de fondo. Si el sistema pide menos movimiento, siempre se ve
-          quieta.
-        </p>
-      </div>
-    )}
+    <AjustesSkin prefijo="sala-pref" skins={skins} preferencias={preferencias} onCambiar={onCambiar} />
   </section>
 );
 

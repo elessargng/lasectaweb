@@ -170,6 +170,8 @@ export interface PreferenciasSala {
    * sí; con menos movimiento en el sistema, nunca. Pestaña Interfaz.
    */
   efectosSkin: boolean;
+  /** Si suena el ambiente de la skin (con su volumen, volumenAmbiente). Pestañas Sonido y Skin. */
+  ambienteSkin: boolean;
   /** El volumen del sonido de ambiente de la skin, en % (0: sin ambiente). Pestaña Sonido. */
   volumenAmbiente: number;
   /** Cámara y micrófono elegidos (deviceId); vacío: los del sistema. Pestaña Comunicaciones. */
@@ -200,14 +202,15 @@ type ClaveSiNo =
   | 'vozNarrador'
   | 'vozNeuronal'
   | 'skinTemporada'
-  | 'efectosSkin';
+  | 'efectosSkin'
+  | 'ambienteSkin';
 
 /** Cuándo sale la ciudad de la plaza: al cambiar de fase (de entrada), siempre o nunca. */
 export const MODOS_CIUDAD = ['cambios', 'siempre', 'nunca'] as const;
 export type ModoCiudad = (typeof MODOS_CIUDAD)[number];
 
 /** Los paneles de la columna de la izquierda: uno a la vez, elegido en su barra de iconos. */
-export const PANELES_LATERALES = ['mensajes', 'conversaciones', 'npcs', 'faroles'] as const;
+export const PANELES_LATERALES = ['mensajes', 'conversaciones', 'npcs', 'faroles', 'skin'] as const;
 export type PanelLateral = (typeof PANELES_LATERALES)[number];
 type ClaveIdioma = 'idiomaNombres' | 'idiomaDescripciones';
 
@@ -251,6 +254,7 @@ const SI_NO: Record<ClaveSiNo, boolean> = {
   vozNeuronal: false,
   skinTemporada: true,
   efectosSkin: true,
+  ambienteSkin: true,
 };
 
 /** Lo que guardaba antes la sala en el navegador (para llevarlo a la cuenta la primera vez). */
