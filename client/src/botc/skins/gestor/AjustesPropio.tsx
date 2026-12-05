@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { CapaPropia, EfectoPropio } from '../tipos';
+import Interruptor from '../../Interruptor';
 import { CampoArchivo, CLASE_BOTON_PEQUENO, CLASE_CONTROL } from './campos';
 import { CAPA_NUEVA } from './propioNuevo';
 
@@ -129,15 +130,12 @@ const AjustesPropio = ({
         {p.movimiento !== 'aparecer' && (
           <CampoNumero etiqueta="Velocidad" unidad="px por segundo" min={5} max={300} valor={p.velocidad} onCambio={(v) => cambiar({ velocidad: v })} />
         )}
-        <label className="flex items-center gap-2 text-sm text-on-surface">
-          <input
-            type="checkbox"
-            checked={!!p.brillo}
-            onChange={(e) => cambiar({ brillo: e.target.checked || undefined })}
-            className="h-4 w-4 accent-theme-main focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main"
-          />
-          Brilla (suma luz, como las runas)
-        </label>
+        {/* A la altura de los campos (que tienen su etiqueta encima) */}
+        <div className="pb-2.5">
+          <Interruptor activo={!!p.brillo} onCambiar={(si) => cambiar({ brillo: si || undefined })} textoClassName="text-sm text-on-surface">
+            Brilla (suma luz, como las runas)
+          </Interruptor>
+        </div>
       </div>
 
       <div ref={capasRef} className="flex flex-col gap-3">

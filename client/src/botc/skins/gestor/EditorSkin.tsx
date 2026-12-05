@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Button from '../../../components/Button';
+import Interruptor from '../../Interruptor';
 import { FORMAS_MANO } from '../../formasMano';
 import { carpetaSilla, ESTILOS_MANO, ESTILOS_SILLA, SILLA_DEFECTO, type EstiloSilla } from '../../marcas';
 import { EFECTOS } from '../efectos';
@@ -312,19 +313,16 @@ const EditorSkin = ({
                 onChange={(e) => parte('descripcion', e.target.value || undefined)}
               />
             </div>
-            <label className="flex items-center gap-2 text-sm text-on-surface">
-              <input type="checkbox" className="accent-theme-main h-4 w-4" checked={publicada} onChange={(e) => setPublicada(e.target.checked)} />
+            <Interruptor activo={publicada} onCambiar={setPublicada} textoClassName="text-sm text-on-surface">
               Publicada (el narrador puede ponerla en la sala)
-            </label>
-            <label className="flex items-center gap-2 text-sm text-on-surface">
-              <input
-                type="checkbox"
-                className="accent-theme-main h-4 w-4"
-                checked={!!d.temporada}
-                onChange={(e) => parte('temporada', e.target.checked ? { desde: '12-01', hasta: '12-31' } : undefined)}
-              />
+            </Interruptor>
+            <Interruptor
+              activo={!!d.temporada}
+              onCambiar={(si) => parte('temporada', si ? { desde: '12-01', hasta: '12-31' } : undefined)}
+              textoClassName="text-sm text-on-surface"
+            >
               De temporada (se pone sola esos días si está publicada)
-            </label>
+            </Interruptor>
             {d.temporada && (
               <div className="flex gap-4 flex-wrap">
                 {(['desde', 'hasta'] as const).map((k) => (
@@ -527,16 +525,14 @@ const EditorSkin = ({
                 )}
               </div>
             ))}
-            <label className="flex items-center gap-2 text-sm text-on-surface">
-              <input
-                type="checkbox"
-                checked={!!d.sinCielo}
-                onChange={(ev) => parte('sinCielo', ev.target.checked || undefined)}
-                aria-describedby={`${id}-sin-cielo-ayuda`}
-                className="h-4 w-4 accent-theme-main focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main"
-              />
+            <Interruptor
+              activo={!!d.sinCielo}
+              onCambiar={(si) => parte('sinCielo', si || undefined)}
+              describedBy={`${id}-sin-cielo-ayuda`}
+              textoClassName="text-sm text-on-surface"
+            >
               Quitar el cielo estrellado de la noche
-            </label>
+            </Interruptor>
             <p id={`${id}-sin-cielo-ayuda`} className="-mt-2 text-xs text-on-surface-muted">
               El de la sala, que cada uno puede tener en Preferencias. Quitándolo, de noche solo se ven los efectos de la skin.
             </p>
@@ -556,15 +552,13 @@ const EditorSkin = ({
           </Grupo>
 
           <Grupo leyenda="Resplandor" ayuda="Un velo de color sobre el fondo, más fuerte en el centro.">
-            <label className="flex items-center gap-2 text-sm text-on-surface">
-              <input
-                type="checkbox"
-                className="accent-theme-main h-4 w-4"
-                checked={!!d.resplandor}
-                onChange={(e) => parte('resplandor', e.target.checked ? { color: d.paleta?.acento ?? PALETA_DE_SERIE.acento, intensidad: 0.35, latido: true } : undefined)}
-              />
+            <Interruptor
+              activo={!!d.resplandor}
+              onCambiar={(si) => parte('resplandor', si ? { color: d.paleta?.acento ?? PALETA_DE_SERIE.acento, intensidad: 0.35, latido: true } : undefined)}
+              textoClassName="text-sm text-on-surface"
+            >
               Con resplandor
-            </label>
+            </Interruptor>
             {d.resplandor && (
               <>
                 <CampoColor
@@ -574,15 +568,13 @@ const EditorSkin = ({
                   onCambio={(v) => v && parte('resplandor', { ...d.resplandor!, color: v })}
                 />
                 <CampoPorcentaje etiqueta="Intensidad" valor={d.resplandor.intensidad} onCambio={(v) => parte('resplandor', { ...d.resplandor!, intensidad: v })} />
-                <label className="flex items-center gap-2 text-sm text-on-surface">
-                  <input
-                    type="checkbox"
-                    className="accent-theme-main h-4 w-4"
-                    checked={d.resplandor.latido}
-                    onChange={(e) => parte('resplandor', { ...d.resplandor!, latido: e.target.checked })}
-                  />
+                <Interruptor
+                  activo={d.resplandor.latido}
+                  onCambiar={(latido) => parte('resplandor', { ...d.resplandor!, latido })}
+                  textoClassName="text-sm text-on-surface"
+                >
                   Late despacio (fijo con menos movimiento)
-                </label>
+                </Interruptor>
               </>
             )}
           </Grupo>
