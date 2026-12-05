@@ -58,9 +58,9 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
         bocaAbajo || reloj ? '[transform:rotateY(180deg)]' : ''
       } ${bocaAbajo && asomar ? 'group-hover:[transform:rotateY(0deg)] group-focus-visible:[transform:rotateY(0deg)]' : ''}`}
     >
-      {/* Cara: la textura y el personaje */}
+      {/* Cara: la textura; encima, el marco de la skin y, sobre los dos, el personaje (su icono y su nombre) */}
       <span
-        className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full [backface-visibility:hidden]"
+        className="absolute inset-0 rounded-full [backface-visibility:hidden]"
         style={{
           // La textura de las fichas de botc.app (copia local, public/ficha.webp),
           // agrandada al 110% (su círculo no llega al borde de la imagen y así el aro
@@ -70,9 +70,10 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
           // Solo la sombra sobre la plaza: el relieve ya lo trae la textura
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}
-      >
-        {children}
-      </span>
+      />
+      {/* El marco que pone una skin (--skin-ficha-marco), sobre la textura y debajo del personaje: gira con la cara */}
+      <span className="sala-ficha-marco [backface-visibility:hidden]" />
+      <span className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full [backface-visibility:hidden]">{children}</span>
       {/* Reverso (los de botc.app, copias locales en public): la esfera del reloj o, si
           está muerta, el mármol violeta (ficha-reverso-muerta.webp) */}
       <span
@@ -84,8 +85,6 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}
       />
-      {/* El marco que pone una skin (--skin-ficha-marco), sobre la cara: gira con ella */}
-      <span className="sala-ficha-marco [backface-visibility:hidden]" />
     </span>
     {(muerto || muertePendiente) && (
       // Sudario (el de botc.app, copia local en public/sudario.webp): de un poco
