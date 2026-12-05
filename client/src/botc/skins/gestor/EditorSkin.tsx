@@ -83,6 +83,8 @@ const CAPAS_CIUDAD: [string, string][] = [
   ['nube-1', 'Nube 1'],
   ['nube-2', 'Nube 2'],
   ['nube-3', 'Nube 3'],
+  ['cuervo', 'Cuervos (de noche): tira de 4 fotogramas del aleteo'],
+  ['golondrina', 'Golondrinas (de día): tira de 4 fotogramas del aleteo'],
 ];
 const SONIDOS: [keyof NonNullable<DefinicionSkin['sonidos']>, string, string][] = [
   ['gong', 'Gong', '/sonidos/gong.mp3'],

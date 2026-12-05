@@ -79,12 +79,46 @@ const NUBES = [
   { y: 24, dur: 100, delay: -45, alto: 10 },
 ];
 
-const Ave = ({ clase, y, dur, delay, escala }: Vuelo & { clase: string }) => (
+const Ave = ({ clase, y, dur, delay, escala, propia }: Vuelo & { clase: string; propia?: TiraAve }) => (
   <span
     className={`ave ${clase}`}
-    style={{ '--y': `${y}cqh`, '--dur': `${dur}s`, '--delay': `${delay}s`, '--escala': escala } as CSSProperties}
+    style={
+      {
+        '--y': `${y}cqh`,
+        '--dur': `${dur}s`,
+        '--delay': `${delay}s`,
+        '--escala': escala,
+        // La de la skin: su tira y la proporción de cada fotograma
+        ...(propia ? { backgroundImage: `url("${propia.url}")`, aspectRatio: String(propia.proporcion) } : {}),
+      } as CSSProperties
+    }
   />
 );
+
+/** La tira de un ave de la skin (4 fotogramas del aleteo, en fila) y la proporción (ancho / alto) de cada fotograma. */
+interface TiraAve {
+  url: string;
+  proporcion: number;
+}
+
+/** La tira de un ave que pone la skin, ya medida (hasta que carga, null: la de siempre). */
+function useTiraAve(ruta: string | undefined): TiraAve | null {
+  const url = ruta ? urlDelServidor(ruta) : null;
+  const [medida, setMedida] = useState<TiraAve | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let vivo = true;
+    const imagen = new Image();
+    imagen.onload = () => {
+      if (vivo && imagen.naturalHeight) setMedida({ url, proporcion: imagen.naturalWidth / 4 / imagen.naturalHeight });
+    };
+    imagen.src = url;
+    return () => {
+      vivo = false;
+    };
+  }, [url]);
+  return url && medida?.url === url ? medida : null;
+}
 
 /**
  * La ciudad en la plaza (el centro de la plaza, dentro del corro de fichas), ilustrada:
@@ -113,9 +147,12 @@ const CiudadPlaza = ({
   /** La audiodescripción del atardecer o el amanecer, cuando empieza a verse. */
   onDescribir?: (texto: string) => void;
 }) => {
-  // Las capas que cambia la skin (el cielo, la ciudad, el sol, la luna); el resto, las de siempre
+  // Las capas que cambia la skin (el cielo, la ciudad, sus luces, el sol, la luna, las nubes y las aves); el resto, las de siempre
   const propias = useImagenesSkin().ciudad;
   const img = (nombre: string) => (propias[nombre] ? urlDelServidor(propias[nombre]) : ilustracion(nombre));
+  // Las aves de la skin (si las pone): la tira de cada una, medida
+  const cuervo = useTiraAve(propias.cuervo);
+  const golondrina = useTiraAve(propias.golondrina);
   // La fase que se pinta: al entrar, aún la de antes; luego, la nueva
   const [faseVista, setFaseVista] = useState(fase);
   const [paso, setPaso] = useState<Paso>('oculta');
@@ -249,12 +286,12 @@ const CiudadPlaza = ({
   
         <div className="cuervos">
           {CUERVOS.map((v, i) => (
-            <Ave key={i} clase="cuervo" {...v} />
+            <Ave key={i} clase="cuervo" {...v} propia={cuervo ?? undefined} />
           ))}
         </div>
         <div className="golondrinas">
           {GOLONDRINAS.map((v, i) => (
-            <Ave key={i} clase="golondrina" {...v} />
+            <Ave key={i} clase="golondrina" {...v} propia={golondrina ?? undefined} />
           ))}
         </div>
       </div>

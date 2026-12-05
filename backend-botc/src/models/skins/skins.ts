@@ -81,6 +81,9 @@ export const CAPAS_CIUDAD = [
   'nube-1',
   'nube-2',
   'nube-3',
+  // Las aves: una tira de 4 fotogramas del aleteo, en fila (cuervos de noche, golondrinas de día)
+  'cuervo',
+  'golondrina',
 ] as const;
 
 /** Las letras que ya tiene la sala (botc.html): una skin puede usarlas por su nombre, sin subirlas. */
