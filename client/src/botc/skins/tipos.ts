@@ -27,11 +27,29 @@ export type ColorSkin =
   | 'bueno'
   | 'buenoClaro';
 
+/** Una capa del efecto propio: su imagen y si gira (y a cuántas vueltas por minuto). */
+export interface CapaPropia {
+  imagen: string;
+  giro: 'no' | 'horario' | 'antihorario';
+  vueltas?: number;
+}
+
+/** El efecto propio: sus capas (una encima de otra), cómo se mueve, su tamaño (px), su velocidad (px/s) y si brilla. */
+export interface EfectoPropio {
+  capas: CapaPropia[];
+  movimiento: 'aparecer' | 'caer' | 'subir' | 'derecha' | 'izquierda';
+  tamano: [number, number];
+  velocidad: number;
+  brillo?: boolean;
+}
+
 export interface EfectoSkin {
+  /** Uno de los de serie (EFECTOS) o «propio», con sus ajustes en `propio`. */
   efecto: string;
   intensidad: number;
   colores?: string[];
   cuando: 'siempre' | 'dia' | 'noche';
+  propio?: EfectoPropio;
 }
 
 export interface DefinicionSkin {
@@ -41,6 +59,8 @@ export interface DefinicionSkin {
   fuentes?: { titulos?: string; rotulos?: string };
   fondo?: { url: string; tipo: 'imagen' | 'video'; poster?: string; velo?: number };
   efectos?: EfectoSkin[];
+  /** Quita el cielo estrellado de la noche (el de la sala), para que se vean sus efectos. */
+  sinCielo?: boolean;
   resplandor?: { color: string; intensidad: number; latido: boolean };
   ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };

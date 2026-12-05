@@ -7,7 +7,15 @@
  * y los relámpagos de la tormenta son un velo suave, como mucho uno cada pocos segundos.
  */
 
-export type FormaParticula = 'punto' | 'brizna' | 'gota' | 'copo' | 'hoja' | 'humo' | 'chispa' | 'runa' | 'cristal' | 'murcielago';
+import type { EfectoSkin } from './tipos';
+
+export type FormaParticula = 'punto' | 'brizna' | 'gota' | 'copo' | 'hoja' | 'humo' | 'chispa' | 'runa' | 'cristal' | 'murcielago' | 'imagen';
+
+/** Una capa de un efecto propio para el motor: su imagen y cuánto gira (rad/s; negativo, al revés; 0, quieta). */
+export interface CapaImagen {
+  imagen: string;
+  giro: number;
+}
 
 /** Un rango [mínimo, máximo]: cada partícula toma un valor al azar dentro. */
 type Rango = [number, number];
@@ -43,6 +51,8 @@ export interface AjustesEfecto {
   /** Relámpagos: un velo claro muy suave cada tantos segundos (tormenta). */
   relampagos?: Rango;
   colores: string[];
+  /** Las imágenes de un efecto propio (forma «imagen»), de abajo arriba, cada una con su giro. */
+  capas?: CapaImagen[];
 }
 
 /** Por fotosensibilidad: ningún efecto destella más veces por segundo. */
@@ -259,10 +269,43 @@ export const EFECTOS: Record<string, AjustesEfecto> = {
 export const azar = ([a, b]: Rango): number => a + Math.random() * (b - a);
 
 /** Los ajustes de un efecto de la skin con su intensidad (0–1) y sus colores, o null si no existe. */
-export function ajustesDe(efecto: string, colores?: string[]): AjustesEfecto | null {
+export function ajustesDe({ efecto, colores, propio }: EfectoSkin): AjustesEfecto | null {
+  if (efecto === 'propio') return propio?.capas.length ? ajustesPropio(propio) : null;
   const base = EFECTOS[efecto];
   if (!base) return null;
   return colores && colores.length > 0 ? { ...base, colores } : base;
+}
+
+/**
+ * Los ajustes del motor para un efecto propio: aparecen y se apagan por toda la pantalla
+ * (como los sellos), o cruzan en su dirección a su velocidad (con algo de azar).
+ */
+function ajustesPropio(p: NonNullable<EfectoSkin['propio']>): AjustesEfecto {
+  const v = p.velocidad;
+  const lado: Rango = [-v * 0.12, v * 0.12];
+  const avance: Rango = [v * 0.7, v];
+  const atras: Rango = [-v, -v * 0.7];
+  const mov: Pick<AjustesEfecto, 'cantidad' | 'vx' | 'vy' | 'zona' | 'vida'> =
+    p.movimiento === 'aparecer'
+      ? { cantidad: 8, vx: [-2, 2], vy: [-3, 3], zona: 'todo', vida: [6, 11] }
+      : p.movimiento === 'caer'
+        ? { cantidad: 30, vx: lado, vy: avance, zona: 'arriba' }
+        : p.movimiento === 'subir'
+          ? { cantidad: 30, vx: lado, vy: atras, zona: 'todo' }
+          : { cantidad: 30, vx: p.movimiento === 'derecha' ? avance : atras, vy: lado, zona: 'todo' };
+  return {
+    forma: 'imagen',
+    ...mov,
+    tamano: p.tamano,
+    opacidad: [0.65, 1],
+    brillo: p.brillo,
+    // Con brillo, que sume luz (el color lo pone la imagen: «claro» para el motor)
+    colores: ['#ffffff'],
+    capas: p.capas.map((c) => ({
+      imagen: c.imagen,
+      giro: c.giro === 'no' ? 0 : ((c.vueltas ?? 6) / 60) * Math.PI * 2 * (c.giro === 'horario' ? 1 : -1),
+    })),
+  };
 }
 
 /** Cuántas partículas tiene una capa en una pantalla de ese tamaño. */

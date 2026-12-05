@@ -10,6 +10,7 @@ import {
   type AjustesEfecto,
 } from './efectos';
 import { cristal, VARIANTES_CRISTAL } from './cristales';
+import { imagenEfecto } from './imagenesEfecto';
 import { sello, VARIANTES_SELLO } from './sellos';
 import type { EfectoSkin } from './tipos';
 
@@ -260,6 +261,25 @@ function dibujar(g: CanvasRenderingContext2D, p: Particula, a: AjustesEfecto, al
       g.restore();
       break;
     }
+    case 'imagen': {
+      // Un efecto propio: sus capas, una encima de otra y centradas, cada una con su giro (al nacer crece un poco si se apaga sola)
+      const r = p.vida === Infinity ? 1 : Math.min(1, p.edad / (p.vida * 0.25));
+      const s = p.tam * 2 * (0.85 + 0.15 * r);
+      for (const capa of a.capas ?? []) {
+        const img = imagenEfecto(capa.imagen);
+        if (!img) continue;
+        // Dentro de un cuadrado de lado s, sin deformarla
+        const k = s / Math.max(img.naturalWidth, img.naturalHeight);
+        const w = img.naturalWidth * k;
+        const h = img.naturalHeight * k;
+        g.save();
+        g.translate(p.x, p.y);
+        if (capa.giro) g.rotate(p.angulo + capa.giro * p.edad);
+        g.drawImage(img, -w / 2, -h / 2, w, h);
+        g.restore();
+      }
+      break;
+    }
     case 'murcielago': {
       const aleteo = Math.sin(t * 11 + p.fase);
       const s = p.tam;
@@ -283,7 +303,7 @@ function dibujar(g: CanvasRenderingContext2D, p: Particula, a: AjustesEfecto, al
 /** Las capas de una skin para una pantalla así, con el tope de partículas repartido. */
 function crearCapas(efectos: EfectoSkin[], ancho: number, alto: number): Capa[] {
   const capas = efectos
-    .map((e) => ({ ajustes: ajustesDe(e.efecto, e.colores), intensidad: e.intensidad }))
+    .map((e) => ({ ajustes: ajustesDe(e), intensidad: e.intensidad }))
     .filter((c): c is { ajustes: AjustesEfecto; intensidad: number } => c.ajustes !== null);
   const total = capas.reduce((n, c) => n + cuantas(c.ajustes, c.intensidad, ancho, alto), 0);
   const factor = total > MAX_PARTICULAS ? MAX_PARTICULAS / total : 1;

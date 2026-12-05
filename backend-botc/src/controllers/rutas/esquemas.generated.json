@@ -241,6 +241,10 @@
         ],
         "description": "El fondo: una imagen (también animada) o un vídeo en bucle, con su fotograma fijo y el velo oscuro (0–1)."
       },
+      "sinCielo": {
+        "type": "boolean",
+        "description": "Quita el cielo estrellado de la noche (el de la sala), para que se vean sus efectos."
+      },
       "efectos": {
         "type": "array",
         "items": {
@@ -265,6 +269,9 @@
                 "dia",
                 "noche"
               ]
+            },
+            "propio": {
+              "$ref": "#/components/schemas/EfectoPropioDto"
             }
           },
           "required": [
@@ -272,8 +279,7 @@
             "intensidad",
             "cuando"
           ]
-        },
-        "description": "Las capas de efectos (ver EFECTOS_SKIN), entre el fondo y la plaza."
+        }
       },
       "resplandor": {
         "type": "object",
@@ -439,6 +445,68 @@
       "recordatorio"
     ],
     "description": "Cuándo se despierta un personaje en una noche: su posición y lo que hace el narrador."
+  },
+  "EfectoPropioDto": {
+    "type": "object",
+    "properties": {
+      "capas": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "imagen": {
+              "type": "string"
+            },
+            "giro": {
+              "type": "string",
+              "enum": [
+                "no",
+                "horario",
+                "antihorario"
+              ]
+            },
+            "vueltas": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "imagen",
+            "giro"
+          ]
+        }
+      },
+      "movimiento": {
+        "type": "string",
+        "enum": [
+          "aparecer",
+          "caer",
+          "subir",
+          "derecha",
+          "izquierda"
+        ]
+      },
+      "tamano": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "velocidad": {
+        "type": "number"
+      },
+      "brillo": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "capas",
+      "movimiento",
+      "tamano",
+      "velocidad"
+    ],
+    "description": "El efecto propio: imágenes subidas (mejor con transparencia), de 1 a 4 capas una encima de otra, cada una girando o no (vueltas por minuto); cómo se mueven (aparecen y se apagan, caen, suben o cruzan hacia un lado), su tamaño en px y su velocidad en px/s."
   },
   "EntradaDiario": {
     "anyOf": [

@@ -1,3 +1,5 @@
+import type { EfectoPropioDto } from './EfectoPropioDto';
+
 /**
  * Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se
  * queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes,
@@ -14,8 +16,10 @@ export interface DefinicionSkinDto {
   fuentes?: { titulos?: string; rotulos?: string };
   /** El fondo: una imagen (también animada) o un vídeo en bucle, con su fotograma fijo y el velo oscuro (0–1). */
   fondo?: { url: string; tipo: 'imagen' | 'video'; poster?: string; velo?: number };
-  /** Las capas de efectos (ver EFECTOS_SKIN), entre el fondo y la plaza. */
-  efectos?: { efecto: string; intensidad: number; colores?: string[]; cuando: 'siempre' | 'dia' | 'noche' }[];
+  /** Las capas de efectos (ver EFECTOS_SKIN, o «propio» con sus imágenes), entre el fondo y la plaza. */
+  /** Quita el cielo estrellado de la noche (el de la sala), para que se vean sus efectos. */
+  sinCielo?: boolean;
+  efectos?: { efecto: string; intensidad: number; colores?: string[]; cuando: 'siempre' | 'dia' | 'noche'; propio?: EfectoPropioDto }[];
   /** Un velo de color sobre el fondo (intensidad 0–1), fijo o latiendo despacio. */
   resplandor?: { color: string; intensidad: number; latido: boolean };
   /** Las fichas: anverso, reverso (vivo y muerto), un marco por encima y el sudario. */

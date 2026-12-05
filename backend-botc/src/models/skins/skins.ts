@@ -1,6 +1,7 @@
 import { RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
 import type { FormatoArchivo, ReglaArchivo } from '@lasecta/backend-comun/models/archivos';
 import type { DefinicionSkinDto } from '../../dto/skins/DefinicionSkinDto';
+import type { EfectoPropioDto } from '../../dto/skins/EfectoPropioDto';
 import type { SkinDto } from '../../dto/skins/SkinDto';
 
 /**
@@ -34,6 +35,16 @@ export const COLORES_SKIN = [
   'bueno',
   'buenoClaro',
 ] as const;
+
+/**
+ * El efecto propio: las imágenes (mejor con transparencia) que sube quien monta la skin,
+ * en capas una encima de otra (cada una gira o no, hacia un lado o al otro), y cómo se
+ * mueven. Va como efecto «propio», con sus ajustes.
+ */
+export const EFECTO_PROPIO = 'propio';
+export const MOVIMIENTOS_PROPIO = ['aparecer', 'caer', 'subir', 'derecha', 'izquierda'] as const;
+export const GIROS_PROPIO = ['no', 'horario', 'antihorario'] as const;
+const MAX_CAPAS_PROPIO = 4;
 
 /** Los efectos (ajustes del motor de partículas del cliente) que puede llevar una skin. */
 export const EFECTOS_SKIN = [
@@ -203,13 +214,49 @@ function leerPaleta(v: unknown): Record<string, string> | undefined {
   return Object.keys(paleta).length ? paleta : undefined;
 }
 
+/** Los ajustes del efecto propio: sus capas (imagen y giro), cómo se mueve, su tamaño y su velocidad. */
+function leerPropio(v: unknown, que: string): EfectoPropioDto {
+  if (!esObjeto(v)) throw new NoVale(`${que}: faltan sus imágenes y cómo se mueve.`);
+  if (!Array.isArray(v.capas) || v.capas.length === 0) throw new NoVale(`${que}: necesita al menos una imagen.`);
+  if (v.capas.length > MAX_CAPAS_PROPIO) throw new NoVale(`${que}: como mucho ${MAX_CAPAS_PROPIO} capas.`);
+  const capas = v.capas.map((c, i) => {
+    const capa = `${que}, la capa ${i + 1}`;
+    if (!esObjeto(c)) throw new NoVale(`${capa} no vale.`);
+    if (!(GIROS_PROPIO as readonly unknown[]).includes(c.giro)) throw new NoVale(`${capa}: di si gira (horario o antihorario) o no.`);
+    return {
+      imagen: recurso(c.imagen, `${capa}, su imagen`, IMAGEN),
+      giro: c.giro as EfectoPropioDto['capas'][number]['giro'],
+      ...(c.giro === 'no' ? {} : { vueltas: numero(c.vueltas, `${capa}, sus vueltas por minuto`, 1, 60) }),
+    };
+  });
+  if (!(MOVIMIENTOS_PROPIO as readonly unknown[]).includes(v.movimiento)) throw new NoVale(`${que}: di cómo se mueve.`);
+  if (!Array.isArray(v.tamano) || v.tamano.length !== 2) throw new NoVale(`${que}: di su tamaño (el mínimo y el máximo).`);
+  const tamano: [number, number] = [numero(v.tamano[0], `${que}, su tamaño mínimo`, 8, 300), numero(v.tamano[1], `${que}, su tamaño máximo`, 8, 300)];
+  if (tamano[0] > tamano[1]) throw new NoVale(`${que}: el tamaño mínimo no puede ser mayor que el máximo.`);
+  return {
+    capas,
+    movimiento: v.movimiento as EfectoPropioDto['movimiento'],
+    tamano,
+    velocidad: numero(v.velocidad, `${que}, su velocidad`, 5, 300),
+    ...(v.brillo === true ? { brillo: true } : {}),
+  };
+}
+
 function leerEfectos(v: unknown): DefinicionSkinDto['efectos'] {
   if (!Array.isArray(v)) throw new NoVale('Los efectos no valen.');
   if (v.length > MAX_EFECTOS) throw new NoVale(`Una skin puede llevar como mucho ${MAX_EFECTOS} efectos.`);
   const efectos = v.map((e, i) => {
     const que = `El efecto ${i + 1}`;
-    if (!esObjeto(e) || !(EFECTOS_SKIN as readonly unknown[]).includes(e.efecto)) throw new NoVale(`${que} no existe.`);
+    if (!esObjeto(e) || !([...EFECTOS_SKIN, EFECTO_PROPIO] as readonly unknown[]).includes(e.efecto)) throw new NoVale(`${que} no existe.`);
     if (!['siempre', 'dia', 'noche'].includes(e.cuando as string)) throw new NoVale(`${que}: di si sale siempre, de día o de noche.`);
+    if (e.efecto === EFECTO_PROPIO) {
+      return {
+        efecto: EFECTO_PROPIO,
+        intensidad: numero(e.intensidad, `${que}, su intensidad`, 0, 1),
+        cuando: e.cuando as 'siempre' | 'dia' | 'noche',
+        propio: leerPropio(e.propio, que),
+      };
+    }
     const colores = opcional(e.colores, (c) => {
       if (!Array.isArray(c) || c.length > 4) throw new NoVale(`${que}: como mucho 4 colores.`);
       return c.map((x) => color(x, `${que}, su color`));
@@ -238,7 +285,7 @@ function leerFondo(fo: Record<string, unknown>): DefinicionSkinDto['fondo'] {
 
 /** Cada parte de la definición: cómo se lee. */
 function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
-  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'manos', 'sonidos'];
+  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'sinCielo', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'manos', 'sonidos'];
   const otra = Object.keys(v).find((k) => !conocidas.includes(k));
   if (otra) throw new NoVale(`Una skin no tiene «${otra}».`);
   const parte = (clave: string) => {
@@ -306,6 +353,10 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
     }),
     fondo: fo && leerFondo(fo),
     efectos: opcional(v.efectos, leerEfectos),
+    sinCielo: opcional(v.sinCielo, (x) => {
+      if (typeof x !== 'boolean') throw new NoVale('Quitar el cielo estrellado: sí o no.');
+      return x || undefined;
+    }),
     resplandor: r && {
       color: color(r.color, 'El color del resplandor'),
       intensidad: numero(r.intensidad, 'La intensidad del resplandor', 0, 1),
@@ -378,6 +429,7 @@ export function recursosDe(d: DefinicionSkinDto): string[] {
     d.camara?.marco,
     ...Object.values(d.plaza?.sillas ?? {}),
     ...Object.values(d.manos ?? {}),
+    ...(d.efectos ?? []).flatMap((e) => e.propio?.capas.map((c) => c.imagen) ?? []),
     ...Object.values(d.plaza?.ciudad ?? {}),
     d.sonidos?.ambiente,
     d.sonidos?.ambienteDia,

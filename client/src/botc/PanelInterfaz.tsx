@@ -140,7 +140,7 @@ interface PanelInterfazProps {
    * Las skins: la del narrador (su nombre; '' mientras llega; null si no hay), la de
    * temporada de hoy, la que se ve y si pone su fondo.
    */
-  skins: { deLaSala: string | null; temporada: string | null; activa: string | null; conFondo: boolean; conSilla: boolean; conMano: boolean };
+  skins: { deLaSala: string | null; temporada: string | null; activa: string | null; conFondo: boolean; conSilla: boolean; conMano: boolean; sinCielo: boolean };
   onCambiar: (cambios: Partial<PreferenciasSala>) => void;
 }
 
@@ -436,7 +436,9 @@ const PanelInterfaz = ({ nombre, preferencias, tamanosPlaza, fondoDeLaSala, skin
         Cielo estrellado de noche
       </Interruptor>
       <p id="sala-pref-cielo-ayuda" className="text-xs text-on-surface-muted">
-        Las estrellas que giran detrás de la sala mientras es de noche. Desactivado, no se ven.
+        {skins.sinCielo
+          ? `Ahora la skin ${skins.activa} lo quita: no se ve aunque esté activado.`
+          : 'Las estrellas que giran detrás de la sala mientras es de noche. Desactivado, no se ven.'}
       </p>
     </div>
     {/* Solo con el cielo: sin él no hay estrellas que ajustar */}

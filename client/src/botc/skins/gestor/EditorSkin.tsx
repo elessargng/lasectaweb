@@ -4,7 +4,9 @@ import { FORMAS_MANO } from '../../formasMano';
 import { carpetaSilla, ESTILOS_MANO, ESTILOS_SILLA, SILLA_DEFECTO, type EstiloSilla } from '../../marcas';
 import { EFECTOS } from '../efectos';
 import { PALETA_DE_SERIE, problemasDeContraste } from '../paleta';
-import type { ColorSkin, DefinicionSkin, EfectoSkin, Skin } from '../tipos';
+import type { ColorSkin, DefinicionSkin, EfectoPropio, EfectoSkin, Skin } from '../tipos';
+import AjustesPropio from './AjustesPropio';
+import { PROPIO_NUEVO } from './propioNuevo';
 import { esArchivoFuente, FUENTES_SALA } from '../useAplicarSkin';
 import { cambiarSkin, crearSkin } from './api';
 import { CampoArchivo, CampoColor, CampoPorcentaje, CLASE_BOTON_PEQUENO, CLASE_CONTROL, Grupo } from './campos';
@@ -437,13 +439,21 @@ const EditorSkin = ({
                     ref={i === efectos.length - 1 ? efectoNuevo : undefined}
                     className={CLASE_CONTROL}
                     value={e.efecto}
-                    onChange={(ev) => cambiarEfecto(i, { efecto: ev.target.value, colores: undefined })}
+                    onChange={(ev) =>
+                      cambiarEfecto(i, {
+                        efecto: ev.target.value,
+                        colores: undefined,
+                        // El propio empieza con sus ajustes de partida (y vuelve con los suyos si ya los tenía)
+                        propio: ev.target.value === 'propio' ? (e.propio ?? PROPIO_NUEVO) : undefined,
+                      })
+                    }
                   >
                     {Object.keys(EFECTOS).map((k) => (
                       <option key={k} value={k}>
                         {NOMBRES_EFECTO[k] ?? k}
                       </option>
                     ))}
+                    <option value="propio">Propio (con tus imágenes)</option>
                   </select>
                   <label htmlFor={`${id}-cuando-${i}`} className="text-sm text-on-surface">
                     Cuándo
@@ -471,6 +481,14 @@ const EditorSkin = ({
                   </button>
                 </div>
                 <CampoPorcentaje etiqueta="Intensidad" valor={e.intensidad} onCambio={(v) => cambiarEfecto(i, { intensidad: v })} />
+                {e.efecto === 'propio' ? (
+                  <AjustesPropio
+                    numero={i + 1}
+                    propio={e.propio ?? PROPIO_NUEVO}
+                    token={token}
+                    onCambio={(propio: EfectoPropio) => cambiarEfecto(i, { propio })}
+                  />
+                ) : (
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm text-on-surface">Colores:</span>
                   {(e.colores ?? []).map((c, k) => (
@@ -506,8 +524,22 @@ const EditorSkin = ({
                     </button>
                   )}
                 </div>
+                )}
               </div>
             ))}
+            <label className="flex items-center gap-2 text-sm text-on-surface">
+              <input
+                type="checkbox"
+                checked={!!d.sinCielo}
+                onChange={(ev) => parte('sinCielo', ev.target.checked || undefined)}
+                aria-describedby={`${id}-sin-cielo-ayuda`}
+                className="h-4 w-4 accent-theme-main focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main"
+              />
+              Quitar el cielo estrellado de la noche
+            </label>
+            <p id={`${id}-sin-cielo-ayuda`} className="-mt-2 text-xs text-on-surface-muted">
+              El de la sala, que cada uno puede tener en Preferencias. Quitándolo, de noche solo se ven los efectos de la skin.
+            </p>
             {efectos.length < MAX_EFECTOS && (
               <button
                 ref={anadirEfecto}

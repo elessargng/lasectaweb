@@ -134,6 +134,51 @@ describe('la definición de una skin', () => {
     expect(recursosSobrantes({ sonidos: { ambienteDia: 'd', ambienteNoche: 'n' } }, [])).toEqual(['d', 'n']);
   });
 
+  it('el efecto propio: capas de imagen con su giro, movimiento, tamaño y velocidad', () => {
+    const propio = {
+      capas: [
+        { imagen: subido(10, 'png'), giro: 'horario', vueltas: 6 },
+        { imagen: subido(11, 'webp'), giro: 'no', vueltas: 30 },
+      ],
+      movimiento: 'caer',
+      tamano: [20, 60],
+      velocidad: 40,
+      brillo: true,
+    };
+    const ok = prepararDefinicion({ efectos: [{ efecto: 'propio', intensidad: 0.5, cuando: 'noche', propio, colores: ['#ffffff'] }] });
+    expect('definicion' in ok && ok.definicion.efectos).toEqual([
+      {
+        efecto: 'propio',
+        intensidad: 0.5,
+        cuando: 'noche',
+        propio: { ...propio, capas: [propio.capas[0], { imagen: subido(11, 'webp'), giro: 'no' }] },
+      },
+    ]);
+    const error = (p: unknown) => {
+      const r = prepararDefinicion({ efectos: [{ efecto: 'propio', intensidad: 0.5, cuando: 'siempre', propio: p }] });
+      return 'error' in r ? r.error : null;
+    };
+    expect(error(undefined)).toContain('imágenes');
+    expect(error({ ...propio, capas: [] })).toContain('al menos una imagen');
+    expect(error({ ...propio, capas: Array(5).fill(propio.capas[0]) })).toContain('como mucho 4');
+    expect(error({ ...propio, capas: [{ imagen: 'https://otro.sitio/a.png', giro: 'no' }] })).toContain('archivo subido');
+    expect(error({ ...propio, capas: [{ imagen: subido(10, 'mp3'), giro: 'no' }] })).toContain('archivo subido');
+    expect(error({ ...propio, capas: [{ imagen: subido(10, 'png'), giro: 'loco' }] })).toContain('gira');
+    expect(error({ ...propio, capas: [{ imagen: subido(10, 'png'), giro: 'horario', vueltas: 100 }] })).toContain('vueltas');
+    expect(error({ ...propio, movimiento: 'saltar' })).toContain('se mueve');
+    expect(error({ ...propio, tamano: [80, 20] })).toContain('mínimo');
+    expect(error({ ...propio, velocidad: 0 })).toContain('velocidad');
+    expect(recursosSobrantes({ efectos: [{ efecto: 'propio', intensidad: 1, cuando: 'siempre', propio }] }, [])).toEqual([subido(10, 'png'), subido(11, 'webp')]);
+  });
+
+  it('quitar el cielo estrellado de la noche', () => {
+    const ok = prepararDefinicion({ sinCielo: true });
+    expect('definicion' in ok && ok.definicion).toEqual({ sinCielo: true });
+    const no = prepararDefinicion({ sinCielo: false, descripcion: 'x' });
+    expect('definicion' in no && no.definicion).toEqual({ descripcion: 'x' });
+    expect('error' in prepararDefinicion({ sinCielo: 'si' })).toBe(true);
+  });
+
   it('una mano propia: una imagen por gesto', () => {
     const ok = prepararDefinicion({ manos: { palma: subido(8, 'png'), senalar: subido(9, 'webp'), puno: '' } });
     expect('definicion' in ok && ok.definicion.manos).toEqual({ palma: subido(8, 'png'), senalar: subido(9, 'webp') });

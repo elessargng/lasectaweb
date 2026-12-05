@@ -1699,6 +1699,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
             conFondo: !!fondoSkin,
             conSilla: !!sillaSkin || Object.keys(imagenesSkin.sillas).length > 0,
             conMano: !!manoSkin || !!manosPropiasSkin,
+            sinCielo: !!skins.activa?.definicion.sinCielo,
           }}
           onCambiar={cambiarPreferencias}
         />
@@ -2191,7 +2192,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
         {/* De noche, el cielo estrellado detrás de la sala */}
         {fondoSkin?.video && <FondoVideo src={fondoSkin.video} poster={fondoSkin.poster} quieto={skinQuieta} />}
         {skins.activa?.definicion.resplandor && <Resplandor {...skins.activa.definicion.resplandor} quieto={skinQuieta} />}
-        <CieloEstrellado activo={esNoche && preferencias.cieloEstrellado} ajustes={preferencias} />
+        {/* El cielo de la noche: el de cada uno, salvo que la skin lo quite */}
+        <CieloEstrellado activo={esNoche && preferencias.cieloEstrellado && !skins.activa?.definicion.sinCielo} ajustes={preferencias} />
         {ambienteSkin && volumenAmbiente > 0 && <SonidoAmbiente src={urlDelServidor(ambienteSkin)} volumen={volumenAmbiente} />}
         {!skinQuieta && skins.activa?.definicion.efectos && <CapaEfectos efectos={skins.activa.definicion.efectos} noche={esNoche} />}
         <Cabecera
