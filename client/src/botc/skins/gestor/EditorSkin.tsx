@@ -73,8 +73,16 @@ const CAPAS_CIUDAD: [string, string][] = [
   ['cielo-noche', 'Cielo de noche'],
   ['ciudad-dia', 'Ciudad de día'],
   ['ciudad-noche', 'Ciudad de noche'],
+  ['luces-reloj', 'Luces de noche: la esfera del reloj'],
+  ['luces-farol', 'Luces de noche: el farol'],
+  ['luces-v1', 'Luces de noche: ventanas (1.ª tanda)'],
+  ['luces-v2', 'Luces de noche: ventanas (2.ª tanda)'],
+  ['luces-v3', 'Luces de noche: ventanas (3.ª tanda)'],
   ['sol', 'Sol'],
   ['luna', 'Luna'],
+  ['nube-1', 'Nube 1'],
+  ['nube-2', 'Nube 2'],
+  ['nube-3', 'Nube 3'],
 ];
 const SONIDOS: [keyof NonNullable<DefinicionSkin['sonidos']>, string, string][] = [
   ['gong', 'Gong', '/sonidos/gong.mp3'],
@@ -612,7 +620,7 @@ const EditorSkin = ({
                 />
               ))}
             <CampoColor etiqueta="Halo de la plaza" valor={d.plaza?.halo} deSerie={d.paleta?.acento ?? PALETA_DE_SERIE.acento} onCambio={(v) => parte('plaza', { ...d.plaza, halo: v })} />
-            <Grupo leyenda="Ciudad del centro" ayuda="Cada capa sustituye a la de siempre, al mismo tamaño.">
+            <Grupo leyenda="Ciudad del centro" ayuda="Cada capa sustituye a la de siempre, al mismo tamaño. Las luces encajan al píxel sobre la ciudad de noche: mejor hacerlas a partir de las de siempre.">
               {CAPAS_CIUDAD.map(([k, etiqueta]) => (
                 <CampoArchivo
                   key={k}

@@ -109,6 +109,8 @@ describe('la definición de una skin', () => {
     expect(error({ fondo: { tipo: 'video', url: subido(1, 'webp') } })).toContain('mp4');
     expect(error({ fondo: { tipo: 'imagen', url: 'https://otro.sitio/fondo.webp' } })).toContain('archivo subido');
     expect(error({ plaza: { ciudad: { castillo: subido(1, 'webp') } } })).toContain('«castillo»');
+    // Las luces de noche y las nubes también se cambian
+    expect('error' in prepararDefinicion({ plaza: { ciudad: { 'luces-farol': subido(1, 'webp'), 'nube-2': subido(2, 'png') } } })).toBe(false);
     expect(error({ plaza: { silla: 'sofa' } })).toContain('tronos');
     expect(error({ plaza: { sillas: { derecha: subido(1, 'webp') } } })).toContain('«derecha»');
     expect(error({ plaza: { sillas: { arriba: subido(1, 'mp3') } } })).toContain('webp');

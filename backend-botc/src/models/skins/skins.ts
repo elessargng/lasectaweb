@@ -64,7 +64,24 @@ export const MANOS_SKIN = ['defecto', 'laton', 'cinco', 'guante', 'esqueleto', '
 export const ANGULOS_SILLA = ['arriba', 'arriba-izquierda', 'izquierda', 'abajo-izquierda', 'abajo'] as const;
 
 /** Las capas de la ciudad del centro de la plaza que se pueden cambiar (no se dibujan otras: solo se sustituyen). */
-export const CAPAS_CIUDAD = ['cielo-dia', 'cielo-ocaso', 'cielo-noche', 'ciudad-dia', 'ciudad-noche', 'sol', 'luna'] as const;
+export const CAPAS_CIUDAD = [
+  'cielo-dia',
+  'cielo-ocaso',
+  'cielo-noche',
+  'ciudad-dia',
+  'ciudad-noche',
+  // Las luces de noche (encajan al píxel sobre la ciudad): la esfera del reloj, el farol y tres tandas de ventanas
+  'luces-reloj',
+  'luces-farol',
+  'luces-v1',
+  'luces-v2',
+  'luces-v3',
+  'sol',
+  'luna',
+  'nube-1',
+  'nube-2',
+  'nube-3',
+] as const;
 
 /** Las letras que ya tiene la sala (botc.html): una skin puede usarlas por su nombre, sin subirlas. */
 export const FUENTES_SALA = ['Dum1', 'Cinzel', 'Crimson Text', 'Teutonic No1'] as const;
