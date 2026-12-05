@@ -737,6 +737,9 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     setSonidosSkin(Object.fromEntries(propios.map(([id, ruta]) => [id, urlDelServidor(ruta!)])));
     return () => setSonidosSkin({});
   }, [claveSonidosSkin]);
+  // El ambiente que suena: el de la fase (de día o de noche) si la skin lo trae; si no, el de siempre
+  const ambienteSkin = (estado?.fase.momento === 'noche' ? sonidosSkin?.ambienteNoche : sonidosSkin?.ambienteDia) ?? sonidosSkin?.ambiente;
+  const conAmbienteSkin = !!(sonidosSkin?.ambiente || sonidosSkin?.ambienteDia || sonidosSkin?.ambienteNoche);
   const volumenAmbiente = preferencias.ambienteSkin ? (sonidosSkin?.volumen ?? 0.6) * (preferencias.volumenAmbiente / 100) : 0;
   // Qué skin hay, para Preferencias y la pestaña Skin: la del narrador ('' si aún no ha llegado), la de temporada y la que se ve
   const skinsVisibles = {
@@ -2058,7 +2061,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
                       skins={skinsVisibles}
                       conSonidos={['gong', 'voto', 'sinVoto', 'cuentaAtras'].some((k) => !!sonidosSkin?.[k as SonidoSkin])}
                       mano={manoSkin ? (ESTILOS_MANO.find((e) => e.id === manoSkin)?.nombre ?? null) : null}
-                      conAmbiente={!!sonidosSkin?.ambiente}
+                      conAmbiente={conAmbienteSkin}
                       preferencias={preferencias}
                       onCambiar={cambiarPreferencias}
                       menosMovimiento={menosMovimiento}
@@ -2186,7 +2189,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
         {fondoSkin?.video && <FondoVideo src={fondoSkin.video} poster={fondoSkin.poster} quieto={skinQuieta} />}
         {skins.activa?.definicion.resplandor && <Resplandor {...skins.activa.definicion.resplandor} quieto={skinQuieta} />}
         <CieloEstrellado activo={esNoche && preferencias.cieloEstrellado} ajustes={preferencias} />
-        {sonidosSkin?.ambiente && volumenAmbiente > 0 && <SonidoAmbiente src={urlDelServidor(sonidosSkin.ambiente)} volumen={volumenAmbiente} />}
+        {ambienteSkin && volumenAmbiente > 0 && <SonidoAmbiente src={urlDelServidor(ambienteSkin)} volumen={volumenAmbiente} />}
         {!skinQuieta && skins.activa?.definicion.efectos && <CapaEfectos efectos={skins.activa.definicion.efectos} noche={esNoche} />}
         <Cabecera
           centro={

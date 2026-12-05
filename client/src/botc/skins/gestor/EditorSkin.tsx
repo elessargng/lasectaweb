@@ -675,14 +675,26 @@ const EditorSkin = ({
           </Grupo>
 
           <Grupo leyenda="Sonidos">
-            <CampoArchivo
-              etiqueta="Ambiente en bucle"
-              valor={d.sonidos?.ambiente}
-              tipos={['audio']}
-              token={token}
-              onCambio={(u) => parte('sonidos', { ...d.sonidos, ambiente: u })}
-            />
-            {d.sonidos?.ambiente && (
+            <p className="text-sm text-on-surface-muted">
+              El ambiente suena en bucle. Si hay uno de día o de noche, en esa fase sustituye al de siempre.
+            </p>
+            {(
+              [
+                ['ambiente', 'Ambiente (siempre)'],
+                ['ambienteDia', 'Ambiente de día'],
+                ['ambienteNoche', 'Ambiente de noche'],
+              ] as const
+            ).map(([k, etiqueta]) => (
+              <CampoArchivo
+                key={k}
+                etiqueta={etiqueta}
+                valor={d.sonidos?.[k]}
+                tipos={['audio']}
+                token={token}
+                onCambio={(u) => parte('sonidos', { ...d.sonidos, [k]: u })}
+              />
+            ))}
+            {(d.sonidos?.ambiente || d.sonidos?.ambienteDia || d.sonidos?.ambienteNoche) && (
               <CampoPorcentaje etiqueta="Volumen del ambiente" valor={d.sonidos.volumen ?? 0.5} onCambio={(v) => parte('sonidos', { ...d.sonidos, volumen: v })} />
             )}
             {SONIDOS.map(([k, etiqueta, deSerie]) => (

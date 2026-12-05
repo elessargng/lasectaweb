@@ -31,6 +31,10 @@ export interface DefinicionSkinDto {
   vela?: { cera?: string; llama?: string };
   /** La mano levantada que ven todos (ver MANOS_SKIN); sin ella, cada uno la suya. */
   mano?: string;
-  /** Sonidos: el ambiente en bucle (con su volumen 0–1) y los que cambia de la partida: el gong y los de la votación. */
-  sonidos?: { ambiente?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
+  /**
+   * Sonidos: el ambiente en bucle (con su volumen 0–1): el de siempre y, si los hay, uno de día y
+   * otro de noche, que en su fase sustituyen al de siempre; y los que cambia de la partida: el gong
+   * y los de la votación.
+   */
+  sonidos?: { ambiente?: string; ambienteDia?: string; ambienteNoche?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
 }

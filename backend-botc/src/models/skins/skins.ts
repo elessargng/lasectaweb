@@ -328,6 +328,8 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
     mano,
     sonidos: s && sinVacios({
       ambiente: opcional(s.ambiente, (x) => recurso(x, 'El sonido de ambiente', AUDIO)),
+      ambienteDia: opcional(s.ambienteDia, (x) => recurso(x, 'El sonido de ambiente de día', AUDIO)),
+      ambienteNoche: opcional(s.ambienteNoche, (x) => recurso(x, 'El sonido de ambiente de noche', AUDIO)),
       volumen: opcional(s.volumen, (x) => numero(x, 'El volumen del ambiente', 0, 1)),
       gong: opcional(s.gong, (x) => recurso(x, 'El sonido del gong', AUDIO)),
       voto: opcional(s.voto, (x) => recurso(x, 'El sonido de cada voto', AUDIO)),
@@ -363,6 +365,8 @@ export function recursosDe(d: DefinicionSkinDto): string[] {
     ...Object.values(d.plaza?.sillas ?? {}),
     ...Object.values(d.plaza?.ciudad ?? {}),
     d.sonidos?.ambiente,
+    d.sonidos?.ambienteDia,
+    d.sonidos?.ambienteNoche,
     d.sonidos?.gong,
     d.sonidos?.voto,
     d.sonidos?.sinVoto,

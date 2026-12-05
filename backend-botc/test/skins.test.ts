@@ -126,6 +126,13 @@ describe('la definición de una skin', () => {
     expect('error' in prepararDefinicion({ paleta: { texto: '#f0fff0', fondo: '#000000', superficie: '#050805' } })).toBe(false);
   });
 
+  it('el ambiente de día y el de noche', () => {
+    const ok = prepararDefinicion({ sonidos: { ambienteDia: subido(5, 'mp3'), ambienteNoche: subido(6, 'ogg') } });
+    expect('definicion' in ok && ok.definicion.sonidos).toEqual({ ambienteDia: subido(5, 'mp3'), ambienteNoche: subido(6, 'ogg') });
+    expect('error' in prepararDefinicion({ sonidos: { ambienteNoche: subido(7, 'webp') } })).toBe(true);
+    expect(recursosSobrantes({ sonidos: { ambienteDia: 'd', ambienteNoche: 'n' } }, [])).toEqual(['d', 'n']);
+  });
+
   it('las velas (colores) y la mano (una de las de la sala)', () => {
     const ok = prepararDefinicion({ vela: { cera: '#123456', llama: '#2EE86B' }, mano: 'guantelete' });
     expect('definicion' in ok && ok.definicion).toEqual({ vela: { cera: '#123456', llama: '#2ee86b' }, mano: 'guantelete' });

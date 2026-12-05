@@ -383,6 +383,12 @@
           "ambiente": {
             "type": "string"
           },
+          "ambienteDia": {
+            "type": "string"
+          },
+          "ambienteNoche": {
+            "type": "string"
+          },
           "volumen": {
             "type": "number"
           },
@@ -399,7 +405,7 @@
             "type": "string"
           }
         },
-        "description": "Sonidos: el ambiente en bucle (con su volumen 0–1) y los que cambia de la partida: el gong y los de la votación."
+        "description": "Sonidos: el ambiente en bucle (con su volumen 0–1): el de siempre y, si los hay, uno de día y otro de noche, que en su fase sustituyen al de siempre; y los que cambia de la partida: el gong y los de la votación."
       }
     },
     "description": "Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes, vídeos, sonidos, fuentes) son rutas de los subidos para las skins (/uploads/skins/…). Lo valida models/skins/skins.ts."
