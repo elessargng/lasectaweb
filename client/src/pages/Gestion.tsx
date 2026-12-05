@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
@@ -6,6 +6,9 @@ import Button from '../components/Button';
 import EstadoSincronizaciones from '../components/EstadoSincronizaciones';
 import { Check, X, Shield, BookOpen, User as UserIcon, Loader2 } from 'lucide-react';
 import { parseApiResponse, getAvatarUrl } from '../utils/api';
+
+// El gestor de skins de la sala de juego (solo administración), aparte: no carga si no hace falta
+const GestorSkins = lazy(() => import('../botc/skins/gestor/GestorSkins'));
 
 interface UserRow {
   id: string;
@@ -332,6 +335,12 @@ const Gestion = () => {
               </table>
             </div>
           </div>
+
+          {isAdmin && token && (
+            <Suspense fallback={null}>
+              <GestorSkins token={token} />
+            </Suspense>
+          )}
 
         </div>
       </div>

@@ -63,6 +63,9 @@ export const ANGULOS_SILLA = ['arriba', 'arriba-izquierda', 'izquierda', 'abajo-
 /** Las capas de la ciudad del centro de la plaza que se pueden cambiar (no se dibujan otras: solo se sustituyen). */
 export const CAPAS_CIUDAD = ['cielo-dia', 'cielo-ocaso', 'cielo-noche', 'ciudad-dia', 'ciudad-noche', 'sol', 'luna'] as const;
 
+/** Las letras que ya tiene la sala (botc.html): una skin puede usarlas por su nombre, sin subirlas. */
+export const FUENTES_SALA = ['Dum1', 'Cinzel', 'Crimson Text', 'Teutonic No1'] as const;
+
 /** Cuánto pueden ocupar el nombre, la descripción y la definición entera. */
 const MAX_NOMBRE = 60;
 const MAX_DESCRIPCION = 300;
@@ -111,6 +114,11 @@ function recurso(v: unknown, que: string, formatos: FormatoArchivo[]): string {
   const patron = new RegExp(`^${RUTA_UPLOADS}/${COLECCION_SKINS}/[0-9a-f-]{36}\\.(${formatos.join('|')})$`);
   if (typeof v !== 'string' || !patron.test(v)) throw new NoVale(`${que}: tiene que ser un archivo subido (${formatos.join(', ')}).`);
   return v;
+}
+
+/** Una fuente: una de las de la sala (por su nombre) o una subida. */
+function fuente(v: unknown, que: string): string {
+  return (FUENTES_SALA as readonly unknown[]).includes(v) ? (v as string) : recurso(v, que, FUENTE);
 }
 
 /** Copia solo lo que tiene valor (los opcionales que no vienen no se guardan). */
@@ -252,8 +260,8 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
     temporada: t && { desde: fecha(t.desde, 'El principio de la temporada'), hasta: fecha(t.hasta, 'El final de la temporada') },
     paleta: opcional(v.paleta, leerPaleta),
     fuentes: f && sinVacios({
-      titulos: opcional(f.titulos, (x) => recurso(x, 'La fuente de los títulos', FUENTE)),
-      rotulos: opcional(f.rotulos, (x) => recurso(x, 'La fuente de los rótulos', FUENTE)),
+      titulos: opcional(f.titulos, (x) => fuente(x, 'La fuente de los títulos')),
+      rotulos: opcional(f.rotulos, (x) => fuente(x, 'La fuente de los rótulos')),
     }),
     fondo: fo && leerFondo(fo),
     efectos: opcional(v.efectos, leerEfectos),
@@ -310,7 +318,7 @@ export function prepararDefinicion(valor: unknown): { definicion: DefinicionSkin
   }
 }
 
-/** Todos los archivos que usa una skin. */
+/** Todos los archivos que usa una skin (las fuentes de la sala no son archivos suyos). */
 export function recursosDe(d: DefinicionSkinDto): string[] {
   return [
     d.fuentes?.titulos,
@@ -326,7 +334,7 @@ export function recursosDe(d: DefinicionSkinDto): string[] {
     d.sonidos?.voto,
     d.sonidos?.sinVoto,
     d.sonidos?.cuentaAtras,
-  ].filter((r): r is string => typeof r === 'string');
+  ].filter((r): r is string => typeof r === 'string' && !(FUENTES_SALA as readonly string[]).includes(r));
 }
 
 /** Los archivos que usaba `antes` y ya no usa ninguna de las skins de `ahora`: se pueden borrar. */

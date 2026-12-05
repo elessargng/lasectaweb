@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { urlDelServidor } from '../../utils/api';
 import { variablesDePaleta } from './paleta';
 import { variablesDePiezas } from './variables';
-import type { Skin } from './tipos';
+import type { DefinicionSkin, Skin } from './tipos';
 
 /** Los nombres con los que se cargan las fuentes de una skin. */
 const FUENTE_TITULOS = 'Skin Titulos';
@@ -10,6 +10,17 @@ const FUENTE_ROTULOS = 'Skin Rotulos';
 /** Lo que se pone detrás de cada una, por si no carga (las de siempre). */
 const RESPALDO_TITULOS = '"Dum1", "Cinzel", serif';
 const RESPALDO_ROTULOS = '"Cinzel", "Crimson Text", serif';
+
+/** Las letras que ya tiene la sala: una skin puede usarlas por su nombre (FUENTES_SALA en el servidor). */
+export const FUENTES_SALA = [
+  { id: 'Dum1', nombre: 'Dumbledor' },
+  { id: 'Cinzel', nombre: 'Cinzel' },
+  { id: 'Crimson Text', nombre: 'Crimson Text' },
+  { id: 'Teutonic No1', nombre: 'Teutonic' },
+] as const;
+
+/** Si una fuente de la skin es un archivo subido (si no, es el nombre de una de la sala). */
+export const esArchivoFuente = (fuente: string | undefined): fuente is string => !!fuente && fuente.startsWith('/');
 
 /** Carga una fuente (WOFF2, TTF u OTF) con ese nombre; al terminar, la quita. */
 function useFuente(nombre: string, url: string | undefined): boolean {
@@ -35,6 +46,25 @@ function useFuente(nombre: string, url: string | undefined): boolean {
 }
 
 /**
+ * Las variables de las fuentes de una skin (--font-display y --font-ui): las de la
+ * sala, por su nombre; las subidas, en cuanto cargan. Para <html> o una vista previa.
+ */
+export function useFuentesSkin(d: DefinicionSkin | undefined): [string, string][] {
+  const t = d?.fuentes?.titulos;
+  const r = d?.fuentes?.rotulos;
+  const titulos = useFuente(FUENTE_TITULOS, esArchivoFuente(t) ? t : undefined);
+  const rotulos = useFuente(FUENTE_ROTULOS, esArchivoFuente(r) ? r : undefined);
+  const familia = (fuente: string | undefined, cargada: boolean, propia: string, respaldo: string) =>
+    esArchivoFuente(fuente) ? (cargada ? `"${propia}", ${respaldo}` : null) : fuente ? `"${fuente}", ${respaldo}` : null;
+  const v: [string, string][] = [];
+  const display = familia(t, titulos, FUENTE_TITULOS, RESPALDO_TITULOS);
+  const ui = familia(r, rotulos, FUENTE_ROTULOS, RESPALDO_ROTULOS);
+  if (display) v.push(['--font-display', display]);
+  if (ui) v.push(['--font-ui', ui]);
+  return v;
+}
+
+/**
  * Pone en <html> lo que cambia la skin en toda la sala: la paleta (cada color y su
  * triplete, ver paleta.ts), las fuentes de los títulos y de los rótulos, el velo
  * del fondo y las piezas (fichas, marcos de cámara, halo: ver variables.ts). Al cambiar de skin o salir de la sala, se quita todo. (El fondo lo pone
@@ -42,14 +72,12 @@ function useFuente(nombre: string, url: string | undefined): boolean {
  */
 export function useAplicarSkin(skin: Skin | null): void {
   const d = skin?.definicion;
-  const titulos = useFuente(FUENTE_TITULOS, d?.fuentes?.titulos);
-  const rotulos = useFuente(FUENTE_ROTULOS, d?.fuentes?.rotulos);
+  const fuentes = useFuentesSkin(d);
 
   const variables: [string, string][] = [
     ...variablesDePaleta(d?.paleta ?? {}),
     ...variablesDePiezas(d),
-    ...(titulos ? [['--font-display', `"${FUENTE_TITULOS}", ${RESPALDO_TITULOS}`] as [string, string]] : []),
-    ...(rotulos ? [['--font-ui', `"${FUENTE_ROTULOS}", ${RESPALDO_ROTULOS}`] as [string, string]] : []),
+    ...fuentes,
     ...(d?.fondo?.velo !== undefined ? [['--sala-velo', String(d.fondo.velo)] as [string, string]] : []),
   ];
   // Con paleta propia, <html data-skin-paleta>: lo que aún lleva el latón escrito a mano

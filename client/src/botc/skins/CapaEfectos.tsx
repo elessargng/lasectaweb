@@ -287,11 +287,11 @@ function crearCapas(efectos: EfectoSkin[], ancho: number, alto: number): Capa[] 
 /**
  * Los efectos de la skin (nieve, lluvia, polvo de Doom, runas…) en un canvas fijo por
  * detrás de la plaza, encima del fondo y del cielo. Solo los que tocan ahora (siempre,
- * de día o de noche). Se para con la pestaña oculta (requestAnimationFrame no corre) y
+ * de día o de noche), o con `contenida` dentro de su caja (la vista previa del gestor). Se para con la pestaña oculta (requestAnimationFrame no corre) y
  * no lo monta SalaJuego si se pide menos movimiento o sin efectos animados. Decorativo:
  * fuera del árbol de accesibilidad.
  */
-const CapaEfectos = ({ efectos, noche }: { efectos: EfectoSkin[]; noche: boolean }) => {
+const CapaEfectos = ({ efectos, noche, contenida = false }: { efectos: EfectoSkin[]; noche: boolean; contenida?: boolean }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const visibles = efectos.filter((e) => e.cuando === 'siempre' || (e.cuando === 'noche') === noche);
   const clave = JSON.stringify(visibles);
@@ -305,8 +305,8 @@ const CapaEfectos = ({ efectos, noche }: { efectos: EfectoSkin[]; noche: boolean
     let alto = 0;
     const medir = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      ancho = window.innerWidth;
-      alto = window.innerHeight;
+      ancho = contenida ? canvas.clientWidth : window.innerWidth;
+      alto = contenida ? canvas.clientHeight : window.innerHeight;
       canvas.width = Math.round(ancho * dpr);
       canvas.height = Math.round(alto * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -369,9 +369,11 @@ const CapaEfectos = ({ efectos, noche }: { efectos: EfectoSkin[]; noche: boolean
       cancelAnimationFrame(pedido);
       window.removeEventListener('resize', medir);
     };
-  }, [clave]);
+  }, [clave, contenida]);
 
   if (visibles.length === 0) return null;
+  // En una vista previa: dentro de su caja
+  if (contenida) return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
   // En el body, como el cielo: detrás de la sala y delante del fondo
   return createPortal(
     <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-1 h-full w-full" />,

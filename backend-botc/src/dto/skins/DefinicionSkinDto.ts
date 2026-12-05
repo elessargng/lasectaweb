@@ -10,7 +10,7 @@ export interface DefinicionSkinDto {
   temporada?: { desde: string; hasta: string };
   /** Los colores de la paleta que cambia (ver COLORES_SKIN). */
   paleta?: Record<string, string>;
-  /** Las fuentes (WOFF2, TTF u OTF subidas) de los títulos y de los rótulos. */
+  /** Las fuentes de los títulos y de los rótulos: una de la sala por su nombre (ver FUENTES_SALA) o una subida (WOFF2, TTF u OTF). */
   fuentes?: { titulos?: string; rotulos?: string };
   /** El fondo: una imagen (también animada) o un vídeo en bucle, con su fotograma fijo y el velo oscuro (0–1). */
   fondo?: { url: string; tipo: 'imagen' | 'video'; poster?: string; velo?: number };

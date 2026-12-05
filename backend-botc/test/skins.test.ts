@@ -122,6 +122,14 @@ describe('la definición de una skin', () => {
     expect('error' in r && r.error).toContain('no se lee bien');
     expect('error' in prepararDefinicion({ paleta: { texto: '#f0fff0', fondo: '#000000', superficie: '#050805' } })).toBe(false);
   });
+
+  it('las fuentes: una de la sala por su nombre o una subida, y las de la sala no son archivos suyos', () => {
+    const r = prepararDefinicion({ fuentes: { titulos: 'Cinzel', rotulos: 'Comic Sans' } });
+    expect('error' in r && r.error).toMatch(/rótulos/);
+    const ok = prepararDefinicion({ fuentes: { titulos: 'Cinzel' } });
+    expect('definicion' in ok && ok.definicion.fuentes).toEqual({ titulos: 'Cinzel' });
+    expect(recursosSobrantes({ fuentes: { titulos: 'Cinzel' } }, [])).toEqual([]);
+  });
 });
 
 describe('temporadas', () => {

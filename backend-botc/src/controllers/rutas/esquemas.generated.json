@@ -213,7 +213,7 @@
             "type": "string"
           }
         },
-        "description": "Las fuentes (WOFF2, TTF u OTF subidas) de los títulos y de los rótulos."
+        "description": "Las fuentes de los títulos y de los rótulos: una de la sala por su nombre (ver FUENTES_SALA) o una subida (WOFF2, TTF u OTF)."
       },
       "fondo": {
         "type": "object",
