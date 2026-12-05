@@ -51,6 +51,7 @@ export const EFECTOS_SKIN = [
   'polvoDoom',
   'humoOscuro',
   'runas',
+  'coposFractales',
   'chispazos',
 ] as const;
 

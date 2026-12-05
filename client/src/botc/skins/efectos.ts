@@ -7,7 +7,7 @@
  * y los relámpagos de la tormenta son un velo suave, como mucho uno cada pocos segundos.
  */
 
-export type FormaParticula = 'punto' | 'brizna' | 'gota' | 'copo' | 'hoja' | 'humo' | 'chispa' | 'runa' | 'murcielago';
+export type FormaParticula = 'punto' | 'brizna' | 'gota' | 'copo' | 'hoja' | 'humo' | 'chispa' | 'runa' | 'cristal' | 'murcielago';
 
 /** Un rango [mínimo, máximo]: cada partícula toma un valor al azar dentro. */
 type Rango = [number, number];
@@ -224,6 +224,20 @@ export const EFECTOS: Record<string, AjustesEfecto> = {
     opacidad: [0.18, 0.4],
     brillo: true,
     colores: ['#2ee86b', '#7dffa8'],
+  },
+  // Copos de nieve fractales que aparecen, giran despacio y se apagan (como los sellos)
+  coposFractales: {
+    forma: 'cristal',
+    cantidad: 6,
+    tamano: [28, 64],
+    vx: [-3, 3],
+    vy: [2, 7],
+    giro: 0.18,
+    vida: [7, 12],
+    zona: 'todo',
+    opacidad: [0.3, 0.55],
+    brillo: true,
+    colores: ['#ffffff', '#dff2ff', '#b9e1ff'],
   },
   // Arcos verdes breves: como mucho 3 por segundo
   chispazos: {

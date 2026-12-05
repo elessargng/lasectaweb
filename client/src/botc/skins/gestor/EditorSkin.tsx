@@ -50,6 +50,7 @@ const NOMBRES_EFECTO: Record<string, string> = {
   polvoDoom: 'Polvo de Doom',
   humoOscuro: 'Humo oscuro',
   runas: 'Sellos arcanos',
+  coposFractales: 'Copos fractales',
   chispazos: 'Chispazos',
 };
 const MAX_EFECTOS = 6;

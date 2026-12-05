@@ -9,6 +9,7 @@ import {
   parpadeoSeguro,
   type AjustesEfecto,
 } from './efectos';
+import { cristal, VARIANTES_CRISTAL } from './cristales';
 import { sello, VARIANTES_SELLO } from './sellos';
 import type { EfectoSkin } from './tipos';
 
@@ -30,7 +31,7 @@ interface Particula {
   /** Remolino: radio y velocidad angular (rad/s). */
   radio: number;
   vuelta: number;
-  /** El sello que dibuja (su variante), o los puntos del arco de un chispazo. */
+  /** El sello o el copo fractal que dibuja (su variante), o los puntos del arco de un chispazo. */
   runa: number;
   puntos: [number, number][];
 }
@@ -125,7 +126,7 @@ function nacer(a: AjustesEfecto, ancho: number, alto: number, inicio: boolean): 
     fase: Math.random() * Math.PI * 2,
     radio: a.remolino ? a.remolino * (0.4 + Math.random() * 0.6) : 0,
     vuelta: a.vueltas ? azar(a.vueltas) * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1) : 0,
-    runa: Math.floor(Math.random() * VARIANTES_SELLO),
+    runa: Math.floor(Math.random() * (a.forma === 'cristal' ? VARIANTES_CRISTAL : VARIANTES_SELLO)),
     puntos: a.forma === 'chispa' ? arco(tam) : [],
   };
 }
@@ -243,6 +244,19 @@ function dibujar(g: CanvasRenderingContext2D, p: Particula, a: AjustesEfecto, al
       g.drawImage(sello(p.color, p.runa, 'fuera'), -s / 2, -s / 2, s, s);
       g.rotate(-p.angulo * 2.6);
       g.drawImage(sello(p.color, p.runa, 'dentro'), -s / 2, -s / 2, s, s);
+      g.restore();
+      break;
+    }
+    case 'cristal': {
+      // El copo fractal, como el sello: los brazos giran hacia un lado y el núcleo hacia el otro; al nacer crece un poco
+      const r = p.vida === Infinity ? 1 : Math.min(1, p.edad / (p.vida * 0.25));
+      const s = p.tam * 2 * (128 / 118) * (0.85 + 0.15 * r);
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.angulo);
+      g.drawImage(cristal(p.color, p.runa, 'fuera'), -s / 2, -s / 2, s, s);
+      g.rotate(-p.angulo * 2.6);
+      g.drawImage(cristal(p.color, p.runa, 'dentro'), -s / 2, -s / 2, s, s);
       g.restore();
       break;
     }

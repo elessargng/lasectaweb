@@ -104,6 +104,7 @@ describe('la definición de una skin', () => {
     expect(error({ paleta: { acento: 'verde' } })).toContain('#1a2b3c');
     expect(error({ paleta: { violeta: '#ffffff' } })).toContain('«violeta»');
     expect(error({ efectos: [{ efecto: 'confeti', intensidad: 1, cuando: 'siempre' }] })).toContain('no existe');
+    expect(error({ efectos: [{ efecto: 'coposFractales', intensidad: 0.6, cuando: 'noche' }] })).toBeNull();
     expect(error({ efectos: [{ efecto: 'nieve', intensidad: 2, cuando: 'siempre' }] })).toContain('entre 0 y 1');
     // Un fondo de vídeo tiene que ser un vídeo, y de los subidos para las skins
     expect(error({ fondo: { tipo: 'video', url: subido(1, 'webp') } })).toContain('mp4');
