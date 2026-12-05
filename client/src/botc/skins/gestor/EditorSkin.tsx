@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Button from '../../../components/Button';
-import { ESTILOS_MANO, ESTILOS_SILLA } from '../../marcas';
+import { carpetaSilla, ESTILOS_MANO, ESTILOS_SILLA, SILLA_DEFECTO, type EstiloSilla } from '../../marcas';
 import { EFECTOS } from '../efectos';
 import { PALETA_DE_SERIE, problemasDeContraste } from '../paleta';
 import type { ColorSkin, DefinicionSkin, EfectoSkin, Skin } from '../tipos';
@@ -53,12 +53,12 @@ const NOMBRES_EFECTO: Record<string, string> = {
 };
 const MAX_EFECTOS = 6;
 
-const PARTES_FICHA: [keyof NonNullable<DefinicionSkin['ficha']>, string][] = [
-  ['anverso', 'Anverso'],
-  ['reverso', 'Reverso'],
-  ['reversoMuerta', 'Reverso de los muertos'],
+const PARTES_FICHA: [keyof NonNullable<DefinicionSkin['ficha']>, string, string?][] = [
+  ['anverso', 'Anverso', '/ficha.webp'],
+  ['reverso', 'Reverso', '/ficha-reverso.webp'],
+  ['reversoMuerta', 'Reverso de los muertos', '/ficha-reverso-muerta.webp'],
   ['marco', 'Marco encima de la ficha (PNG con transparencia)'],
-  ['sudario', 'Sudario'],
+  ['sudario', 'Sudario', '/sudario.webp'],
 ];
 const ANGULOS_SILLA: [string, string][] = [
   ['arriba', 'De frente'],
@@ -76,11 +76,11 @@ const CAPAS_CIUDAD: [string, string][] = [
   ['sol', 'Sol'],
   ['luna', 'Luna'],
 ];
-const SONIDOS: [keyof NonNullable<DefinicionSkin['sonidos']>, string][] = [
-  ['gong', 'Gong'],
-  ['voto', 'Cada voto'],
-  ['sinVoto', 'Quien no vota'],
-  ['cuentaAtras', 'Cuenta atrás'],
+const SONIDOS: [keyof NonNullable<DefinicionSkin['sonidos']>, string, string][] = [
+  ['gong', 'Gong', '/sonidos/gong.mp3'],
+  ['voto', 'Cada voto', '/sonidos/voto.mp3'],
+  ['sinVoto', 'Quien no vota', '/sonidos/sin-voto.mp3'],
+  ['cuentaAtras', 'Cuenta atrás', '/sonidos/cuenta-atras.mp3'],
 ];
 
 /** Quita lo vacío de una parte: si no queda nada, la parte entera desaparece. */
@@ -140,6 +140,21 @@ const EditorSkin = ({
       if (limpio === undefined || (Array.isArray(limpio) && limpio.length === 0)) delete nuevo[clave];
       return nuevo;
     });
+
+  // La silla: una de las de serie (plaza.silla) o una propia (plaza.sillas, por ángulos). Al
+  // cambiar a una de serie, las imágenes propias se apartan (y vuelven si se elige otra vez la propia)
+  const [sillaPropia, setSillaPropia] = useState(Object.keys(skin?.definicion.plaza?.sillas ?? {}).length > 0);
+  const sillasApartadas = useRef<Record<string, string> | undefined>(undefined);
+  const elegirSilla = (valor: string) => {
+    if (valor === 'propia') {
+      setSillaPropia(true);
+      parte('plaza', { ...d.plaza, silla: undefined, sillas: d.plaza?.sillas ?? sillasApartadas.current });
+    } else {
+      if (sillaPropia) sillasApartadas.current = d.plaza?.sillas;
+      setSillaPropia(false);
+      parte('plaza', { ...d.plaza, silla: valor || undefined, sillas: undefined });
+    }
+  };
 
   const problemas = problemasDeContraste(d.paleta ?? {});
   const idContraste = `${id}-contraste`;
@@ -358,6 +373,7 @@ const EditorSkin = ({
                 <CampoArchivo
                   etiqueta={d.fondo.tipo === 'video' ? 'Vídeo del fondo' : 'Imagen del fondo'}
                   valor={d.fondo.url || undefined}
+                  deSerie={d.fondo.tipo === 'imagen' ? '/fondos/la-secta.webp' : undefined}
                   tipos={[d.fondo.tipo]}
                   token={token}
                   onCambio={(u) => setD((a) => ({ ...a, fondo: { ...a.fondo!, url: u ?? '' } }))}
@@ -512,8 +528,8 @@ const EditorSkin = ({
           </Grupo>
 
           <Grupo leyenda="Fichas">
-            {PARTES_FICHA.map(([k, etiqueta]) => (
-              <CampoArchivo key={k} etiqueta={etiqueta} valor={d.ficha?.[k]} tipos={['imagen']} token={token} onCambio={(u) => parte('ficha', { ...d.ficha, [k]: u })} />
+            {PARTES_FICHA.map(([k, etiqueta, deSerie]) => (
+              <CampoArchivo key={k} etiqueta={etiqueta} valor={d.ficha?.[k]} deSerie={deSerie} tipos={['imagen']} token={token} onCambio={(u) => parte('ficha', { ...d.ficha, [k]: u })} />
             ))}
           </Grupo>
 
@@ -565,8 +581,9 @@ const EditorSkin = ({
               <select
                 id={`${id}-silla`}
                 className={CLASE_CONTROL}
-                value={d.plaza?.silla ?? ''}
-                onChange={(e) => parte('plaza', { ...d.plaza, silla: e.target.value || undefined })}
+                value={sillaPropia ? 'propia' : (d.plaza?.silla ?? '')}
+                onChange={(e) => elegirSilla(e.target.value)}
+                aria-describedby={`${id}-silla-ayuda`}
               >
                 <option value="">La que elija cada uno</option>
                 {ESTILOS_SILLA.filter((s) => s.id !== 'azar').map((s) => (
@@ -574,27 +591,34 @@ const EditorSkin = ({
                     {s.nombre}
                   </option>
                 ))}
+                <option value="propia">Una propia (subida)</option>
               </select>
+              <p id={`${id}-silla-ayuda`} className="basis-full text-xs text-on-surface-muted">
+                {sillaPropia
+                  ? 'Una imagen por ángulo, mirando a la derecha (las de la derecha salen en espejo). Los ángulos que falten salen de la silla que elija cada uno.'
+                  : 'Una de las de la sala para todos, o una propia con sus imágenes.'}
+              </p>
             </div>
-            <CampoColor etiqueta="Halo de la plaza" valor={d.plaza?.halo} deSerie={d.paleta?.acento ?? PALETA_DE_SERIE.acento} onCambio={(v) => parte('plaza', { ...d.plaza, halo: v })} />
-            <Grupo leyenda="Silla propia" ayuda="Una imagen por ángulo, mirando a la derecha (las de la derecha salen en espejo). Las que falten, de la silla elegida.">
-              {ANGULOS_SILLA.map(([k, etiqueta]) => (
+            {sillaPropia &&
+              ANGULOS_SILLA.map(([k, etiqueta]) => (
                 <CampoArchivo
                   key={k}
-                  etiqueta={etiqueta}
+                  etiqueta={`Silla: ${etiqueta.toLowerCase()}`}
                   valor={d.plaza?.sillas?.[k]}
+                  deSerie={`${carpetaSilla(SILLA_DEFECTO as EstiloSilla)}${k}.webp`}
                   tipos={['imagen']}
                   token={token}
                   onCambio={(u) => parte('plaza', { ...d.plaza, sillas: limpia({ ...d.plaza?.sillas, [k]: u }) as Record<string, string> | undefined })}
                 />
               ))}
-            </Grupo>
+            <CampoColor etiqueta="Halo de la plaza" valor={d.plaza?.halo} deSerie={d.paleta?.acento ?? PALETA_DE_SERIE.acento} onCambio={(v) => parte('plaza', { ...d.plaza, halo: v })} />
             <Grupo leyenda="Ciudad del centro" ayuda="Cada capa sustituye a la de siempre, al mismo tamaño.">
               {CAPAS_CIUDAD.map(([k, etiqueta]) => (
                 <CampoArchivo
                   key={k}
                   etiqueta={etiqueta}
                   valor={d.plaza?.ciudad?.[k]}
+                  deSerie={`/ciudad/${k}.webp`}
                   tipos={['imagen']}
                   token={token}
                   onCambio={(u) => parte('plaza', { ...d.plaza, ciudad: limpia({ ...d.plaza?.ciudad, [k]: u }) as Record<string, string> | undefined })}
@@ -651,8 +675,8 @@ const EditorSkin = ({
             {d.sonidos?.ambiente && (
               <CampoPorcentaje etiqueta="Volumen del ambiente" valor={d.sonidos.volumen ?? 0.5} onCambio={(v) => parte('sonidos', { ...d.sonidos, volumen: v })} />
             )}
-            {SONIDOS.map(([k, etiqueta]) => (
-              <CampoArchivo key={k} etiqueta={etiqueta} valor={d.sonidos?.[k] as string | undefined} tipos={['audio']} token={token} onCambio={(u) => parte('sonidos', { ...d.sonidos, [k]: u })} />
+            {SONIDOS.map(([k, etiqueta, deSerie]) => (
+              <CampoArchivo key={k} etiqueta={etiqueta} valor={d.sonidos?.[k] as string | undefined} deSerie={deSerie} tipos={['audio']} token={token} onCambio={(u) => parte('sonidos', { ...d.sonidos, [k]: u })} />
             ))}
           </Grupo>
 

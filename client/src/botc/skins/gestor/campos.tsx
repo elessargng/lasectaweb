@@ -109,18 +109,23 @@ const ACEPTA: Record<RecursoSkin['tipo'], string> = {
 
 /**
  * Un archivo de la skin: se sube al elegirlo (el servidor lo comprueba por su
- * contenido) y se ve (imagen) o se escucha (sonido). «Quitar» lo deja como siempre.
+ * contenido) y se ve (imagen) o se escucha (sonido, con su reproductor). «Quitar» lo
+ * deja como siempre. Si hay uno de siempre (`deSerie`), se ve o se escucha mientras no
+ * se suba otro, y se puede descargar para hacer otro a partir de él.
  * Es un grupo con su nombre: el lector lo dice al entrar, y los botones son cortos.
  */
 export const CampoArchivo = ({
   etiqueta,
   valor,
+  deSerie,
   tipos,
   token,
   onCambio,
 }: {
   etiqueta: string;
   valor: string | undefined;
+  /** El archivo de siempre (de la web), si lo hay: para verlo, escucharlo y descargarlo. */
+  deSerie?: string;
   tipos: RecursoSkin['tipo'][];
   token: string;
   onCambio: (url: string | undefined) => void;
@@ -133,6 +138,11 @@ export const CampoArchivo = ({
   const esImagen = !!valor && /\.(jpg|png|webp|gif)$/.test(valor);
   const esAudio = !!valor && /\.(mp3|ogg)$/.test(valor);
   const esVideo = !!valor && /\.(mp4|webm)$/.test(valor);
+  // Lo que se ve o se escucha: el subido o, si no hay, el de siempre
+  const mostrado = valor ? urlDelServidor(valor) : deSerie;
+  const imagenMostrada = !!mostrado && /\.(jpg|png|webp|gif)$/.test(mostrado);
+  const audioMostrado = !!mostrado && /\.(mp3|ogg)$/.test(mostrado);
+  const deSerieEsAudio = !!deSerie && /\.(mp3|ogg)$/.test(deSerie);
 
   const subir = async (archivo: File | undefined) => {
     if (!archivo) return;
@@ -151,15 +161,18 @@ export const CampoArchivo = ({
     }
   };
 
-  const escuchar = () => {
-    if (valor) void new Audio(urlDelServidor(valor)).play().catch(() => {});
-  };
-
   return (
     <div role="group" aria-labelledby={`${id}-nombre`} aria-describedby={`${id}-estado`} className="flex items-center gap-3 flex-wrap">
-      <span className="h-10 w-10 shrink-0 rounded border border-outline-ghost bg-background overflow-hidden flex items-center justify-center" aria-hidden="true">
-        {esImagen && <img src={urlDelServidor(valor)} alt="" className="h-full w-full object-cover" />}
-      </span>
+      {/* La miniatura: la de siempre, mientras no haya otra, se descarga al pincharla (para el lector, el enlace de texto) */}
+      {imagenMostrada && !valor && deSerie ? (
+        <a href={deSerie} download tabIndex={-1} aria-hidden="true" className="h-10 w-10 shrink-0 rounded border border-outline-ghost bg-background overflow-hidden">
+          <img src={deSerie} alt="" className="h-full w-full object-cover" />
+        </a>
+      ) : !tipos.includes('imagen') ? null : (
+        <span className="h-10 w-10 shrink-0 rounded border border-outline-ghost bg-background overflow-hidden flex items-center justify-center" aria-hidden="true">
+          {imagenMostrada && <img src={mostrado} alt="" className="h-full w-full object-cover" />}
+        </span>
+      )}
       <span id={`${id}-nombre`} className="text-sm text-on-surface min-w-0 flex-1">
         {etiqueta}
       </span>
@@ -170,11 +183,6 @@ export const CampoArchivo = ({
       <button ref={boton} type="button" className={CLASE_BOTON_PEQUENO} disabled={subiendo} onClick={() => entrada.current?.click()}>
         {valor ? 'Cambiar' : 'Subir'}
       </button>
-      {esAudio && (
-        <button type="button" className={CLASE_BOTON_PEQUENO} onClick={escuchar}>
-          Escuchar
-        </button>
-      )}
       {valor && (
         <button
           type="button"
@@ -186,6 +194,24 @@ export const CampoArchivo = ({
         >
           Quitar
         </button>
+      )}
+      {deSerie && (
+        <a href={deSerie} download className={`${CLASE_BOTON_PEQUENO} no-underline`}>
+          {deSerieEsAudio ? 'Descargar el de siempre' : 'Descargar la de siempre'}
+        </a>
+      )}
+      {audioMostrado && (
+        // El reproductor del navegador (con teclado y lector): el subido o el de siempre
+        // (Son efectos sin palabras —gong, votos, ambiente—: no hay nada que subtitular)
+        // eslint-disable-next-line jsx-a11y/media-has-caption
+        <audio
+          key={mostrado}
+          controls
+          preload="none"
+          src={mostrado}
+          aria-label={valor ? `Escuchar: ${etiqueta}` : `Escuchar el de siempre: ${etiqueta}`}
+          className="basis-full h-9 [color-scheme:dark]"
+        />
       )}
       {error && (
         <p role="alert" className="basis-full text-sm text-blood-bright">
