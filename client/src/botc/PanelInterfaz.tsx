@@ -16,6 +16,7 @@ import { FONDOS, rutaFondo } from './fondos';
 import VelaVoto from './VelaVoto';
 import Galaxy from '../components/Galaxy';
 import { COLORES_CIELO, propsGalaxy } from './cielo';
+import { useManoSkin } from './skins/variables';
 
 interface ElegirEstiloProps<T extends string> {
   id: string;
@@ -73,6 +74,28 @@ function ElegirEstilo<T extends string>({ id, leyenda, estilos, valor, onCambiar
     </fieldset>
   );
 }
+
+/**
+ * La mano levantada cuando la skin que se ve pone una (un estilo o una propia): no
+ * se elige, se ve la suya. La elegida se guarda y vuelve al quitar la skin.
+ */
+const ManoDeLaSkin = ({ skin }: { skin: string | null }) => {
+  const manoSkin = useManoSkin();
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="campo-etiqueta">Mano levantada</p>
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="relative block shrink-0 [--sala-ficha:3.5rem]">
+          <FichaRedonda />
+          <Mano forma="palma" estilo={manoSkin ?? undefined} conSkin className="absolute -right-[8%] -top-[12%] w-[55%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
+        </span>
+        <p className="text-xs text-on-surface-muted">
+          La pone la skin {skin} mientras la veas. La que tenías elegida vuelve al quitarla.
+        </p>
+      </div>
+    </div>
+  );
+};
 
 /** Cuándo sale la ciudad de la plaza (en el orden de preferencias.ts, MODOS_CIUDAD). */
 const MODOS_CIUDAD_TEXTO: { id: ModoCiudad; etiqueta: string; descripcion: string }[] = [
@@ -283,29 +306,29 @@ const PanelInterfaz = ({ nombre, preferencias, tamanosPlaza, fondoDeLaSala, skin
         )
       }
     />
-    <ElegirEstilo
-      id="sala-pref-mano"
-      leyenda="Mano levantada"
-      ayuda={
-        skins.conMano
-          ? `Ahora la skin ${skins.activa} pone una mano para todos. Esta es la que verán los que no la vean.`
-          : 'Es tu mano: todos la ven así. Las de los demás se ven como las haya elegido cada uno.'
-      }
-      estilos={ESTILOS_MANO}
-      valor={preferencias.mano}
-      onCambiar={(mano) => onCambiar({ mano })}
-      muestra={(mano) =>
-        mano === 'azar' ? (
-          <MuestraAzar />
-        ) : (
-          // Como en la plaza: sobre la esquina de arriba a la derecha de la ficha
-          <span className="relative block">
-            <FichaRedonda />
-            <Mano forma="palma" estilo={mano} className="absolute -right-[8%] -top-[12%] w-[55%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
-          </span>
-        )
-      }
-    />
+    {skins.conMano ? (
+      <ManoDeLaSkin skin={skins.activa} />
+    ) : (
+      <ElegirEstilo
+        id="sala-pref-mano"
+        leyenda="Mano levantada"
+        ayuda="Es tu mano: todos la ven así. Las de los demás se ven como las haya elegido cada uno."
+        estilos={ESTILOS_MANO}
+        valor={preferencias.mano}
+        onCambiar={(mano) => onCambiar({ mano })}
+        muestra={(mano) =>
+          mano === 'azar' ? (
+            <MuestraAzar />
+          ) : (
+            // Como en la plaza: sobre la esquina de arriba a la derecha de la ficha
+            <span className="relative block">
+              <FichaRedonda />
+              <Mano forma="palma" estilo={mano} className="absolute -right-[8%] -top-[12%] w-[55%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
+            </span>
+          )
+        }
+      />
+    )}
     <ElegirEstilo
       id="sala-pref-voto"
       leyenda="Voto de los muertos"

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import Mano from './Mano';
 import MenuDesplegable, { type OpcionMenu } from './MenuDesplegable';
 import { botonIcono } from './estilos';
@@ -8,6 +8,7 @@ import { ESTILOS_MANO, type PreferenciaMano } from './marcas';
 import type { Atajo } from './atajos';
 import type { PersonajeMostrado } from './guiones';
 import type { FormaMano } from './useSala';
+import { ManosPropiasSkinContexto, useManoSkin } from './skins/variables';
 
 interface MenuManoProps {
   forma: FormaMano;
@@ -47,7 +48,8 @@ const ESTILOS_FLECHAS = ESTILOS_MANO.filter((e) => e.id !== 'azar');
  * que ya ha gastado su voto no puede levantarla, ni nadie mientras se señala:
  * la opción sale desactivada, con el motivo. Junto al rótulo «Manos», unas
  * flechas pasan por los estilos de las manos; el que se deja queda elegido, como
- * en Preferencias > Interfaz.
+ * en Preferencias > Interfaz. Si la skin que se ve pone la mano (un estilo o una
+ * propia), manda ella: las manos se ven con la suya y no hay flechas.
  */
 const MenuMano = ({
   forma,
@@ -97,8 +99,12 @@ const MenuMano = ({
       setVista(null);
     }, ESPERA_ESTILO);
   };
+  // La skin que se ve pone la mano: se ven con la suya y el estilo no se cambia
+  const manoSkin = useManoSkin();
+  const propiasSkin = useContext(ManosPropiasSkinContexto);
+  const deSkin = !!manoSkin || !!propiasSkin;
   // «Al azar» se ve con la de esta partida
-  const estiloDibujo = mostrado === 'azar' ? undefined : mostrado;
+  const estiloDibujo = manoSkin ?? (mostrado === 'azar' ? undefined : mostrado);
   // Por qué no se puede levantar ahora (se dice junto a la opción, desactivada), o null
   const bloqueo = senalando ? 'se está señalando' : sinVoto ? 'sin voto' : null;
   // La Banshee con su habilidad: una mano, las dos o bajarlas (la tecla, en la que toca)
@@ -132,7 +138,7 @@ const MenuMano = ({
       etiqueta: nombre,
       marcada: f === forma,
       elegir: () => onElegirForma(f),
-      dibujo: <Mano forma={f} estilo={estiloDibujo} className="h-full w-full" />,
+      dibujo: <Mano forma={f} estilo={estiloDibujo} conSkin className="h-full w-full" />,
       grupo: 'Manos',
     })),
     ...EMOTICONOS_MANO.map(({ forma: f, nombre }) => ({
@@ -163,11 +169,13 @@ const MenuMano = ({
       ayuda="Levantar o bajar la mano y elegir su forma"
       // El estado, en la descripción: al bajarse sola (al votar) no se anuncia
       descripcion={`${nombreMano(forma, porId)}, ${manos === 2 ? 'las dos levantadas' : levantada ? 'levantada' : 'bajada'}${sinVoto ? ', sin voto' : ''}`}
-      boton={<Mano forma={forma} conSkin className={`h-7 w-7 ${levantada ? '' : 'opacity-60'}`} />}
+      boton={<Mano forma={forma} estilo={manoSkin ?? undefined} conSkin className={`h-7 w-7 ${levantada ? '' : 'opacity-60'}`} />}
       botonClassName={botonIcono}
       opciones={opciones}
       extrasGrupo={{
-        Manos: (
+        Manos: deSkin ? (
+          <span className="ml-auto text-xs text-on-surface-muted">La de la skin</span>
+        ) : (
           <div className="ml-auto flex items-center gap-1">
             <button type="button" aria-label="Estilo anterior" onClick={() => pasarEstilo(-1)} className={`${botonIcono} h-7 w-7`}>
               <ChevronLeft size={16} />
