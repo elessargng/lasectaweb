@@ -29,9 +29,16 @@ export interface DefinicionSkinDto {
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
   /**
    * La plaza: estilo de la silla vacía (ver SILLAS_SKIN) o una propia (sus imágenes por ángulo,
-   * ver ANGULOS_SILLA), color del halo y capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD).
+   * ver ANGULOS_SILLA), color del halo, capas de la ciudad del centro que cambia (ver CAPAS_CIUDAD)
+   * y lo que oye el lector de pantalla cuando la ciudad anochece y amanece (si cambia lo que se ve).
    */
-  plaza?: { silla?: string; sillas?: Record<string, string>; halo?: string; ciudad?: Record<string, string> };
+  plaza?: {
+    silla?: string;
+    sillas?: Record<string, string>;
+    halo?: string;
+    ciudad?: Record<string, string>;
+    audiodescripcion?: { anochecer?: string; amanecer?: string };
+  };
   /** Las velas del voto de los muertos: el color de la cera y el de la llama. */
   vela?: { cera?: string; llama?: string };
   /** La mano levantada que ven todos (ver MANOS_SKIN); sin ella, cada uno la suya. */

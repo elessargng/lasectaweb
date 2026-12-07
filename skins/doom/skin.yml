@@ -46,6 +46,9 @@ camara:
   aro: "#2ee86b"
 plaza:
   halo: "#2ee86b"
+  audiodescripcion:
+    anochecer: "En la plaza, anochece sobre la ciudad: el cielo se tiñe de ocaso y oscurece, se ilumina la «A» de la torre de los Vengadores, parpadean las balizas rojas de las azoteas y se encienden las ventanas de los rascacielos, salen la luna y las estrellas, y cruzan unos cuervos."
+    amanecer: "En la plaza, amanece sobre la ciudad: un destello, el sol asoma por el este y sube, el cielo se aclara, se apagan la «A» de la torre y las ventanas, los rascacielos se iluminan, pasan las nubes y cruzan unas golondrinas."
 vela:
   cera: "#0d2a16"
   llama: "#2ee86b"

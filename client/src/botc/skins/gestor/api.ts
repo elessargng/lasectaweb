@@ -1,7 +1,7 @@
 import { API_BOTC, parseApiResponse } from '../../../utils/api';
-import type { DefinicionSkin, Skin } from '../tipos';
+import type { DefinicionSkin, SkinGestion } from '../tipos';
 
-/** Un archivo subido para las skins: su ruta y qué es. */
+/** Un archivo subido para una skin: su ruta y qué es. */
 export interface RecursoSkin {
   url: string;
   tipo: 'imagen' | 'video' | 'audio' | 'fuente';
@@ -12,35 +12,44 @@ const cabeceras = (token: string, json = false): HeadersInit => ({
   ...(json ? { 'Content-Type': 'application/json' } : {}),
 });
 
+const enviar = async <T,>(token: string, ruta: string, metodo: string, cuerpo?: unknown): Promise<T> =>
+  parseApiResponse<T>(
+    await fetch(`${API_BOTC}${ruta}`, {
+      method: metodo,
+      headers: cabeceras(token, cuerpo !== undefined),
+      ...(cuerpo !== undefined ? { body: JSON.stringify(cuerpo) } : {}),
+    }),
+  );
+
 /** Todas las skins, también las que no están publicadas (solo administración). */
-export const listarSkins = async (token: string): Promise<Skin[]> =>
-  parseApiResponse<Skin[]>(await fetch(`${API_BOTC}/skins/gestion`, { headers: cabeceras(token) }));
+export const listarSkins = (token: string): Promise<SkinGestion[]> => enviar(token, '/skins/gestion', 'GET');
 
-/** Crea una skin (sin publicar). */
-export const crearSkin = async (token: string, nombre: string, definicion: DefinicionSkin): Promise<Skin> =>
-  parseApiResponse<Skin>(
-    await fetch(`${API_BOTC}/skins`, { method: 'POST', headers: cabeceras(token, true), body: JSON.stringify({ nombre, definicion }) }),
-  );
+/** Una nueva (sin publicar) que hereda de otra y no cambia nada todavía: sigue lo que cambie la otra. */
+export const versionarSkin = (token: string, id: string, nombre: string): Promise<SkinGestion> =>
+  enviar(token, `/skins/${encodeURIComponent(id)}/versionar`, 'POST', { nombre });
 
-/** Cambia el nombre, la definición o si está publicada. */
-export const cambiarSkin = async (
+/** Una copia entera de otra (sus archivos y lo que cambia), sin publicar. */
+export const clonarSkin = (token: string, id: string, nombre: string): Promise<SkinGestion> =>
+  enviar(token, `/skins/${encodeURIComponent(id)}/clonar`, 'POST', { nombre });
+
+/** Cambia el nombre, de quién hereda, lo que cambia o si está publicada. */
+export const cambiarSkin = (
   token: string,
-  id: number,
-  cambios: { nombre?: string; definicion?: DefinicionSkin; publicada?: boolean },
-): Promise<Skin> =>
-  parseApiResponse<Skin>(
-    await fetch(`${API_BOTC}/skins/${id}`, { method: 'PUT', headers: cabeceras(token, true), body: JSON.stringify(cambios) }),
-  );
+  id: string,
+  cambios: { nombre?: string; hereda?: string; definicion?: DefinicionSkin; publicada?: boolean },
+): Promise<SkinGestion> => enviar(token, `/skins/${encodeURIComponent(id)}`, 'PUT', cambios);
 
-/** Borra una skin (y los archivos que solo usaba ella). */
-export const borrarSkin = async (token: string, id: number): Promise<void> => {
-  const r = await fetch(`${API_BOTC}/skins/${id}`, { method: 'DELETE', headers: cabeceras(token) });
+/** Borra una skin del gestor (si no hereda ninguna de ella). */
+export const borrarSkin = async (token: string, id: string): Promise<void> => {
+  const r = await fetch(`${API_BOTC}/skins/${encodeURIComponent(id)}`, { method: 'DELETE', headers: cabeceras(token) });
   if (!r.ok) await parseApiResponse(r);
 };
 
-/** Sube un archivo para las skins (imagen, vídeo, sonido o fuente). */
-export const subirRecursoSkin = async (token: string, archivo: File): Promise<RecursoSkin> => {
+/** Sube un archivo para una skin (imagen, vídeo, sonido o fuente): toma su nombre fijo al guardarla. */
+export const subirArchivoSkin = async (token: string, id: string, archivo: File): Promise<RecursoSkin> => {
   const datos = new FormData();
   datos.append('archivo', archivo);
-  return parseApiResponse<RecursoSkin>(await fetch(`${API_BOTC}/skins/recursos`, { method: 'POST', headers: cabeceras(token), body: datos }));
+  return parseApiResponse<RecursoSkin>(
+    await fetch(`${API_BOTC}/skins/${encodeURIComponent(id)}/archivos`, { method: 'POST', headers: cabeceras(token), body: datos }),
+  );
 };

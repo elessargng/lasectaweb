@@ -83,13 +83,11 @@ const CampoNumero = ({
 const AjustesPropio = ({
   numero,
   propio: p,
-  token,
   onCambio,
 }: {
   /** El número del efecto en la lista (para los nombres de los grupos). */
   numero: number;
   propio: EfectoPropio;
-  token: string;
   onCambio: (p: EfectoPropio) => void;
 }) => {
   const id = useId();
@@ -146,7 +144,7 @@ const AjustesPropio = ({
               {p.capas.length > 1 && (i === 0 ? ' (la de abajo)' : i === p.capas.length - 1 ? ' (la de arriba)' : '')}
               <span className="sr-only"> del efecto {numero}</span>
             </legend>
-            <CampoArchivo etiqueta="Imagen" valor={c.imagen || undefined} tipos={['imagen']} token={token} onCambio={(u) => cambiarCapa(i, { imagen: u ?? '' })} />
+            <CampoArchivo etiqueta="Imagen" valor={c.imagen || undefined} tipos={['imagen']} onCambio={(u) => cambiarCapa(i, { imagen: u ?? '' })} />
             <div className="flex flex-wrap items-end gap-4">
               <div className="flex flex-col gap-1">
                 <label htmlFor={`${id}-giro-${i}`} className="text-sm text-on-surface">

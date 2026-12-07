@@ -8,6 +8,7 @@ import { useMenosMovimiento } from '../../useMenosMovimiento';
 import CapaEfectos from '../CapaEfectos';
 import { PALETA_DE_SERIE, rgbDe } from '../paleta';
 import type { DefinicionSkin } from '../tipos';
+import { archivoDeSerie } from '../deSerie';
 import { useFuentesSkin } from '../useAplicarSkin';
 
 const url = (ruta: string) => `url("${urlDelServidor(ruta)}")`;
@@ -89,10 +90,10 @@ const VistaPreviaSkin = ({ definicion: d, nombre, noche }: { definicion: Definic
       />
       <div className="absolute inset-x-0 top-6 flex flex-wrap items-end justify-center gap-4 px-4">
         <img src={silla} alt="" className="h-24 w-auto object-contain drop-shadow-lg" />
-        <Ficha cara={d.ficha?.reverso} deSerie="/ficha-reverso.webp" marco={d.ficha?.marco} />
-        <Ficha cara={d.ficha?.reversoMuerta} deSerie="/ficha-reverso-muerta.webp" marco={d.ficha?.marco} />
+        <Ficha cara={d.ficha?.reverso} deSerie={archivoDeSerie('ficha/reverso.webp')} marco={d.ficha?.marco} />
+        <Ficha cara={d.ficha?.reversoMuerta} deSerie={archivoDeSerie('ficha/reverso-muerta.webp')} marco={d.ficha?.marco} />
         <span className="relative block h-16 w-16">
-          <Ficha cara={d.ficha?.anverso} deSerie="/ficha.webp" marco={d.ficha?.marco} />
+          <Ficha cara={d.ficha?.anverso} deSerie={archivoDeSerie('ficha/anverso.webp')} marco={d.ficha?.marco} />
           <ManosPropiasSkinContexto.Provider value={d.manos ?? null}>
             <Mano forma="palma" conSkin estilo={(d.mano as EstiloMano | undefined) ?? 'defecto'} className="absolute -right-[8%] -top-[12%] w-[55%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.7)]" />
           </ManosPropiasSkinContexto.Provider>

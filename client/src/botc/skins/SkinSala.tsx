@@ -6,12 +6,12 @@ import type { CatalogoSkins } from './tipos';
 
 interface SkinSalaProps {
   /** La que hay puesta (su id), o null: ninguna. */
-  skin: number | null;
+  skin: string | null;
   /** Las publicadas. */
   catalogo: CatalogoSkins['skins'];
   /** La de temporada que toca hoy, si hay (se ve si no se pone ninguna). */
   temporada: string | null;
-  onCambiar: (skin: number | null) => Promise<ResultadoAccion>;
+  onCambiar: (skin: string | null) => Promise<ResultadoAccion>;
 }
 
 /**
@@ -27,7 +27,7 @@ const SkinSala = ({ skin, catalogo, temporada, onCambiar }: SkinSalaProps) => {
   const cambiar = async (valor: string) => {
     setEnviando(true);
     setError('');
-    const r = await onCambiar(valor ? Number(valor) : null);
+    const r = await onCambiar(valor || null);
     setEnviando(false);
     if (!r.ok) setError(r.error);
   };

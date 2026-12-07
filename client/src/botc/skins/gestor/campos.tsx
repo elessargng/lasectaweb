@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useContext, useId, useRef, useState, type ReactNode } from 'react';
 import { urlDelServidor } from '../../../utils/api';
-import { subirRecursoSkin, type RecursoSkin } from './api';
+import { subirArchivoSkin, type RecursoSkin } from './api';
+import { EditorSkinContexto, type Heredado } from './contexto';
 
 /** Las clases de los controles del gestor (como los formularios de la web), con el foco visible. */
 export const CLASE_CONTROL =
@@ -18,12 +19,14 @@ export const Grupo = ({ leyenda, children, ayuda }: { leyenda: string; children:
 );
 
 /**
- * Un color de la skin. Sin valor, se ve el de siempre (`deSerie`) y se dice; con
- * valor, «Restablecer» lo quita. `invalido` y `describe` marcan un error (contraste).
+ * Un color de la skin. Sin valor propio, se ve el heredado (y de quién) o, si no hay, el
+ * de siempre (`deSerie`); con valor, «Usar el heredado» (o «Restablecer») lo quita.
+ * `invalido` y `describe` marcan un error (contraste).
  */
 export const CampoColor = ({
   etiqueta,
   valor,
+  heredado,
   deSerie,
   onCambio,
   invalido,
@@ -31,19 +34,23 @@ export const CampoColor = ({
 }: {
   etiqueta: string;
   valor: string | undefined;
-  deSerie: string;
+  heredado?: Heredado;
+  deSerie?: string;
   onCambio: (v: string | undefined) => void;
   invalido?: boolean;
   describe?: string;
 }) => {
   const id = useId();
   const estado = `${id}-estado`;
+  const { soloLectura } = useContext(EditorSkinContexto);
+  const quitar = heredado ? 'Usar el heredado' : 'Restablecer';
   return (
     <div className="flex items-center gap-3 flex-wrap">
       <input
         id={id}
         type="color"
-        value={valor ?? deSerie}
+        value={valor ?? heredado?.valor ?? deSerie ?? '#000000'}
+        disabled={soloLectura}
         onChange={(e) => onCambio(e.target.value)}
         aria-invalid={invalido || undefined}
         aria-describedby={[estado, describe].filter(Boolean).join(' ')}
@@ -53,11 +60,11 @@ export const CampoColor = ({
         {etiqueta}
       </label>
       <span id={estado} className="text-xs text-on-surface-muted">
-        {valor ? valor : 'Como siempre'}
+        {valor ? valor : heredado ? `${heredado.valor}, de ${heredado.de}` : 'Como siempre'}
       </span>
-      {valor && (
-        <button type="button" className={CLASE_BOTON_PEQUENO} onClick={() => onCambio(undefined)} aria-label={`Restablecer ${etiqueta.toLowerCase()}`}>
-          Restablecer
+      {valor && !soloLectura && (
+        <button type="button" className={CLASE_BOTON_PEQUENO} onClick={() => onCambio(undefined)} aria-label={`${quitar}: ${etiqueta.toLowerCase()}`}>
+          {quitar}
         </button>
       )}
     </div>
@@ -109,47 +116,53 @@ const ACEPTA: Record<RecursoSkin['tipo'], string> = {
 
 /**
  * Un archivo de la skin: se sube al elegirlo (el servidor lo comprueba por su
- * contenido) y se ve (imagen) o se escucha (sonido, con su reproductor). «Quitar» lo
- * deja como siempre. Si hay uno de siempre (`deSerie`), se ve o se escucha mientras no
- * se suba otro, y se puede descargar para hacer otro a partir de él.
+ * contenido; al guardar la skin toma el nombre fijo de su pieza) y se ve (imagen) o se
+ * escucha (sonido, con su reproductor). Sin uno propio, se ve o se escucha el heredado
+ * (y se dice de quién) o, si no hay, el de siempre (`deSerie`); el original se puede
+ * descargar para hacer otro a partir de él. «Usar el heredado» (o «Quitar») quita el propio.
  * Es un grupo con su nombre: el lector lo dice al entrar, y los botones son cortos.
  */
 export const CampoArchivo = ({
   etiqueta,
   valor,
+  heredado,
   deSerie,
   tipos,
-  token,
   onCambio,
 }: {
   etiqueta: string;
   valor: string | undefined;
-  /** El archivo de siempre (de la web), si lo hay: para verlo, escucharlo y descargarlo. */
+  /** El que hereda la skin, si hereda uno. */
+  heredado?: Heredado;
+  /** El de siempre de cada uno (de la web: la silla, la mano o el fondo que elige cada jugador), si no hereda ninguno. */
   deSerie?: string;
   tipos: RecursoSkin['tipo'][];
-  token: string;
   onCambio: (url: string | undefined) => void;
 }) => {
+  const { token, idSkin, soloLectura } = useContext(EditorSkinContexto);
+  const original = heredado ? urlDelServidor(heredado.valor) : deSerie;
   const id = useId();
   const entrada = useRef<HTMLInputElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState('');
-  const esImagen = !!valor && /\.(jpg|png|webp|gif)$/.test(valor);
-  const esAudio = !!valor && /\.(mp3|ogg)$/.test(valor);
-  const esVideo = !!valor && /\.(mp4|webm)$/.test(valor);
-  // Lo que se ve o se escucha: el subido o, si no hay, el de siempre
-  const mostrado = valor ? urlDelServidor(valor) : deSerie;
-  const imagenMostrada = !!mostrado && /\.(jpg|png|webp|gif)$/.test(mostrado);
-  const audioMostrado = !!mostrado && /\.(mp3|ogg)$/.test(mostrado);
-  const deSerieEsAudio = !!deSerie && /\.(mp3|ogg)$/.test(deSerie);
+  // Las rutas llevan su versión detrás (?v=…): la extensión, sin ella
+  const archivo = valor?.split('?')[0] ?? '';
+  const esImagen = /\.(jpg|png|webp|gif)$/.test(archivo);
+  const esAudio = /\.(mp3|ogg)$/.test(archivo);
+  const esVideo = /\.(mp4|webm)$/.test(archivo);
+  // Lo que se ve o se escucha: el propio o, si no hay, el heredado o el de siempre
+  const mostrado = valor ? urlDelServidor(valor) : original;
+  const sinVersion = (u: string) => u.split('?')[0];
+  const imagenMostrada = !!mostrado && /\.(jpg|png|webp|gif)$/.test(sinVersion(mostrado));
+  const audioMostrado = !!mostrado && /\.(mp3|ogg)$/.test(sinVersion(mostrado));
 
   const subir = async (archivo: File | undefined) => {
     if (!archivo) return;
     setSubiendo(true);
     setError('');
     try {
-      const r = await subirRecursoSkin(token, archivo);
+      const r = await subirArchivoSkin(token, idSkin, archivo);
       if (!tipos.includes(r.tipo)) {
         setError(`Aquí va ${tipos.map((t) => ({ imagen: 'una imagen', video: 'un vídeo', audio: 'un sonido', fuente: 'una fuente' })[t]).join(' o ')}.`);
       } else onCambio(r.url);
@@ -163,10 +176,10 @@ export const CampoArchivo = ({
 
   return (
     <div role="group" aria-labelledby={`${id}-nombre`} aria-describedby={`${id}-estado`} className="flex items-center gap-3 flex-wrap">
-      {/* La miniatura: la de siempre, mientras no haya otra, se descarga al pincharla (para el lector, el enlace de texto) */}
-      {imagenMostrada && !valor && deSerie ? (
-        <a href={deSerie} download tabIndex={-1} aria-hidden="true" className="h-10 w-10 shrink-0 rounded border border-outline-ghost bg-background overflow-hidden">
-          <img src={deSerie} alt="" className="h-full w-full object-cover" />
+      {/* La miniatura: la heredada o la de siempre, mientras no haya otra, se descarga al pincharla (para el lector, el enlace de texto) */}
+      {imagenMostrada && !valor && original ? (
+        <a href={original} download tabIndex={-1} aria-hidden="true" className="h-10 w-10 shrink-0 rounded border border-outline-ghost bg-background overflow-hidden">
+          <img src={original} alt="" className="h-full w-full object-cover" />
         </a>
       ) : !tipos.includes('imagen') ? null : (
         <span className="h-10 w-10 shrink-0 rounded border border-outline-ghost bg-background overflow-hidden flex items-center justify-center" aria-hidden="true">
@@ -177,13 +190,29 @@ export const CampoArchivo = ({
         {etiqueta}
       </span>
       <span id={`${id}-estado`} className="text-xs text-on-surface-muted" aria-live="polite">
-        {subiendo ? 'Subiendo…' : valor ? (esVideo ? 'Vídeo subido' : esAudio ? 'Sonido subido' : esImagen ? 'Imagen subida' : 'Archivo subido') : 'Como siempre'}
+        {subiendo
+          ? 'Subiendo…'
+          : valor
+            ? esVideo
+              ? 'Vídeo propio'
+              : esAudio
+                ? 'Sonido propio'
+                : esImagen
+                  ? 'Imagen propia'
+                  : 'Archivo propio'
+            : heredado
+              ? `De ${heredado.de}`
+              : 'Como siempre'}
       </span>
-      <input ref={entrada} type="file" hidden accept={tipos.map((t) => ACEPTA[t]).join(',')} onChange={(e) => void subir(e.target.files?.[0])} />
-      <button ref={boton} type="button" className={CLASE_BOTON_PEQUENO} disabled={subiendo} onClick={() => entrada.current?.click()}>
-        {valor ? 'Cambiar' : 'Subir'}
-      </button>
-      {valor && (
+      {!soloLectura && (
+        <>
+          <input ref={entrada} type="file" hidden accept={tipos.map((t) => ACEPTA[t]).join(',')} onChange={(e) => void subir(e.target.files?.[0])} />
+          <button ref={boton} type="button" className={CLASE_BOTON_PEQUENO} disabled={subiendo} onClick={() => entrada.current?.click()}>
+            {valor ? 'Cambiar' : 'Subir'}
+          </button>
+        </>
+      )}
+      {valor && !soloLectura && (
         <button
           type="button"
           className={CLASE_BOTON_PEQUENO}
@@ -192,12 +221,12 @@ export const CampoArchivo = ({
             boton.current?.focus();
           }}
         >
-          Quitar
+          {heredado ? 'Usar el heredado' : 'Quitar'}
         </button>
       )}
-      {deSerie && (
-        <a href={deSerie} download className={`${CLASE_BOTON_PEQUENO} no-underline`}>
-          {deSerieEsAudio ? 'Descargar el de siempre' : 'Descargar la de siempre'}
+      {original && (
+        <a href={original} download className={`${CLASE_BOTON_PEQUENO} no-underline`}>
+          Descargar el original
         </a>
       )}
       {audioMostrado && (
@@ -209,7 +238,7 @@ export const CampoArchivo = ({
           controls
           preload="none"
           src={mostrado}
-          aria-label={valor ? `Escuchar: ${etiqueta}` : `Escuchar el de siempre: ${etiqueta}`}
+          aria-label={valor ? `Escuchar: ${etiqueta}` : heredado ? `Escuchar el de ${heredado.de}: ${etiqueta}` : `Escuchar el de siempre: ${etiqueta}`}
           className="basis-full h-9 [color-scheme:dark]"
         />
       )}

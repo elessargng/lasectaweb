@@ -64,7 +64,14 @@ export interface DefinicionSkin {
   resplandor?: { color: string; intensidad: number; latido: boolean };
   ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
-  plaza?: { silla?: string; sillas?: Record<string, string>; halo?: string; ciudad?: Record<string, string> };
+  plaza?: {
+    silla?: string;
+    sillas?: Record<string, string>;
+    halo?: string;
+    ciudad?: Record<string, string>;
+    /** Lo que oye el lector de pantalla al anochecer y al amanecer, si la ciudad de la skin es otra. */
+    audiodescripcion?: { anochecer?: string; amanecer?: string };
+  };
   /** Las velas del voto: el color de la cera y el de la llama. */
   vela?: { cera?: string; llama?: string };
   /** La mano levantada que ven todos (una de ESTILOS_MANO); sin ella, cada uno la suya. */
@@ -76,7 +83,8 @@ export interface DefinicionSkin {
 }
 
 export interface Skin {
-  id: number;
+  /** El nombre de su carpeta. */
+  id: string;
   nombre: string;
   publicada: boolean;
   actualizadaEn: string;
@@ -85,6 +93,26 @@ export interface Skin {
 
 /** Las publicadas (para elegir) y la de temporada que toca hoy. */
 export interface CatalogoSkins {
-  skins: { id: number; nombre: string; descripcion?: string }[];
+  skins: { id: string; nombre: string; descripcion?: string }[];
   temporada: Skin | null;
+}
+
+/**
+ * Una skin para el gestor: lo suyo y lo que hereda, por separado, de quién sale cada
+ * valor heredado (clave con puntos, como «plaza.ciudad.sol» → id de la skin) y si se
+ * puede cambiar (las del repositorio no: se clonan o se versionan).
+ */
+export interface SkinGestion {
+  id: string;
+  nombre: string;
+  publicada: boolean;
+  actualizadaEn: string;
+  origen: 'repo' | 'local';
+  editable: boolean;
+  hereda: string | null;
+  hijas: string[];
+  propia: DefinicionSkin;
+  heredada: DefinicionSkin;
+  procedencia: Record<string, string>;
+  error?: string;
 }

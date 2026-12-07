@@ -439,6 +439,15 @@ function leerDefinicion(v: Record<string, unknown>, recurso: Archivo): Definicio
       halo: opcional(pl.halo, (x) => color(x, 'El halo de la plaza')),
       sillas,
       ciudad,
+      audiodescripcion: opcional(pl.audiodescripcion, (a) => {
+        if (!esObjeto(a)) throw new NoVale('La audiodescripción de la ciudad no vale.');
+        const texto = (t: unknown, que: string) =>
+          opcional(t, (x) => {
+            if (typeof x !== 'string' || x.trim().length > MAX_DESCRIPCION) throw new NoVale(`${que}: un texto de como mucho ${MAX_DESCRIPCION} caracteres.`);
+            return x.trim() || undefined;
+          });
+        return sinVacios({ anochecer: texto(a.anochecer, 'Lo que se oye al anochecer'), amanecer: texto(a.amanecer, 'Lo que se oye al amanecer') });
+      }),
     }),
     vela: ve && sinVacios({
       cera: opcional(ve.cera, (x) => color(x, 'La cera de las velas')),

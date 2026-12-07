@@ -68,12 +68,14 @@ export const VelaSkinContexto = createContext<VelaSkin>({});
 export const useVelaSkin = () => useContext(VelaSkinContexto);
 
 /**
- * Las imágenes de la plaza que cambia la skin (nombre → ruta subida): las capas de la
- * ciudad del centro y la silla vacía vista desde cada ángulo.
+ * Las imágenes de la plaza que cambia la skin (nombre → ruta): las capas de la ciudad
+ * del centro y la silla vacía vista desde cada ángulo; y, si su ciudad es otra, lo que
+ * oye el lector de pantalla cuando anochece y amanece.
  */
 export interface ImagenesSkin {
   ciudad: Record<string, string>;
   sillas: Record<string, string>;
+  audiodescripcion?: { anochecer?: string; amanecer?: string };
 }
 export const ImagenesSkinContexto = createContext<ImagenesSkin>({ ciudad: {}, sillas: {} });
 export const useImagenesSkin = () => useContext(ImagenesSkinContexto);

@@ -22,7 +22,7 @@ const pedir = async <T,>(ruta: string): Promise<T> => parseApiResponse<T>(await 
  * ninguna. El catálogo se pide al entrar; la del narrador, cada vez que cambia.
  * Si algo falla, la sala se ve como siempre (no es imprescindible).
  */
-export function useSkins(idSala: number | null, conTemporada: boolean): SkinesDeLaSala {
+export function useSkins(idSala: string | null, conTemporada: boolean): SkinesDeLaSala {
   const [catalogo, setCatalogo] = useState<CatalogoSkins>({ skins: [], temporada: null });
   const [deLaSala, setDeLaSala] = useState<Skin | null>(null);
 

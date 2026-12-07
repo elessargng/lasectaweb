@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fase } from './useSala';
 import { urlDelServidor } from '../utils/api';
 import { useImagenesSkin } from './skins/variables';
+import { archivoDeSerie } from './skins/deSerie';
 
 /** Lo que dura el atardecer o el amanecer (botc.css lo reparte entre el cielo, el sol y las luces). */
 const DURACION_TRANSICION_MS = 3600;
@@ -19,9 +20,12 @@ type Paso = 'oculta' | 'entrando' | 'cambiando' | 'saliendo';
 
 /**
  * La audiodescripción de lo que se ve al cambiar (para el lector: la animación no
- * está en el árbol de accesibilidad). Sin el poblado, solo el cielo.
+ * está en el árbol de accesibilidad). Sin el poblado, solo el cielo. Una skin con otra
+ * ciudad puede poner la suya (`propia`).
  */
-function describir(transicion: 'atardecer' | 'amanecer', poblado: boolean): string {
+function describir(transicion: 'atardecer' | 'amanecer', poblado: boolean, propia?: { anochecer?: string; amanecer?: string }): string {
+  const deLaSkin = transicion === 'atardecer' ? propia?.anochecer : propia?.amanecer;
+  if (poblado && deLaSkin) return deLaSkin;
   if (transicion === 'atardecer') {
     return poblado
       ? 'En la plaza, anochece sobre el pueblo: el cielo se tiñe de ocaso y oscurece, se encienden la esfera del reloj de la torre, el farol y las ventanas, salen la luna y las estrellas, y cruzan unos cuervos.'
@@ -32,8 +36,8 @@ function describir(transicion: 'atardecer' | 'amanecer', poblado: boolean): stri
     : 'En la plaza, amanece: un destello, el sol asoma por el este y sube, el cielo se aclara, pasan las nubes y cruzan unas golondrinas.';
 }
 
-/** Las ilustraciones, en public/ciudad (la ciudad de día, de noche y sus luces encajan al píxel). */
-const ilustracion = (nombre: string) => `/ciudad/${nombre}.webp`;
+/** Las ilustraciones de serie, en skins/default/ciudad (la ciudad de día, de noche y sus luces encajan al píxel). */
+const ilustracion = (nombre: string) => archivoDeSerie(`ciudad/${nombre}.webp`);
 
 /** Un número fijo a partir de unos cuantos: así las estrellas están siempre en el mismo sitio. */
 function fijo(...n: number[]): number {
@@ -148,7 +152,11 @@ const CiudadPlaza = ({
   onDescribir?: (texto: string) => void;
 }) => {
   // Las capas que cambia la skin (el cielo, la ciudad, sus luces, el sol, la luna, las nubes y las aves); el resto, las de siempre
-  const propias = useImagenesSkin().ciudad;
+  const { ciudad: propias, audiodescripcion } = useImagenesSkin();
+  const audiodescripcionRef = useRef(audiodescripcion);
+  useEffect(() => {
+    audiodescripcionRef.current = audiodescripcion;
+  });
   const img = (nombre: string) => (propias[nombre] ? urlDelServidor(propias[nombre]) : ilustracion(nombre));
   // Las aves de la skin (si las pone): la tira de cada una, medida
   const cuervo = useTiraAve(propias.cuervo);
@@ -213,7 +221,7 @@ const CiudadPlaza = ({
     onDescribirRef.current = onDescribir;
   });
   useEffect(() => {
-    if (empieza && transicion) onDescribirRef.current?.(describir(transicion, poblado));
+    if (empieza && transicion) onDescribirRef.current?.(describir(transicion, poblado, audiodescripcionRef.current));
     // Solo una vez por cambio
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [empieza]);

@@ -36,3 +36,7 @@ efectos:
 sinCielo: true
 camara:
   aro: "#c28e00"
+plaza:
+  audiodescripcion:
+    anochecer: "En la plaza, anochece sobre el pueblo nevado: el cielo se tiñe de ocaso y oscurece, se encienden la esfera del reloj de la torre, la estrella del abeto, el farol, las bombillas del árbol y las ventanas, salen la luna y las estrellas, y cruzan unos cuervos."
+    amanecer: "En la plaza, amanece sobre el pueblo nevado: un destello, el sol asoma por el este y sube, el cielo se aclara, se apagan las luces del abeto y de las casas, brilla la nieve de los tejados, pasan las nubes y cruzan unas golondrinas."

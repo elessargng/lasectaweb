@@ -2089,11 +2089,11 @@
 }
 .sala-ciudad .cuervo {
   aspect-ratio: 960 / 838;
-  background-image: url('/ciudad/cuervo.webp');
+  background-image: var(--serie-cuervo);
 }
 .sala-ciudad .golondrina {
   aspect-ratio: 845 / 745;
-  background-image: url('/ciudad/golondrina.webp');
+  background-image: var(--serie-golondrina);
   animation-duration: var(--dur, 18s), 0.4s;
 }
 @keyframes sala-ciudad-vuelo {
@@ -2444,9 +2444,9 @@
   }
 }
 
-/* El sudario de los muertos (el de botc.app o el que ponga la skin, --skin-sudario) */
+/* El sudario de los muertos (el de serie, --serie-sudario de skins/deSerie.ts, o el que ponga la skin, --skin-sudario) */
 .sala-sudario {
-  background: var(--skin-sudario, url('/sudario.webp')) center / contain no-repeat;
+  background: var(--skin-sudario, var(--serie-sudario)) center / contain no-repeat;
 }
 /* El marco que una skin pone sobre las fichas (--skin-ficha-marco): algo más grande que la ficha */
 .sala-ficha-marco {

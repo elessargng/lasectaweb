@@ -1,6 +1,6 @@
 /**
- * Sonidos de la sala. Los de la partida son los de botc.app (copias locales en
- * public/sonidos), con Web Audio para que suenen a su hora exacta; los de las
+ * Sonidos de la sala. Los de la partida son los de botc.app (copias en la skin de
+ * serie, skins/default/sonidos; una skin puede cambiarlos), con Web Audio para que suenen a su hora exacta; los de las
  * conversaciones privadas y los despertadores de noche se sintetizan aquí (sin
  * archivos), salvo el tono de llamada de botc.app, que también es una copia suya.
  *
@@ -9,6 +9,7 @@
  * se cargan los sonidos. Cada uno se puede quitar por separado en Preferencias >
  * Sonido (`setSonidosActivos`).
  */
+import { archivoDeSerie } from './skins/deSerie';
 
 /** Los sonidos, en el orden en que salen en las preferencias. */
 export const SONIDOS = [
@@ -47,11 +48,12 @@ export type TonoDespertar = (typeof TONOS_DESPERTAR)[number]['id'];
 export const TONO_DESPERTAR_DEFECTO: TonoDespertar = 'pitido';
 export const esTonoDespertar = (v: unknown): v is TonoDespertar => TONOS_DESPERTAR.some((t) => t.id === v);
 
+// Los de la partida que puede cambiar una skin, de la de serie (skins/default/sonidos)
 const ARCHIVOS = {
-  voto: '/sonidos/voto.mp3',
-  sinVoto: '/sonidos/sin-voto.mp3',
-  cuentaAtras: '/sonidos/cuenta-atras.mp3',
-  gong: '/sonidos/gong.mp3',
+  voto: archivoDeSerie('sonidos/voto.mp3'),
+  sinVoto: archivoDeSerie('sonidos/sin-voto.mp3'),
+  cuentaAtras: archivoDeSerie('sonidos/cuenta-atras.mp3'),
+  gong: archivoDeSerie('sonidos/gong.mp3'),
   llamadaBotc: '/sonidos/llamada-botc.mp3',
 };
 type Archivo = keyof typeof ARCHIVOS;

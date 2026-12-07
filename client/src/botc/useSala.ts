@@ -506,7 +506,7 @@ export interface AccionesPreparacion {
   /** El fondo de la sala: el de por defecto, una imagen subida o una de la Biblioteca. */
   fondo(cambio: { predeterminado: true } | { imagen: string } | { biblioteca: string }): Promise<ResultadoAccion>;
   /** La skin de la sala (la ven todos), o null para quitarla. */
-  skin(skin: number | null): Promise<ResultadoAccion>;
+  skin(skin: string | null): Promise<ResultadoAccion>;
   /** Pone o quita un NPC. */
   npc(personajeId: string): Promise<ResultadoAccion>;
   /** Las reglas del Bootlegger (null: las del guion). */

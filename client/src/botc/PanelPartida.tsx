@@ -18,7 +18,7 @@ interface PanelPartidaProps {
   onCambiarFondo: (cambio: CambioFondo) => Promise<ResultadoAccion>;
   /** Las skins publicadas y la de temporada de hoy (su nombre), para elegir la de la sala. */
   skins: { catalogo: CatalogoSkins['skins']; temporada: string | null };
-  onCambiarSkin: (skin: number | null) => Promise<ResultadoAccion>;
+  onCambiarSkin: (skin: string | null) => Promise<ResultadoAccion>;
 }
 
 /**

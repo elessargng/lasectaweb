@@ -760,11 +760,15 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   }, [manosPropiasSkin]);
   const velaSkin = useMemo(() => skins.activa?.definicion.vela ?? {}, [skins.activa]);
   const imagenesSkin = useMemo(
-    () => ({ ciudad: skins.activa?.definicion.plaza?.ciudad ?? {}, sillas: skins.activa?.definicion.plaza?.sillas ?? {} }),
+    () => ({
+      ciudad: skins.activa?.definicion.plaza?.ciudad ?? {},
+      sillas: skins.activa?.definicion.plaza?.sillas ?? {},
+      audiodescripcion: skins.activa?.definicion.plaza?.audiodescripcion,
+    }),
     [skins.activa],
   );
   // La skin avisa al lector cuando la cambia el narrador (no al entrar)
-  const skinAnunciadaRef = useRef<number | null | undefined>(undefined);
+  const skinAnunciadaRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const id = estado ? estado.configuracion.skin : undefined;
     if (id === undefined || (id !== null && skins.deLaSala?.id !== id)) return;

@@ -53,16 +53,16 @@ export const API_WEB: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1
 /** La API de Clocktower online (catálogo de personajes, sala, estadísticas): es otro servidor. */
 export const API_BOTC: string = import.meta.env.VITE_BOTC_API_URL || 'http://127.0.0.1:5010/api';
 
-/** Las subidas que sirve Clocktower online: las de la sala, los iconos de los personajes y las skins. */
-const SUBIDAS_BOTC = ['/uploads/sala/', '/uploads/personajes/', '/uploads/skins/'];
+/** Lo que sirve Clocktower online: las subidas de la sala, los iconos de los personajes y los archivos de las skins. */
+const SUBIDAS_BOTC = ['/uploads/sala/', '/uploads/personajes/', '/uploads/skins/', '/skins-archivos/'];
 
 /**
  * La dirección completa de un archivo servido por uno de los servidores
- * (/uploads/…), que pueden estar en otro origen que la web. Otras rutas (de la
- * propia web, https, base64) se devuelven tal cual.
+ * (/uploads/… o los de las skins, /skins-archivos/…), que pueden estar en otro
+ * origen que la web. Otras rutas (de la propia web, https, base64) se devuelven tal cual.
  */
 export function urlDelServidor(ruta: string): string {
-  if (!ruta.startsWith('/uploads/')) return ruta;
+  if (!ruta.startsWith('/uploads/') && !ruta.startsWith('/skins-archivos/')) return ruta;
   const api = SUBIDAS_BOTC.some((s) => ruta.startsWith(s)) ? API_BOTC : API_WEB;
   return `${api.replace(/\/api\/?$/, '')}${ruta}`;
 }

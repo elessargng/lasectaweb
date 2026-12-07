@@ -4,13 +4,15 @@ import Interruptor from '../../Interruptor';
 import { FORMAS_MANO } from '../../formasMano';
 import { carpetaSilla, ESTILOS_MANO, ESTILOS_SILLA, SILLA_DEFECTO, type EstiloSilla } from '../../marcas';
 import { EFECTOS } from '../efectos';
+import { fusionar, sinLoDeSerie } from '../herencia';
 import { PALETA_DE_SERIE, problemasDeContraste } from '../paleta';
-import type { ColorSkin, DefinicionSkin, EfectoPropio, EfectoSkin, Skin } from '../tipos';
+import type { ColorSkin, DefinicionSkin, EfectoPropio, EfectoSkin, SkinGestion } from '../tipos';
 import AjustesPropio from './AjustesPropio';
 import { PROPIO_NUEVO } from './propioNuevo';
 import { esArchivoFuente, FUENTES_SALA } from '../useAplicarSkin';
-import { cambiarSkin, crearSkin } from './api';
+import { cambiarSkin } from './api';
 import { CampoArchivo, CampoColor, CampoPorcentaje, CLASE_BOTON_PEQUENO, CLASE_CONTROL, Grupo } from './campos';
+import { EditorSkinContexto, type Heredado } from './contexto';
 import VistaPreviaSkin from './VistaPreviaSkin';
 
 /** Cómo se llama en el gestor cada color de la paleta. */
@@ -58,12 +60,12 @@ const NOMBRES_EFECTO: Record<string, string> = {
 };
 const MAX_EFECTOS = 6;
 
-const PARTES_FICHA: [keyof NonNullable<DefinicionSkin['ficha']>, string, string?][] = [
-  ['anverso', 'Anverso', '/ficha.webp'],
-  ['reverso', 'Reverso', '/ficha-reverso.webp'],
-  ['reversoMuerta', 'Reverso de los muertos', '/ficha-reverso-muerta.webp'],
+const PARTES_FICHA: [keyof NonNullable<DefinicionSkin['ficha']>, string][] = [
+  ['anverso', 'Anverso'],
+  ['reverso', 'Reverso'],
+  ['reversoMuerta', 'Reverso de los muertos'],
   ['marco', 'Marco encima de la ficha (PNG con transparencia)'],
-  ['sudario', 'Sudario', '/sudario.webp'],
+  ['sudario', 'Sudario'],
 ];
 const ANGULOS_SILLA: [string, string][] = [
   ['arriba', 'De frente'],
@@ -91,11 +93,11 @@ const CAPAS_CIUDAD: [string, string][] = [
   ['cuervo', 'Cuervos (de noche): tira de 4 fotogramas del aleteo'],
   ['golondrina', 'Golondrinas (de día): tira de 4 fotogramas del aleteo'],
 ];
-const SONIDOS: [keyof NonNullable<DefinicionSkin['sonidos']>, string, string][] = [
-  ['gong', 'Gong', '/sonidos/gong.mp3'],
-  ['voto', 'Cada voto', '/sonidos/voto.mp3'],
-  ['sinVoto', 'Quien no vota', '/sonidos/sin-voto.mp3'],
-  ['cuentaAtras', 'Cuenta atrás', '/sonidos/cuenta-atras.mp3'],
+const SONIDOS: [keyof NonNullable<DefinicionSkin['sonidos']>, string][] = [
+  ['gong', 'Gong'],
+  ['voto', 'Cada voto'],
+  ['sinVoto', 'Quien no vota'],
+  ['cuentaAtras', 'Cuenta atrás'],
 ];
 
 /** Quita lo vacío de una parte: si no queda nada, la parte entera desaparece. */
@@ -110,26 +112,58 @@ function limpia<T extends object>(o: T): T | undefined {
 const aFecha = (md: string | undefined) => (md ? `2000-${md}` : '');
 const deFecha = (v: string) => v.slice(5);
 
+/** Las que heredan de esa (y las que heredan de ellas…): no puede heredar de ninguna. */
+function descendientes(id: string, todas: SkinGestion[]): Set<string> {
+  const fuera = new Set([id]);
+  for (let crece = true; crece; ) {
+    crece = false;
+    for (const s of todas) {
+      if (s.hereda && fuera.has(s.hereda) && !fuera.has(s.id)) {
+        fuera.add(s.id);
+        crece = true;
+      }
+    }
+  }
+  return fuera;
+}
+
 /**
- * El formulario de una skin, por piezas, con la vista previa al lado. Al abrirlo, el
- * foco va a su título; al guardar, se avisa (y si el servidor no lo acepta, el motivo).
+ * El formulario de una skin, por piezas, con la vista previa al lado. Cada campo dice lo
+ * que hereda (y de quién) mientras no ponga lo suyo. Las del repositorio solo se ven (y
+ * se clonan o se versionan). Al abrirlo, el foco va a su título; al guardar, se avisa
+ * (y si el servidor no lo acepta, el motivo).
  */
 const EditorSkin = ({
   skin,
+  todas,
   token,
   onGuardada,
   onCerrar,
+  onNuevaDesde,
 }: {
-  skin: Skin | null;
+  skin: SkinGestion;
+  /** Todas (para elegir de quién hereda y decir de quién sale lo heredado). */
+  todas: SkinGestion[];
   token: string;
-  onGuardada: (s: Skin, nueva: boolean) => void;
+  onGuardada: (s: SkinGestion) => void;
   onCerrar: () => void;
+  /** Para hacer una a partir de esta (si es del repositorio, no se cambia). */
+  onNuevaDesde: (modo: 'clonar' | 'versionar') => void;
 }) => {
   const id = useId();
   const titulo = useRef<HTMLHeadingElement>(null);
-  const [nombre, setNombre] = useState(skin?.nombre ?? '');
-  const [publicada, setPublicada] = useState(skin?.publicada ?? false);
-  const [d, setD] = useState<DefinicionSkin>(skin?.definicion ?? {});
+  const soloLectura = !skin.editable;
+  const [nombre, setNombre] = useState(skin.nombre);
+  const [publicada, setPublicada] = useState(skin.publicada);
+  const [hereda, setHereda] = useState(skin.hereda);
+  const [d, setD] = useState<DefinicionSkin>(skin.propia);
+  /** Lo que hereda y de quién sale cada cosa. */
+  const h = skin.heredada;
+  const nombreDe = (idSkin: string | undefined) => todas.find((s) => s.id === idSkin)?.nombre ?? idSkin ?? '';
+  const her = (clave: string, valor: string | undefined): Heredado | undefined =>
+    valor ? { valor, de: nombreDe(skin.procedencia[clave]) } : undefined;
+  const deQuien = (clave: string) => nombreDe(skin.procedencia[clave]);
+  const madres = todas.filter((s) => !descendientes(skin.id, todas).has(s.id));
   const [noche, setNoche] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
@@ -158,7 +192,7 @@ const EditorSkin = ({
 
   // La silla: una de las de serie (plaza.silla) o una propia (plaza.sillas, por ángulos). Al
   // cambiar a una de serie, las imágenes propias se apartan (y vuelven si se elige otra vez la propia)
-  const [sillaPropia, setSillaPropia] = useState(Object.keys(skin?.definicion.plaza?.sillas ?? {}).length > 0);
+  const [sillaPropia, setSillaPropia] = useState(Object.keys(skin.propia.plaza?.sillas ?? {}).length > 0);
   const sillasApartadas = useRef<Record<string, string> | undefined>(undefined);
   const elegirSilla = (valor: string) => {
     if (valor === 'propia') {
@@ -172,7 +206,7 @@ const EditorSkin = ({
   };
 
   // La mano, igual: una de las de la sala para todos o una propia (sus gestos, apartados al cambiar)
-  const [manoPropia, setManoPropia] = useState(Object.keys(skin?.definicion.manos ?? {}).length > 0);
+  const [manoPropia, setManoPropia] = useState(Object.keys(skin.propia.manos ?? {}).length > 0);
   const manosApartadas = useRef<Record<string, string> | undefined>(undefined);
   const elegirMano = (valor: string) => {
     if (valor === 'propia') {
@@ -187,7 +221,8 @@ const EditorSkin = ({
     }
   };
 
-  const problemas = problemasDeContraste(d.paleta ?? {});
+  // El contraste, con lo que se verá: lo heredado y lo suyo
+  const problemas = problemasDeContraste({ ...h.paleta, ...d.paleta });
   const idContraste = `${id}-contraste`;
 
   const guardar = async () => {
@@ -200,13 +235,7 @@ const EditorSkin = ({
     }
     setGuardando(true);
     try {
-      let guardada: Skin;
-      if (skin) guardada = await cambiarSkin(token, skin.id, { nombre, definicion: sinFondoVacio(d), publicada });
-      else {
-        guardada = await crearSkin(token, nombre, sinFondoVacio(d));
-        if (publicada) guardada = await cambiarSkin(token, guardada.id, { publicada: true });
-      }
-      onGuardada(guardada, !skin);
+      onGuardada(await cambiarSkin(token, skin.id, { nombre, hereda: hereda ?? undefined, definicion: sinFondoVacio(d), publicada }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar la skin.');
     } finally {
@@ -237,7 +266,7 @@ const EditorSkin = ({
             value={eleccion}
             onChange={(e) => parte('fuentes', { ...d.fuentes, [clave]: e.target.value === 'subida' ? undefined : e.target.value || undefined })}
           >
-            <option value="">Como siempre</option>
+            <option value="">{h.fuentes?.[clave] ? `La heredada (${nombreFuente(h.fuentes[clave])}, de ${deQuien(`fuentes.${clave}`)})` : 'Como siempre'}</option>
             {FUENTES_SALA.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.nombre}
@@ -251,7 +280,6 @@ const EditorSkin = ({
             etiqueta={`Archivo de la fuente de ${etiqueta.toLowerCase()}`}
             valor={esArchivoFuente(valor) ? valor : undefined}
             tipos={['fuente']}
-            token={token}
             onCambio={(u) => parte('fuentes', { ...d.fuentes, [clave]: u })}
           />
         )}
@@ -260,15 +288,34 @@ const EditorSkin = ({
   };
 
   return (
+    <EditorSkinContexto.Provider value={{ token, idSkin: skin.id, soloLectura }}>
     <section aria-labelledby={`${id}-titulo`} className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <h3 id={`${id}-titulo`} ref={titulo} tabIndex={-1} className="text-xl font-display text-on-surface focus:outline-none">
-          {skin ? `Editar «${skin.nombre}»` : 'Nueva skin'}
+          {soloLectura ? `«${skin.nombre}»` : `Editar «${skin.nombre}»`}
         </h3>
         <button type="button" className={CLASE_BOTON_PEQUENO} onClick={onCerrar}>
           Volver a la lista
         </button>
       </div>
+      {soloLectura && (
+        <div className="flex items-center gap-3 flex-wrap border border-outline-ghost rounded p-4 bg-surface-low">
+          <p className="text-sm text-on-surface flex-1 min-w-60">
+            Viene con el código: no se puede cambiar. Para hacer la tuya, clónala (una copia entera) o versiónala (hereda todo y sigue sus cambios).
+          </p>
+          <button type="button" className={CLASE_BOTON_PEQUENO} onClick={() => onNuevaDesde('clonar')}>
+            Clonar
+          </button>
+          <button type="button" className={CLASE_BOTON_PEQUENO} onClick={() => onNuevaDesde('versionar')}>
+            Versionar
+          </button>
+        </div>
+      )}
+      {skin.error && (
+        <p className="text-sm text-blood-bright border border-blood/50 bg-blood/10 rounded p-3">
+          No sale en la sala: {skin.error}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 items-start">
         <form
@@ -279,6 +326,8 @@ const EditorSkin = ({
           }}
           noValidate
         >
+          <fieldset disabled={soloLectura} className="contents">
+          {soloLectura && <legend className="sr-only">Solo lectura</legend>}
           <Grupo leyenda="La skin">
             <div className="flex flex-col gap-1">
               <label htmlFor={`${id}-nombre`} className="text-sm text-on-surface">
@@ -313,6 +362,31 @@ const EditorSkin = ({
                 onChange={(e) => parte('descripcion', e.target.value || undefined)}
               />
             </div>
+            {skin.id !== 'default' && (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${id}-hereda`} className="text-sm text-on-surface">
+                  Hereda de
+                </label>
+                <select
+                  id={`${id}-hereda`}
+                  className={CLASE_CONTROL}
+                  value={hereda ?? 'default'}
+                  onChange={(e) => setHereda(e.target.value)}
+                  aria-describedby={`${id}-hereda-ayuda`}
+                >
+                  {madres.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nombre}
+                    </option>
+                  ))}
+                </select>
+                <p id={`${id}-hereda-ayuda`} className="text-xs text-on-surface-muted">
+                  {hereda !== skin.hereda
+                    ? 'Lo heredado de la nueva se ve al guardar.'
+                    : 'Lo que no cambie esta skin sale de esa (y lo que no cambie esa, de la suya).'}
+                </p>
+              </div>
+            )}
             <Interruptor activo={publicada} onCambiar={setPublicada} textoClassName="text-sm text-on-surface">
               Publicada (el narrador puede ponerla en la sala)
             </Interruptor>
@@ -361,6 +435,7 @@ const EditorSkin = ({
                     key={c}
                     etiqueta={NOMBRES_COLOR[c]}
                     valor={d.paleta?.[c]}
+                    heredado={her(`paleta.${c}`, h.paleta?.[c])}
                     deSerie={PALETA_DE_SERIE[c]}
                     onCambio={(v) => parte('paleta', { ...d.paleta, [c]: v })}
                     invalido={malo}
@@ -391,7 +466,7 @@ const EditorSkin = ({
                   parte('fondo', tipo ? { tipo, url: '', velo: d.fondo?.velo } : undefined);
                 }}
               >
-                <option value="">Como siempre</option>
+                <option value="">{h.fondo ? `El heredado (de ${deQuien('fondo')})` : 'Como siempre'}</option>
                 <option value="imagen">Imagen (también animada)</option>
                 <option value="video">Vídeo en bucle</option>
               </select>
@@ -403,7 +478,7 @@ const EditorSkin = ({
                   valor={d.fondo.url || undefined}
                   deSerie={d.fondo.tipo === 'imagen' ? '/fondos/la-secta.webp' : undefined}
                   tipos={[d.fondo.tipo]}
-                  token={token}
+                 
                   onCambio={(u) => setD((a) => ({ ...a, fondo: { ...a.fondo!, url: u ?? '' } }))}
                 />
                 {d.fondo.tipo === 'video' && (
@@ -411,7 +486,7 @@ const EditorSkin = ({
                     etiqueta="Fotograma fijo (con menos movimiento)"
                     valor={d.fondo.poster}
                     tipos={['imagen']}
-                    token={token}
+                   
                     onCambio={(u) => setD((a) => ({ ...a, fondo: limpia({ ...a.fondo!, poster: u }) }))}
                   />
                 )}
@@ -425,7 +500,15 @@ const EditorSkin = ({
             )}
           </Grupo>
 
-          <Grupo leyenda="Efectos" ayuda={`Capas entre el fondo y la plaza (como mucho ${MAX_EFECTOS}). Con menos movimiento no se ven.`}>
+          <Grupo
+            leyenda="Efectos"
+            ayuda={`Capas entre el fondo y la plaza (como mucho ${MAX_EFECTOS}). Con menos movimiento no se ven. Los de esta skin sustituyen a los heredados.`}
+          >
+            {efectos.length === 0 && !!h.efectos?.length && (
+              <p className="text-sm text-on-surface">
+                Hereda de {deQuien('efectos')}: {h.efectos.map((e) => (e.efecto === 'propio' ? 'uno propio' : (NOMBRES_EFECTO[e.efecto] ?? e.efecto).toLowerCase())).join(', ')}.
+              </p>
+            )}
             {efectos.map((e, i) => (
               <div key={i} role="group" aria-label={`Efecto ${i + 1}`} className="flex flex-col gap-3 border-l-2 border-outline-ghost pl-3">
                 <div className="flex items-center gap-3 flex-wrap">
@@ -483,7 +566,7 @@ const EditorSkin = ({
                   <AjustesPropio
                     numero={i + 1}
                     propio={e.propio ?? PROPIO_NUEVO}
-                    token={token}
+                   
                     onCambio={(propio: EfectoPropio) => cambiarEfecto(i, { propio })}
                   />
                 ) : (
@@ -535,6 +618,7 @@ const EditorSkin = ({
             </Interruptor>
             <p id={`${id}-sin-cielo-ayuda`} className="-mt-2 text-xs text-on-surface-muted">
               El de la sala, que cada uno puede tener en Preferencias. Quitándolo, de noche solo se ven los efectos de la skin.
+              {h.sinCielo && !d.sinCielo && ` Ya lo quita ${deQuien('sinCielo')}, de quien hereda.`}
             </p>
             {efectos.length < MAX_EFECTOS && (
               <button
@@ -551,7 +635,10 @@ const EditorSkin = ({
             )}
           </Grupo>
 
-          <Grupo leyenda="Resplandor" ayuda="Un velo de color sobre el fondo, más fuerte en el centro.">
+          <Grupo
+            leyenda="Resplandor"
+            ayuda={`Un velo de color sobre el fondo, más fuerte en el centro.${h.resplandor && !d.resplandor ? ` Hereda el de ${deQuien('resplandor')}.` : ''}`}
+          >
             <Interruptor
               activo={!!d.resplandor}
               onCambiar={(si) => parte('resplandor', si ? { color: d.paleta?.acento ?? PALETA_DE_SERIE.acento, intensidad: 0.35, latido: true } : undefined)}
@@ -580,8 +667,15 @@ const EditorSkin = ({
           </Grupo>
 
           <Grupo leyenda="Fichas">
-            {PARTES_FICHA.map(([k, etiqueta, deSerie]) => (
-              <CampoArchivo key={k} etiqueta={etiqueta} valor={d.ficha?.[k]} deSerie={deSerie} tipos={['imagen']} token={token} onCambio={(u) => parte('ficha', { ...d.ficha, [k]: u })} />
+            {PARTES_FICHA.map(([k, etiqueta]) => (
+              <CampoArchivo
+                key={k}
+                etiqueta={etiqueta}
+                valor={d.ficha?.[k]}
+                heredado={her(`ficha.${k}`, h.ficha?.[k])}
+                tipos={['imagen']}
+                onCambio={(u) => parte('ficha', { ...d.ficha, [k]: u })}
+              />
             ))}
           </Grupo>
 
@@ -589,11 +683,12 @@ const EditorSkin = ({
             <CampoArchivo
               etiqueta="Marco (se estira sin deformar las esquinas)"
               valor={d.camara?.marco}
+              heredado={her('camara.marco', h.camara?.marco)}
               tipos={['imagen']}
-              token={token}
+             
               onCambio={(u) => parte('camara', { ...d.camara, marco: u })}
             />
-            {d.camara?.marco && (
+            {(d.camara?.marco ?? h.camara?.marco) && (
               <div className="flex gap-4 flex-wrap">
                 {(
                   [
@@ -611,7 +706,7 @@ const EditorSkin = ({
                       min={min}
                       max={max}
                       className={`${CLASE_CONTROL} w-28`}
-                      value={d.camara?.[k] ?? defecto}
+                      value={d.camara?.[k] ?? h.camara?.[k] ?? defecto}
                       onChange={(e) => {
                         const n = Number(e.target.value);
                         if (n >= min && n <= max) parte('camara', { ...d.camara, [k]: n });
@@ -621,8 +716,20 @@ const EditorSkin = ({
                 ))}
               </div>
             )}
-            <CampoColor etiqueta="Borde" valor={d.camara?.borde} deSerie={d.paleta?.acento ?? PALETA_DE_SERIE.acento} onCambio={(v) => parte('camara', { ...d.camara, borde: v })} />
-            <CampoColor etiqueta="Aro al hablar" valor={d.camara?.aro} deSerie={PALETA_DE_SERIE.grimorioClaro} onCambio={(v) => parte('camara', { ...d.camara, aro: v })} />
+            <CampoColor
+              etiqueta="Borde"
+              valor={d.camara?.borde}
+              heredado={her('camara.borde', h.camara?.borde)}
+              deSerie={d.paleta?.acento ?? h.paleta?.acento ?? PALETA_DE_SERIE.acento}
+              onCambio={(v) => parte('camara', { ...d.camara, borde: v })}
+            />
+            <CampoColor
+              etiqueta="Aro al hablar"
+              valor={d.camara?.aro}
+              heredado={her('camara.aro', h.camara?.aro)}
+              deSerie={PALETA_DE_SERIE.grimorioClaro}
+              onCambio={(v) => parte('camara', { ...d.camara, aro: v })}
+            />
           </Grupo>
 
           <Grupo leyenda="Plaza">
@@ -637,7 +744,13 @@ const EditorSkin = ({
                 onChange={(e) => elegirSilla(e.target.value)}
                 aria-describedby={`${id}-silla-ayuda`}
               >
-                <option value="">La que elija cada uno</option>
+                <option value="">
+                  {h.plaza?.sillas
+                    ? `La heredada (una propia, de ${deQuien(`plaza.sillas.${Object.keys(h.plaza.sillas)[0]}`)})`
+                    : h.plaza?.silla
+                      ? `La heredada (${ESTILOS_SILLA.find((x) => x.id === h.plaza?.silla)?.nombre ?? h.plaza.silla}, de ${deQuien('plaza.silla')})`
+                      : 'La que elija cada uno'}
+                </option>
                 {ESTILOS_SILLA.filter((s) => s.id !== 'azar').map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.nombre}
@@ -657,25 +770,65 @@ const EditorSkin = ({
                   key={k}
                   etiqueta={`Silla: ${etiqueta.toLowerCase()}`}
                   valor={d.plaza?.sillas?.[k]}
+                  heredado={her(`plaza.sillas.${k}`, h.plaza?.sillas?.[k])}
                   deSerie={`${carpetaSilla(SILLA_DEFECTO as EstiloSilla)}${k}.webp`}
                   tipos={['imagen']}
-                  token={token}
+                 
                   onCambio={(u) => parte('plaza', { ...d.plaza, sillas: limpia({ ...d.plaza?.sillas, [k]: u }) as Record<string, string> | undefined })}
                 />
               ))}
-            <CampoColor etiqueta="Halo de la plaza" valor={d.plaza?.halo} deSerie={d.paleta?.acento ?? PALETA_DE_SERIE.acento} onCambio={(v) => parte('plaza', { ...d.plaza, halo: v })} />
-            <Grupo leyenda="Ciudad del centro" ayuda="Cada capa sustituye a la de siempre, al mismo tamaño. Las luces encajan al píxel sobre la ciudad de noche: mejor hacerlas a partir de las de siempre.">
+            <CampoColor
+              etiqueta="Halo de la plaza"
+              valor={d.plaza?.halo}
+              heredado={her('plaza.halo', h.plaza?.halo)}
+              deSerie={d.paleta?.acento ?? h.paleta?.acento ?? PALETA_DE_SERIE.acento}
+              onCambio={(v) => parte('plaza', { ...d.plaza, halo: v })}
+            />
+            <Grupo leyenda="Ciudad del centro" ayuda="Cada capa sustituye a la heredada, al mismo tamaño. Las luces encajan al píxel sobre la ciudad de noche: mejor hacerlas a partir de las originales.">
               {CAPAS_CIUDAD.map(([k, etiqueta]) => (
                 <CampoArchivo
                   key={k}
                   etiqueta={etiqueta}
                   valor={d.plaza?.ciudad?.[k]}
-                  deSerie={`/ciudad/${k}.webp`}
+                  heredado={her(`plaza.ciudad.${k}`, h.plaza?.ciudad?.[k])}
                   tipos={['imagen']}
-                  token={token}
+                 
                   onCambio={(u) => parte('plaza', { ...d.plaza, ciudad: limpia({ ...d.plaza?.ciudad, [k]: u }) as Record<string, string> | undefined })}
                 />
               ))}
+              {(
+                [
+                  ['anochecer', 'Lo que oye el lector de pantalla al anochecer'],
+                  ['amanecer', 'Lo que oye el lector de pantalla al amanecer'],
+                ] as const
+              ).map(([k, etiqueta]) => {
+                const heredada = h.plaza?.audiodescripcion?.[k];
+                return (
+                  <div key={k} className="flex flex-col gap-1">
+                    <label htmlFor={`${id}-audio-${k}`} className="text-sm text-on-surface">
+                      {etiqueta}
+                    </label>
+                    <textarea
+                      id={`${id}-audio-${k}`}
+                      className={CLASE_CONTROL}
+                      rows={3}
+                      maxLength={300}
+                      value={d.plaza?.audiodescripcion?.[k] ?? ''}
+                      onChange={(e) =>
+                        parte('plaza', { ...d.plaza, audiodescripcion: limpia({ ...d.plaza?.audiodescripcion, [k]: e.target.value || undefined }) })
+                      }
+                      aria-describedby={`${id}-audio-${k}-ayuda`}
+                    />
+                    <p id={`${id}-audio-${k}-ayuda`} className="text-xs text-on-surface-muted">
+                      {d.plaza?.audiodescripcion?.[k]
+                        ? 'Si la ciudad no es la de siempre, di lo que se ve al cambiar.'
+                        : heredada
+                          ? `Vacío: la de ${deQuien(`plaza.audiodescripcion.${k}`)}: «${heredada}»`
+                          : 'Vacío: la de siempre (el pueblo con su torre del reloj). Si la ciudad es otra, di lo que se ve al cambiar.'}
+                    </p>
+                  </div>
+                );
+              })}
             </Grupo>
           </Grupo>
 
@@ -683,12 +836,14 @@ const EditorSkin = ({
             <CampoColor
               etiqueta="Cera de las velas"
               valor={d.vela?.cera}
+              heredado={her('vela.cera', h.vela?.cera)}
               deSerie="#15131a"
               onCambio={(v) => parte('vela', { ...d.vela, cera: v })}
             />
             <CampoColor
               etiqueta="Llama de las velas"
               valor={d.vela?.llama}
+              heredado={her('vela.llama', h.vela?.llama)}
               deSerie="#f2a33a"
               onCambio={(v) => parte('vela', { ...d.vela, llama: v })}
             />
@@ -703,7 +858,13 @@ const EditorSkin = ({
                 onChange={(e) => elegirMano(e.target.value)}
                 aria-describedby={`${id}-mano-ayuda`}
               >
-                <option value="">La que elija cada uno</option>
+                <option value="">
+                  {h.manos
+                    ? `La heredada (una propia, de ${deQuien(`manos.${Object.keys(h.manos)[0]}`)})`
+                    : h.mano
+                      ? `La heredada (${ESTILOS_MANO.find((x) => x.id === h.mano)?.nombre ?? h.mano}, de ${deQuien('mano')})`
+                      : 'La que elija cada uno'}
+                </option>
                 {ESTILOS_MANO.filter((m) => m.id !== 'azar').map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.nombre}
@@ -723,9 +884,10 @@ const EditorSkin = ({
                   key={forma}
                   etiqueta={`Mano: ${nombre.toLowerCase()}`}
                   valor={d.manos?.[forma]}
+                  heredado={her(`manos.${forma}`, h.manos?.[forma])}
                   deSerie={`/manos/defecto/${forma}.webp`}
                   tipos={['imagen']}
-                  token={token}
+                 
                   onCambio={(u) => parte('manos', limpia({ ...d.manos, [forma]: u }) as Record<string, string> | undefined)}
                 />
               ))}
@@ -746,33 +908,48 @@ const EditorSkin = ({
                 key={k}
                 etiqueta={etiqueta}
                 valor={d.sonidos?.[k]}
+                heredado={her(`sonidos.${k}`, h.sonidos?.[k])}
                 tipos={['audio']}
-                token={token}
+               
                 onCambio={(u) => parte('sonidos', { ...d.sonidos, [k]: u })}
               />
             ))}
-            {(d.sonidos?.ambiente || d.sonidos?.ambienteDia || d.sonidos?.ambienteNoche) && (
-              <CampoPorcentaje etiqueta="Volumen del ambiente" valor={d.sonidos.volumen ?? 0.5} onCambio={(v) => parte('sonidos', { ...d.sonidos, volumen: v })} />
+            {(d.sonidos?.ambiente || d.sonidos?.ambienteDia || d.sonidos?.ambienteNoche || h.sonidos?.ambiente || h.sonidos?.ambienteDia || h.sonidos?.ambienteNoche) && (
+              <CampoPorcentaje
+                etiqueta="Volumen del ambiente"
+                valor={d.sonidos?.volumen ?? h.sonidos?.volumen ?? 0.5}
+                onCambio={(v) => parte('sonidos', { ...d.sonidos, volumen: v })}
+              />
             )}
-            {SONIDOS.map(([k, etiqueta, deSerie]) => (
-              <CampoArchivo key={k} etiqueta={etiqueta} valor={d.sonidos?.[k] as string | undefined} deSerie={deSerie} tipos={['audio']} token={token} onCambio={(u) => parte('sonidos', { ...d.sonidos, [k]: u })} />
+            {SONIDOS.map(([k, etiqueta]) => (
+              <CampoArchivo
+                key={k}
+                etiqueta={etiqueta}
+                valor={d.sonidos?.[k] as string | undefined}
+                heredado={her(`sonidos.${k}`, h.sonidos?.[k] as string | undefined)}
+                tipos={['audio']}
+                onCambio={(u) => parte('sonidos', { ...d.sonidos, [k]: u })}
+              />
             ))}
           </Grupo>
 
+          </fieldset>
           <div className="flex flex-col gap-3">
             {error && (
               <p role="alert" className="text-sm text-blood-bright border border-blood/50 bg-blood/10 rounded p-3">
                 {error}
               </p>
             )}
-            <div className="flex gap-3 flex-wrap">
-              <Button type="submit" disabled={guardando}>
-                {guardando ? 'Guardando…' : skin ? 'Guardar cambios' : 'Crear la skin'}
-              </Button>
-              <Button variant="secondary" onClick={onCerrar}>
-                Cancelar
-              </Button>
-            </div>
+            {!soloLectura && (
+              <div className="flex gap-3 flex-wrap">
+                <Button type="submit" disabled={guardando}>
+                  {guardando ? 'Guardando…' : 'Guardar cambios'}
+                </Button>
+                <Button variant="secondary" onClick={onCerrar}>
+                  Cancelar
+                </Button>
+              </div>
+            )}
           </div>
         </form>
 
@@ -783,12 +960,16 @@ const EditorSkin = ({
               De noche
             </button>
           </div>
-          <VistaPreviaSkin definicion={sinFondoVacio(d)} nombre={nombre} noche={noche} />
+          <VistaPreviaSkin definicion={fusionar(sinLoDeSerie(h, skin.procedencia), sinFondoVacio(d))} nombre={nombre} noche={noche} />
         </div>
       </div>
     </section>
+    </EditorSkinContexto.Provider>
   );
 };
+
+/** El nombre de una fuente: el de una de la sala o «una subida». */
+const nombreFuente = (f: string) => (esArchivoFuente(f) ? 'una subida' : (FUENTES_SALA.find((x) => x.id === f)?.nombre ?? f));
 
 /** La definición sin un fondo a medias (elegido el tipo pero sin archivo). */
 function sinFondoVacio(d: DefinicionSkin): DefinicionSkin {

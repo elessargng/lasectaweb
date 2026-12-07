@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import Calavera from './Calavera';
 import { useMarcas } from './marcas';
+import { archivoDeSerie } from './skins/deSerie';
+
+/** Las texturas de serie de las fichas (las de botc.app, copias en skins/default/ficha). */
+const ANVERSO = `url("${archivoDeSerie('ficha/anverso.webp')}")`;
+const REVERSO = `url("${archivoDeSerie('ficha/reverso.webp')}")`;
+const REVERSO_MUERTA = `url("${archivoDeSerie('ficha/reverso-muerta.webp')}")`;
 
 interface FichaRedondaProps {
   /** Lo que lleva dentro (más adelante, el rol). */
@@ -62,11 +68,11 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
       <span
         className="absolute inset-0 rounded-full [backface-visibility:hidden]"
         style={{
-          // La textura de las fichas de botc.app (copia local, public/ficha.webp),
+          // La textura de las fichas de botc.app (copia en skins/default/ficha/anverso.webp),
           // agrandada al 110% (su círculo no llega al borde de la imagen y así el aro
           // oscuro queda justo en el borde de la ficha). Debajo, el color del
           // pergamino por si tarda en cargar. Una skin puede poner otra (--skin-ficha-anverso).
-          background: "var(--skin-ficha-anverso, url('/ficha.webp') center / 110% no-repeat), #d8c59c",
+          background: `var(--skin-ficha-anverso, ${ANVERSO} center / 110% no-repeat), #d8c59c`,
           // Solo la sombra sobre la plaza: el relieve ya lo trae la textura
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}
@@ -74,20 +80,20 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
       {/* El marco que pone una skin (--skin-ficha-marco), sobre la textura y debajo del personaje: gira con la cara */}
       <span className="sala-ficha-marco [backface-visibility:hidden]" />
       <span className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full [backface-visibility:hidden]">{children}</span>
-      {/* Reverso (los de botc.app, copias locales en public): la esfera del reloj o, si
-          está muerta, el mármol violeta (ficha-reverso-muerta.webp) */}
+      {/* Reverso (los de botc.app, copias en skins/default/ficha): la esfera del reloj o, si
+          está muerta, el mármol violeta (reverso-muerta.webp) */}
       <span
         className="absolute inset-0 rounded-full [backface-visibility:hidden] [transform:rotateY(180deg)]"
         style={{
           background: muerto
-            ? "var(--skin-ficha-reverso-muerta, url('/ficha-reverso-muerta.webp') center / 100% no-repeat), #4a4170"
-            : "var(--skin-ficha-reverso, url('/ficha-reverso.webp') center / 100% no-repeat), #d9cfb4",
+            ? `var(--skin-ficha-reverso-muerta, ${REVERSO_MUERTA} center / 100% no-repeat), #4a4170`
+            : `var(--skin-ficha-reverso, ${REVERSO} center / 100% no-repeat), #d9cfb4`,
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}
       />
     </span>
     {(muerto || muertePendiente) && (
-      // Sudario (el de botc.app, copia local en public/sudario.webp): de un poco
+      // Sudario (el de botc.app, copia en skins/default/ficha/sudario.webp): de un poco
       // por encima de la ficha (-6%) hasta su mitad (50%), con su proporción.
       // Semitransparente si la muerte (de la noche) aún no se ha anunciado
       <span
