@@ -12,6 +12,7 @@
     "test": "npm run comun && tsc -p tsconfig.test.json && vitest run",
     "test:watch": "vitest",
     "docs:esquemas": "npm run comun && ts-node scripts/esquemas.ts",
+    "skins:volcar": "npm run comun && ts-node scripts/volcarSkins.ts",
     "livekit": "tools\\livekit\\livekit-server.exe --dev"
   },
   "license": "ISC",
@@ -25,7 +26,8 @@
     "socket.io": "^4.8.4",
     "sqlite": "^5.1.1",
     "sqlite3": "^6.0.1",
-    "swagger-ui-express": "5.0.1"
+    "swagger-ui-express": "5.0.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

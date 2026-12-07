@@ -1,0 +1,38 @@
+# La skin: lo que se configura como texto. Los archivos van en esta carpeta con su nombre fijo
+# (ver PIEZAS en backend-botc/src/models/skins/skins.ts) y no hace falta nombrarlos aquí.
+# Lo escribe también el gestor de skins.
+nombre: Navidad
+publicada: true
+temporada:
+  desde: 12-04
+  hasta: 12-24
+paleta:
+  fondo: "#0e0607"
+  superficie: "#1a0a0d"
+  superficieAlta: "#241014"
+  superficieMaxima: "#30151a"
+  texto: "#f4e7cf"
+  textoTenue: "#cdb596"
+  borde: "#4a2026"
+  acento: "#d9b25e"
+  acentoClaro: "#f0d48f"
+  acentoOscuro: "#9a7230"
+  contenedor: "#3b1218"
+  grimorio: "#7a1c2a"
+  grimorioClaro: "#c4495c"
+  grimorioHondo: "#2b080f"
+fondo:
+  velo: 0.15
+efectos:
+  - efecto: nieve
+    intensidad: 0.8
+    cuando: noche
+  - efecto: coposFractales
+    intensidad: 0.7
+    cuando: noche
+  - efecto: polvoDorado
+    intensidad: 0.3
+    cuando: noche
+sinCielo: true
+camara:
+  aro: "#c28e00"

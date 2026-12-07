@@ -1,0 +1,51 @@
+# La skin: lo que se configura como texto. Los archivos van en esta carpeta con su nombre fijo
+# (ver PIEZAS en backend-botc/src/models/skins/skins.ts) y no hace falta nombrarlos aquí.
+# Lo escribe también el gestor de skins.
+nombre: Doom
+descripcion: Negro y verde
+publicada: true
+paleta:
+  fondo: "#030604"
+  superficie: "#0a120c"
+  superficieAlta: "#0f1a12"
+  superficieMaxima: "#16261a"
+  texto: "#e4f5e8"
+  textoTenue: "#9fbfa6"
+  borde: "#1f3a26"
+  acento: "#3ee87a"
+  acentoClaro: "#8ff5b4"
+  acentoOscuro: "#1f8a45"
+  contenedor: "#0f2a18"
+  grimorio: "#1f5a33"
+  grimorioClaro: "#6fe09a"
+  grimorioHondo: "#0a1f12"
+fuentes:
+  titulos: Cinzel
+fondo:
+  velo: 0.2
+efectos:
+  - efecto: polvoDoom
+    intensidad: 0.8
+    cuando: noche
+  - efecto: humoOscuro
+    intensidad: 0.7
+    cuando: noche
+  - efecto: runas
+    intensidad: 0.6
+    cuando: noche
+  - efecto: chispazos
+    intensidad: 0.7
+    cuando: noche
+sinCielo: true
+resplandor:
+  color: "#1f8a3f"
+  intensidad: 0.35
+  latido: true
+camara:
+  borde: "#2ee86b"
+  aro: "#2ee86b"
+plaza:
+  halo: "#2ee86b"
+vela:
+  cera: "#0d2a16"
+  llama: "#2ee86b"

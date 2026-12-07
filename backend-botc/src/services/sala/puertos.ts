@@ -64,7 +64,7 @@ export interface DifusorSala {
 
 /** Las skins de la sala de juego (SkinService): si una está publicada. */
 export interface ServicioSkins {
-  publicada(id: number): Promise<{ id: number } | null>;
+  publicada(id: string): Promise<{ id: string } | null>;
 }
 
 /** Lo que necesita la sala de juego (SalaService). */

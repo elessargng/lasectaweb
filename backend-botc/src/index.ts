@@ -7,6 +7,7 @@ import http from 'http';
 import cors from 'cors';
 import { carpetaUploads, RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
 import { conexionBD } from './database/conexionBD';
+import { leerConfigSkins } from './config/skins';
 import { rutasApi, rutasSala } from './routes';
 import { arrancarTareas } from './tareas';
 
@@ -27,6 +28,10 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 // Las subidas de la sala (avatares y fondos) y los iconos de los personajes
 app.use(RUTA_UPLOADS, express.static(carpetaUploads()));
+// Los archivos de las skins: primero las del repositorio (la de serie y las que vienen con el
+// código) y luego las del gestor (con lo subido que espera a guardarse, en .pendiente)
+const skins = leerConfigSkins();
+app.use(skins.rutaPublica, express.static(skins.carpetaRepo), express.static(skins.carpetaLocal, { dotfiles: 'allow' }));
 app.use('/api', rutasApi());
 
 // Primero la base de datos; después las tareas, la sala y el servidor

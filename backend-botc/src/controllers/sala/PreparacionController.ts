@@ -77,7 +77,7 @@ export class PreparacionController {
   skin = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { skin } = campos(peticion);
     comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, async (yoId) =>
-      skin === null || (typeof skin === 'number' && Number.isInteger(skin))
+      skin === null || typeof skin === 'string'
         ? this.preparacionService.skin(yoId, skin)
         : { ok: false, error: 'Esa skin no existe o no está publicada.' },
     );

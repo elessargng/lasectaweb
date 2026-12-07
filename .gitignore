@@ -63,3 +63,6 @@ CLAUDE.md
 database.sqlite*
 # --- Servidor de vídeo LiveKit para desarrollo (npm run livekit en backend-botc/) ---
 backend-botc/tools/livekit/
+
+# --- Skins del gestor de Clocktower online (las del repositorio están en skins/) ---
+backend-botc/skins-locales/

@@ -1,36 +1,41 @@
 import type { ISkinRepository } from '../../interfaces/repositories/skins/ISkinRepository';
-import type { SkinDto } from '../../dto/skins/SkinDto';
+import type { CarpetaSkinDto } from '../../dto/skins/CarpetaSkinDto';
 
-/** Las skins de la sala de juego, guardadas. La definición llega ya preparada (ver skins.ts). */
+/** Las carpetas de las skins de la sala de juego (lo que significan, en skins.ts). */
 export class SkinModel {
   constructor(private readonly skins: ISkinRepository) {}
 
-  /** Todas, por nombre. */
-  todas(): Promise<SkinDto[]> {
+  /** Todas, de los dos sitios. */
+  todas(): Promise<CarpetaSkinDto[]> {
     return this.skins.listar();
   }
 
-  buscar(id: number): Promise<SkinDto | null> {
-    return this.skins.buscar(id);
+  buscar(id: string): Promise<CarpetaSkinDto | null> {
+    return this.skins.leer(id);
   }
 
-  /** Si otra skin (no esa) ya se llama así. */
-  nombreOcupado(nombre: string, salvoId?: number): Promise<boolean> {
-    return this.skins.existeNombre(nombre, salvoId);
+  guardarYml(id: string, texto: string): Promise<void> {
+    return this.skins.guardarYml(id, texto);
   }
 
-  /** Su id. Nace sin publicar. */
-  crear(nombre: string, definicion: string): Promise<number> {
-    return this.skins.crear(nombre, definicion);
+  guardarArchivo(id: string, ruta: string, datos: Buffer): Promise<void> {
+    return this.skins.guardarArchivo(id, ruta, datos);
   }
 
-  /** false si no existe. */
-  cambiar(id: number, cambios: { nombre?: string; definicion?: string; publicada?: boolean }): Promise<boolean> {
-    return this.skins.actualizar(id, cambios);
+  moverArchivo(id: string, de: string, a: string): Promise<void> {
+    return this.skins.moverArchivo(id, de, a);
+  }
+
+  borrarArchivo(id: string, ruta: string): Promise<void> {
+    return this.skins.borrarArchivo(id, ruta);
+  }
+
+  copiar(origen: string, destino: string): Promise<void> {
+    return this.skins.copiar(origen, destino);
   }
 
   /** false si no existía. */
-  borrar(id: number): Promise<boolean> {
+  borrar(id: string): Promise<boolean> {
     return this.skins.borrar(id);
   }
 }

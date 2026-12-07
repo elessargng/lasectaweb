@@ -3,7 +3,8 @@ import type { EfectoPropioDto } from './EfectoPropioDto';
 /**
  * Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se
  * queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes,
- * vídeos, sonidos, fuentes) son rutas de los subidos para las skins (/uploads/skins/…).
+ * vídeos, sonidos, fuentes) son, en el skin.yml, archivos de su carpeta y, para la sala
+ * y el gestor, sus rutas públicas (/skins-archivos/<skin>/…).
  * Lo valida models/skins/skins.ts.
  */
 export interface DefinicionSkinDto {

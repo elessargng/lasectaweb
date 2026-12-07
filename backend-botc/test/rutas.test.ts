@@ -32,7 +32,9 @@ const RUTAS = [
   'GET /skins/gestion obligatoria admin -',
   'POST /sala/perfiles obligatoria - -',
   'POST /skins obligatoria admin -',
-  'POST /skins/recursos obligatoria admin archivo',
+  'POST /skins/:id/archivos obligatoria admin archivo',
+  'POST /skins/:id/clonar obligatoria admin -',
+  'POST /skins/:id/versionar obligatoria admin -',
   'PUT /sala/configuracion obligatoria - -',
   'PUT /skins/:id obligatoria admin -',
 ];

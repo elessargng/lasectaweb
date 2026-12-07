@@ -1,0 +1,11 @@
+# La skin de serie: el aspecto de siempre de la sala. Todas las skins heredan de ella
+# (directamente o a través de otra) y solo cambian lo suyo. No se cambia desde el
+# gestor: se clona o se versiona.
+#
+# Sus archivos van en esta carpeta con su nombre fijo (ver PIEZAS en
+# backend-botc/src/models/skins/skins.ts): las fichas (ficha/), la ciudad del centro
+# de la plaza (ciudad/) y los sonidos de la partida (sonidos/). La mano levantada, la
+# silla de los asientos libres y el fondo no están aquí: los elige cada jugador en
+# Preferencias, y una skin que los ponga los impone a todos.
+nombre: La Secta
+descripcion: El aspecto de siempre de la sala.

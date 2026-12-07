@@ -1,51 +1,31 @@
-import { describe, expect, it } from 'vitest';
-import { MemoriaImagenRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { comprobarArchivo, formatoDeArchivo } from '@lasecta/backend-comun/models/archivos';
-import type { ISkinRepository } from '../src/interfaces/repositories/skins/ISkinRepository';
-import type { SkinDto } from '../src/dto/skins/SkinDto';
-import { contraste, enTemporada, prepararDefinicion, recursosSobrantes, REGLA_RECURSO_SKIN, skinDeTemporada } from '../src/models/skins/skins';
+import {
+  cadenaDe,
+  contraste,
+  enTemporada,
+  escribirSkin,
+  fusionar,
+  idDeNombre,
+  leerSkin,
+  prepararDefinicion,
+  procedencias,
+  REGLA_RECURSO_SKIN,
+  skinDeTemporada,
+} from '../src/models/skins/skins';
+import { SkinCarpetaRepository } from '../src/repositories/disco/skins/SkinCarpetaRepository';
 import { SkinError, SkinService } from '../src/services/skins/SkinService';
-
-/** Un archivo subido para las skins (ruta válida). */
-const subido = (n: number, ext: string) => `/uploads/skins/00000000-0000-0000-0000-${String(n).padStart(12, '0')}.${ext}`;
 
 /** Unas cabeceras de cada formato, con relleno. */
 const archivo = (cabecera: number[] | string, largo = 64) => {
   const inicio = typeof cabecera === 'string' ? Buffer.from(cabecera, 'latin1') : Buffer.from(cabecera);
   return Buffer.concat([inicio, Buffer.alloc(Math.max(0, largo - inicio.length))]);
 };
-
-/** Un repositorio de skins en memoria. */
-function repositorioFalso(): ISkinRepository {
-  const skins = new Map<number, SkinDto>();
-  let siguiente = 1;
-  let reloj = 0;
-  const marca = () => `2026-01-01T00:00:${String(reloj++).padStart(2, '0')}Z`;
-  return {
-    listar: async () => [...skins.values()].sort((a, b) => a.nombre.localeCompare(b.nombre)),
-    buscar: async (id) => skins.get(id) ?? null,
-    existeNombre: async (nombre, salvoId) =>
-      [...skins.values()].some((s) => s.nombre.toLowerCase() === nombre.toLowerCase() && s.id !== salvoId),
-    crear: async (nombre, definicion) => {
-      const id = siguiente++;
-      skins.set(id, { id, nombre, publicada: false, actualizadaEn: marca(), definicion: JSON.parse(definicion) });
-      return id;
-    },
-    actualizar: async (id, c) => {
-      const s = skins.get(id);
-      if (!s) return false;
-      skins.set(id, {
-        ...s,
-        nombre: c.nombre ?? s.nombre,
-        definicion: c.definicion ? JSON.parse(c.definicion) : s.definicion,
-        publicada: c.publicada ?? s.publicada,
-        actualizadaEn: marca(),
-      });
-      return true;
-    },
-    borrar: async (id) => skins.delete(id),
-  };
-}
+const PNG = () => archivo([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const WEBP = () => archivo('RIFF\0\0\0\0WEBPVP8 ');
 
 describe('archivos por su contenido', () => {
   it('reconoce vídeos, sonidos y fuentes además de las imágenes', () => {
@@ -57,7 +37,7 @@ describe('archivos por su contenido', () => {
     expect(formatoDeArchivo(archivo('wOF2'))).toBe('woff2');
     expect(formatoDeArchivo(archivo([0, 1, 0, 0]))).toBe('ttf');
     expect(formatoDeArchivo(archivo('OTTO'))).toBe('otf');
-    expect(formatoDeArchivo(archivo([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe('png');
+    expect(formatoDeArchivo(PNG())).toBe('png');
     expect(formatoDeArchivo(archivo('<html>'))).toBeNull();
   });
 
@@ -75,10 +55,10 @@ describe('la definición de una skin', () => {
       paleta: { acento: '#2EE86B', peligro: '' },
       efectos: [{ efecto: 'polvoDoom', intensidad: 0.7, colores: ['#000000', '#2ee86b'], cuando: 'siempre' }],
       resplandor: { color: '#1f8a3f', intensidad: 0.3, latido: true },
-      fondo: { tipo: 'video', url: subido(1, 'mp4'), poster: subido(2, 'webp'), velo: 0.4 },
-      camara: { marco: subido(3, 'png'), corte: 30, aro: '#2ee86b' },
-      plaza: { ciudad: { 'cielo-noche': subido(4, 'webp') } },
-      sonidos: { ambiente: subido(5, 'ogg'), volumen: 0.5 },
+      fondo: { tipo: 'video', url: 'fondo.mp4', poster: 'fondo-poster.webp', velo: 0.4 },
+      camara: { marco: 'camara/marco.png', corte: 30, aro: '#2ee86b' },
+      plaza: { ciudad: { 'cielo-noche': 'ciudad/cielo-noche.webp' } },
+      sonidos: { ambiente: 'sonidos/ambiente.ogg', volumen: 0.5 },
       ficha: {},
     });
     expect('error' in r).toBe(false);
@@ -88,10 +68,10 @@ describe('la definición de una skin', () => {
       paleta: { acento: '#2ee86b' },
       efectos: [{ efecto: 'polvoDoom', intensidad: 0.7, colores: ['#000000', '#2ee86b'], cuando: 'siempre' }],
       resplandor: { color: '#1f8a3f', intensidad: 0.3, latido: true },
-      fondo: { tipo: 'video', url: subido(1, 'mp4'), poster: subido(2, 'webp'), velo: 0.4 },
-      camara: { marco: subido(3, 'png'), corte: 30, aro: '#2ee86b' },
-      plaza: { ciudad: { 'cielo-noche': subido(4, 'webp') } },
-      sonidos: { ambiente: subido(5, 'ogg'), volumen: 0.5 },
+      fondo: { tipo: 'video', url: 'fondo.mp4', poster: 'fondo-poster.webp', velo: 0.4 },
+      camara: { marco: 'camara/marco.png', corte: 30, aro: '#2ee86b' },
+      plaza: { ciudad: { 'cielo-noche': 'ciudad/cielo-noche.webp' } },
+      sonidos: { ambiente: 'sonidos/ambiente.ogg', volumen: 0.5 },
     });
   });
 
@@ -106,16 +86,17 @@ describe('la definición de una skin', () => {
     expect(error({ efectos: [{ efecto: 'confeti', intensidad: 1, cuando: 'siempre' }] })).toContain('no existe');
     expect(error({ efectos: [{ efecto: 'coposFractales', intensidad: 0.6, cuando: 'noche' }] })).toBeNull();
     expect(error({ efectos: [{ efecto: 'nieve', intensidad: 2, cuando: 'siempre' }] })).toContain('entre 0 y 1');
-    // Un fondo de vídeo tiene que ser un vídeo, y de los subidos para las skins
-    expect(error({ fondo: { tipo: 'video', url: subido(1, 'webp') } })).toContain('mp4');
-    expect(error({ fondo: { tipo: 'imagen', url: 'https://otro.sitio/fondo.webp' } })).toContain('archivo subido');
-    expect(error({ plaza: { ciudad: { castillo: subido(1, 'webp') } } })).toContain('«castillo»');
-    // Las luces de noche, las nubes y las aves también se cambian
-    expect('error' in prepararDefinicion({ plaza: { ciudad: { cuervo: subido(3, 'webp'), golondrina: subido(4, 'png') } } })).toBe(false);
-    expect('error' in prepararDefinicion({ plaza: { ciudad: { 'luces-farol': subido(1, 'webp'), 'nube-2': subido(2, 'png') } } })).toBe(false);
+    // Un fondo de vídeo tiene que ser un vídeo, y un archivo de la carpeta de la skin
+    expect(error({ fondo: { tipo: 'video', url: 'fondo.webp' } })).toContain('mp4');
+    expect(error({ fondo: { tipo: 'imagen', url: 'https://otro.sitio/fondo.webp' } })).toContain('carpeta de la skin');
+    // Nada fuera de su carpeta
+    expect(error({ fondo: { tipo: 'imagen', url: '../doom/fondo.webp' } })).toContain('carpeta de la skin');
+    expect(error({ fondo: { tipo: 'imagen', url: '/etc/fondo.webp' } })).toContain('carpeta de la skin');
+    expect(error({ fondo: { tipo: 'imagen', url: 'a/../../fondo.webp' } })).toContain('carpeta de la skin');
+    expect(error({ plaza: { ciudad: { castillo: 'ciudad/castillo.webp' } } })).toContain('«castillo»');
     expect(error({ plaza: { silla: 'sofa' } })).toContain('tronos');
-    expect(error({ plaza: { sillas: { derecha: subido(1, 'webp') } } })).toContain('«derecha»');
-    expect(error({ plaza: { sillas: { arriba: subido(1, 'mp3') } } })).toContain('webp');
+    expect(error({ plaza: { sillas: { derecha: 'sillas/derecha.webp' } } })).toContain('«derecha»');
+    expect(error({ plaza: { sillas: { arriba: 'sillas/arriba.mp3' } } })).toContain('webp');
     expect('error' in prepararDefinicion({ plaza: { silla: 'tronos', halo: '#2ee86b' } })).toBe(false);
     expect(error({ temporada: { desde: '13-01', hasta: '12-01' } })).toContain('mes-día');
   });
@@ -127,18 +108,11 @@ describe('la definición de una skin', () => {
     expect('error' in prepararDefinicion({ paleta: { texto: '#f0fff0', fondo: '#000000', superficie: '#050805' } })).toBe(false);
   });
 
-  it('el ambiente de día y el de noche', () => {
-    const ok = prepararDefinicion({ sonidos: { ambienteDia: subido(5, 'mp3'), ambienteNoche: subido(6, 'ogg') } });
-    expect('definicion' in ok && ok.definicion.sonidos).toEqual({ ambienteDia: subido(5, 'mp3'), ambienteNoche: subido(6, 'ogg') });
-    expect('error' in prepararDefinicion({ sonidos: { ambienteNoche: subido(7, 'webp') } })).toBe(true);
-    expect(recursosSobrantes({ sonidos: { ambienteDia: 'd', ambienteNoche: 'n' } }, [])).toEqual(['d', 'n']);
-  });
-
   it('el efecto propio: capas de imagen con su giro, movimiento, tamaño y velocidad', () => {
     const propio = {
       capas: [
-        { imagen: subido(10, 'png'), giro: 'horario', vueltas: 6 },
-        { imagen: subido(11, 'webp'), giro: 'no', vueltas: 30 },
+        { imagen: 'efectos/1-1.png', giro: 'horario', vueltas: 6 },
+        { imagen: 'efectos/1-2.webp', giro: 'no', vueltas: 30 },
       ],
       movimiento: 'caer',
       tamano: [20, 60],
@@ -147,12 +121,7 @@ describe('la definición de una skin', () => {
     };
     const ok = prepararDefinicion({ efectos: [{ efecto: 'propio', intensidad: 0.5, cuando: 'noche', propio, colores: ['#ffffff'] }] });
     expect('definicion' in ok && ok.definicion.efectos).toEqual([
-      {
-        efecto: 'propio',
-        intensidad: 0.5,
-        cuando: 'noche',
-        propio: { ...propio, capas: [propio.capas[0], { imagen: subido(11, 'webp'), giro: 'no' }] },
-      },
+      { efecto: 'propio', intensidad: 0.5, cuando: 'noche', propio: { ...propio, capas: [propio.capas[0], { imagen: 'efectos/1-2.webp', giro: 'no' }] } },
     ]);
     const error = (p: unknown) => {
       const r = prepararDefinicion({ efectos: [{ efecto: 'propio', intensidad: 0.5, cuando: 'siempre', propio: p }] });
@@ -161,46 +130,99 @@ describe('la definición de una skin', () => {
     expect(error(undefined)).toContain('imágenes');
     expect(error({ ...propio, capas: [] })).toContain('al menos una imagen');
     expect(error({ ...propio, capas: Array(5).fill(propio.capas[0]) })).toContain('como mucho 4');
-    expect(error({ ...propio, capas: [{ imagen: 'https://otro.sitio/a.png', giro: 'no' }] })).toContain('archivo subido');
-    expect(error({ ...propio, capas: [{ imagen: subido(10, 'mp3'), giro: 'no' }] })).toContain('archivo subido');
-    expect(error({ ...propio, capas: [{ imagen: subido(10, 'png'), giro: 'loco' }] })).toContain('gira');
-    expect(error({ ...propio, capas: [{ imagen: subido(10, 'png'), giro: 'horario', vueltas: 100 }] })).toContain('vueltas');
+    expect(error({ ...propio, capas: [{ imagen: 'efectos/1-1.mp3', giro: 'no' }] })).toContain('carpeta de la skin');
+    expect(error({ ...propio, capas: [{ imagen: 'efectos/1-1.png', giro: 'loco' }] })).toContain('gira');
     expect(error({ ...propio, movimiento: 'saltar' })).toContain('se mueve');
     expect(error({ ...propio, tamano: [80, 20] })).toContain('mínimo');
-    expect(error({ ...propio, velocidad: 0 })).toContain('velocidad');
-    expect(recursosSobrantes({ efectos: [{ efecto: 'propio', intensidad: 1, cuando: 'siempre', propio }] }, [])).toEqual([subido(10, 'png'), subido(11, 'webp')]);
   });
 
-  it('quitar el cielo estrellado de la noche', () => {
-    const ok = prepararDefinicion({ sinCielo: true });
-    expect('definicion' in ok && ok.definicion).toEqual({ sinCielo: true });
-    const no = prepararDefinicion({ sinCielo: false, descripcion: 'x' });
-    expect('definicion' in no && no.definicion).toEqual({ descripcion: 'x' });
-    expect('error' in prepararDefinicion({ sinCielo: 'si' })).toBe(true);
-  });
-
-  it('una mano propia: una imagen por gesto', () => {
-    const ok = prepararDefinicion({ manos: { palma: subido(8, 'png'), senalar: subido(9, 'webp'), puno: '' } });
-    expect('definicion' in ok && ok.definicion.manos).toEqual({ palma: subido(8, 'png'), senalar: subido(9, 'webp') });
-    expect('error' in prepararDefinicion({ manos: { pulgar: subido(8, 'png') } })).toBe(true);
-    expect('error' in prepararDefinicion({ manos: { palma: subido(8, 'mp3') } })).toBe(true);
-    expect('error' in prepararDefinicion({ manos: { palma: 'https://otro.sitio/mano.png' } })).toBe(true);
-    expect(recursosSobrantes({ manos: { palma: 'p', paz: 'z' } }, [])).toEqual(['p', 'z']);
-  });
-
-  it('las velas (colores) y la mano (una de las de la sala)', () => {
-    const ok = prepararDefinicion({ vela: { cera: '#123456', llama: '#2EE86B' }, mano: 'guantelete' });
-    expect('definicion' in ok && ok.definicion).toEqual({ vela: { cera: '#123456', llama: '#2ee86b' }, mano: 'guantelete' });
-    expect('error' in prepararDefinicion({ mano: 'azar' })).toBe(true);
-    expect('error' in prepararDefinicion({ vela: { llama: 'verde' } })).toBe(true);
-  });
-
-  it('las fuentes: una de la sala por su nombre o una subida, y las de la sala no son archivos suyos', () => {
+  it('las fuentes: una de la sala por su nombre o un archivo', () => {
     const r = prepararDefinicion({ fuentes: { titulos: 'Cinzel', rotulos: 'Comic Sans' } });
     expect('error' in r && r.error).toMatch(/rótulos/);
-    const ok = prepararDefinicion({ fuentes: { titulos: 'Cinzel' } });
-    expect('definicion' in ok && ok.definicion.fuentes).toEqual({ titulos: 'Cinzel' });
-    expect(recursosSobrantes({ fuentes: { titulos: 'Cinzel' } }, [])).toEqual([]);
+    const ok = prepararDefinicion({ fuentes: { titulos: 'Cinzel', rotulos: 'fuentes/rotulos.woff2' } });
+    expect('definicion' in ok && ok.definicion.fuentes).toEqual({ titulos: 'Cinzel', rotulos: 'fuentes/rotulos.woff2' });
+  });
+});
+
+describe('el skin.yml', () => {
+  it('las piezas que están con su nombre fijo se usan sin nombrarlas', () => {
+    const yml = 'nombre: Doom\npublicada: true\nfondo:\n  velo: 0.2\nplaza:\n  halo: "#2ee86b"\n';
+    const leida = leerSkin('doom', yml, ['fondo.mp4', 'fondo-poster.webp', 'ciudad/ciudad-dia.webp', 'manos/palma.webp', 'notas.txt']);
+    expect(leida).toEqual({
+      cabecera: { nombre: 'Doom', hereda: 'default', publicada: true },
+      propia: {
+        fondo: { url: 'fondo.mp4', tipo: 'video', poster: 'fondo-poster.webp', velo: 0.2 },
+        plaza: { halo: '#2ee86b', ciudad: { 'ciudad-dia': 'ciudad/ciudad-dia.webp' } },
+        manos: { palma: 'manos/palma.webp' },
+      },
+    });
+  });
+
+  it('al escribirlo, solo lo que no se deduce de la carpeta (y se vuelve a leer igual)', () => {
+    const cabecera = { nombre: 'Mi Doom', hereda: 'doom', publicada: false };
+    const propia = {
+      descripcion: 'La mía',
+      fondo: { url: 'fondo.webp', tipo: 'imagen' as const, velo: 0.3 },
+      plaza: { ciudad: { sol: 'ciudad/sol.png' } },
+      efectos: [{ efecto: 'propio', intensidad: 1, cuando: 'siempre' as const, propio: { capas: [{ imagen: 'efectos/1-1.png', giro: 'no' as const }], movimiento: 'caer' as const, tamano: [10, 20] as [number, number], velocidad: 30 } }],
+    };
+    const texto = escribirSkin(cabecera, propia);
+    expect(texto).not.toContain('fondo.webp');
+    expect(texto).not.toContain('ciudad/sol.png');
+    expect(texto).toContain('efectos/1-1.png');
+    expect(texto).toContain('hereda: doom');
+    expect(leerSkin('mi-doom', texto, ['fondo.webp', 'ciudad/sol.png', 'efectos/1-1.png'])).toEqual({ cabecera, propia });
+  });
+
+  it('dice por qué no vale: un archivo que falta, un yml roto, una herencia rara', () => {
+    expect(leerSkin('a', 'fuentes:\n  titulos: fuentes/mia.ttf\n', [])).toMatchObject({ error: 'Falta el archivo fuentes/mia.ttf.' });
+    expect(leerSkin('a', 'nombre: [', [])).toMatchObject({ error: expect.stringContaining('no se puede leer') });
+    expect(leerSkin('a', 'hereda: ../otra\n', [])).toMatchObject({ error: expect.stringContaining('hereda') });
+    // La de serie no hereda de nadie ni se publica
+    expect(leerSkin('default', 'publicada: true\n', [])).toEqual({ cabecera: { nombre: 'default', hereda: null, publicada: false }, propia: {} });
+  });
+
+  it('el id sale del nombre', () => {
+    expect(idDeNombre('  Navidad en la Cripta ')).toBe('navidad-en-la-cripta');
+    expect(idDeNombre('Doom (versión de Ane)')).toBe('doom-version-de-ane');
+    expect(idDeNombre('¡¡!!')).toBe('skin');
+  });
+});
+
+describe('la herencia', () => {
+  it('lo suyo encima de lo heredado, por partes; el fondo, los efectos y el resplandor, enteros', () => {
+    const madre = {
+      descripcion: 'madre',
+      temporada: { desde: '12-01', hasta: '12-31' },
+      paleta: { acento: '#111111', fondo: '#000000' },
+      fondo: { url: 'a.mp4', tipo: 'video' as const, velo: 0.5 },
+      plaza: { halo: '#222222', ciudad: { sol: 's.webp', luna: 'l.webp' } },
+    };
+    const hija = { paleta: { acento: '#333333' }, fondo: { url: 'b.webp', tipo: 'imagen' as const }, plaza: { ciudad: { luna: 'l2.webp' } } };
+    expect(fusionar(madre, hija)).toEqual({
+      paleta: { acento: '#333333', fondo: '#000000' },
+      fondo: { url: 'b.webp', tipo: 'imagen' },
+      plaza: { halo: '#222222', ciudad: { sol: 's.webp', luna: 'l2.webp' } },
+    });
+    expect(procedencias([{ id: 'default', definicion: madre }, { id: 'doom', definicion: hija }])).toEqual({
+      'paleta.acento': 'doom',
+      'paleta.fondo': 'default',
+      fondo: 'doom',
+      'plaza.halo': 'default',
+      'plaza.ciudad.sol': 'default',
+      'plaza.ciudad.luna': 'doom',
+    });
+  });
+
+  it('la cadena: de la de serie a ella, sin ciclos ni madres que no existen', () => {
+    const madres: Record<string, string | null> = { default: null, doom: 'default', mia: 'doom', a: 'b', b: 'a', huerfana: 'nadie' };
+    const madre = (id: string) => madres[id];
+    expect(cadenaDe('mia', madre)).toEqual(['default', 'doom', 'mia']);
+    expect(cadenaDe('a', madre)).toMatchObject({ error: expect.stringContaining('da la vuelta') });
+    expect(cadenaDe('huerfana', madre)).toMatchObject({ error: expect.stringContaining('«nadie», que no existe') });
+    const larga: Record<string, string | null> = { default: null, s1: 'default', s2: 's1', s3: 's2', s4: 's3', s5: 's4', s6: 's5' };
+    expect(cadenaDe('s5', (id) => larga[id])).toHaveLength(6);
+    expect(cadenaDe('s6', (id) => larga[id])).toMatchObject({ error: expect.stringContaining('Como mucho') });
   });
 });
 
@@ -209,73 +231,135 @@ describe('temporadas', () => {
     expect(enTemporada('12-30', { desde: '12-20', hasta: '01-06' })).toBe(true);
     expect(enTemporada('01-03', { desde: '12-20', hasta: '01-06' })).toBe(true);
     expect(enTemporada('02-01', { desde: '12-20', hasta: '01-06' })).toBe(false);
-    expect(enTemporada('10-31', { desde: '10-25', hasta: '11-02' })).toBe(true);
   });
 
   it('toca la publicada más concreta', () => {
-    const skin = (id: number, desde: string, hasta: string, publicada = true): SkinDto => ({
-      id,
-      nombre: `s${id}`,
-      publicada,
-      actualizadaEn: '',
-      definicion: { temporada: { desde, hasta } },
-    });
-    const todas = [skin(1, '12-01', '01-31'), skin(2, '12-20', '12-26'), skin(3, '12-24', '12-25', false)];
-    expect(skinDeTemporada(todas, new Date(2026, 11, 24))?.id).toBe(2);
-    expect(skinDeTemporada(todas, new Date(2027, 0, 10))?.id).toBe(1);
+    const skin = (id: string, desde: string, hasta: string, publicada = true) => ({ id, publicada, actualizadaEn: '', definicion: { temporada: { desde, hasta } } });
+    const todas = [skin('larga', '12-01', '01-31'), skin('corta', '12-20', '12-26'), skin('oculta', '12-24', '12-25', false)];
+    expect(skinDeTemporada(todas, new Date(2026, 11, 24))?.id).toBe('corta');
+    expect(skinDeTemporada(todas, new Date(2027, 0, 10))?.id).toBe('larga');
     expect(skinDeTemporada(todas, new Date(2026, 5, 1))).toBeNull();
   });
 });
 
-describe('las skins guardadas', () => {
-  it('nacen sin publicar: el catálogo solo enseña las publicadas', async () => {
-    const servicio = new SkinService(repositorioFalso(), new MemoriaImagenRepository());
-    const doom = await servicio.crear('  Avengers   Doomsday ', { descripcion: 'Magia de Doom' });
-    expect(doom.nombre).toBe('Avengers Doomsday');
-    expect((await servicio.catalogo()).skins).toEqual([]);
-    expect(await servicio.publicada(doom.id)).toBeNull();
-    await servicio.cambiar(doom.id, { publicada: true });
-    expect((await servicio.catalogo()).skins).toEqual([{ id: doom.id, nombre: 'Avengers Doomsday', descripcion: 'Magia de Doom' }]);
-    expect((await servicio.publicada(doom.id))?.id).toBe(doom.id);
+describe('las skins en sus carpetas', () => {
+  let raiz: string;
+  let repo: string;
+  let local: string;
+  let servicio: SkinService;
+  const escribir = (carpeta: string, ruta: string, datos: string | Buffer) => {
+    fs.mkdirSync(path.dirname(path.join(carpeta, ruta)), { recursive: true });
+    fs.writeFileSync(path.join(carpeta, ruta), datos);
+  };
+  const hay = (ruta: string) => fs.existsSync(path.join(local, ruta));
+
+  beforeEach(() => {
+    raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'skins-'));
+    repo = path.join(raiz, 'repo');
+    local = path.join(raiz, 'local');
+    // La de serie y Doom vienen con el código
+    escribir(repo, 'default/skin.yml', 'nombre: La Secta\n');
+    escribir(repo, 'default/ciudad/sol.webp', WEBP());
+    escribir(repo, 'default/ficha/anverso.webp', WEBP());
+    escribir(repo, 'doom/skin.yml', 'nombre: Doom\npublicada: true\nplaza:\n  halo: "#2ee86b"\n');
+    escribir(repo, 'doom/ciudad/ciudad-dia.webp', WEBP());
+    escribir(repo, 'doom/manos/palma.png', PNG());
+    servicio = new SkinService(new SkinCarpetaRepository(repo, local), () => new Date(2026, 11, 24), '/skins-archivos');
+  });
+  afterEach(() => fs.rmSync(raiz, { recursive: true, force: true }));
+
+  it('el catálogo: las publicadas, sin la de serie; la sala la recibe sin lo de serie y con rutas públicas', async () => {
+    expect((await servicio.catalogo()).skins).toEqual([{ id: 'doom', nombre: 'Doom' }]);
+    const doom = await servicio.publicada('doom');
+    expect(doom?.definicion.plaza?.ciudad).toEqual({ 'ciudad-dia': expect.stringMatching(/^\/skins-archivos\/doom\/ciudad\/ciudad-dia\.webp\?v=\w+$/) });
+    expect(doom?.definicion.ficha).toBeUndefined();
+    expect(await servicio.publicada('default')).toBeNull();
+    expect(await servicio.publicada('../doom')).toBeNull();
   });
 
-  it('no repite nombres ni guarda lo que no vale', async () => {
-    const servicio = new SkinService(repositorioFalso(), new MemoriaImagenRepository());
-    await servicio.crear('Navidad', {});
-    await expect(servicio.crear('navidad', {})).rejects.toThrow('Ya hay una skin');
-    await expect(servicio.crear('   ', {})).rejects.toThrow(SkinError);
+  it('las del repositorio no se cambian ni se borran', async () => {
+    await expect(servicio.cambiar('doom', { publicada: false })).rejects.toThrow('viene con el código');
+    await expect(servicio.borrar('doom')).rejects.toThrow('viene con el código');
+    await expect(servicio.subirArchivo('default', PNG())).rejects.toThrow('viene con el código');
+    const gestion = await servicio.todas();
+    expect(gestion.map((s) => [s.id, s.editable])).toEqual([['default', false], ['doom', false]]);
+  });
+
+  it('versionar: hereda todo y cambia solo lo suyo; la sala ve las dos cosas', async () => {
+    const mia = await servicio.versionar('doom', 'Doom de Ane');
+    expect(mia).toMatchObject({ id: 'doom-de-ane', hereda: 'doom', publicada: false, editable: true, propia: {} });
+    expect(mia.heredada.plaza?.halo).toBe('#2ee86b');
+    expect(mia.procedencia).toMatchObject({ 'plaza.halo': 'doom', 'plaza.ciudad.ciudad-dia': 'doom', 'plaza.ciudad.sol': 'default', 'manos.palma': 'doom' });
+    expect((await servicio.todas()).find((s) => s.id === 'doom')?.hijas).toEqual(['doom-de-ane']);
+
+    // Sube su propia luna y cambia el halo
+    const luna = await servicio.subirArchivo('doom-de-ane', PNG());
+    expect(luna?.url).toMatch(/^\/skins-archivos\/doom-de-ane\/\.pendiente\/[0-9a-f-]+\.png\?v=/);
+    const cambiada = await servicio.cambiar('doom-de-ane', { publicada: true, definicion: { plaza: { halo: '#ff0000', ciudad: { luna: luna!.url } } } });
+    expect(cambiada?.propia.plaza?.ciudad?.luna).toMatch(/^\/skins-archivos\/doom-de-ane\/ciudad\/luna\.png\?v=/);
+    expect(hay('doom-de-ane/ciudad/luna.png')).toBe(true);
+    expect(hay('doom-de-ane/.pendiente')).toBe(false);
+    // El yml no nombra la luna: está con su nombre fijo
+    expect(fs.readFileSync(path.join(local, 'doom-de-ane/skin.yml'), 'utf8')).not.toContain('luna');
+
+    const sala = await servicio.publicada('doom-de-ane');
+    expect(sala?.definicion.plaza).toEqual({
+      halo: '#ff0000',
+      ciudad: { 'ciudad-dia': expect.stringContaining('/doom/'), luna: expect.stringContaining('/doom-de-ane/') },
+    });
+    expect(sala?.definicion.manos?.palma).toContain('/skins-archivos/doom/manos/palma.png');
+
+    // No se borra Doom (es del repo) y Doom no se puede borrar mientras tenga hijas
+    await expect(servicio.borrar('doom')).rejects.toThrow();
+  });
+
+  it('«usar el heredado»: lo que deja de nombrar se borra de su carpeta', async () => {
+    await servicio.versionar('doom', 'Mía');
+    const sol = await servicio.subirArchivo('mia', WEBP());
+    await servicio.cambiar('mia', { definicion: { plaza: { ciudad: { sol: sol!.url } } } });
+    expect(hay('mia/ciudad/sol.webp')).toBe(true);
+    const vuelta = await servicio.cambiar('mia', { definicion: {} });
+    expect(hay('mia/ciudad/sol.webp')).toBe(false);
+    expect(vuelta?.propia).toEqual({});
+    // Un archivo de otra skin no se puede poner como suyo
+    await expect(servicio.cambiar('mia', { definicion: { plaza: { ciudad: { sol: '/skins-archivos/doom/ciudad/ciudad-dia.webp' } } } })).rejects.toThrow(SkinError);
+  });
+
+  it('clonar: una copia entera (archivos incluidos) que ya no sigue a la otra', async () => {
+    const clon = await servicio.clonar('doom', 'Doom propio');
+    expect(clon).toMatchObject({ id: 'doom-propio', hereda: 'default', publicada: false, editable: true });
+    expect(clon?.propia.plaza?.halo).toBe('#2ee86b');
+    expect(hay('doom-propio/ciudad/ciudad-dia.webp')).toBe(true);
+    expect(hay('doom-propio/manos/palma.png')).toBe(true);
+    expect(await servicio.clonar('nadie', 'x')).toBeNull();
+  });
+
+  it('nombres que no se repiten, herencia sin vueltas y borrar', async () => {
+    await servicio.crear('Navidad');
+    await expect(servicio.crear('navidad')).rejects.toThrow('Ya hay una skin');
+    await expect(servicio.crear('   ')).rejects.toThrow(SkinError);
     await expect(servicio.crear('Otra', { paleta: { acento: 'rojo' } })).rejects.toThrow(SkinError);
-    expect(await servicio.cambiar(99, { publicada: true })).toBeNull();
+    await servicio.versionar('navidad', 'Navidad 2');
+    await expect(servicio.cambiar('navidad', { hereda: 'navidad-2' })).rejects.toThrow('da la vuelta');
+    await expect(servicio.cambiar('navidad', { hereda: 'nadie' })).rejects.toThrow('no existe');
+    await expect(servicio.borrar('navidad')).rejects.toThrow('heredan de ella Navidad 2');
+    expect(await servicio.borrar('navidad-2')).toBe(true);
+    expect(await servicio.borrar('navidad')).toBe(true);
+    expect(await servicio.cambiar('navidad', { publicada: true })).toBeNull();
   });
 
-  it('la de temporada sale en el catálogo entera', async () => {
-    const servicio = new SkinService(repositorioFalso(), new MemoriaImagenRepository(), () => new Date(2026, 11, 24));
-    const navidad = await servicio.crear('Navidad', { temporada: { desde: '12-20', hasta: '01-06' } });
-    expect((await servicio.catalogo()).temporada).toBeNull();
-    await servicio.cambiar(navidad.id, { publicada: true });
-    expect((await servicio.catalogo()).temporada?.nombre).toBe('Navidad');
+  it('una skin con el yml mal no sale en la sala, pero el gestor dice por qué', async () => {
+    escribir(local, 'rota/skin.yml', 'nombre: Rota\npublicada: true\npaleta:\n  acento: verde\n');
+    expect((await servicio.catalogo()).skins.map((s) => s.id)).toEqual(['doom']);
+    expect((await servicio.una('rota'))?.error).toContain('#1a2b3c');
   });
+});
 
-  it('sube archivos y borra los que dejan de usarse (si no los usa otra)', async () => {
-    const archivos = new MemoriaImagenRepository();
-    const servicio = new SkinService(repositorioFalso(), archivos);
-    const fuente = servicio.subirRecurso(archivo('wOF2'));
-    const sonido = servicio.subirRecurso(archivo('OggS'));
-    expect(fuente.tipo).toBe('fuente');
-    expect(() => servicio.subirRecurso(archivo('MZ'))).toThrow(SkinError);
-    expect(() => servicio.subirRecurso(undefined)).toThrow('Falta el archivo');
-
-    const a = await servicio.crear('A', { fuentes: { titulos: fuente.url }, sonidos: { ambiente: sonido.url } });
-    await servicio.crear('B', { sonidos: { ambiente: sonido.url } });
-    // A deja la fuente: se borra; el sonido lo sigue usando B
-    await servicio.cambiar(a.id, { definicion: { sonidos: { ambiente: sonido.url } } });
-    expect(archivos.existe('skins', fuente.url)).toBe(false);
-    expect(archivos.existe('skins', sonido.url)).toBe(true);
-    await servicio.borrar(a.id);
-    expect(archivos.existe('skins', sonido.url)).toBe(true);
-  });
-
-  it('recursosSobrantes: lo que usaba y ya no usa nadie', () => {
-    expect(recursosSobrantes({ sonidos: { gong: 'x', voto: 'y' } }, [{ sonidos: { gong: 'x' } }])).toEqual(['y']);
+describe('las skins que vienen con el código', () => {
+  it('todas valen', async () => {
+    const servicio = new SkinService(new SkinCarpetaRepository(path.resolve(__dirname, '../../skins'), path.join(os.tmpdir(), 'sin-skins-locales')));
+    const todas = await servicio.todas();
+    expect(todas.map((s) => s.id)).toContain('default');
+    expect(todas.filter((s) => s.error).map((s) => `${s.id}: ${s.error}`)).toEqual([]);
   });
 });

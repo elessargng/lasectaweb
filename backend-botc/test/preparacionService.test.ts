@@ -86,24 +86,24 @@ describe('la preparación', () => {
 
 describe('la skin de la sala', () => {
   it('la pone el narrador (publicada) y la ven todos; null la quita', async () => {
-    // Otra sala, con dos skins: la 7 publicada y la 8 no
+    // Otra sala, con dos skins: doom publicada y navidad no
     await arnes.cerrar();
-    arnes = await Arnes.crear({ skins: { publicada: async (id) => (id === 7 ? { id } : null) } });
+    arnes = await Arnes.crear({ skins: { publicada: async (id) => (id === 'doom' ? { id } : null) } });
     narradora = await arnes.entrar('Nora');
     ana = await arnes.entrar('Ana');
     await arnes.accion(narradora, 'sala:hacerseNarrador');
 
     expect(ana.estado.configuracion.skin).toBeNull();
-    expect(await pedir(ana, 'skin', { skin: 7 })).toEqual({ ok: false, error: 'Solo un narrador puede cambiar la skin de la sala.' });
-    expect(await pedir(narradora, 'skin', { skin: 8 })).toEqual({ ok: false, error: 'Esa skin no existe o no está publicada.' });
-    expect(await pedir(narradora, 'skin', { skin: 'doom' })).toEqual({ ok: false, error: 'Esa skin no existe o no está publicada.' });
-    expect(await pedir(narradora, 'skin', { skin: 7 })).toEqual({ ok: true });
-    await ana.esperarQue((e) => e.configuracion.skin === 7);
+    expect(await pedir(ana, 'skin', { skin: 'doom' })).toEqual({ ok: false, error: 'Solo un narrador puede cambiar la skin de la sala.' });
+    expect(await pedir(narradora, 'skin', { skin: 'navidad' })).toEqual({ ok: false, error: 'Esa skin no existe o no está publicada.' });
+    expect(await pedir(narradora, 'skin', { skin: 7 })).toEqual({ ok: false, error: 'Esa skin no existe o no está publicada.' });
+    expect(await pedir(narradora, 'skin', { skin: 'doom' })).toEqual({ ok: true });
+    await ana.esperarQue((e) => e.configuracion.skin === 'doom');
     expect(await pedir(narradora, 'skin', { skin: null })).toEqual({ ok: true });
     await ana.esperarQue((e) => e.configuracion.skin === null);
   });
 
   it('sin catálogo de skins no se puede poner ninguna', async () => {
-    expect(await pedir(narradora, 'skin', { skin: 1 })).toEqual({ ok: false, error: 'Esa skin no existe o no está publicada.' });
+    expect(await pedir(narradora, 'skin', { skin: 'doom' })).toEqual({ ok: false, error: 'Esa skin no existe o no está publicada.' });
   });
 });

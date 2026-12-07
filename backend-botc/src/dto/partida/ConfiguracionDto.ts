@@ -20,5 +20,5 @@ export interface ConfiguracionDto {
    */
   ocultarCamarasConversacion: boolean;
   /** La skin que ha puesto el narrador (su id: la definición, en GET /api/skins/:id), o null: ninguna. */
-  skin: number | null;
+  skin: string | null;
 }

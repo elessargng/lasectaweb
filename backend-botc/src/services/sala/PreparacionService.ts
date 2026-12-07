@@ -113,7 +113,7 @@ export class PreparacionService {
   }
 
   /** Pone la skin de la sala (la ven todos), que tiene que estar publicada; null la quita. */
-  async skin(yoId: string, id: number | null): Promise<ResultadoUso> {
+  async skin(yoId: string, id: string | null): Promise<ResultadoUso> {
     return this.usos.hacerAsincrono(yoId, 'preparacion:skin', async () => {
       if (id !== null && !(await this.deps.skins?.publicada(id))) return 'Esa skin no existe o no está publicada.';
       this.juego.partida.configuracion.cambiar({ skin: id });

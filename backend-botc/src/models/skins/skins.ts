@@ -1,4 +1,4 @@
-import { RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
+import YAML from 'yaml';
 import type { FormatoArchivo, ReglaArchivo } from '@lasecta/backend-comun/models/archivos';
 import type { DefinicionSkinDto } from '../../dto/skins/DefinicionSkinDto';
 import type { EfectoPropioDto } from '../../dto/skins/EfectoPropioDto';
@@ -6,11 +6,19 @@ import type { SkinDto } from '../../dto/skins/SkinDto';
 
 /**
  * Las reglas de las skins de la sala de juego: qué puede cambiar cada una (y con qué
- * valores), cuál toca por temporada y qué archivos se pueden subir para ellas.
+ * valores), cuál toca por temporada, cómo hereda una de otra y cómo se guardan en su
+ * carpeta (un skin.yml con lo que se configura como texto y los archivos con su nombre
+ * fijo, ver PIEZAS).
  */
 
-/** La colección (carpeta de las subidas) de los archivos de las skins. */
-export const COLECCION_SKINS = 'skins';
+/** La skin de serie: el aspecto de siempre de la sala. Todas heredan de ella; no se cambia. */
+export const SKIN_DE_SERIE = 'default';
+/** El archivo con lo que se configura como texto. */
+export const ARCHIVO_YML = 'skin.yml';
+/** Donde esperan los archivos subidos desde el gestor hasta que se guarda la skin. */
+export const CARPETA_PENDIENTES = '.pendiente';
+/** Cuántas skins puede haber en una cadena de herencia (contando la de serie). */
+const MAX_HERENCIA = 6;
 
 /** Los colores de la paleta de la sala que puede cambiar una skin (el cliente sabe a qué variable va cada uno). */
 export const COLORES_SKIN = [
@@ -118,10 +126,64 @@ export const REGLA_RECURSO_SKIN: ReglaArchivo = {
 };
 
 /** Los formatos que admite cada clase de recurso. */
-const IMAGEN: FormatoArchivo[] = ['jpg', 'png', 'webp', 'gif'];
+const IMAGEN: FormatoArchivo[] = ['webp', 'png', 'jpg', 'gif'];
 const VIDEO: FormatoArchivo[] = ['mp4', 'webm'];
 const AUDIO: FormatoArchivo[] = ['mp3', 'ogg'];
 const FUENTE: FormatoArchivo[] = ['woff2', 'ttf', 'otf'];
+
+/**
+ * Una pieza de la skin que es un archivo: dónde va en la definición y el nombre fijo
+ * (sin extensión) con el que se guarda en su carpeta. Si el archivo está con ese
+ * nombre, se usa sin decirlo en el skin.yml.
+ */
+export interface Pieza {
+  ruta: string[];
+  nombre: string;
+  formatos: FormatoArchivo[];
+}
+
+const pieza = (ruta: string[], nombre: string, formatos: FormatoArchivo[]): Pieza => ({ ruta, nombre, formatos });
+
+/** Las piezas con nombre fijo (las capas del efecto propio, no: van en una lista y se nombran en el yml). */
+export const PIEZAS: Pieza[] = [
+  pieza(['fuentes', 'titulos'], 'fuentes/titulos', FUENTE),
+  pieza(['fuentes', 'rotulos'], 'fuentes/rotulos', FUENTE),
+  pieza(['fondo', 'url'], 'fondo', [...IMAGEN, ...VIDEO]),
+  pieza(['fondo', 'poster'], 'fondo-poster', IMAGEN),
+  pieza(['ficha', 'anverso'], 'ficha/anverso', IMAGEN),
+  pieza(['ficha', 'reverso'], 'ficha/reverso', IMAGEN),
+  pieza(['ficha', 'reversoMuerta'], 'ficha/reverso-muerta', IMAGEN),
+  pieza(['ficha', 'marco'], 'ficha/marco', IMAGEN),
+  pieza(['ficha', 'sudario'], 'ficha/sudario', IMAGEN),
+  pieza(['camara', 'marco'], 'camara/marco', IMAGEN),
+  ...ANGULOS_SILLA.map((a) => pieza(['plaza', 'sillas', a], `sillas/${a}`, IMAGEN)),
+  ...CAPAS_CIUDAD.map((c) => pieza(['plaza', 'ciudad', c], `ciudad/${c}`, IMAGEN)),
+  ...FORMAS_MANO_SKIN.map((g) => pieza(['manos', g], `manos/${g}`, IMAGEN)),
+  pieza(['sonidos', 'ambiente'], 'sonidos/ambiente', AUDIO),
+  pieza(['sonidos', 'ambienteDia'], 'sonidos/ambiente-dia', AUDIO),
+  pieza(['sonidos', 'ambienteNoche'], 'sonidos/ambiente-noche', AUDIO),
+  pieza(['sonidos', 'gong'], 'sonidos/gong', AUDIO),
+  pieza(['sonidos', 'voto'], 'sonidos/voto', AUDIO),
+  pieza(['sonidos', 'sinVoto'], 'sonidos/sin-voto', AUDIO),
+  pieza(['sonidos', 'cuentaAtras'], 'sonidos/cuenta-atras', AUDIO),
+];
+
+/** El nombre fijo de la imagen de una capa del efecto propio (efecto y capa, desde 1). */
+export const nombreCapaPropia = (efecto: number, capa: number): string => `efectos/${efecto + 1}-${capa + 1}`;
+
+/** Un archivo de la skin, relativo a su carpeta: carpetas y nombre en minúsculas, sin «..», con una extensión de esos formatos. */
+export function esArchivoRelativo(v: unknown, formatos: FormatoArchivo[]): v is string {
+  return typeof v === 'string' && new RegExp(`^(?:[a-z0-9_-]+/)*[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*\\.(${formatos.join('|')})$`).test(v);
+}
+
+/** Cómo se comprueba un archivo de la definición (su nombre en la carpeta, o la ruta pública ya resuelta). */
+type Archivo = (v: unknown, que: string, formatos: FormatoArchivo[]) => string;
+
+/** Los archivos de un skin.yml: relativos a su carpeta. */
+const archivoRelativo: Archivo = (v, que, formatos) => {
+  if (!esArchivoRelativo(v, formatos)) throw new NoVale(`${que}: tiene que ser un archivo de la carpeta de la skin (${formatos.join(', ')}).`);
+  return v;
+};
 
 /** El nombre limpio (sin espacios de más), o por qué no vale. */
 export function nombreDeSkin(valor: unknown): { nombre: string } | { error: string } {
@@ -146,15 +208,8 @@ function numero(v: unknown, que: string, min: number, max: number): number {
   return v;
 }
 
-/** Una ruta de un archivo subido para las skins, de alguno de esos formatos. */
-function recurso(v: unknown, que: string, formatos: FormatoArchivo[]): string {
-  const patron = new RegExp(`^${RUTA_UPLOADS}/${COLECCION_SKINS}/[0-9a-f-]{36}\\.(${formatos.join('|')})$`);
-  if (typeof v !== 'string' || !patron.test(v)) throw new NoVale(`${que}: tiene que ser un archivo subido (${formatos.join(', ')}).`);
-  return v;
-}
-
-/** Una fuente: una de las de la sala (por su nombre) o una subida. */
-function fuente(v: unknown, que: string): string {
+/** Una fuente: una de las de la sala (por su nombre) o un archivo. */
+function fuente(v: unknown, que: string, recurso: Archivo): string {
   return (FUENTES_SALA as readonly unknown[]).includes(v) ? (v as string) : recurso(v, que, FUENTE);
 }
 
@@ -215,7 +270,7 @@ function leerPaleta(v: unknown): Record<string, string> | undefined {
 }
 
 /** Los ajustes del efecto propio: sus capas (imagen y giro), cómo se mueve, su tamaño y su velocidad. */
-function leerPropio(v: unknown, que: string): EfectoPropioDto {
+function leerPropio(v: unknown, que: string, recurso: Archivo): EfectoPropioDto {
   if (!esObjeto(v)) throw new NoVale(`${que}: faltan sus imágenes y cómo se mueve.`);
   if (!Array.isArray(v.capas) || v.capas.length === 0) throw new NoVale(`${que}: necesita al menos una imagen.`);
   if (v.capas.length > MAX_CAPAS_PROPIO) throw new NoVale(`${que}: como mucho ${MAX_CAPAS_PROPIO} capas.`);
@@ -242,7 +297,7 @@ function leerPropio(v: unknown, que: string): EfectoPropioDto {
   };
 }
 
-function leerEfectos(v: unknown): DefinicionSkinDto['efectos'] {
+function leerEfectos(v: unknown, recurso: Archivo): DefinicionSkinDto['efectos'] {
   if (!Array.isArray(v)) throw new NoVale('Los efectos no valen.');
   if (v.length > MAX_EFECTOS) throw new NoVale(`Una skin puede llevar como mucho ${MAX_EFECTOS} efectos.`);
   const efectos = v.map((e, i) => {
@@ -254,7 +309,7 @@ function leerEfectos(v: unknown): DefinicionSkinDto['efectos'] {
         efecto: EFECTO_PROPIO,
         intensidad: numero(e.intensidad, `${que}, su intensidad`, 0, 1),
         cuando: e.cuando as 'siempre' | 'dia' | 'noche',
-        propio: leerPropio(e.propio, que),
+        propio: leerPropio(e.propio, que, recurso),
       };
     }
     const colores = opcional(e.colores, (c) => {
@@ -271,7 +326,7 @@ function leerEfectos(v: unknown): DefinicionSkinDto['efectos'] {
   return efectos.length ? efectos : undefined;
 }
 
-function leerFondo(fo: Record<string, unknown>): DefinicionSkinDto['fondo'] {
+function leerFondo(fo: Record<string, unknown>, recurso: Archivo): DefinicionSkinDto['fondo'] {
   if (fo.tipo !== 'imagen' && fo.tipo !== 'video') throw new NoVale('El fondo es una imagen o un vídeo.');
   return {
     url: recurso(fo.url, 'El fondo', fo.tipo === 'video' ? VIDEO : IMAGEN),
@@ -284,7 +339,7 @@ function leerFondo(fo: Record<string, unknown>): DefinicionSkinDto['fondo'] {
 }
 
 /** Cada parte de la definición: cómo se lee. */
-function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
+function leerDefinicion(v: Record<string, unknown>, recurso: Archivo): DefinicionSkinDto {
   const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'sinCielo', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'manos', 'sonidos'];
   const otra = Object.keys(v).find((k) => !conocidas.includes(k));
   if (otra) throw new NoVale(`Una skin no tiene «${otra}».`);
@@ -348,11 +403,11 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
     temporada: t && { desde: fecha(t.desde, 'El principio de la temporada'), hasta: fecha(t.hasta, 'El final de la temporada') },
     paleta: opcional(v.paleta, leerPaleta),
     fuentes: f && sinVacios({
-      titulos: opcional(f.titulos, (x) => fuente(x, 'La fuente de los títulos')),
-      rotulos: opcional(f.rotulos, (x) => fuente(x, 'La fuente de los rótulos')),
+      titulos: opcional(f.titulos, (x) => fuente(x, 'La fuente de los títulos', recurso)),
+      rotulos: opcional(f.rotulos, (x) => fuente(x, 'La fuente de los rótulos', recurso)),
     }),
-    fondo: fo && leerFondo(fo),
-    efectos: opcional(v.efectos, leerEfectos),
+    fondo: fo && leerFondo(fo, recurso),
+    efectos: opcional(v.efectos, (x) => leerEfectos(x, recurso)),
     sinCielo: opcional(v.sinCielo, (x) => {
       if (typeof x !== 'boolean') throw new NoVale('Quitar el cielo estrellado: sí o no.');
       return x || undefined;
@@ -404,11 +459,14 @@ function leerDefinicion(v: Record<string, unknown>): DefinicionSkinDto {
   }) ?? {};
 }
 
-/** La definición limpia (solo lo que vale, sin vacíos) y en JSON, o por qué no vale. */
-export function prepararDefinicion(valor: unknown): { definicion: DefinicionSkinDto; json: string } | { error: string } {
+/**
+ * La definición limpia (solo lo que vale, sin vacíos) y en JSON, o por qué no vale. Los
+ * archivos, como los da `recurso`: por defecto, relativos a la carpeta de la skin.
+ */
+export function prepararDefinicion(valor: unknown, recurso: Archivo = archivoRelativo): { definicion: DefinicionSkinDto; json: string } | { error: string } {
   if (!esObjeto(valor)) return { error: 'La definición de la skin no vale.' };
   try {
-    const definicion = leerDefinicion(valor);
+    const definicion = leerDefinicion(valor, recurso);
     const json = JSON.stringify(definicion);
     if (json.length > MAX_DEFINICION) return { error: 'La definición de la skin es demasiado grande.' };
     return { definicion, json };
@@ -419,32 +477,228 @@ export function prepararDefinicion(valor: unknown): { definicion: DefinicionSkin
 }
 
 /** Todos los archivos que usa una skin (las fuentes de la sala no son archivos suyos). */
-export function recursosDe(d: DefinicionSkinDto): string[] {
-  return [
-    d.fuentes?.titulos,
-    d.fuentes?.rotulos,
-    d.fondo?.url,
-    d.fondo?.poster,
-    ...Object.values(d.ficha ?? {}),
-    d.camara?.marco,
-    ...Object.values(d.plaza?.sillas ?? {}),
-    ...Object.values(d.manos ?? {}),
-    ...(d.efectos ?? []).flatMap((e) => e.propio?.capas.map((c) => c.imagen) ?? []),
-    ...Object.values(d.plaza?.ciudad ?? {}),
-    d.sonidos?.ambiente,
-    d.sonidos?.ambienteDia,
-    d.sonidos?.ambienteNoche,
-    d.sonidos?.gong,
-    d.sonidos?.voto,
-    d.sonidos?.sinVoto,
-    d.sonidos?.cuentaAtras,
-  ].filter((r): r is string => typeof r === 'string' && !(FUENTES_SALA as readonly string[]).includes(r));
+export function archivosDe(d: DefinicionSkinDto): string[] {
+  const usados: string[] = [];
+  mapearArchivos(d, (v) => {
+    usados.push(v);
+    return v;
+  });
+  return usados;
 }
 
-/** Los archivos que usaba `antes` y ya no usa ninguna de las skins de `ahora`: se pueden borrar. */
-export function recursosSobrantes(antes: DefinicionSkinDto, ahora: DefinicionSkinDto[]): string[] {
-  const usados = new Set(ahora.flatMap(recursosDe));
-  return [...new Set(recursosDe(antes))].filter((r) => !usados.has(r));
+// --- Las piezas que son archivos ---
+
+const leerRuta = (o: unknown, ruta: string[]): unknown => ruta.reduce<unknown>((x, k) => (esObjeto(x) ? x[k] : undefined), o);
+
+/** Pone (o, con undefined, quita) el valor en esa ruta, creando lo que falte por el camino. */
+function escribirRuta(o: Record<string, unknown>, ruta: string[], valor: unknown): void {
+  let x = o;
+  for (const k of ruta.slice(0, -1)) {
+    if (x[k] === undefined) {
+      if (valor === undefined) return;
+      x[k] = {};
+    }
+    if (!esObjeto(x[k])) return;
+    x = x[k] as Record<string, unknown>;
+  }
+  const ultima = ruta[ruta.length - 1];
+  if (valor === undefined) delete x[ultima];
+  else x[ultima] = valor;
+}
+
+/** Sin los objetos que se han quedado vacíos. */
+function sinObjetosVacios(o: Record<string, unknown>): Record<string, unknown> {
+  const limpio: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (esObjeto(v)) {
+      const dentro = sinObjetosVacios(v);
+      if (Object.keys(dentro).length) limpio[k] = dentro;
+    } else if (v !== undefined) limpio[k] = v;
+  }
+  return limpio;
+}
+
+/**
+ * La definición con cada archivo cambiado por lo que diga `f` (undefined: lo quita),
+ * que recibe también el nombre fijo de su pieza y si lo es (las capas del efecto propio,
+ * no: se nombran siempre en el yml, y no se pueden quitar).
+ */
+export function mapearArchivos(d: DefinicionSkinDto, f: (valor: string, pieza: { nombre: string; fija: boolean }) => string | undefined): DefinicionSkinDto {
+  const copia = structuredClone(d) as Record<string, unknown>;
+  for (const p of PIEZAS) {
+    const v = leerRuta(copia, p.ruta);
+    if (typeof v !== 'string' || (p.ruta[0] === 'fuentes' && (FUENTES_SALA as readonly string[]).includes(v))) continue;
+    escribirRuta(copia, p.ruta, f(v, { nombre: p.nombre, fija: true }));
+  }
+  const efectos = copia.efectos as DefinicionSkinDto['efectos'];
+  efectos?.forEach((e, i) =>
+    e.propio?.capas.forEach((c, j) => {
+      c.imagen = f(c.imagen, { nombre: nombreCapaPropia(i, j), fija: false }) ?? c.imagen;
+    }),
+  );
+  return sinObjetosVacios(copia) as DefinicionSkinDto;
+}
+
+const extension = (archivo: string): string => archivo.slice(archivo.lastIndexOf('.') + 1);
+
+/** Si un archivo de la carpeta es el de esa pieza con su nombre fijo (con la extensión que sea). */
+export const esNombreFijo = (archivo: string, nombre: string): boolean => archivo.slice(0, archivo.lastIndexOf('.')) === nombre;
+
+/** Lo que dice un skin.yml (sin las piezas que van por su nombre fijo): las que estén en la carpeta, puestas. */
+function completarConNombresFijos(v: Record<string, unknown>, archivos: Set<string>): Record<string, unknown> {
+  const d = structuredClone(v);
+  for (const p of PIEZAS) {
+    if (leerRuta(d, p.ruta) !== undefined) continue;
+    // El fotograma fijo del fondo, solo con el fondo
+    if (p.ruta[0] === 'fondo' && p.ruta[1] === 'poster' && leerRuta(d, ['fondo', 'url']) === undefined) continue;
+    const archivo = p.formatos.map((f) => `${p.nombre}.${f}`).find((a) => archivos.has(a));
+    if (!archivo) continue;
+    escribirRuta(d, p.ruta, archivo);
+    if (p.ruta[0] === 'fondo' && p.ruta[1] === 'url' && esObjeto(d.fondo) && d.fondo.tipo === undefined) {
+      d.fondo.tipo = (VIDEO as string[]).includes(extension(archivo)) ? 'video' : 'imagen';
+    }
+  }
+  return d;
+}
+
+// --- La carpeta de una skin ---
+
+/** Lo que dice el skin.yml además de lo que cambia la skin. */
+export interface CabeceraSkin {
+  nombre: string;
+  /** De quién hereda (null: nadie, solo la de serie). */
+  hereda: string | null;
+  publicada: boolean;
+}
+
+/** Una skin leída de su carpeta: su cabecera y lo que cambia ella (con los archivos relativos a su carpeta). */
+export type SkinLeida = { cabecera: CabeceraSkin; propia: DefinicionSkinDto } | { cabecera: CabeceraSkin; error: string };
+
+/** El id de una skin es el nombre de su carpeta: minúsculas, números y guiones. */
+export const esIdSkin = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(v);
+
+/** Un id (nombre de carpeta) a partir del nombre de la skin: sin tildes, en minúsculas y con guiones. */
+export function idDeNombre(nombre: string): string {
+  const id = nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/, '');
+  return id || 'skin';
+}
+
+/** Lee el skin.yml de una carpeta (con los archivos que hay en ella). Una que no vale dice por qué. */
+export function leerSkin(id: string, texto: string | null, archivos: string[]): SkinLeida {
+  const deSerie = id === SKIN_DE_SERIE;
+  const porDefecto: CabeceraSkin = { nombre: id, hereda: deSerie ? null : SKIN_DE_SERIE, publicada: false };
+  let yml: unknown;
+  try {
+    yml = texto === null ? {} : (YAML.parse(texto) ?? {});
+  } catch (e) {
+    return { cabecera: porDefecto, error: `El ${ARCHIVO_YML} no se puede leer: ${(e as Error).message.split('\n')[0]}` };
+  }
+  if (!esObjeto(yml)) return { cabecera: porDefecto, error: `El ${ARCHIVO_YML} no vale.` };
+  const { nombre, hereda, publicada, ...definicion } = yml;
+  const limpio = nombre === undefined ? { nombre: id } : nombreDeSkin(nombre);
+  const cabecera: CabeceraSkin = {
+    nombre: 'nombre' in limpio ? limpio.nombre : id,
+    hereda: deSerie ? null : esIdSkin(hereda) ? hereda : SKIN_DE_SERIE,
+    publicada: !deSerie && publicada === true,
+  };
+  if ('error' in limpio) return { cabecera, error: limpio.error };
+  if (hereda !== undefined && hereda !== null && !esIdSkin(hereda)) return { cabecera, error: 'De quién hereda: el id (la carpeta) de otra skin.' };
+  if (publicada !== undefined && typeof publicada !== 'boolean') return { cabecera, error: 'Publicada: true o false.' };
+  const hay = new Set(archivos);
+  const preparada = prepararDefinicion(completarConNombresFijos(definicion, hay));
+  if ('error' in preparada) return { cabecera, error: preparada.error };
+  const falta = archivosDe(preparada.definicion).find((a) => !hay.has(a));
+  if (falta) return { cabecera, error: `Falta el archivo ${falta}.` };
+  return { cabecera, propia: preparada.definicion };
+}
+
+/** El skin.yml de una skin: su cabecera y lo que cambia, sin las piezas que están con su nombre fijo. */
+export function escribirSkin(cabecera: CabeceraSkin, propia: DefinicionSkinDto): string {
+  const d = mapearArchivos(propia, (v, p) => (p.fija && esNombreFijo(v, p.nombre) ? undefined : v)) as Record<string, unknown>;
+  // Con el fondo por su nombre fijo, su tipo sale de la extensión
+  const fondo = d.fondo as Record<string, unknown> | undefined;
+  if (fondo && fondo.url === undefined) {
+    delete fondo.tipo;
+    if (!Object.keys(fondo).length) delete d.fondo;
+  }
+  const { descripcion, temporada, ...resto } = d;
+  const yml = {
+    nombre: cabecera.nombre,
+    ...(descripcion !== undefined ? { descripcion } : {}),
+    ...(cabecera.hereda && cabecera.hereda !== SKIN_DE_SERIE ? { hereda: cabecera.hereda } : {}),
+    publicada: cabecera.publicada,
+    ...(temporada !== undefined ? { temporada } : {}),
+    ...resto,
+  };
+  return (
+    '# La skin: lo que se configura como texto. Los archivos van en esta carpeta con su nombre fijo\n' +
+    '# (ver PIEZAS en backend-botc/src/models/skins/skins.ts) y no hace falta nombrarlos aquí.\n' +
+    '# Lo escribe también el gestor de skins.\n' +
+    YAML.stringify(yml, { lineWidth: 0 })
+  );
+}
+
+// --- La herencia ---
+
+/** Lo que no se hereda: es de cada skin. */
+const NO_SE_HEREDA = ['descripcion', 'temporada'];
+/** Lo que se hereda (o se cambia) entero, no por partes. */
+const SE_HEREDA_ENTERO = ['fondo', 'resplandor', 'efectos'];
+
+function fundir(base: Record<string, unknown>, encima: Record<string, unknown>): Record<string, unknown> {
+  const r = { ...base };
+  for (const [k, v] of Object.entries(encima)) r[k] = esObjeto(v) && esObjeto(r[k]) ? fundir(r[k] as Record<string, unknown>, v) : v;
+  return r;
+}
+
+/** Lo que se ve de una skin que hereda de `base`: lo suyo encima de lo heredado, por partes. */
+export function fusionar(base: DefinicionSkinDto, encima: DefinicionSkinDto): DefinicionSkinDto {
+  const r: Record<string, unknown> = Object.fromEntries(Object.entries(base).filter(([k]) => !NO_SE_HEREDA.includes(k)));
+  for (const [k, v] of Object.entries(encima)) {
+    r[k] = !SE_HEREDA_ENTERO.includes(k) && esObjeto(v) && esObjeto(r[k]) ? fundir(r[k] as Record<string, unknown>, v) : v;
+  }
+  return r as DefinicionSkinDto;
+}
+
+/** De qué skin sale cada valor (clave con puntos, como «plaza.ciudad.sol») de lo que se hereda de esas capas. */
+export function procedencias(capas: { id: string; definicion: DefinicionSkinDto }[]): Record<string, string> {
+  const de: Record<string, string> = {};
+  const recorrer = (o: Record<string, unknown>, prefijo: string, id: string) => {
+    for (const [k, v] of Object.entries(o)) {
+      const clave = prefijo ? `${prefijo}.${k}` : k;
+      if (!prefijo && NO_SE_HEREDA.includes(k)) continue;
+      if (esObjeto(v) && !(!prefijo && SE_HEREDA_ENTERO.includes(k))) recorrer(v, clave, id);
+      else de[clave] = id;
+    }
+  };
+  for (const c of capas) recorrer(c.definicion as Record<string, unknown>, '', c.id);
+  return de;
+}
+
+/**
+ * La cadena de herencia de una skin: de la de serie hasta ella (sus ids), o por qué no
+ * vale (una madre que no existe, un ciclo o demasiadas). `madre` da de quién hereda cada
+ * una (null: de nadie; undefined: no existe).
+ */
+export function cadenaDe(id: string, madre: (id: string) => string | null | undefined): string[] | { error: string } {
+  const cadena: string[] = [];
+  let actual: string | null = id;
+  while (actual !== null) {
+    if (cadena.includes(actual)) return { error: `La herencia da la vuelta: ${[actual, ...cadena].join(' ← ')}.` };
+    const siguiente = madre(actual);
+    if (siguiente === undefined) return { error: actual === id ? 'Esa skin no existe.' : `Hereda de «${actual}», que no existe.` };
+    cadena.unshift(actual);
+    if (cadena.length > MAX_HERENCIA) return { error: `Como mucho ${MAX_HERENCIA - 1} skins una encima de otra.` };
+    actual = siguiente;
+  }
+  return cadena;
 }
 
 /** Si la fecha «MM-DD» cae en la temporada (si desde > hasta, cruza el año). */
@@ -463,7 +717,7 @@ function diasDe({ desde, hasta }: { desde: string; hasta: string }): number {
  * La skin de temporada que toca ese día: de las publicadas con temporada que lo
  * incluye, la más concreta (la que dura menos) y, si empatan, la última cambiada.
  */
-export function skinDeTemporada(skins: SkinDto[], hoy: Date): SkinDto | null {
+export function skinDeTemporada<T extends Pick<SkinDto, 'publicada' | 'definicion' | 'actualizadaEn'>>(skins: T[], hoy: Date): T | null {
   const mesDia = `${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
   const candidatas = skins.filter((s) => s.publicada && s.definicion.temporada && enTemporada(mesDia, s.definicion.temporada));
   candidatas.sort(

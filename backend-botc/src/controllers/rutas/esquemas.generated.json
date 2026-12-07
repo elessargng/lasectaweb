@@ -122,7 +122,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": "number"
+              "type": "string"
             },
             "nombre": {
               "type": "string"
@@ -421,7 +421,7 @@
         "description": "Sonidos: el ambiente en bucle (con su volumen 0–1): el de siempre y, si los hay, uno de día y otro de noche, que en su fase sustituyen al de siempre; y los que cambia de la partida: el gong y los de la votación."
       }
     },
-    "description": "Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes, vídeos, sonidos, fuentes) son rutas de los subidos para las skins (/uploads/skins/…). Lo valida models/skins/skins.ts."
+    "description": "Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes, vídeos, sonidos, fuentes) son, en el skin.yml, archivos de su carpeta y, para la sala y el gestor, sus rutas públicas (/skins-archivos/<skin>/…). Lo valida models/skins/skins.ts."
   },
   "Despertar": {
     "type": "object",
@@ -3104,7 +3104,7 @@
     "type": "object",
     "properties": {
       "id": {
-        "type": "number"
+        "type": "string"
       },
       "nombre": {
         "type": "string"
@@ -3126,7 +3126,82 @@
       "actualizadaEn",
       "definicion"
     ],
-    "description": "Una skin de la sala de juego: su nombre, si se puede usar (publicada) y lo que cambia."
+    "description": "Una skin de la sala de juego, como la ve la sala: su id (el nombre de su carpeta), su nombre, si se puede usar (publicada) y lo que cambia, ya con lo que hereda de otras (sin lo de serie, que la sala ya tiene) y con las rutas públicas de sus archivos."
+  },
+  "SkinGestionDto": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "nombre": {
+        "type": "string"
+      },
+      "publicada": {
+        "type": "boolean"
+      },
+      "actualizadaEn": {
+        "type": "string"
+      },
+      "origen": {
+        "type": "string",
+        "enum": [
+          "repo",
+          "local"
+        ],
+        "description": "repo: viene con el código (no se cambia: se clona o se versiona); local: del gestor."
+      },
+      "editable": {
+        "type": "boolean"
+      },
+      "hereda": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "De quién hereda (null: de nadie, la de serie)."
+      },
+      "hijas": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Las que heredan de ella (mientras las haya, no se puede borrar)."
+      },
+      "propia": {
+        "$ref": "#/components/schemas/DefinicionSkinDto",
+        "description": "Lo que pone ella."
+      },
+      "heredada": {
+        "$ref": "#/components/schemas/DefinicionSkinDto",
+        "description": "Lo que hereda (de la de serie hasta su madre)."
+      },
+      "procedencia": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "De qué skin (su id) sale cada valor heredado: clave con puntos, como «plaza.ciudad.sol»."
+      },
+      "error": {
+        "type": "string",
+        "description": "Si su skin.yml o su herencia no valen, por qué (y no sale en la sala)."
+      }
+    },
+    "required": [
+      "id",
+      "nombre",
+      "publicada",
+      "actualizadaEn",
+      "origen",
+      "editable",
+      "hereda",
+      "hijas",
+      "propia",
+      "heredada",
+      "procedencia"
+    ],
+    "description": "Una skin para el gestor: lo suyo y lo que hereda, por separado (con las rutas públicas de los archivos), de quién sale cada valor heredado y si se puede cambiar."
   },
   "TarjetaDespertar": {
     "type": "string",

@@ -436,7 +436,9 @@ export class SalaService {
     // El diario antes que la partida: la partida recuerda cuánto había apuntado
     partida.registro.cargar(guardada.diario);
     partida.restaurar(guardada.partida);
-    partida.configuracion.cambiar(guardada.ajustes);
+    // La skin era un número cuando las skins estaban en la base de datos: esa ya no vale
+    const skin: unknown = guardada.ajustes.skin;
+    partida.configuracion.cambiar({ ...guardada.ajustes, skin: typeof skin === 'string' ? skin : null });
     partida.configuracion.permitirPrivados(guardada.privados);
     for (const a of guardada.asientos) if (a.userId) this.reservas.set(a.userId, { asiento: a.id, narrador: false });
     for (const userId of guardada.narradores) this.reservas.set(userId, { asiento: null, narrador: true });
