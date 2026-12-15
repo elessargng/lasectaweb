@@ -2,6 +2,8 @@ import { ChevronDown, ChevronsLeft, ChevronsRight, ChevronUp } from 'lucide-reac
 import { type IconoSala } from './IconosJuego';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { idPestanaLateral } from './ids';
+import IconoVentana from './skins/IconoVentana';
+import { useVentanasSkin } from './skins/ventanas';
 import type { PanelLateral } from './preferencias';
 
 export interface PestanaLateral {
@@ -36,7 +38,7 @@ const idPanel = (id: string) => `sala-lateral-panel-${id}`;
 const ID_PANELES = 'sala-lateral-paneles';
 
 const claseBoton = (elegido: boolean) =>
-  `relative flex flex-1 flex-col items-center gap-1 rounded-[3px] px-1 py-2 transition-colors motion-reduce:transition-none ${
+  `sala-pestana relative flex flex-1 flex-col items-center gap-1 rounded-[3px] px-1 py-2 transition-colors motion-reduce:transition-none ${
     elegido
       ? 'bg-linear-to-b from-grimorio/55 to-grimorio/20 text-gold-bright shadow-[inset_0_-2px_0_var(--color-theme-main)] lg:bg-linear-to-r lg:shadow-[inset_3px_0_0_var(--color-theme-main),0_0_14px_rgba(212,175,106,0.12)]'
       : 'text-on-surface-muted hover:bg-grimorio/25 hover:text-on-surface'
@@ -68,6 +70,8 @@ const claseBoton = (elegido: boolean) =>
  */
 const ColumnaLateral = ({ pestanas, activa, onElegir, contraida, onContraer, fijado = null }: ColumnaLateralProps) => {
   const actual = pestanas.find((p) => p.id === activa) ?? pestanas[0];
+  // El icono del botón «Panel», si la skin trae uno (si no, las flechas de siempre)
+  const iconoPanel = !!useVentanasSkin().iconos.panel;
   if (!actual) return null;
 
   const enfocarPestana = (id: string) => window.setTimeout(() => document.getElementById(idPestana(id))?.focus(), 0);
@@ -105,7 +109,7 @@ const ColumnaLateral = ({ pestanas, activa, onElegir, contraida, onContraer, fij
       }`}
     >
       <div
-        className={`flex shrink-0 gap-1 border-gold/15 bg-background/60 p-1 lg:w-16 lg:flex-col lg:border-r ${
+        className={`sala-barra flex shrink-0 gap-1 border-gold/15 bg-background/60 p-1 lg:w-16 lg:flex-col lg:border-r ${
           contraida ? '' : 'border-b lg:border-b-0'
         }`}
       >
@@ -119,8 +123,8 @@ const ColumnaLateral = ({ pestanas, activa, onElegir, contraida, onContraer, fij
             const elegida = id === actual.id;
             const contenido = (
               <>
-                <Icono size={20} strokeWidth={1.5} />
-                <span className="font-ui text-[0.56rem] font-semibold uppercase leading-none tracking-normal">{etiqueta}</span>
+                <IconoVentana clave={id} Respaldo={Icono} size={20} strokeWidth={1.5} />
+                <span className="sala-pestana-texto font-ui text-[0.56rem] font-semibold uppercase leading-none tracking-normal">{etiqueta}</span>
                 {contador && contador.valor > 0 && (
                   <span
                     className={`sala-contador absolute right-1 top-1 min-w-[1.1rem] rounded-full px-1 text-center font-ui text-[0.6rem] font-bold leading-[1.1rem] ${
@@ -166,7 +170,9 @@ const ColumnaLateral = ({ pestanas, activa, onElegir, contraida, onContraer, fij
           className={`${claseBoton(false)} flex-none px-2 lg:mt-auto lg:border-t lg:border-gold/15 lg:pt-2`}
         >
           {/* La flecha, hacia donde va el panel: a la izquierda (o arriba) al contraerse */}
-          {contraida ? (
+          {iconoPanel ? (
+            <IconoVentana clave="panel" size={20} className={contraida ? 'sala-icono-volteado' : ''} />
+          ) : contraida ? (
             <>
               <ChevronDown size={20} strokeWidth={1.5} className="lg:hidden" />
               <ChevronsRight size={20} strokeWidth={1.5} className="hidden lg:block" />
@@ -177,7 +183,7 @@ const ColumnaLateral = ({ pestanas, activa, onElegir, contraida, onContraer, fij
               <ChevronsLeft size={20} strokeWidth={1.5} className="hidden lg:block" />
             </>
           )}
-          <span className="font-ui text-[0.56rem] font-semibold uppercase leading-none tracking-normal">Panel</span>
+          <span className="sala-pestana-texto font-ui text-[0.56rem] font-semibold uppercase leading-none tracking-normal">Panel</span>
         </button>
       </div>
       {/* La visibilidad cambia al final de la transición al meterse, y al principio al salir */}

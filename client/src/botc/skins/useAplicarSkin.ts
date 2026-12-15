@@ -3,6 +3,7 @@ import { urlDelServidor } from '../../utils/api';
 import { useDeSerie } from './deSerie';
 import { variablesDePaleta } from './paleta';
 import { variablesDePiezas } from './variables';
+import { atributosDeVentanas, variablesDeVentanas } from './ventanas';
 import type { DefinicionSkin, Skin } from './tipos';
 
 /** Los nombres con los que se cargan las fuentes de una skin. */
@@ -47,22 +48,36 @@ function useFuente(nombre: string, url: string | undefined): boolean {
 }
 
 /**
+ * La familia de una fuente de la skin: una de la sala, por su nombre; una subida, con
+ * `propia` como nombre, en cuanto carga. Detrás, el respaldo. Sin fuente, null.
+ */
+function useFamilia(fuente: string | undefined, propia: string, respaldo: string): string | null {
+  const cargada = useFuente(propia, esArchivoFuente(fuente) ? fuente : undefined);
+  if (esArchivoFuente(fuente)) return cargada ? `"${propia}", ${respaldo}` : null;
+  return fuente ? `"${fuente}", ${respaldo}` : null;
+}
+
+/** Las variables (nombre → familia) de las fuentes que hay. */
+const conFamilia = (pares: [string, string | null][]): [string, string][] => pares.filter((p): p is [string, string] => p[1] !== null);
+
+/**
  * Las variables de las fuentes de una skin (--font-display y --font-ui): las de la
  * sala, por su nombre; las subidas, en cuanto cargan. Para <html> o una vista previa.
  */
 export function useFuentesSkin(d: DefinicionSkin | undefined): [string, string][] {
-  const t = d?.fuentes?.titulos;
-  const r = d?.fuentes?.rotulos;
-  const titulos = useFuente(FUENTE_TITULOS, esArchivoFuente(t) ? t : undefined);
-  const rotulos = useFuente(FUENTE_ROTULOS, esArchivoFuente(r) ? r : undefined);
-  const familia = (fuente: string | undefined, cargada: boolean, propia: string, respaldo: string) =>
-    esArchivoFuente(fuente) ? (cargada ? `"${propia}", ${respaldo}` : null) : fuente ? `"${fuente}", ${respaldo}` : null;
-  const v: [string, string][] = [];
-  const display = familia(t, titulos, FUENTE_TITULOS, RESPALDO_TITULOS);
-  const ui = familia(r, rotulos, FUENTE_ROTULOS, RESPALDO_ROTULOS);
-  if (display) v.push(['--font-display', display]);
-  if (ui) v.push(['--font-ui', ui]);
-  return v;
+  const display = useFamilia(d?.fuentes?.titulos, FUENTE_TITULOS, RESPALDO_TITULOS);
+  const ui = useFamilia(d?.fuentes?.rotulos, FUENTE_ROTULOS, RESPALDO_ROTULOS);
+  return conFamilia([['--font-display', display], ['--font-ui', ui]]);
+}
+
+/**
+ * Las fuentes de las ventanas (reparto y panel lateral): --v-font-titulos y
+ * --v-font-texto, con las de la sala detrás. Para <html> o una vista previa.
+ */
+export function useFuentesVentanas(d: DefinicionSkin | undefined): [string, string][] {
+  const titulos = useFamilia(d?.ventanas?.fuentes?.titulos, 'Skin Ventana Titulos', 'var(--font-display)');
+  const texto = useFamilia(d?.ventanas?.fuentes?.texto, 'Skin Ventana Texto', 'var(--font-ui)');
+  return conFamilia([['--v-font-titulos', titulos], ['--v-font-texto', texto]]);
 }
 
 /**
@@ -77,12 +92,15 @@ export function useAplicarSkin(skin: Skin | null): void {
   const d = skin?.definicion;
   const serie = useDeSerie();
   const fuentes = useFuentesSkin({ fuentes: { ...serie.fuentes, ...d?.fuentes } });
+  const fuentesVentanas = useFuentesVentanas(d);
   const velo = d?.fondo?.velo ?? serie.fondo?.velo;
 
   const variables: [string, string][] = [
     ...variablesDePaleta({ ...serie.paleta, ...d?.paleta }),
     ...variablesDePiezas(d),
     ...fuentes,
+    ...variablesDeVentanas(d),
+    ...fuentesVentanas,
     ...(velo !== undefined ? [['--sala-velo', String(velo)] as [string, string]] : []),
   ];
   // Con paleta propia, <html data-skin-paleta>: lo que aún lleva el latón escrito a mano
@@ -92,6 +110,14 @@ export function useAplicarSkin(skin: Skin | null): void {
     document.documentElement.toggleAttribute('data-skin-paleta', conPaleta);
     return () => document.documentElement.removeAttribute('data-skin-paleta');
   }, [conPaleta]);
+
+  // Las partes de las ventanas que cambia la skin (botc.css solo toca esas): data-v-reparto…
+  const partes = atributosDeVentanas(d).join(' ');
+  useEffect(() => {
+    const lista = partes ? partes.split(' ') : [];
+    for (const a of lista) document.documentElement.setAttribute(a, '');
+    return () => lista.forEach((a) => document.documentElement.removeAttribute(a));
+  }, [partes]);
 
   // Una clave con todo: el efecto solo se repite si algo cambia
   const clave = JSON.stringify(variables);

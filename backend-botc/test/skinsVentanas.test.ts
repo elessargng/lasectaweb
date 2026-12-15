@@ -66,6 +66,7 @@ describe('las ventanas de una skin', () => {
   it('el texto tiene que leerse sobre su fondo', () => {
     expect(error({ chat: { burbuja: { fondo: '#f4f1e4', texto: '#dddddd' } } })).toMatch(/burbujas no se lee bien/);
     expect(error({ reparto: { vivos: { fondo: '#e9e09a', texto: '#ffffff' } } })).toMatch(/vivos no se lee bien/);
+    expect(error({ marco: { fondo: '#15241a' }, reparto: { tipos: { demonios: { tinta: '#3f0f0c' } } } })).toMatch(/demonios no se lee bien/);
   });
 });
 

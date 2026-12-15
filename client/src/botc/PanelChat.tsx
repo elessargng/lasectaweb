@@ -17,6 +17,7 @@ import {
   privadosPropios,
   type MensajeChat,
 } from './chat';
+import IconoVentana from './skins/IconoVentana';
 import type { EstadoSala, Participante, ResultadoAccion } from './useSala';
 
 interface PanelChatProps {
@@ -131,7 +132,7 @@ const PanelChat = ({
 
   return (
     <section aria-labelledby="sala-chat-titulo" className="flex h-full w-full flex-col">
-      <h2 id="sala-chat-titulo" className="px-3 pt-3 rotulo">
+      <h2 id="sala-chat-titulo" className="sala-chat-titulo px-3 pt-3 rotulo">
         Mensajes
       </h2>
       <div className="flex min-h-0 flex-1 flex-col">
@@ -150,7 +151,7 @@ const PanelChat = ({
                 tabIndex={elegida ? 0 : -1}
                 onClick={() => onElegir(canal)}
                 onKeyDown={alTeclear}
-                className={`max-w-[10rem] truncate rounded-full border px-2.5 py-1 font-ui text-xs tracking-wide transition-colors motion-reduce:transition-none ${
+                className={`sala-chat-canal max-w-[10rem] truncate rounded-full border px-2.5 py-1 font-ui text-xs tracking-wide transition-colors motion-reduce:transition-none ${
                   elegida
                     ? 'border-gold/60 bg-theme-container font-semibold text-gold-bright'
                     : 'border-transparent text-on-surface-muted hover:border-gold/25 hover:text-on-surface'
@@ -174,23 +175,16 @@ const PanelChat = ({
               primera de cada tanda */}
           <ol
             ref={listaRef}
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background/70 px-3 py-2 text-[0.95rem]"
-            style={{
-              backgroundImage: 'radial-gradient(rgba(var(--gold-rgb),0.05) 1px, transparent 1px)',
-              backgroundSize: '14px 14px',
-            }}
+            className="sala-chat-lista flex min-h-0 flex-1 flex-col overflow-y-auto bg-background/70 px-3 py-2 text-[0.95rem]"
           >
             {delActual.length === 0 ? (
               // Vacía: como los demás paneles sin nada (el círculo es decoración: no se lee)
               <li className="m-auto flex flex-col items-center gap-3 px-4 py-6 text-center">
-                <span
-                  aria-hidden="true"
-                  className="sala-medallon-vacio"
-                >
-                  <MessagesSquare size={28} strokeWidth={1.25} />
+                <span aria-hidden="true" className="sala-medallon-vacio sala-chat-vacio-icono">
+                  <IconoVentana clave="chat-vacio" Respaldo={MessagesSquare} size={28} strokeWidth={1.25} />
                 </span>
-                <p className="font-display text-lg text-on-surface-bright">Todavía no hay mensajes</p>
-                <p className="max-w-[15rem] text-xs leading-relaxed text-on-surface-muted">
+                <p className="sala-chat-vacio-titulo font-display text-lg text-on-surface-bright">Todavía no hay mensajes</p>
+                <p className="sala-chat-vacio-texto max-w-[15rem] text-xs leading-relaxed text-on-surface-muted">
                   {susurros
                     ? 'Aquí aparecerá lo que los jugadores se escriban en privado.'
                     : actual === CANAL_GENERAL
@@ -213,7 +207,7 @@ const PanelChat = ({
                 return (
                   <li key={m.id} className={`flex ${propio ? 'justify-end' : 'justify-start'} ${junto ? 'mt-0.5' : 'mt-2'}`}>
                     <div
-                      className={`relative max-w-[85%] rounded-lg border px-2.5 pb-1 pt-1.5 shadow-[0_4px_10px_-4px_rgba(0,0,0,0.8)] ${
+                      className={`sala-chat-burbuja ${propio ? 'sala-chat-propia' : ''} relative max-w-[85%] rounded-lg border px-2.5 pb-1 pt-1.5 shadow-[0_4px_10px_-4px_rgba(0,0,0,0.8)] ${
                         propio
                           ? 'border-gold/25 bg-theme-container text-on-surface-bright'
                           : 'border-outline-ghost bg-surface-high text-on-surface'
@@ -223,12 +217,12 @@ const PanelChat = ({
                         // Piquito de la burbuja, hacia quien habla
                         <span
                           aria-hidden="true"
-                          className={`absolute -top-px h-2.5 w-2.5 ${propio ? '-right-2 bg-theme-container' : '-left-2 bg-surface-high'}`}
+                          className={`sala-chat-piquito absolute -top-px h-2.5 w-2.5 ${propio ? '-right-2 bg-theme-container' : '-left-2 bg-surface-high'}`}
                           style={{ clipPath: propio ? 'polygon(0 0, 100% 0, 0 100%)' : 'polygon(0 0, 100% 0, 100% 100%)' }}
                         />
                       )}
                       {conNombre ? (
-                        <p className="font-ui text-xs font-semibold tracking-wide" style={{ color: colorDeAutor(m.autor) }}>
+                        <p className="sala-chat-autor font-ui text-xs font-semibold tracking-wide" style={{ color: colorDeAutor(m.autor) }}>
                           {quien}
                         </p>
                       ) : (
@@ -240,7 +234,7 @@ const PanelChat = ({
                         {/* La hora, abajo a la derecha dentro de la burbuja */}
                         <time
                           dateTime={new Date(m.hora).toISOString()}
-                          className={`float-right ml-2 mt-1 translate-y-0.5 text-[0.65rem] ${propio ? 'text-grimorio-bright' : 'text-on-surface-muted'}`}
+                          className={`sala-chat-hora float-right ml-2 mt-1 translate-y-0.5 text-[0.65rem] ${propio ? 'text-grimorio-bright' : 'text-on-surface-muted'}`}
                         >
                           <span className="sr-only">, </span>
                           {hora(m.hora)}
@@ -257,7 +251,7 @@ const PanelChat = ({
               Los mensajes privados entre jugadores. Solo para leer: no se puede escribir aquí.
             </p>
           ) : (
-            <form onSubmit={enviar} className="flex flex-col gap-1 border-t border-gold/15 bg-surface p-2">
+            <form onSubmit={enviar} className="sala-chat-pie flex flex-col gap-1 border-t border-gold/15 bg-surface p-2">
               <label htmlFor="sala-chat-texto" className="sr-only">
                 Mensaje para {nombre(actual)}
               </label>
@@ -274,15 +268,15 @@ const PanelChat = ({
                   onChange={(e) => setTexto(e.target.value)}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? 'sala-chat-error' : undefined}
-                  className="campo min-w-0 flex-1 rounded-full! px-4! py-2!"
+                  className="sala-chat-entrada campo min-w-0 flex-1 rounded-full! px-4! py-2!"
                 />
                 <button
                   type="submit"
                   aria-label="Enviar"
                   aria-disabled={enviando || sinDestino}
-                  className={botonIcono}
+                  className={`${botonIcono} sala-chat-enviar`}
                 >
-                  <SendHorizontal size={18} />
+                  <IconoVentana clave="enviar" Respaldo={SendHorizontal} size={18} />
                 </button>
               </div>
               <div aria-live={ariaLive}>

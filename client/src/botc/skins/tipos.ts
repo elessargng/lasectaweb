@@ -80,6 +80,61 @@ export interface DefinicionSkin {
   manos?: Record<string, string>;
   /** El ambiente: el de siempre y, si los hay, el de día y el de noche (en su fase, sustituyen al de siempre). */
   sonidos?: { ambiente?: string; ambienteDia?: string; ambienteNoche?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
+  /** Las ventanas: el reparto de la partida y el panel lateral con el chat (ver ventanas.ts). */
+  ventanas?: VentanasSkin;
+}
+
+/** Un título de ventana: tamaño (px), color, sombra dura, giro (grados) y si va en mayúsculas. */
+export interface TextoVentana {
+  tamano?: number;
+  color?: string;
+  sombra?: string;
+  giro?: number;
+  mayusculas?: boolean;
+}
+/** Una pegatina: un rótulo sobre su color, algo girado. */
+export interface PegatinaVentana {
+  fondo?: string;
+  texto?: string;
+  giro?: number;
+}
+export interface BurbujaVentana {
+  fondo?: string;
+  texto?: string;
+  borde?: string;
+  radio?: number;
+  tamano?: number;
+}
+/** Los tipos del reparto, como los nombra la skin. */
+export const TIPOS_REPARTO_SKIN = ['aldeanos', 'forasteros', 'esbirros', 'demonios'] as const;
+export type TipoRepartoSkin = (typeof TIPOS_REPARTO_SKIN)[number];
+/** Las pestañas del panel lateral y el botón «Panel», con icono propio. */
+export const ICONOS_PANEL_SKIN = ['mensajes', 'conversaciones', 'npcs', 'faroles', 'skin', 'panel'] as const;
+
+/** Lo que cambia una skin en el reparto de la partida y en el panel lateral (todo opcional). */
+export interface VentanasSkin {
+  fuentes?: { titulos?: string; texto?: string };
+  marco?: { fondo?: string; imagen?: string; trama?: string; borde?: string; grosor?: number; radio?: number; sombra?: string; filo?: string };
+  reparto?: {
+    forma?: 'arco' | 'tarjeta';
+    titulo?: TextoVentana;
+    vivos?: PegatinaVentana;
+    numero?: { tamano?: number; color?: string };
+    tipos?: Partial<Record<TipoRepartoSkin, { color?: string; hondo?: string; tinta?: string; icono?: string }>>;
+  };
+  panel?: {
+    barra?: { fondo?: string; activa?: string; textoActiva?: string; texto?: string };
+    iconos?: Partial<Record<(typeof ICONOS_PANEL_SKIN)[number], string>>;
+    contador?: PegatinaVentana;
+  };
+  chat?: {
+    titulo?: TextoVentana;
+    canal?: PegatinaVentana;
+    vacio?: { icono?: string; estallido?: string; tamano?: number };
+    burbuja?: BurbujaVentana;
+    propia?: BurbujaVentana;
+    entrada?: { fondo?: string; borde?: string; enviar?: string; iconoEnviar?: string };
+  };
 }
 
 export interface Skin {

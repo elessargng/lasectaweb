@@ -115,6 +115,9 @@ function comprobarContrastes(v: VentanasSkinDto): void {
     [v.chat?.canal?.texto, v.chat?.canal?.fondo, 'El texto de la conversación elegida'],
     [v.chat?.burbuja?.texto, v.chat?.burbuja?.fondo, 'El texto de las burbujas'],
     [v.chat?.propia?.texto, v.chat?.propia?.fondo, 'El texto de las burbujas propias'],
+    [v.reparto?.titulo?.color, v.marco?.fondo, 'El título del reparto'],
+    [v.chat?.titulo?.color, v.marco?.fondo, 'El título del chat'],
+    ...TIPOS_REPARTO_SKIN.map((t): [string | undefined, string | undefined, string] => [v.reparto?.tipos?.[t]?.tinta, v.marco?.fondo, `El nombre de los ${t}`]),
   ];
   for (const [texto, fondo, que] of pares) exigirContraste(texto, fondo, que);
 }
