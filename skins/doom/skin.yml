@@ -101,7 +101,7 @@ ventanas:
       texto: "#101810"
       giro: 1
     numero:
-      tamano: 40
+      tamano: 34
       color: "#f4f1e4"
     tipos:
       aldeanos:
