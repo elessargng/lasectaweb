@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { leerConfigAuth } from '@lasecta/backend-comun/config/auth';
 import { createServer, type Server as HttpServer } from 'http';
 import type { AddressInfo } from 'net';
 import { io as conectar, type Socket } from 'socket.io-client';
@@ -155,7 +156,7 @@ export class Arnes {
    */
   async entrar(nombre: string, { cuenta, sala = SALA_DE_PRUEBA }: { cuenta?: string; sala?: string } = {}): Promise<Cliente> {
     const antes = this.recuento(sala);
-    const token = cuenta ? jwt.sign({ id: cuenta, username: nombre }, process.env.JWT_SECRET || 'secret') : undefined;
+    const token = cuenta ? jwt.sign({ id: cuenta, username: nombre }, leerConfigAuth().secreto) : undefined;
     const socket = this.conectar({ nombre, clienteId: `cliente-${nombre}`, ...(token ? { token } : {}) }, sala);
     const cliente = new Cliente(nombre, socket, sala);
     await cliente.esperarMasDe(0);
