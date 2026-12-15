@@ -79,3 +79,93 @@ manos:
   puno: manos/puno.webp
 sonidos:
   gong: sonidos/gong.mp3
+ventanas:
+  marco:
+    fondo: "#15241a"
+    trama: "#b8e6b4"
+    borde: "#050a06"
+    grosor: 4
+    radio: 6
+    sombra: "#050a06"
+    filo: "#5fae6e"
+  reparto:
+    forma: tarjeta
+    titulo:
+      tamano: 26
+      color: "#e6f7e2"
+      sombra: "#2f6b3c"
+      giro: -1.5
+      mayusculas: true
+    vivos:
+      fondo: "#e9e09a"
+      texto: "#101810"
+      giro: 1
+    numero:
+      tamano: 40
+      color: "#f4f1e4"
+    tipos:
+      aldeanos:
+        color: "#2f6fb3"
+        hondo: "#10294a"
+        tinta: "#9cc8f2"
+        icono: ventanas/iconos/aldeanos.svg
+      forasteros:
+        color: "#2f8f86"
+        hondo: "#0f3330"
+        tinta: "#8fd9cf"
+        icono: ventanas/iconos/forasteros.svg
+      esbirros:
+        color: "#b0352d"
+        hondo: "#3f0f0c"
+        tinta: "#f2a39b"
+        icono: ventanas/iconos/esbirros.svg
+      demonios:
+        color: "#7e1414"
+        hondo: "#240505"
+        tinta: "#ef8e8e"
+        icono: ventanas/iconos/demonios.svg
+  panel:
+    barra:
+      fondo: "#0e1a12"
+      activa: "#5fae6e"
+      textoActiva: "#0b130d"
+      texto: "#b8e6b4"
+    iconos:
+      mensajes: ventanas/iconos/mensajes.svg
+      conversaciones: ventanas/iconos/conversaciones.svg
+      npcs: ventanas/iconos/npcs.svg
+      faroles: ventanas/iconos/faroles.svg
+      skin: ventanas/iconos/skin.svg
+      panel: ventanas/iconos/panel.svg
+    contador:
+      fondo: "#e9e09a"
+      texto: "#101810"
+  chat:
+    titulo:
+      tamano: 22
+      color: "#e6f7e2"
+      sombra: "#2f6b3c"
+      giro: -1
+      mayusculas: true
+    canal:
+      fondo: "#5fae6e"
+      texto: "#0b130d"
+      giro: -1
+    vacio:
+      icono: ventanas/iconos/chat-vacio.svg
+      estallido: "#e9e09a"
+      tamano: 24
+    burbuja:
+      fondo: "#f4f1e4"
+      texto: "#101810"
+      borde: "#050a06"
+      radio: 14
+      tamano: 15
+    propia:
+      fondo: "#5fae6e"
+      texto: "#0b130d"
+    entrada:
+      fondo: "#0b130d"
+      borde: "#2f6b3c"
+      enviar: "#5fae6e"
+      iconoEnviar: ventanas/iconos/enviar.svg
