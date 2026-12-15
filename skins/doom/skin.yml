@@ -80,6 +80,10 @@ manos:
 sonidos:
   gong: sonidos/gong.mp3
 ventanas:
+  # Bangers y Oswald (Google Fonts, licencia SIL OFL 1.1: ver ventanas/fuentes/OFL-*.txt)
+  fuentes:
+    titulos: ventanas/fuentes/titulos.woff2
+    texto: ventanas/fuentes/texto.woff2
   marco:
     fondo: "#15241a"
     trama: "#b8e6b4"
