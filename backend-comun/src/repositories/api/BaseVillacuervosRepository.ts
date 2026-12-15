@@ -2,6 +2,7 @@ import type { RolVillacuervosDto } from '../../dto/villacuervos/RolVillacuervosD
 import type { JinxVillacuervosDto } from '../../dto/villacuervos/JinxVillacuervosDto';
 import type { PaqueteVillacuervosDto } from '../../dto/villacuervos/PaqueteVillacuervosDto';
 import type { TraduccionVillacuervosDto } from '../../dto/villacuervos/TraduccionVillacuervosDto';
+import { leerConfigVillacuervos, type ConfigVillacuervos } from '../../config/villacuervos';
 
 interface CacheEntry<T> {
   data: T;
@@ -17,27 +18,32 @@ const cacheCompartida = new Map<string, CacheEntry<unknown>>();
  * descargas de imágenes. Cada repositorio pide lo suyo.
  */
 export abstract class BaseVillacuervosRepository {
-  protected readonly baseUrl = 'https://villacuervos.es/api/public';
+  protected readonly baseUrl: string;
+  /** La key para lo que la pide (publicar partidas); vacía si no está configurada. */
+  protected readonly apiToken: string;
   private readonly cacheTTL = 24 * 60 * 60 * 1000; // 24 hours in ms
 
-  protected get apiToken(): string {
-    return process.env.VILLACUERVOS_API_TOKEN || '';
+  constructor(config: ConfigVillacuervos = leerConfigVillacuervos()) {
+    this.baseUrl = config.url;
+    this.apiToken = config.token;
   }
 
   protected async getCachedOrFetch<T>(key: string, fetchFn: () => Promise<T>): Promise<T> {
-    const cached = cacheCompartida.get(key) as CacheEntry<T> | undefined;
-    const now = Date.now();
-    if (cached && cached.expiry > now) {
-      console.log(`[VillacuervosRepository] Cache HIT para: ${key}`);
-      return cached.data;
-    }
+    const cached = this.enCache<T>(key);
+    if (cached) return cached.data;
     console.log(`[VillacuervosRepository] Cache MISS para: ${key}. Consultando API externa.`);
+    const expiry = Date.now() + this.cacheTTL;
     const data = await fetchFn();
-    cacheCompartida.set(key, {
-      data,
-      expiry: now + this.cacheTTL
-    });
+    cacheCompartida.set(key, { data, expiry });
     return data;
+  }
+
+  /** Lo que hay en la caché con esa clave, si no ha caducado. */
+  private enCache<T>(key: string): CacheEntry<T> | null {
+    const cached = cacheCompartida.get(key) as CacheEntry<T> | undefined;
+    if (!cached || cached.expiry <= Date.now()) return null;
+    console.log(`[VillacuervosRepository] Cache HIT para: ${key}`);
+    return cached;
   }
 
   /** Un GET de la API pública (sin key): su JSON, o `error` con el motivo si no responde bien. */
@@ -57,15 +63,10 @@ export abstract class BaseVillacuervosRepository {
    * imágenes y de un tamaño razonable.
    */
   protected async descargarImagen(url: string): Promise<Buffer | null> {
-    if (new URL(url).hostname !== new URL(this.baseUrl).hostname) {
-      throw new Error(`Imagen fuera de Villacuervos: ${url}`);
-    }
+    if (new URL(url).hostname !== new URL(this.baseUrl).hostname) throw new Error(`Imagen fuera de Villacuervos: ${url}`);
     const response = await fetch(url);
     if (response.status === 404) return null;
-    const tipo = response.headers.get('content-type') || '';
-    if (!response.ok || !tipo.startsWith('image/')) {
-      throw new Error(`Failed to fetch image from Villacuervos (${response.status} ${tipo}): ${url}`);
-    }
+    comprobarImagen(response, url);
     const datos = Buffer.from(await response.arrayBuffer());
     if (datos.length > 2 * 1024 * 1024) throw new Error(`Image too large: ${url}`);
     return datos;
@@ -92,5 +93,13 @@ export abstract class BaseVillacuervosRepository {
     url.searchParams.append('genre', genre);
     url.searchParams.append('marked_genres', markedGenres.toString());
     return this.leer(url.toString(), `Failed to fetch translations for pack '${slug}' from Villacuervos`);
+  }
+}
+
+/** Que la respuesta sea una imagen (si no, el error con el estado y el tipo que ha llegado). */
+function comprobarImagen(response: Response, url: string): void {
+  const tipo = response.headers.get('content-type') || '';
+  if (!response.ok || !tipo.startsWith('image/')) {
+    throw new Error(`Failed to fetch image from Villacuervos (${response.status} ${tipo}): ${url}`);
   }
 }

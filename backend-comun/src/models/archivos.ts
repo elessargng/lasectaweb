@@ -21,23 +21,29 @@ export const TIPO_DE_FORMATO: Record<FormatoArchivo, 'imagen' | 'video' | 'audio
   otf: 'fuente',
 };
 
+/** Si los primeros bytes son esos. */
+const empiezaPor = (datos: Buffer, bytes: number[]) => datos.length > 4 && datos.subarray(0, 4).equals(Buffer.from(bytes));
+const cabecera = (datos: Buffer, texto: string) => datos.length > 4 && datos.toString('ascii', 0, 4) === texto;
+
+/** Cómo se reconoce por sus primeros bytes cada formato que no es una imagen (en este orden). */
+const FIRMAS: [FormatoArchivo, (datos: Buffer) => boolean][] = [
+  // MP4 (y MOV, M4V): una caja «ftyp» al principio
+  ['mp4', (datos) => datos.length > 12 && datos.toString('ascii', 4, 8) === 'ftyp'],
+  // WebM (Matroska): la cabecera EBML
+  ['webm', (datos) => empiezaPor(datos, [0x1a, 0x45, 0xdf, 0xa3])],
+  ['ogg', (datos) => cabecera(datos, 'OggS')],
+  ['woff2', (datos) => cabecera(datos, 'wOF2')],
+  // TrueType (versión 1.0, o «true» en las de Apple) y OpenType con contornos CFF
+  ['ttf', (datos) => empiezaPor(datos, [0, 1, 0, 0]) || cabecera(datos, 'true')],
+  ['otf', (datos) => cabecera(datos, 'OTTO')],
+  // MP3: con etiqueta ID3 o empezando por una trama (11 bits a 1)
+  ['mp3', (datos) => datos.length > 3 && datos.toString('latin1', 0, 3) === 'ID3'],
+  ['mp3', (datos) => datos.length > 2 && datos[0] === 0xff && (datos[1] & 0xe0) === 0xe0],
+];
+
 /** El formato de un archivo por sus primeros bytes, o null si no es ninguno de los conocidos. */
 export function formatoDeArchivo(datos: Buffer): FormatoArchivo | null {
-  const imagen = formatoDeImagen(datos);
-  if (imagen) return imagen;
-  // MP4 (y MOV, M4V): una caja «ftyp» al principio
-  if (datos.length > 12 && datos.toString('ascii', 4, 8) === 'ftyp') return 'mp4';
-  // WebM (Matroska): la cabecera EBML
-  if (datos.length > 4 && datos.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return 'webm';
-  if (datos.length > 4 && datos.toString('ascii', 0, 4) === 'OggS') return 'ogg';
-  if (datos.length > 4 && datos.toString('ascii', 0, 4) === 'wOF2') return 'woff2';
-  // TrueType (versión 1.0, o «true» en las de Apple) y OpenType con contornos CFF
-  if (datos.length > 4 && (datos.subarray(0, 4).equals(Buffer.from([0, 1, 0, 0])) || datos.toString('ascii', 0, 4) === 'true')) return 'ttf';
-  if (datos.length > 4 && datos.toString('ascii', 0, 4) === 'OTTO') return 'otf';
-  // MP3: con etiqueta ID3 o empezando por una trama (11 bits a 1)
-  if (datos.length > 3 && datos.toString('latin1', 0, 3) === 'ID3') return 'mp3';
-  if (datos.length > 2 && datos[0] === 0xff && (datos[1] & 0xe0) === 0xe0) return 'mp3';
-  return null;
+  return formatoDeImagen(datos) ?? FIRMAS.find(([, es]) => es(datos))?.[0] ?? null;
 }
 
 /** Qué archivos se admiten para algo: el tamaño máximo de cada formato, y qué se dice si no vale. */

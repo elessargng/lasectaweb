@@ -1,4 +1,5 @@
 import type { Database } from 'sqlite';
+import { enTransaccion } from './transaccion';
 
 /**
  * Cómo se aplican las migraciones de cada servidor: cada una una sola vez (se
@@ -26,15 +27,14 @@ export async function migracionAplicada(db: Database, name: string): Promise<boo
 export async function aplicarMigracion(db: Database, name: string, migrationFn: (db: Database) => Promise<void>): Promise<void> {
   if (await migracionAplicada(db, name)) return;
   console.log(`[MIGRATION] Aplicando migración: ${name}`);
-  await db.exec('BEGIN TRANSACTION;');
-  try {
+  await enTransaccion(db, async () => {
     await migrationFn(db);
     await db.run('INSERT INTO schema_migrations (name) VALUES (?)', [name]);
-    await db.exec('COMMIT;');
-    console.log(`[MIGRATION] Migración ${name} aplicada con éxito.`);
-  } catch (err) {
-    await db.exec('ROLLBACK;');
-    console.error(`[MIGRATION ERROR] Error aplicando migración ${name}. Se realizó ROLLBACK.`, err);
-    throw err;
-  }
+  }).catch((err) => falloDeMigracion(name, err));
+  console.log(`[MIGRATION] Migración ${name} aplicada con éxito.`);
+}
+
+function falloDeMigracion(name: string, err: unknown): never {
+  console.error(`[MIGRATION ERROR] Error aplicando migración ${name}. Se realizó ROLLBACK.`, err);
+  throw err;
 }

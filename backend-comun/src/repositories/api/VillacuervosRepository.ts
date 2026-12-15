@@ -40,58 +40,30 @@ export class VillacuervosRepository extends BaseVillacuervosRepository implement
   // --- Endpoints con Token de API ( plays ) ---
 
   async getPendingPlays(cultSlug: string): Promise<PartidaPublicadaVillacuervosDto[]> {
-    if (!this.apiToken) {
-      throw new Error('VILLACUERVOS_API_TOKEN no configurado en el servidor.');
-    }
-    const response = await fetch(`${this.baseUrl}/plays/cult/${encodeURIComponent(cultSlug)}/pending/`, {
-      headers: {
-        accept: 'application/json',
-        'X-Api-Key': this.apiToken
-      }
-    });
-    if (!response.ok) {
-      throw new Error(`Failed to fetch pending plays for cult '${cultSlug}' from Villacuervos: ${response.statusText}`);
-    }
-    return await response.json() as PartidaPublicadaVillacuervosDto[];
+    const error = `Failed to fetch pending plays for cult '${cultSlug}' from Villacuervos`;
+    return this.conKey(`/plays/cult/${encodeURIComponent(cultSlug)}/pending/`, error);
   }
 
   async createPlay(cultSlug: string, playData: NuevaPartidaPublicadaVillacuervosDto): Promise<PartidaPublicadaVillacuervosDto> {
-    if (!this.apiToken) {
-      throw new Error('VILLACUERVOS_API_TOKEN no configurado en el servidor.');
-    }
-    const response = await fetch(`${this.baseUrl}/plays/cult/${encodeURIComponent(cultSlug)}/`, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Api-Key': this.apiToken
-      },
-      body: JSON.stringify(playData)
-    });
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Failed to create play in Villacuervos: ${response.statusText}. Detalle: ${errText}`);
-    }
-    return await response.json() as PartidaPublicadaVillacuervosDto;
+    return this.conKey(`/plays/cult/${encodeURIComponent(cultSlug)}/`, 'Failed to create play in Villacuervos', enviar('POST', playData));
   }
 
   async updatePlay(playSlug: string, playData: CambiosPartidaVillacuervosDto): Promise<PartidaPublicadaVillacuervosDto> {
-    if (!this.apiToken) {
-      throw new Error('VILLACUERVOS_API_TOKEN no configurado en el servidor.');
-    }
-    const response = await fetch(`${this.baseUrl}/plays/${encodeURIComponent(playSlug)}/`, {
-      method: 'PATCH',
-      headers: {
-        accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Api-Key': this.apiToken
-      },
-      body: JSON.stringify(playData)
-    });
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Failed to update play '${playSlug}' in Villacuervos: ${response.statusText}. Detalle: ${errText}`);
-    }
-    return await response.json() as PartidaPublicadaVillacuervosDto;
+    const error = `Failed to update play '${playSlug}' in Villacuervos`;
+    return this.conKey(`/plays/${encodeURIComponent(playSlug)}/`, error, enviar('PATCH', playData));
   }
+
+  /** Una petición con la key de la API: su JSON, o `error` con el motivo y lo que haya contestado. */
+  private async conKey<T>(ruta: string, error: string, peticion: RequestInit = {}): Promise<T> {
+    if (!this.apiToken) throw new Error('VILLACUERVOS_API_TOKEN no configurado en el servidor.');
+    const headers = { accept: 'application/json', 'X-Api-Key': this.apiToken, ...(peticion.headers as Record<string, string>) };
+    const response = await fetch(`${this.baseUrl}${ruta}`, { ...peticion, headers });
+    if (!response.ok) throw new Error(`${error}: ${response.statusText}. Detalle: ${await response.text()}`);
+    return (await response.json()) as T;
+  }
+}
+
+/** Una petición que manda esos datos en JSON. */
+function enviar(method: 'POST' | 'PATCH', datos: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) };
 }

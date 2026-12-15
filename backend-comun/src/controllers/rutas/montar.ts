@@ -26,22 +26,30 @@ export interface OpcionesMontar {
   subir?: (campo: string) => RequestHandler;
 }
 
-/** Lo que va antes del manejador: la sesión, el rol y el archivo que se sube. */
+/**
+ * Lo que va antes del manejador: la sesión, el rol y el archivo que se sube. Los
+ * controladores reciben AuthRequest (con el usuario del token), que Express no conoce.
+ */
 function intermediarios(r: DefinicionRuta, { buscarRoles, subir }: OpcionesMontar): RequestHandler[] {
-  // Los controladores reciben AuthRequest (con el usuario del token), que Express no conoce
-  const lista: unknown[] = [];
-  if (r.sesion === 'obligatoria') lista.push(authenticateJWT);
-  if (r.sesion === 'opcional') lista.push(optionalAuthenticateJWT);
-  if (r.rol) {
-    if (r.sesion !== 'obligatoria') throw new Error(`${r.ruta}: el rol pide sesión obligatoria`);
-    if (!buscarRoles) throw new Error(`${r.ruta}: pide un rol, y no se ha dicho de dónde salen los roles`);
-    lista.push(exigirRol(r.rol, buscarRoles));
-  }
-  if (r.archivo) {
-    if (!subir) throw new Error(`${r.ruta}: sube un archivo, y no se ha dicho cómo se reciben`);
-    lista.push(subir(r.archivo));
-  }
-  return lista as RequestHandler[];
+  return [...sesionDe(r), ...rolDe(r, buscarRoles), ...archivoDe(r, subir)] as RequestHandler[];
+}
+
+function sesionDe(r: DefinicionRuta): unknown[] {
+  if (r.sesion === 'obligatoria') return [authenticateJWT];
+  return r.sesion === 'opcional' ? [optionalAuthenticateJWT] : [];
+}
+
+function rolDe(r: DefinicionRuta, buscarRoles?: BuscarRoles): unknown[] {
+  if (!r.rol) return [];
+  if (r.sesion !== 'obligatoria') throw new Error(`${r.ruta}: el rol pide sesión obligatoria`);
+  if (!buscarRoles) throw new Error(`${r.ruta}: pide un rol, y no se ha dicho de dónde salen los roles`);
+  return [exigirRol(r.rol, buscarRoles)];
+}
+
+function archivoDe(r: DefinicionRuta, subir?: (campo: string) => RequestHandler): unknown[] {
+  if (!r.archivo) return [];
+  if (!subir) throw new Error(`${r.ruta}: sube un archivo, y no se ha dicho cómo se reciben`);
+  return [subir(r.archivo)];
 }
 
 /**
@@ -50,19 +58,34 @@ function intermediarios(r: DefinicionRuta, { buscarRoles, subir }: OpcionesMonta
  * reciben con `subir`.
  */
 export function montar(controladores: object[], opciones: OpcionesMontar = {}): Router {
+  comprobarPrefijos(controladores);
   const router = Router();
-  const prefijos = new Set<string>();
   for (const controlador of controladores) {
     const { prefijo, rutas } = definicionDe(controlador);
-    if (prefijos.has(prefijo)) throw new Error(`Dos controladores con el prefijo ${prefijo}: un prefijo, un controlador`);
-    prefijos.add(prefijo);
-    const suyas = Router();
-    for (const r of rutas.sort(antesQue)) {
-      const manejador = (controlador as Record<string, unknown>)[r.manejador];
-      if (typeof manejador !== 'function') throw new Error(`${controlador.constructor.name}.${r.manejador} no es una función`);
-      suyas[r.metodo](r.ruta, ...intermediarios(r, opciones), manejador as RequestHandler);
-    }
-    router.use(prefijo, suyas);
+    router.use(prefijo, rutasDe(controlador, rutas, opciones));
   }
   return router;
+}
+
+/** Un prefijo, un controlador. */
+function comprobarPrefijos(controladores: object[]): void {
+  const prefijos = controladores.map((controlador) => definicionDe(controlador).prefijo);
+  const repetido = prefijos.find((prefijo, i) => prefijos.indexOf(prefijo) !== i);
+  if (repetido) throw new Error(`Dos controladores con el prefijo ${repetido}: un prefijo, un controlador`);
+}
+
+/** Las rutas de un controlador (las fijas antes que las de parámetros), con sus intermediarios. */
+function rutasDe(controlador: object, rutas: DefinicionRuta[], opciones: OpcionesMontar): Router {
+  const suyas = Router();
+  for (const r of rutas.sort(antesQue)) {
+    const manejador = manejadorDe(controlador, r);
+    suyas[r.metodo](r.ruta, ...intermediarios(r, opciones), manejador);
+  }
+  return suyas;
+}
+
+function manejadorDe(controlador: object, r: DefinicionRuta): RequestHandler {
+  const manejador = (controlador as Record<string, unknown>)[r.manejador];
+  if (typeof manejador !== 'function') throw new Error(`${controlador.constructor.name}.${r.manejador} no es una función`);
+  return manejador as RequestHandler;
 }

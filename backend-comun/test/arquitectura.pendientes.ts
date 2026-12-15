@@ -5,21 +5,9 @@
  */
 export const PENDIENTES = {
   /** Funciones de más de 10 líneas, por archivo (las justificadas van en JUSTIFICADAS). */
-  funcionesLargas: {
-    'config/TareaProgramada.ts': ['TareaProgramada.iniciar'],
-    'config/logAFichero.ts': ['ficheroDeHoy'],
-    'controllers/middlewares/auth.ts': ['(anónima)', 'authenticateJWT', 'optionalAuthenticateJWT', 'usuarioDelToken'],
-    'controllers/middlewares/roles.ts': ['(anónima)', 'exigirRol'],
-    'controllers/rutas/montar.ts': ['intermediarios', 'montar'],
-    'controllers/rutas/openapi.ts': ['documentoOpenApi', 'operacion'],
-    'database/sqlite/SqliteConexionBD.ts': ['SqliteConexionBD.copiaDeSeguridad', 'SqliteConexionBD.transaccion'],
-    'database/sqlite/migraciones.ts': ['aplicarMigracion'],
-    'models/archivos.ts': ['formatoDeArchivo'],
-    'repositories/api/BaseVillacuervosRepository.ts': ['BaseVillacuervosRepository.descargarImagen', 'BaseVillacuervosRepository.getCachedOrFetch'],
-    'repositories/api/VillacuervosRepository.ts': ['VillacuervosRepository.createPlay', 'VillacuervosRepository.getPendingPlays', 'VillacuervosRepository.updatePlay'],
-  } as Record<string, string[]>,
+  funcionesLargas: {} as Record<string, string[]>,
   /** Repositorios y modelos que leen el entorno (process.env) en lugar de recibir su configuración. */
-  leenElEntorno: ['repositories/api/BaseVillacuervosRepository.ts'],
+  leenElEntorno: [] as string[],
 };
 
 /**
