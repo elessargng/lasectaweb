@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { leerConfigAuth } from './auth';
 
 /**
  * Carga el .env antes que nada (se importa lo primero en index.ts): lo leen la
@@ -22,3 +23,6 @@ if (encontrado) {
   dotenv.config();
   console.log('[ENV] Cargando entorno con configuración por defecto.');
 }
+
+// Sin JWT_SECRET el servidor no arranca (ver leerConfigAuth)
+leerConfigAuth();
