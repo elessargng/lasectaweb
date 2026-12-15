@@ -1,24 +1,24 @@
-import type { CarpetaSkinDto } from '../../../dto/skins/CarpetaSkinDto';
+import type { DatosSkinDto } from '../../../dto/skins/DatosSkinDto';
+import type { SkinGuardadaDto } from '../../../dto/skins/SkinGuardadaDto';
 
 /**
- * Las carpetas de las skins de la sala de juego: las del repositorio (solo se leen) y
- * las del gestor (se leen y se escriben). Cada una, un skin.yml y sus archivos; las
- * rutas de los archivos son relativas a su carpeta (con «/»).
+ * Las skins de la sala de juego: las que vienen con el código (solo se leen) y las del
+ * gestor (se leen y se escriben). Las rutas de sus archivos son relativas a cada skin (con «/»).
  */
 export interface ISkinRepository {
   /** Todas, de los dos sitios. */
-  listar(): Promise<CarpetaSkinDto[]>;
+  listar(): Promise<SkinGuardadaDto[]>;
   /** null si no existe. */
-  leer(id: string): Promise<CarpetaSkinDto | null>;
-  /** Escribe el skin.yml de una del gestor (crea su carpeta si no existe). */
-  guardarYml(id: string, texto: string): Promise<void>;
-  /** Guarda un archivo en la carpeta de una del gestor. */
-  guardarArchivo(id: string, ruta: string, datos: Buffer): Promise<void>;
+  leer(id: string): Promise<SkinGuardadaDto | null>;
+  /** Guarda lo que guarda una del gestor (la crea si no existe). */
+  guardar(id: string, datos: DatosSkinDto): Promise<void>;
+  /** Guarda un archivo subido para una del gestor, aparte hasta que se guarde la skin: su ruta. */
+  subir(id: string, datos: Buffer, extension: string): Promise<string>;
   /** Cambia de nombre (o de carpeta) un archivo de una del gestor. */
   moverArchivo(id: string, de: string, a: string): Promise<void>;
-  /** Borra un archivo (o una carpeta entera) de una del gestor. */
+  /** Borra un archivo de una del gestor. */
   borrarArchivo(id: string, ruta: string): Promise<void>;
-  /** Copia la carpeta entera de una (de cualquiera de los dos sitios) a una nueva del gestor. */
+  /** Copia una entera (de cualquiera de los dos sitios, sin lo subido aparte) a una nueva del gestor. */
   copiar(origen: string, destino: string): Promise<void>;
   /** Borra una del gestor. false si no existía. */
   borrar(id: string): Promise<boolean>;

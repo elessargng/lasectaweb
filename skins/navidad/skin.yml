@@ -1,5 +1,5 @@
-# La skin: lo que se configura como texto. Los archivos van en esta carpeta con su nombre fijo
-# (ver PIEZAS en backend-botc/src/models/skins/skins.ts) y no hace falta nombrarlos aquí.
+# Lo que guarda la skin. Las rutas de sus archivos son relativas a esta carpeta.
+# Lo que no dice, lo hereda (de «hereda» o, sin él, de la de serie: skins/default).
 # Lo escribe también el gestor de skins.
 nombre: Navidad
 publicada: true
@@ -22,6 +22,9 @@ paleta:
   grimorioClaro: "#c4495c"
   grimorioHondo: "#2b080f"
 fondo:
+  url: fondo.mp4
+  tipo: video
+  poster: fondo-poster.webp
   velo: 0.15
 efectos:
   - efecto: nieve
@@ -34,9 +37,34 @@ efectos:
     intensidad: 0.3
     cuando: noche
 sinCielo: true
+ficha:
+  anverso: ficha/anverso.webp
+  reverso: ficha/reverso.webp
+  reversoMuerta: ficha/reverso-muerta.webp
 camara:
   aro: "#c28e00"
 plaza:
+  sillas:
+    arriba: sillas/arriba.jpg
+    arriba-izquierda: sillas/arriba-izquierda.jpg
+    izquierda: sillas/izquierda.jpg
+    abajo-izquierda: sillas/abajo-izquierda.jpg
+    abajo: sillas/abajo.jpg
+  ciudad:
+    ciudad-dia: ciudad/ciudad-dia.webp
+    ciudad-noche: ciudad/ciudad-noche.webp
+    luces-reloj: ciudad/luces-reloj.webp
+    luces-farol: ciudad/luces-farol.webp
+    luces-v1: ciudad/luces-v1.webp
+    luces-v2: ciudad/luces-v2.webp
+    luces-v3: ciudad/luces-v3.webp
   audiodescripcion:
     anochecer: "En la plaza, anochece sobre el pueblo nevado: el cielo se tiñe de ocaso y oscurece, se encienden la esfera del reloj de la torre, la estrella del abeto, el farol, las bombillas del árbol y las ventanas, salen la luna y las estrellas, y cruzan unos cuervos."
     amanecer: "En la plaza, amanece sobre el pueblo nevado: un destello, el sol asoma por el este y sube, el cielo se aclara, se apagan las luces del abeto y de las casas, brilla la nieve de los tejados, pasan las nubes y cruzan unas golondrinas."
+manos:
+  palma: manos/palma.webp
+  tijera: manos/tijera.webp
+  puno: manos/puno.webp
+sonidos:
+  ambienteDia: sonidos/ambiente-dia.mp3
+  ambienteNoche: sonidos/ambiente-noche.mp3

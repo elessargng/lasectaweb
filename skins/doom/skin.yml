@@ -1,5 +1,5 @@
-# La skin: lo que se configura como texto. Los archivos van en esta carpeta con su nombre fijo
-# (ver PIEZAS en backend-botc/src/models/skins/skins.ts) y no hace falta nombrarlos aquí.
+# Lo que guarda la skin. Las rutas de sus archivos son relativas a esta carpeta.
+# Lo que no dice, lo hereda (de «hereda» o, sin él, de la de serie: skins/default).
 # Lo escribe también el gestor de skins.
 nombre: Doom
 descripcion: Negro y verde
@@ -22,6 +22,9 @@ paleta:
 fuentes:
   titulos: Cinzel
 fondo:
+  url: fondo.mp4
+  tipo: video
+  poster: fondo-poster.webp
   velo: 0.2
 efectos:
   - efecto: polvoDoom
@@ -41,14 +44,38 @@ resplandor:
   color: "#1f8a3f"
   intensidad: 0.35
   latido: true
+ficha:
+  anverso: ficha/anverso.png
+  reverso: ficha/reverso.png
+  reversoMuerta: ficha/reverso-muerta.webp
 camara:
   borde: "#2ee86b"
   aro: "#2ee86b"
 plaza:
   halo: "#2ee86b"
+  sillas:
+    arriba: sillas/arriba.jpg
+    arriba-izquierda: sillas/arriba-izquierda.jpg
+    izquierda: sillas/izquierda.jpg
+    abajo-izquierda: sillas/abajo-izquierda.jpg
+    abajo: sillas/abajo.jpg
+  ciudad:
+    ciudad-dia: ciudad/ciudad-dia.webp
+    ciudad-noche: ciudad/ciudad-noche.webp
+    luces-reloj: ciudad/luces-reloj.webp
+    luces-farol: ciudad/luces-farol.webp
+    luces-v1: ciudad/luces-v1.webp
+    luces-v2: ciudad/luces-v2.webp
+    luces-v3: ciudad/luces-v3.webp
   audiodescripcion:
     anochecer: "En la plaza, anochece sobre la ciudad: el cielo se tiñe de ocaso y oscurece, se ilumina la «A» de la torre de los Vengadores, parpadean las balizas rojas de las azoteas y se encienden las ventanas de los rascacielos, salen la luna y las estrellas, y cruzan unos cuervos."
     amanecer: "En la plaza, amanece sobre la ciudad: un destello, el sol asoma por el este y sube, el cielo se aclara, se apagan la «A» de la torre y las ventanas, los rascacielos se iluminan, pasan las nubes y cruzan unas golondrinas."
 vela:
   cera: "#0d2a16"
   llama: "#2ee86b"
+manos:
+  palma: manos/palma.webp
+  tijera: manos/tijera.webp
+  puno: manos/puno.webp
+sonidos:
+  gong: sonidos/gong.mp3

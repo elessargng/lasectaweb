@@ -1,11 +1,38 @@
 # La skin de serie: el aspecto de siempre de la sala. Todas las skins heredan de ella
 # (directamente o a través de otra) y solo cambian lo suyo. No se cambia desde el
-# gestor: se clona o se versiona.
+# gestor: se clona o se versiona. Las rutas de sus archivos son relativas a esta carpeta.
 #
-# Sus archivos van en esta carpeta con su nombre fijo (ver PIEZAS en
-# backend-botc/src/models/skins/skins.ts): las fichas (ficha/), la ciudad del centro
-# de la plaza (ciudad/) y los sonidos de la partida (sonidos/). La mano levantada, la
-# silla de los asientos libres y el fondo no están aquí: los elige cada jugador en
-# Preferencias, y una skin que los ponga los impone a todos.
+# La mano levantada, la silla de los asientos libres y el fondo no están aquí: los elige
+# cada jugador en Preferencias, y una skin que los ponga los impone a todos.
 nombre: La Secta
 descripcion: El aspecto de siempre de la sala.
+publicada: false
+ficha:
+  anverso: ficha/anverso.webp
+  reverso: ficha/reverso.webp
+  reversoMuerta: ficha/reverso-muerta.webp
+  sudario: ficha/sudario.webp
+plaza:
+  ciudad:
+    cielo-dia: ciudad/cielo-dia.webp
+    cielo-ocaso: ciudad/cielo-ocaso.webp
+    cielo-noche: ciudad/cielo-noche.webp
+    ciudad-dia: ciudad/ciudad-dia.webp
+    ciudad-noche: ciudad/ciudad-noche.webp
+    luces-reloj: ciudad/luces-reloj.webp
+    luces-farol: ciudad/luces-farol.webp
+    luces-v1: ciudad/luces-v1.webp
+    luces-v2: ciudad/luces-v2.webp
+    luces-v3: ciudad/luces-v3.webp
+    sol: ciudad/sol.webp
+    luna: ciudad/luna.webp
+    nube-1: ciudad/nube-1.webp
+    nube-2: ciudad/nube-2.webp
+    nube-3: ciudad/nube-3.webp
+    cuervo: ciudad/cuervo.webp
+    golondrina: ciudad/golondrina.webp
+sonidos:
+  gong: sonidos/gong.mp3
+  voto: sonidos/voto.mp3
+  sinVoto: sonidos/sin-voto.mp3
+  cuentaAtras: sonidos/cuenta-atras.mp3

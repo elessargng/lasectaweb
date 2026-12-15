@@ -1,50 +1,44 @@
-import { randomUUID } from 'crypto';
 import { comprobarArchivo, TIPO_DE_FORMATO } from '@lasecta/backend-comun/models/archivos';
 import { leerConfigSkins } from '../../config/skins';
 import {
   archivosDe,
-  ARCHIVO_YML,
   cadenaDe,
-  CARPETA_PENDIENTES,
-  escribirSkin,
+  datosDeSkin,
   esIdSkin,
-  esNombreFijo,
   fusionar,
   idDeNombre,
-  leerSkin,
   mapearArchivos,
   nombreDeSkin,
-  PIEZAS,
   prepararDefinicion,
   procedencias,
   REGLA_RECURSO_SKIN,
   SKIN_DE_SERIE,
   skinDeTemporada,
+  validarSkin,
   type CabeceraSkin,
   type SkinLeida,
 } from '../../models/skins/skins';
 import { SkinModel } from '../../models/skins/SkinModel';
 import { SkinCarpetaRepository } from '../../repositories/disco/skins/SkinCarpetaRepository';
 import type { ISkinRepository } from '../../interfaces/repositories/skins/ISkinRepository';
-import type { CarpetaSkinDto } from '../../dto/skins/CarpetaSkinDto';
 import type { CatalogoSkinsDto } from '../../dto/skins/CatalogoSkinsDto';
 import type { DefinicionSkinDto } from '../../dto/skins/DefinicionSkinDto';
 import type { RecursoSkinDto } from '../../dto/skins/RecursoSkinDto';
 import type { SkinDto } from '../../dto/skins/SkinDto';
 import type { SkinGestionDto } from '../../dto/skins/SkinGestionDto';
+import type { SkinGuardadaDto } from '../../dto/skins/SkinGuardadaDto';
 
 /** Lo que se pide no vale (el mensaje es para el usuario). */
 export class SkinError extends Error {}
 
-/** Una skin leída con su carpeta. */
+/** Una skin como está guardada y comprobada. */
 interface Leida {
-  carpeta: CarpetaSkinDto;
+  carpeta: SkinGuardadaDto;
   leida: SkinLeida;
 }
 
 /**
- * Las skins de la sala de juego, en carpetas (un skin.yml y sus archivos con nombre
- * fijo): las del repositorio (la de serie y las que vienen con el código, que solo se
+ * Las skins de la sala de juego: las del repositorio (la de serie y las que vienen con el código, que solo se
  * clonan o se versionan) y las del gestor. Cada una hereda de otra (al final, de la de
  * serie) y cambia solo lo suyo. Da el catálogo de las publicadas (con la de temporada
  * que toca) y, para la administración, crearlas, versionarlas, clonarlas, cambiarlas,
@@ -101,7 +95,7 @@ export class SkinService {
     const limpio = this.nombreLibre(nombre, todas);
     if (!esIdSkin(hereda) || !todas.has(hereda)) throw new SkinError('Esa skin no existe.');
     const id = this.idLibre(limpio, todas);
-    await this.skins.guardarYml(id, escribirSkin({ nombre: limpio, hereda, publicada: false }, {}));
+    await this.skins.guardar(id, datosDeSkin({ nombre: limpio, hereda, publicada: false }, {}));
     if (definicion && Object.keys(definicion as object).length) return (await this.cambiar(id, { definicion }))!;
     return (await this.una(id))!;
   }
@@ -111,7 +105,7 @@ export class SkinService {
     return this.crear(nombre, {}, id);
   }
 
-  /** Una copia entera de esa (sus archivos y su skin.yml), sin publicar: ya no sigue lo que cambie la otra. */
+  /** Una copia entera de esa (sus archivos y lo que guarda), sin publicar: ya no sigue lo que cambie la otra. */
   async clonar(id: string, nombre: unknown): Promise<SkinGestionDto | null> {
     const todas = await this.leidas();
     const origen = todas.get(id);
@@ -120,15 +114,14 @@ export class SkinService {
     const limpio = this.nombreLibre(nombre, todas);
     const nueva = this.idLibre(limpio, todas);
     await this.skins.copiar(id, nueva);
-    await this.skins.guardarYml(nueva, escribirSkin({ ...origen.leida.cabecera, nombre: limpio, publicada: false }, origen.leida.propia));
+    await this.skins.guardar(nueva, datosDeSkin({ ...origen.leida.cabecera, nombre: limpio, publicada: false }, origen.leida.propia));
     return this.una(nueva);
   }
 
   /**
    * Cambia lo que venga (nombre, de quién hereda, lo suyo, si está publicada) de una del
    * gestor: la skin, o null si no existe. Lo suyo llega con las rutas públicas de sus
-   * archivos; los recién subidos se quedan con el nombre fijo de su pieza y los que ya no
-   * usa se borran.
+   * archivos; los recién subidos toman el nombre de su pieza y los que ya no usa se borran.
    */
   async cambiar(id: string, cambios: { nombre?: unknown; hereda?: unknown; definicion?: unknown; publicada?: unknown }): Promise<SkinGestionDto | null> {
     const todas = await this.leidas();
@@ -149,11 +142,11 @@ export class SkinService {
     if (cambios.definicion !== undefined) {
       propia = await this.guardarArchivosDe(id, actual.carpeta, cambios.definicion);
     } else if ('error' in actual.leida) {
-      throw new SkinError(`Primero hay que arreglar su ${ARCHIVO_YML}: ${actual.leida.error}`);
+      throw new SkinError(`Primero hay que arreglarla: ${actual.leida.error}`);
     } else {
       propia = actual.leida.propia;
     }
-    await this.skins.guardarYml(id, escribirSkin(cabecera, propia));
+    await this.skins.guardar(id, datosDeSkin(cabecera, propia));
     return this.una(id);
   }
 
@@ -171,7 +164,7 @@ export class SkinService {
   /**
    * Guarda un archivo para una skin del gestor, si es de un formato que se admite y no es
    * demasiado grande. Espera aparte hasta que se guarde la skin (entonces toma el nombre
-   * fijo de su pieza): su ruta pública y qué es.
+   * de su pieza): su ruta pública y qué es.
    */
   async subirArchivo(id: string, datos: Buffer | undefined): Promise<RecursoSkinDto | null> {
     const skin = await this.skins.buscar(id);
@@ -180,8 +173,7 @@ export class SkinService {
     if (!datos?.length) throw new SkinError('Falta el archivo.');
     const comprobado = comprobarArchivo(datos, REGLA_RECURSO_SKIN);
     if ('error' in comprobado) throw new SkinError(comprobado.error);
-    const ruta = `${CARPETA_PENDIENTES}/${randomUUID()}.${comprobado.formato}`;
-    await this.skins.guardarArchivo(id, ruta, datos);
+    const ruta = await this.skins.subir(id, datos, comprobado.formato);
     return { url: this.ruta(id, ruta, Date.now()), tipo: TIPO_DE_FORMATO[comprobado.formato] };
   }
 
@@ -189,7 +181,7 @@ export class SkinService {
 
   private async leidas(): Promise<Map<string, Leida>> {
     const carpetas = await this.skins.todas();
-    return new Map(carpetas.map((c) => [c.id, { carpeta: c, leida: leerSkin(c.id, c.yml, Object.keys(c.archivos)) }]));
+    return new Map(carpetas.map((c) => [c.id, { carpeta: c, leida: validarSkin(c) }]));
   }
 
   /** La ruta pública de un archivo (con su fecha: si cambia, se vuelve a pedir). */
@@ -270,7 +262,7 @@ export class SkinService {
     return [...todas.values()].filter((l) => l.leida.cabecera.hereda === id).map((l) => l.carpeta.id).sort();
   }
 
-  private editable(carpeta: CarpetaSkinDto): void {
+  private editable(carpeta: SkinGuardadaDto): void {
     if (carpeta.origen !== 'local') throw new SkinError('Esta skin viene con el código: no se puede cambiar, pero sí clonarla o versionarla.');
   }
 
@@ -307,10 +299,10 @@ export class SkinService {
   }
 
   /**
-   * Lo suyo que llega del gestor (con rutas públicas), ya en la carpeta: los subidos, con
-   * el nombre fijo de su pieza; los que no usa, fuera. Lo devuelve con los archivos relativos.
+   * Lo suyo que llega del gestor (con rutas públicas), ya guardado: los subidos, con el
+   * nombre de su pieza; los archivos que ya no usa, fuera. Lo devuelve con los archivos relativos.
    */
-  private async guardarArchivosDe(id: string, carpeta: CarpetaSkinDto, valor: unknown): Promise<DefinicionSkinDto> {
+  private async guardarArchivosDe(id: string, carpeta: SkinGuardadaDto, valor: unknown): Promise<DefinicionSkinDto> {
     const conRutas = prepararDefinicion(valor, (v, que, formatos) => {
       const archivo = typeof v === 'string' ? this.archivoDeRuta(id, v) : null;
       const ext = archivo?.slice(archivo.lastIndexOf('.') + 1) ?? '';
@@ -321,11 +313,12 @@ export class SkinService {
     });
     if ('error' in conRutas) throw new SkinError(conRutas.error);
 
-    // Cada subido, a su nombre fijo (si otra pieza ya usa ese nombre, con un número detrás)
-    const usados = new Set(archivosDe(conRutas.definicion).filter((a) => !a.startsWith(`${CARPETA_PENDIENTES}/`)));
+    // Cada subido, al nombre de su pieza (si otra pieza ya usa ese nombre, con un número detrás)
+    const subidos = new Set(carpeta.subidos);
+    const usados = new Set(archivosDe(conRutas.definicion).filter((a) => !subidos.has(a)));
     const movidos: [string, string][] = [];
     const propia = mapearArchivos(conRutas.definicion, (v, p) => {
-      if (!v.startsWith(`${CARPETA_PENDIENTES}/`)) return v;
+      if (!subidos.has(v)) return v;
       const ext = v.slice(v.lastIndexOf('.') + 1);
       let destino = `${p.nombre}.${ext}`;
       for (let n = 2; usados.has(destino); n++) destino = `${p.nombre}-${n}.${ext}`;
@@ -335,12 +328,11 @@ export class SkinService {
     });
     for (const [de, a] of movidos) await this.skins.moverArchivo(id, de, a);
 
-    // Fuera los que ya no usa: los de las piezas con nombre fijo (si no, se usarían solos) y los subidos que no se quedaron
-    const fijos = PIEZAS.map((p) => p.nombre);
-    const sobra = (a: string) =>
-      !usados.has(a) && (fijos.some((n) => esNombreFijo(a, n)) || a.startsWith('efectos/'));
-    for (const a of Object.keys(carpeta.archivos).filter(sobra)) await this.skins.borrarArchivo(id, a);
-    if (Object.keys(carpeta.archivos).some((a) => a.startsWith(`${CARPETA_PENDIENTES}/`))) await this.skins.borrarArchivo(id, CARPETA_PENDIENTES);
+    // Fuera los que ya no usa (también los subidos que no se quedaron)
+    const movidosDe = new Set(movidos.map(([de]) => de));
+    for (const a of Object.keys(carpeta.archivos)) {
+      if (!usados.has(a) && !movidosDe.has(a)) await this.skins.borrarArchivo(id, a);
+    }
     return propia;
   }
 }

@@ -6,15 +6,15 @@ import { comprobarArchivo, formatoDeArchivo } from '@lasecta/backend-comun/model
 import {
   cadenaDe,
   contraste,
+  datosDeSkin,
   enTemporada,
-  escribirSkin,
   fusionar,
   idDeNombre,
-  leerSkin,
   prepararDefinicion,
   procedencias,
   REGLA_RECURSO_SKIN,
   skinDeTemporada,
+  validarSkin,
 } from '../src/models/skins/skins';
 import { SkinCarpetaRepository } from '../src/repositories/disco/skins/SkinCarpetaRepository';
 import { SkinError, SkinService } from '../src/services/skins/SkinService';
@@ -144,42 +144,41 @@ describe('la definición de una skin', () => {
   });
 });
 
-describe('el skin.yml', () => {
-  it('las piezas que están con su nombre fijo se usan sin nombrarlas', () => {
-    const yml = 'nombre: Doom\npublicada: true\nfondo:\n  velo: 0.2\nplaza:\n  halo: "#2ee86b"\n';
-    const leida = leerSkin('doom', yml, ['fondo.mp4', 'fondo-poster.webp', 'ciudad/ciudad-dia.webp', 'manos/palma.webp', 'notas.txt']);
+describe('lo que guarda una skin', () => {
+  const guardada = (id: string, datos: object, archivos: string[] = [], error?: string) => ({
+    id,
+    datos,
+    archivos: Object.fromEntries(archivos.map((a) => [a, 0])),
+    ...(error ? { error } : {}),
+  });
+
+  it('su cabecera y lo que cambia, con las rutas de sus archivos', () => {
+    const leida = validarSkin(
+      guardada('doom', { nombre: 'Doom', publicada: true, fondo: { url: 'fondo.mp4', poster: 'fondo-poster.webp', velo: 0.2 }, manos: { palma: 'manos/palma.webp' } }, ['fondo.mp4', 'fondo-poster.webp', 'manos/palma.webp']),
+    );
     expect(leida).toEqual({
       cabecera: { nombre: 'Doom', hereda: 'default', publicada: true },
-      propia: {
-        fondo: { url: 'fondo.mp4', tipo: 'video', poster: 'fondo-poster.webp', velo: 0.2 },
-        plaza: { halo: '#2ee86b', ciudad: { 'ciudad-dia': 'ciudad/ciudad-dia.webp' } },
-        manos: { palma: 'manos/palma.webp' },
-      },
+      // El fondo, sin tipo, el de su archivo
+      propia: { fondo: { url: 'fondo.mp4', tipo: 'video', poster: 'fondo-poster.webp', velo: 0.2 }, manos: { palma: 'manos/palma.webp' } },
     });
   });
 
-  it('al escribirlo, solo lo que no se deduce de la carpeta (y se vuelve a leer igual)', () => {
+  it('al guardarla, lo mismo que se lee', () => {
     const cabecera = { nombre: 'Mi Doom', hereda: 'doom', publicada: false };
-    const propia = {
-      descripcion: 'La mía',
-      fondo: { url: 'fondo.webp', tipo: 'imagen' as const, velo: 0.3 },
-      plaza: { ciudad: { sol: 'ciudad/sol.png' } },
-      efectos: [{ efecto: 'propio', intensidad: 1, cuando: 'siempre' as const, propio: { capas: [{ imagen: 'efectos/1-1.png', giro: 'no' as const }], movimiento: 'caer' as const, tamano: [10, 20] as [number, number], velocidad: 30 } }],
-    };
-    const texto = escribirSkin(cabecera, propia);
-    expect(texto).not.toContain('fondo.webp');
-    expect(texto).not.toContain('ciudad/sol.png');
-    expect(texto).toContain('efectos/1-1.png');
-    expect(texto).toContain('hereda: doom');
-    expect(leerSkin('mi-doom', texto, ['fondo.webp', 'ciudad/sol.png', 'efectos/1-1.png'])).toEqual({ cabecera, propia });
+    const propia = { descripcion: 'La mía', plaza: { ciudad: { sol: 'ciudad/sol.png' } } };
+    const datos = datosDeSkin(cabecera, propia);
+    expect(datos).toEqual({ nombre: 'Mi Doom', hereda: 'doom', publicada: false, ...propia });
+    expect(validarSkin(guardada('mi-doom', datos, ['ciudad/sol.png']))).toEqual({ cabecera, propia });
+    // De la de serie no hace falta decirlo
+    expect(datosDeSkin({ ...cabecera, hereda: 'default' }, {})).not.toHaveProperty('hereda');
   });
 
-  it('dice por qué no vale: un archivo que falta, un yml roto, una herencia rara', () => {
-    expect(leerSkin('a', 'fuentes:\n  titulos: fuentes/mia.ttf\n', [])).toMatchObject({ error: 'Falta el archivo fuentes/mia.ttf.' });
-    expect(leerSkin('a', 'nombre: [', [])).toMatchObject({ error: expect.stringContaining('no se puede leer') });
-    expect(leerSkin('a', 'hereda: ../otra\n', [])).toMatchObject({ error: expect.stringContaining('hereda') });
+  it('dice por qué no vale: un archivo que falta, lo que no se puede leer, una herencia rara', () => {
+    expect(validarSkin(guardada('a', { fuentes: { titulos: 'fuentes/mia.ttf' } }))).toMatchObject({ error: 'Falta el archivo fuentes/mia.ttf.' });
+    expect(validarSkin(guardada('a', {}, [], 'no se puede leer'))).toEqual({ cabecera: { nombre: 'a', hereda: 'default', publicada: false }, error: 'no se puede leer' });
+    expect(validarSkin(guardada('a', { hereda: '../otra' }))).toMatchObject({ error: expect.stringContaining('hereda') });
     // La de serie no hereda de nadie ni se publica
-    expect(leerSkin('default', 'publicada: true\n', [])).toEqual({ cabecera: { nombre: 'default', hereda: null, publicada: false }, propia: {} });
+    expect(validarSkin(guardada('default', { publicada: true }))).toEqual({ cabecera: { nombre: 'default', hereda: null, publicada: false }, propia: {} });
   });
 
   it('el id sale del nombre', () => {
@@ -258,10 +257,10 @@ describe('las skins en sus carpetas', () => {
     repo = path.join(raiz, 'repo');
     local = path.join(raiz, 'local');
     // La de serie y Doom vienen con el código
-    escribir(repo, 'default/skin.yml', 'nombre: La Secta\n');
+    escribir(repo, 'default/skin.yml', 'nombre: La Secta\nplaza:\n  ciudad:\n    sol: ciudad/sol.webp\nficha:\n  anverso: ficha/anverso.webp\n');
     escribir(repo, 'default/ciudad/sol.webp', WEBP());
     escribir(repo, 'default/ficha/anverso.webp', WEBP());
-    escribir(repo, 'doom/skin.yml', 'nombre: Doom\npublicada: true\nplaza:\n  halo: "#2ee86b"\n');
+    escribir(repo, 'doom/skin.yml', 'nombre: Doom\npublicada: true\nplaza:\n  halo: "#2ee86b"\n  ciudad:\n    ciudad-dia: ciudad/ciudad-dia.webp\nmanos:\n  palma: manos/palma.png\n');
     escribir(repo, 'doom/ciudad/ciudad-dia.webp', WEBP());
     escribir(repo, 'doom/manos/palma.png', PNG());
     servicio = new SkinService(new SkinCarpetaRepository(repo, local), () => new Date(2026, 11, 24), '/skins-archivos');
@@ -299,8 +298,8 @@ describe('las skins en sus carpetas', () => {
     expect(cambiada?.propia.plaza?.ciudad?.luna).toMatch(/^\/skins-archivos\/doom-de-ane\/ciudad\/luna\.png\?v=/);
     expect(hay('doom-de-ane/ciudad/luna.png')).toBe(true);
     expect(hay('doom-de-ane/.pendiente')).toBe(false);
-    // El yml no nombra la luna: está con su nombre fijo
-    expect(fs.readFileSync(path.join(local, 'doom-de-ane/skin.yml'), 'utf8')).not.toContain('luna');
+    // Lo que guarda dice dónde está
+    expect(fs.readFileSync(path.join(local, 'doom-de-ane/skin.yml'), 'utf8')).toContain('luna: ciudad/luna.png');
 
     const sala = await servicio.publicada('doom-de-ane');
     expect(sala?.definicion.plaza).toEqual({
@@ -350,8 +349,24 @@ describe('las skins en sus carpetas', () => {
 
   it('una skin con el yml mal no sale en la sala, pero el gestor dice por qué', async () => {
     escribir(local, 'rota/skin.yml', 'nombre: Rota\npublicada: true\npaleta:\n  acento: verde\n');
+    escribir(local, 'rota-2/skin.yml', 'nombre: [');
     expect((await servicio.catalogo()).skins.map((s) => s.id)).toEqual(['doom']);
     expect((await servicio.una('rota'))?.error).toContain('#1a2b3c');
+    expect((await servicio.una('rota-2'))?.error).toContain('no se puede leer');
+  });
+
+  it('el repositorio: lo que se guarda es lo que se lee, con sus archivos y los subidos aparte', async () => {
+    const skins = new SkinCarpetaRepository(repo, local);
+    await skins.guardar('mia', { nombre: 'Mía', publicada: false, plaza: { halo: '#ff0000' } });
+    const subido = await skins.subir('mia', PNG(), 'png');
+    const mia = await skins.leer('mia');
+    expect(mia).toMatchObject({ id: 'mia', origen: 'local', datos: { nombre: 'Mía', publicada: false, plaza: { halo: '#ff0000' } }, subidos: [subido] });
+    expect(Object.keys(mia!.archivos)).toEqual([subido]);
+    await skins.moverArchivo('mia', subido, 'ciudad/sol.png');
+    expect(hay('mia/.pendiente')).toBe(false);
+    expect((await skins.leer('mia'))?.subidos).toEqual([]);
+    await expect(skins.borrarArchivo('mia', 'skin.yml')).rejects.toThrow();
+    await expect(skins.guardar('doom', {})).rejects.toThrow('viene con el código');
   });
 });
 
