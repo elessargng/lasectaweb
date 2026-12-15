@@ -9,7 +9,7 @@
  * se cargan los sonidos. Cada uno se puede quitar por separado en Preferencias >
  * Sonido (`setSonidosActivos`).
  */
-import { archivoDeSerie } from './skins/deSerie';
+import { deSerie, urlDeSerie } from './skins/deSerie';
 
 /** Los sonidos, en el orden en que salen en las preferencias. */
 export const SONIDOS = [
@@ -48,15 +48,10 @@ export type TonoDespertar = (typeof TONOS_DESPERTAR)[number]['id'];
 export const TONO_DESPERTAR_DEFECTO: TonoDespertar = 'pitido';
 export const esTonoDespertar = (v: unknown): v is TonoDespertar => TONOS_DESPERTAR.some((t) => t.id === v);
 
-// Los de la partida que puede cambiar una skin, de la de serie (skins/default/sonidos)
-const ARCHIVOS = {
-  voto: archivoDeSerie('sonidos/voto.mp3'),
-  sinVoto: archivoDeSerie('sonidos/sin-voto.mp3'),
-  cuentaAtras: archivoDeSerie('sonidos/cuenta-atras.mp3'),
-  gong: archivoDeSerie('sonidos/gong.mp3'),
-  llamadaBotc: '/sonidos/llamada-botc.mp3',
-};
-type Archivo = keyof typeof ARCHIVOS;
+// Los de la partida (que puede cambiar una skin; si no, los de la de serie) y el tono de llamada de botc.app
+const ARCHIVOS = ['voto', 'sinVoto', 'cuentaAtras', 'gong', 'llamadaBotc'] as const;
+type Archivo = (typeof ARCHIVOS)[number];
+const LLAMADA_BOTC = '/sonidos/llamada-botc.mp3';
 /** Los sonidos de la partida que puede cambiar una skin (ver setSonidosSkin). */
 export type SonidoSkin = Extract<Archivo, 'gong' | 'voto' | 'sinVoto' | 'cuentaAtras'>;
 /** Los sonidos que son un archivo (su id es el del archivo). */
@@ -83,7 +78,9 @@ let volumenSkin = 1;
 /** Los ya cargados, por dirección (al cambiar de skin, cada uno el suyo). */
 const cargados = new Map<string, Promise<AudioBuffer | null>>();
 
-const rutaDe = (sonido: Archivo): string => (deLaSkin as Partial<Record<Archivo, string>>)[sonido] ?? ARCHIVOS[sonido];
+/** De dónde sale cada uno ('' si es de la de serie y aún no ha llegado). */
+const rutaDe = (sonido: Archivo): string =>
+  sonido === 'llamadaBotc' ? LLAMADA_BOTC : (deLaSkin[sonido] ?? urlDeSerie(deSerie().sonidos?.[sonido]));
 
 export function setSonidosActivos(si: SonidosActivos): void {
   activos = si;
@@ -111,6 +108,7 @@ export function setTonoDespertar(tono: TonoDespertar): void {
 /** Descarga y decodifica un sonido (una vez); null si no se puede. */
 function cargar(ctx: AudioContext, sonido: Archivo): Promise<AudioBuffer | null> {
   const ruta = rutaDe(sonido);
+  if (!ruta) return Promise.resolve(null);
   let buffer = cargados.get(ruta);
   if (!buffer) {
     buffer = fetch(ruta)
@@ -130,7 +128,7 @@ function desbloquear(): void {
     contexto ??= new AudioContext();
     if (contexto.state === 'suspended') void contexto.resume();
     // Cargados de antemano, para que suenen sin retraso
-    for (const sonido of Object.keys(ARCHIVOS) as Archivo[]) void cargar(contexto, sonido);
+    for (const sonido of ARCHIVOS) void cargar(contexto, sonido);
   } catch {
     // Sin Web Audio: la sala sigue igual, sin sonido.
   }

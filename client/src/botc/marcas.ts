@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { deSerie, urlDeSerie } from './skins/deSerie';
 
 /**
  * Cómo ve cada uno la calavera de las nominaciones, las manos levantadas, las
@@ -35,8 +36,9 @@ export type PreferenciaMano = (typeof ESTILOS_MANO)[number]['id'];
 export type EstiloMano = Exclude<PreferenciaMano, 'azar'>;
 
 /**
- * Las sillas de los asientos libres: la de botc.app (public/sillas) o una de las
- * propias (public/sillas/<id>), cada una en sus cinco ángulos (ver Asiento).
+ * Las sillas de los asientos libres: la de comedor (la de la skin de serie), la de
+ * botc.app (public/sillas) o el trono (public/sillas/tronos), cada una en sus cinco
+ * ángulos (ver Asiento).
  */
 export const ESTILOS_SILLA = [
   { id: 'comedor', nombre: 'Silla de comedor', descripcion: 'Respaldo de damasco, entre candelabros' },
@@ -58,8 +60,9 @@ export const ESTILOS_VOTO = [
 ] as const;
 export type EstiloVoto = (typeof ESTILOS_VOTO)[number]['id'];
 
-/** La carpeta de las imágenes de una silla (con su barra final), en public/. */
-export const carpetaSilla = (silla: EstiloSilla) => (silla === 'clasica' ? '/sillas/' : `/sillas/${silla}/`);
+/** La imagen de una silla vista desde un ángulo (la de comedor, de la skin de serie: '' hasta que llega). */
+export const imagenSilla = (silla: EstiloSilla, angulo: string): string =>
+  silla === 'comedor' ? urlDeSerie(deSerie().plaza?.sillas?.[angulo]) : silla === 'clasica' ? `/sillas/${angulo}.webp` : `/sillas/${silla}/${angulo}.webp`;
 
 export const CALAVERA_DEFECTO: PreferenciaCalavera = 'defecto';
 export const MANO_DEFECTO: PreferenciaMano = 'defecto';

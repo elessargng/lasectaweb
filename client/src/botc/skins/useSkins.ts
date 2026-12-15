@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BOTC, parseApiResponse } from '../../utils/api';
+import { pedirCatalogo } from './deSerie';
 import type { CatalogoSkins, Skin } from './tipos';
 
 /** Qué skin se ve y por qué. */
@@ -23,12 +24,12 @@ const pedir = async <T,>(ruta: string): Promise<T> => parseApiResponse<T>(await 
  * Si algo falla, la sala se ve como siempre (no es imprescindible).
  */
 export function useSkins(idSala: string | null, conTemporada: boolean): SkinesDeLaSala {
-  const [catalogo, setCatalogo] = useState<CatalogoSkins>({ skins: [], temporada: null });
+  const [catalogo, setCatalogo] = useState<Omit<CatalogoSkins, 'deSerie'>>({ skins: [], temporada: null });
   const [deLaSala, setDeLaSala] = useState<Skin | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    pedir<CatalogoSkins>('/skins')
+    pedirCatalogo()
       .then((c) => vivo && setCatalogo(c))
       .catch(() => {});
     return () => {

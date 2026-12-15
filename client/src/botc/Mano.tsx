@@ -1,4 +1,5 @@
 import { useContext, useId } from 'react';
+import { deSerie, urlDeSerie, useDeSerie } from './skins/deSerie';
 import { urlDelServidor } from '../utils/api';
 import { useFichas } from './fichas';
 import { emojiDeMano } from './formasMano';
@@ -42,12 +43,12 @@ function encajar({ ancho, alto }: TrazoCaja) {
 
 /**
  * Los estilos con dibujo propio (Preferencias > Interfaz), un dibujo por gesto en
- * public/manos/<estilo>/<forma>: la dibujada (la de por defecto), la de cinco dedos (Microsoft Fluent Emoji, en 3D;
+ * public/manos/<estilo>/<forma> (la dibujada, la de por defecto, en la skin de serie), la de cinco dedos (Microsoft Fluent Emoji, en 3D;
  * licencia MIT), el guante blanco de los dibujos animados, la mano esquelética y
  * el guantelete dorado de las seis gemas (estos tres, de client/scripts/generar-manos.cjs).
  */
 const DIBUJO_DE: Partial<Record<EstiloMano, (forma: string) => string>> = {
-  defecto: (forma) => `/manos/defecto/${forma}.webp`,
+  defecto: (forma) => urlDeSerie(deSerie().manos?.[forma]),
   cinco: (forma) => `/manos/cinco/${forma}.png`,
   guante: (forma) => `/manos/guante/${forma}.svg`,
   esqueleto: (forma) => `/manos/esqueleto/${forma}.svg`,
@@ -64,6 +65,8 @@ const DIBUJO_DE: Partial<Record<EstiloMano, (forma: string) => string>> = {
  */
 const Mano = ({ forma, estilo, conSkin = false, className = '' }: { forma: FormaMano; estilo?: EstiloMano; conSkin?: boolean; className?: string }) => {
   const preferido = useMarcas().mano;
+  // La dibujada es la de la skin de serie: al llegar, se pinta
+  useDeSerie();
   const propias = useContext(ManosPropiasSkinContexto);
   const elegido = estilo ?? preferido;
   const id = useId();

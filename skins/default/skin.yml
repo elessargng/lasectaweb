@@ -2,17 +2,55 @@
 # (directamente o a través de otra) y solo cambian lo suyo. No se cambia desde el
 # gestor: se clona o se versiona. Las rutas de sus archivos son relativas a esta carpeta.
 #
-# La mano levantada, la silla de los asientos libres y el fondo no están aquí: los elige
-# cada jugador en Preferencias, y una skin que los ponga los impone a todos.
+# El fondo, la silla de los asientos libres (plaza.sillas) y la mano levantada (manos)
+# de aquí son los que se ven si cada jugador no elige otros en Preferencias: los de
+# la de serie no se imponen; los de otra skin, sí.
+#
+# El borde y el aro de las cámaras, el halo de la plaza y las velas no se dicen aquí:
+# salen de la paleta (del acento y del grimorio), y así siguen a la de cada skin.
 nombre: La Secta
 descripcion: El aspecto de siempre de la sala.
 publicada: false
+paleta:
+  fondo: "#0b0914"
+  superficie: "#13101f"
+  superficieAlta: "#1c1830"
+  superficieMaxima: "#262040"
+  texto: "#ebe2cc"
+  textoTenue: "#aba18c"
+  borde: "#3a3246"
+  acento: "#d4af6a"
+  acentoClaro: "#ecd29a"
+  acentoOscuro: "#9c7536"
+  contenedor: "#2a2150"
+  grimorio: "#4b3c86"
+  grimorioClaro: "#a596e6"
+  grimorioHondo: "#1d1638"
+  peligro: "#9e1b25"
+  peligroClaro: "#d4434c"
+  peligroHondo: "#4a0d13"
+  peligroPalido: "#f0a0a5"
+  bueno: "#4f8fd1"
+  buenoClaro: "#8dbbec"
+fuentes:
+  titulos: Dum1
+  rotulos: Cinzel
+fondo:
+  url: fondo.webp
+  tipo: imagen
+  velo: 0.35
 ficha:
   anverso: ficha/anverso.webp
   reverso: ficha/reverso.webp
   reversoMuerta: ficha/reverso-muerta.webp
   sudario: ficha/sudario.webp
 plaza:
+  sillas:
+    arriba: sillas/arriba.webp
+    arriba-izquierda: sillas/arriba-izquierda.webp
+    izquierda: sillas/izquierda.webp
+    abajo-izquierda: sillas/abajo-izquierda.webp
+    abajo: sillas/abajo.webp
   ciudad:
     cielo-dia: ciudad/cielo-dia.webp
     cielo-ocaso: ciudad/cielo-ocaso.webp
@@ -31,6 +69,16 @@ plaza:
     nube-3: ciudad/nube-3.webp
     cuervo: ciudad/cuervo.webp
     golondrina: ciudad/golondrina.webp
+manos:
+  palma: manos/palma.webp
+  tijera: manos/tijera.webp
+  puno: manos/puno.webp
+  peineta: manos/peineta.webp
+  paz: manos/paz.webp
+  cuernos: manos/cuernos.webp
+  lagarto: manos/lagarto.webp
+  spock: manos/spock.webp
+  senalar: manos/senalar.webp
 sonidos:
   gong: sonidos/gong.mp3
   voto: sonidos/voto.mp3

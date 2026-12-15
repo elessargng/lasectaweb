@@ -2,10 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Button from '../../../components/Button';
 import Interruptor from '../../Interruptor';
 import { FORMAS_MANO } from '../../formasMano';
-import { carpetaSilla, ESTILOS_MANO, ESTILOS_SILLA, SILLA_DEFECTO, type EstiloSilla } from '../../marcas';
+import { imagenSilla, ESTILOS_MANO, ESTILOS_SILLA, SILLA_DEFECTO, type EstiloSilla } from '../../marcas';
 import { EFECTOS } from '../efectos';
 import { fusionar, sinLoDeSerie } from '../herencia';
-import { PALETA_DE_SERIE, problemasDeContraste } from '../paleta';
+import { paletaDeSerie, problemasDeContraste } from '../paleta';
+import { fondoDeSerie, urlDeSerie, useDeSerie } from '../deSerie';
 import type { ColorSkin, DefinicionSkin, EfectoPropio, EfectoSkin, SkinGestion } from '../tipos';
 import AjustesPropio from './AjustesPropio';
 import { PROPIO_NUEVO } from './propioNuevo';
@@ -157,8 +158,12 @@ const EditorSkin = ({
   const [publicada, setPublicada] = useState(skin.publicada);
   const [hereda, setHereda] = useState(skin.hereda);
   const [d, setD] = useState<DefinicionSkin>(skin.propia);
+  // Lo de serie (los valores de «como siempre»): al llegar, se pinta
+  const serie = useDeSerie();
   /** Lo que hereda y de quién sale cada cosa. */
   const h = skin.heredada;
+  /** Lo heredado de otras skins, sin lo de la de serie: lo de serie del fondo, la silla y la mano no se impone (es «como siempre»). */
+  const hi = sinLoDeSerie(h, skin.procedencia);
   const nombreDe = (idSkin: string | undefined) => todas.find((s) => s.id === idSkin)?.nombre ?? idSkin ?? '';
   const her = (clave: string, valor: string | undefined): Heredado | undefined =>
     valor ? { valor, de: nombreDe(skin.procedencia[clave]) } : undefined;
@@ -266,7 +271,7 @@ const EditorSkin = ({
             value={eleccion}
             onChange={(e) => parte('fuentes', { ...d.fuentes, [clave]: e.target.value === 'subida' ? undefined : e.target.value || undefined })}
           >
-            <option value="">{h.fuentes?.[clave] ? `La heredada (${nombreFuente(h.fuentes[clave])}, de ${deQuien(`fuentes.${clave}`)})` : 'Como siempre'}</option>
+            <option value="">{hi.fuentes?.[clave] ? `La heredada (${nombreFuente(hi.fuentes[clave])}, de ${deQuien(`fuentes.${clave}`)})` : 'Como siempre'}</option>
             {FUENTES_SALA.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.nombre}
@@ -436,7 +441,7 @@ const EditorSkin = ({
                     etiqueta={NOMBRES_COLOR[c]}
                     valor={d.paleta?.[c]}
                     heredado={her(`paleta.${c}`, h.paleta?.[c])}
-                    deSerie={PALETA_DE_SERIE[c]}
+                    deSerie={paletaDeSerie()[c]}
                     onCambio={(v) => parte('paleta', { ...d.paleta, [c]: v })}
                     invalido={malo}
                     describe={malo ? idContraste : undefined}
@@ -466,7 +471,7 @@ const EditorSkin = ({
                   parte('fondo', tipo ? { tipo, url: '', velo: d.fondo?.velo } : undefined);
                 }}
               >
-                <option value="">{h.fondo ? `El heredado (de ${deQuien('fondo')})` : 'Como siempre'}</option>
+                <option value="">{hi.fondo ? `El heredado (de ${deQuien('fondo')})` : 'Como siempre'}</option>
                 <option value="imagen">Imagen (también animada)</option>
                 <option value="video">Vídeo en bucle</option>
               </select>
@@ -476,7 +481,7 @@ const EditorSkin = ({
                 <CampoArchivo
                   etiqueta={d.fondo.tipo === 'video' ? 'Vídeo del fondo' : 'Imagen del fondo'}
                   valor={d.fondo.url || undefined}
-                  deSerie={d.fondo.tipo === 'imagen' ? '/fondos/la-secta.webp' : undefined}
+                  deSerie={d.fondo.tipo === 'imagen' ? fondoDeSerie() || undefined : undefined}
                   tipos={[d.fondo.tipo]}
                  
                   onCambio={(u) => setD((a) => ({ ...a, fondo: { ...a.fondo!, url: u ?? '' } }))}
@@ -641,7 +646,7 @@ const EditorSkin = ({
           >
             <Interruptor
               activo={!!d.resplandor}
-              onCambiar={(si) => parte('resplandor', si ? { color: d.paleta?.acento ?? PALETA_DE_SERIE.acento, intensidad: 0.35, latido: true } : undefined)}
+              onCambiar={(si) => parte('resplandor', si ? { color: d.paleta?.acento ?? h.paleta?.acento ?? paletaDeSerie().acento ?? '#ffffff', intensidad: 0.35, latido: true } : undefined)}
               textoClassName="text-sm text-on-surface"
             >
               Con resplandor
@@ -720,14 +725,14 @@ const EditorSkin = ({
               etiqueta="Borde"
               valor={d.camara?.borde}
               heredado={her('camara.borde', h.camara?.borde)}
-              deSerie={d.paleta?.acento ?? h.paleta?.acento ?? PALETA_DE_SERIE.acento}
+              deSerie={d.paleta?.acento ?? h.paleta?.acento ?? paletaDeSerie().acento}
               onCambio={(v) => parte('camara', { ...d.camara, borde: v })}
             />
             <CampoColor
               etiqueta="Aro al hablar"
               valor={d.camara?.aro}
               heredado={her('camara.aro', h.camara?.aro)}
-              deSerie={PALETA_DE_SERIE.grimorioClaro}
+              deSerie={d.paleta?.grimorioClaro ?? h.paleta?.grimorioClaro ?? paletaDeSerie().grimorioClaro}
               onCambio={(v) => parte('camara', { ...d.camara, aro: v })}
             />
           </Grupo>
@@ -745,10 +750,10 @@ const EditorSkin = ({
                 aria-describedby={`${id}-silla-ayuda`}
               >
                 <option value="">
-                  {h.plaza?.sillas
-                    ? `La heredada (una propia, de ${deQuien(`plaza.sillas.${Object.keys(h.plaza.sillas)[0]}`)})`
-                    : h.plaza?.silla
-                      ? `La heredada (${ESTILOS_SILLA.find((x) => x.id === h.plaza?.silla)?.nombre ?? h.plaza.silla}, de ${deQuien('plaza.silla')})`
+                  {hi.plaza?.sillas
+                    ? `La heredada (una propia, de ${deQuien(`plaza.sillas.${Object.keys(hi.plaza.sillas)[0]}`)})`
+                    : hi.plaza?.silla
+                      ? `La heredada (${ESTILOS_SILLA.find((x) => x.id === hi.plaza?.silla)?.nombre ?? hi.plaza.silla}, de ${deQuien('plaza.silla')})`
                       : 'La que elija cada uno'}
                 </option>
                 {ESTILOS_SILLA.filter((s) => s.id !== 'azar').map((s) => (
@@ -771,7 +776,7 @@ const EditorSkin = ({
                   etiqueta={`Silla: ${etiqueta.toLowerCase()}`}
                   valor={d.plaza?.sillas?.[k]}
                   heredado={her(`plaza.sillas.${k}`, h.plaza?.sillas?.[k])}
-                  deSerie={`${carpetaSilla(SILLA_DEFECTO as EstiloSilla)}${k}.webp`}
+                  deSerie={imagenSilla(SILLA_DEFECTO as EstiloSilla, k) || undefined}
                   tipos={['imagen']}
                  
                   onCambio={(u) => parte('plaza', { ...d.plaza, sillas: limpia({ ...d.plaza?.sillas, [k]: u }) as Record<string, string> | undefined })}
@@ -781,7 +786,7 @@ const EditorSkin = ({
               etiqueta="Halo de la plaza"
               valor={d.plaza?.halo}
               heredado={her('plaza.halo', h.plaza?.halo)}
-              deSerie={d.paleta?.acento ?? h.paleta?.acento ?? PALETA_DE_SERIE.acento}
+              deSerie={d.paleta?.acento ?? h.paleta?.acento ?? paletaDeSerie().acento}
               onCambio={(v) => parte('plaza', { ...d.plaza, halo: v })}
             />
             <Grupo leyenda="Ciudad del centro" ayuda="Cada capa sustituye a la heredada, al mismo tamaño. Las luces encajan al píxel sobre la ciudad de noche: mejor hacerlas a partir de las originales.">
@@ -859,10 +864,10 @@ const EditorSkin = ({
                 aria-describedby={`${id}-mano-ayuda`}
               >
                 <option value="">
-                  {h.manos
-                    ? `La heredada (una propia, de ${deQuien(`manos.${Object.keys(h.manos)[0]}`)})`
-                    : h.mano
-                      ? `La heredada (${ESTILOS_MANO.find((x) => x.id === h.mano)?.nombre ?? h.mano}, de ${deQuien('mano')})`
+                  {hi.manos
+                    ? `La heredada (una propia, de ${deQuien(`manos.${Object.keys(hi.manos)[0]}`)})`
+                    : hi.mano
+                      ? `La heredada (${ESTILOS_MANO.find((x) => x.id === hi.mano)?.nombre ?? hi.mano}, de ${deQuien('mano')})`
                       : 'La que elija cada uno'}
                 </option>
                 {ESTILOS_MANO.filter((m) => m.id !== 'azar').map((m) => (
@@ -885,7 +890,7 @@ const EditorSkin = ({
                   etiqueta={`Mano: ${nombre.toLowerCase()}`}
                   valor={d.manos?.[forma]}
                   heredado={her(`manos.${forma}`, h.manos?.[forma])}
-                  deSerie={`/manos/defecto/${forma}.webp`}
+                  deSerie={urlDeSerie(serie.manos?.[forma]) || undefined}
                   tipos={['imagen']}
                  
                   onCambio={(u) => parte('manos', limpia({ ...d.manos, [forma]: u }) as Record<string, string> | undefined)}
