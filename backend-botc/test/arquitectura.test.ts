@@ -3,6 +3,9 @@ import path from 'path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { PODERES_BOLSA } from '../src/models/personajes';
+import { medir } from '@lasecta/backend-comun/pruebas/medidas';
+import { clasesLargas, codigoSueltoLargo, funcionesLargas, justificacionesMal, muchosParametros } from '@lasecta/backend-comun/pruebas/reglasDeTamano';
+import { JUSTIFICADAS, PENDIENTES } from './arquitectura.pendientes';
 
 /**
  * Las capas del servidor de Clocktower online y quién puede usar a quién. El dominio (models) y los casos
@@ -276,5 +279,56 @@ describe('arquitectura', () => {
       return [...salen, ...paquetes].map((i) => `${f} -> ${i}`);
     });
     expect(fuera).toEqual([]);
+  });
+});
+
+/**
+ * Las reglas de tamaño y responsabilidad (2026-12-15): clases de 100 líneas como
+ * mucho (si pasa, hace más de una cosa), funciones de 10 (en controladores,
+ * repositorios y base de datos, alguna más larga justificada en JUSTIFICADAS) y de
+ * 4 parámetros, no más de 100 líneas de código fuera de las clases por archivo, un
+ * servicio no usa otro (sí clases comunes), el modelo no lee el entorno y el SQL va
+ * en clases XConsultas. Lo que aún no cumple está en arquitectura.pendientes.ts: la
+ * lista solo puede menguar.
+ */
+describe('tamaño y responsabilidad', () => {
+  const medidas = medir(SRC);
+  const leer = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8');
+  const todos = fs.readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => f.split(path.sep).join('/'));
+
+  it('ninguna clase pasa de 100 líneas', () => {
+    expect(clasesLargas(medidas), 'Parte la clase por responsabilidades (o quítala de PENDIENTES si ya cumple)').toEqual([...PENDIENTES.clasesLargas].sort());
+  });
+
+  it('ningún archivo tiene más de 100 líneas de código fuera de las clases (sin contar dto ni interfaces)', () => {
+    expect(codigoSueltoLargo(medidas, ['dto', 'interfaces']), 'Agrupa esas funciones en clases de una sola responsabilidad').toEqual([...PENDIENTES.codigoSuelto].sort());
+  });
+
+  it('ninguna función tiene más de 4 parámetros (un objeto cuenta como uno)', () => {
+    expect(muchosParametros(medidas)).toEqual([...PENDIENTES.muchosParametros].sort());
+  });
+
+  it('ninguna función pasa de 10 líneas, salvo las justificadas', () => {
+    expect(funcionesLargas(medidas, JUSTIFICADAS), 'Pártela (o, si es de un controlador o un repositorio, justifícala)').toEqual(PENDIENTES.funcionesLargas);
+  });
+
+  it('las funciones justificadas tienen motivo, son de controllers, repositories o database y siguen siendo largas', () => {
+    expect(justificacionesMal(medidas, JUSTIFICADAS, ['controllers', 'repositories', 'database'])).toEqual([]);
+  });
+
+  it('un servicio no usa otro servicio (sí clases comunes)', () => {
+    const usan = archivos('services').filter((f) => importsDe(f).some((i) => i.startsWith('services/') && /Service$/.test(i)));
+    expect(usan.sort()).toEqual([...PENDIENTES.serviciosQueUsanServicios].sort());
+  });
+
+  it('el modelo no lee el entorno (process.env): se le pasa lo que necesita', () => {
+    const leen = archivos('models').filter((f) => /process\.env/.test(leer(f)));
+    expect(leen.sort()).toEqual([...PENDIENTES.modelosQueLeenElEntorno].sort());
+  });
+
+  it('el SQL solo está en las clases XConsultas (y en database)', () => {
+    const sql = /\b(SELECT\s|INSERT\s+(OR\s+\w+\s+)?INTO\b|UPDATE\s+\w+\s+SET\b|DELETE\s+FROM\b)/;
+    const fuera = todos.filter((f) => !f.startsWith('database/') && !/Consultas\.ts$/.test(f) && sql.test(leer(f)));
+    expect(fuera.sort()).toEqual([...PENDIENTES.sqlFueraDeConsultas].sort());
   });
 });
