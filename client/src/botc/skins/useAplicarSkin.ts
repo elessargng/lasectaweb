@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { urlDelServidor } from '../../utils/api';
+import { useDeSerie } from './deSerie';
 import { variablesDePaleta } from './paleta';
 import { variablesDePiezas } from './variables';
 import type { DefinicionSkin, Skin } from './tipos';
@@ -67,18 +68,22 @@ export function useFuentesSkin(d: DefinicionSkin | undefined): [string, string][
 /**
  * Pone en <html> lo que cambia la skin en toda la sala: la paleta (cada color y su
  * triplete, ver paleta.ts), las fuentes de los títulos y de los rótulos, el velo
- * del fondo y las piezas (fichas, marcos de cámara, halo: ver variables.ts). Al cambiar de skin o salir de la sala, se quita todo. (El fondo lo pone
+ * del fondo y las piezas (fichas, marcos de cámara, halo: ver variables.ts). La
+ * paleta, las fuentes y el velo, encima de los de la skin de serie (sin skin, los
+ * suyos). Al cambiar de skin o salir de la sala, se quita todo. (El fondo lo pone
  * SalaJuego con los demás: ver fondoDeSkin.)
  */
 export function useAplicarSkin(skin: Skin | null): void {
   const d = skin?.definicion;
-  const fuentes = useFuentesSkin(d);
+  const serie = useDeSerie();
+  const fuentes = useFuentesSkin({ fuentes: { ...serie.fuentes, ...d?.fuentes } });
+  const velo = d?.fondo?.velo ?? serie.fondo?.velo;
 
   const variables: [string, string][] = [
-    ...variablesDePaleta(d?.paleta ?? {}),
+    ...variablesDePaleta({ ...serie.paleta, ...d?.paleta }),
     ...variablesDePiezas(d),
     ...fuentes,
-    ...(d?.fondo?.velo !== undefined ? [['--sala-velo', String(d.fondo.velo)] as [string, string]] : []),
+    ...(velo !== undefined ? [['--sala-velo', String(velo)] as [string, string]] : []),
   ];
   // Con paleta propia, <html data-skin-paleta>: lo que aún lleva el latón escrito a mano
   // en las piezas compartidas con la web (piezas.css) lo cambia botc.css solo entonces

@@ -166,7 +166,7 @@
     background:
       radial-gradient(ellipse at center, rgba(var(--tinta-rgb), 0.15) 40%, rgba(var(--tinta-rgb), 0.7) 100%),
       linear-gradient(rgba(var(--tinta-rgb), var(--sala-velo, 0.35)), rgba(var(--tinta-rgb), var(--sala-velo, 0.35))),
-      var(--sala-fondo, url('/fondos/la-secta.webp')) center / cover no-repeat;
+      var(--sala-fondo, var(--serie-fondo, none)) center / cover no-repeat;
   }
 
   /*
@@ -2089,11 +2089,11 @@
 }
 .sala-ciudad .cuervo {
   aspect-ratio: 960 / 838;
-  background-image: var(--serie-cuervo);
+  background-image: var(--serie-cuervo, none);
 }
 .sala-ciudad .golondrina {
   aspect-ratio: 845 / 745;
-  background-image: var(--serie-golondrina);
+  background-image: var(--serie-golondrina, none);
   animation-duration: var(--dur, 18s), 0.4s;
 }
 @keyframes sala-ciudad-vuelo {
@@ -2446,7 +2446,7 @@
 
 /* El sudario de los muertos (el de serie, --serie-sudario de skins/deSerie.ts, o el que ponga la skin, --skin-sudario) */
 .sala-sudario {
-  background: var(--skin-sudario, var(--serie-sudario)) center / contain no-repeat;
+  background: var(--skin-sudario, var(--serie-sudario, none)) center / contain no-repeat;
 }
 /* El marco que una skin pone sobre las fichas (--skin-ficha-marco): algo más grande que la ficha */
 .sala-ficha-marco {

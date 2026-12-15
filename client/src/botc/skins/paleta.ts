@@ -1,3 +1,4 @@
+import { deSerie } from './deSerie';
 import type { ColorSkin } from './tipos';
 
 /**
@@ -28,9 +29,9 @@ export const VARIABLES_COLOR: Record<ColorSkin, { tokens: string[]; rgb?: string
   buenoClaro: { tokens: ['--color-good-bright'], rgb: ['--good-bright-rgb'] },
 };
 
-/** «r, g, b» de un color #rrggbb. */
-export const rgbDe = (hex: string): string =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+/** «r, g, b» de un color #rrggbb (negro si no lo es, p. ej. mientras llega la de serie). */
+export const rgbDe = (hex: string | undefined): string =>
+  hex && /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') : '0, 0, 0';
 
 /** Las variables CSS (nombre → valor) de una paleta. */
 export function variablesDePaleta(paleta: Partial<Record<ColorSkin, string>>): [string, string][] {
@@ -41,29 +42,8 @@ export function variablesDePaleta(paleta: Partial<Record<ColorSkin, string>>): [
   });
 }
 
-/** Los colores de siempre de la sala (los de botc.css): lo que se ve si la skin no cambia ese color. */
-export const PALETA_DE_SERIE: Record<ColorSkin, string> = {
-  fondo: '#0b0914',
-  superficie: '#13101f',
-  superficieAlta: '#1c1830',
-  superficieMaxima: '#262040',
-  texto: '#ebe2cc',
-  textoTenue: '#aba18c',
-  borde: '#3a3246',
-  acento: '#d4af6a',
-  acentoClaro: '#ecd29a',
-  acentoOscuro: '#9c7536',
-  contenedor: '#2a2150',
-  grimorio: '#4b3c86',
-  grimorioClaro: '#a596e6',
-  grimorioHondo: '#1d1638',
-  peligro: '#9e1b25',
-  peligroClaro: '#d4434c',
-  peligroHondo: '#4a0d13',
-  peligroPalido: '#f0a0a5',
-  bueno: '#4f8fd1',
-  buenoClaro: '#8dbbec',
-};
+/** Los colores de la skin de serie (skins/default): lo que se ve si la skin no cambia ese color (vacía hasta que llega). */
+export const paletaDeSerie = (): Partial<Record<ColorSkin, string>> => (deSerie().paleta ?? {}) as Partial<Record<ColorSkin, string>>;
 
 /** El contraste (WCAG, de 1 a 21) entre dos colores #rrggbb, como lo mide el servidor. */
 export function contraste(a: string, b: string): number {
@@ -84,14 +64,16 @@ export function contraste(a: string, b: string): number {
  * el servidor. Vacío si todo se lee.
  */
 export function problemasDeContraste(paleta: Partial<Record<ColorSkin, string>>): { texto: ColorSkin; mensaje: string }[] {
-  const p = { ...PALETA_DE_SERIE, ...paleta };
+  const p = { ...paletaDeSerie(), ...paleta };
   const pares: [ColorSkin, ColorSkin, string][] = [
     ['texto', 'fondo', 'El texto sobre el fondo'],
     ['texto', 'superficie', 'El texto sobre los paneles'],
     ['textoTenue', 'superficie', 'El texto tenue sobre los paneles'],
   ];
   return pares.flatMap(([t, f, que]) => {
-    const c = contraste(p[t], p[f]);
+    const [texto, fondo] = [p[t], p[f]];
+    if (!texto || !fondo) return [];
+    const c = contraste(texto, fondo);
     return c < 4.5 ? [{ texto: t, mensaje: `${que} no se lee bien (contraste ${c.toFixed(1).replace('.', ',')}; hace falta al menos 4,5).` }] : [];
   });
 }

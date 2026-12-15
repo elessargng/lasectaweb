@@ -8,11 +8,12 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Dices, MessageSquare, Phone } from 'lucide-react';
 import { IconoLlamadaBotc, IconoMensajeBotc } from './BotonesContacto';
 import { ICONOS_LLAMADA } from './llamadaBotc';
-import { carpetaSilla, ESTILOS_CALAVERA, ESTILOS_DESPERTAR, ESTILOS_ENTENDIDO, ESTILOS_MANO, ESTILOS_SILLA, ESTILOS_VOTO, MarcasContexto } from './marcas';
+import { imagenSilla, ESTILOS_CALAVERA, ESTILOS_DESPERTAR, ESTILOS_ENTENDIDO, ESTILOS_MANO, ESTILOS_SILLA, ESTILOS_VOTO, MarcasContexto, type EstiloSilla } from './marcas';
 import IconoDespertar from './IconoDespertar';
 import type { TamanosPlaza } from './Plaza';
 import { RANGOS, type ModoCiudad, type PreferenciasSala } from './preferencias';
-import { FONDOS, rutaFondo } from './fondos';
+import { FONDOS, rutaFondo, type PreferenciaFondo } from './fondos';
+import { useDeSerie } from './skins/deSerie';
 import VelaVoto from './VelaVoto';
 import Galaxy from '../components/Galaxy';
 import { COLORES_CIELO, propsGalaxy } from './cielo';
@@ -181,6 +182,24 @@ const ElegirSkin = ({ skins, preferencias, onCambiar }: Pick<PanelInterfazProps,
  * Pestaña Interfaz: cómo ves la sala (avatares y fichas), con una vista previa
  * arriba. Los cambios se aplican al momento; con cuenta se guardan en el servidor.
  */
+/** Un fondo en pequeño (el de La Secta, de la skin de serie: al llegar, se pinta). */
+const MuestraFondo = ({ fondo, deLaSala }: { fondo: PreferenciaFondo; deLaSala: string | null }) => {
+  useDeSerie();
+  return <img src={rutaFondo(fondo, deLaSala) || undefined} alt="" loading="lazy" className="block aspect-[2/1] w-20 rounded-[3px] object-cover" />;
+};
+
+/** Una silla como en el asiento de arriba a la derecha de la plaza (la de comedor, de la skin de serie). */
+const MuestraSilla = ({ silla }: { silla: EstiloSilla }) => {
+  useDeSerie();
+  return (
+    <img
+      src={imagenSilla(silla, 'arriba-izquierda') || undefined}
+      alt=""
+      className="sala-retrato block h-[var(--sala-ficha)] w-[var(--sala-ficha)] -scale-x-100 rounded-[3px] object-cover"
+    />
+  );
+};
+
 const PanelInterfaz = ({ nombre, preferencias, tamanosPlaza, fondoDeLaSala, skins, onCambiar }: PanelInterfazProps) => (
   <div className="flex flex-col gap-6">
     <ElegirSkin skins={skins} preferencias={preferencias} onCambiar={onCambiar} />
@@ -281,12 +300,7 @@ const PanelInterfaz = ({ nombre, preferencias, tamanosPlaza, fondoDeLaSala, skin
       onCambiar={(fondo) => onCambiar({ fondo })}
       muestra={(fondo) => (
         // Cada fondo en pequeño (el del guion, el que tiene ahora la sala)
-        <img
-          src={rutaFondo(fondo, fondoDeLaSala)}
-          alt=""
-          loading="lazy"
-          className="block aspect-[2/1] w-20 rounded-[3px] object-cover"
-        />
+        <MuestraFondo fondo={fondo} deLaSala={fondoDeLaSala} />
       )}
     />
     <ElegirEstilo
@@ -397,11 +411,7 @@ const PanelInterfaz = ({ nombre, preferencias, tamanosPlaza, fondoDeLaSala, skin
           <MuestraAzar />
         ) : (
           // Como en el asiento de arriba a la derecha de la plaza (en espejo), en su marco de retrato
-          <img
-            src={`${carpetaSilla(silla)}arriba-izquierda.webp`}
-            alt=""
-            className="sala-retrato block h-[var(--sala-ficha)] w-[var(--sala-ficha)] -scale-x-100 rounded-[3px] object-cover"
-          />
+          <MuestraSilla silla={silla} />
         )
       }
     />

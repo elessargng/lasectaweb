@@ -94,6 +94,7 @@ import CieloEstrellado from './CieloEstrellado';
 import DialogoFinal, { type FinPropuesto } from './DialogoFinal';
 import DialogoLlamar, { type JugadorLlamable } from './DialogoLlamar';
 import { rutaFondo } from './fondos';
+import { useDeSerie } from './skins/deSerie';
 import { idFichaNominar, idPestanaLateral, ID_BOTON_MENU_NARRADOR, ID_SIN_NARRADOR, ID_TITULO_DESPERTAR, idLunaFicha, idNombreNarrador } from './ids';
 import { ElegirEnPlazaContexto, type PedidoEleccion } from './elegirEnPlaza';
 import { getPerfil, limpiarNombre, setPerfil } from './invitado';
@@ -783,6 +784,8 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
   // El fondo: el de la skin, si pone uno; si no, el de la sala (el del guion o el que ha
   // elegido el narrador; sin él, el de La Secta) o el que ha elegido cada uno en
   // Preferencias > Interfaz (ver fondos.ts). Un vídeo va debajo (FondoVideo), sin imagen
+  // (el de La Secta es el de la skin de serie: al llegar, se pinta)
+  useDeSerie();
   const fondoSala = estado?.configuracion.fondo ?? null;
   const fondoDeLaSala = fondoSala ? urlDelServidor(fondoSala) : null;
   const fondoVisto = fondoSkin

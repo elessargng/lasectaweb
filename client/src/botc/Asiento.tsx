@@ -7,7 +7,8 @@ import VideoPista from './VideoPista';
 import CuadroAvatar from './CuadroAvatar';
 import { botonPrincipal } from './estilos';
 import { idNombreAsiento } from './ids';
-import { carpetaSilla, useMarcas } from './marcas';
+import { imagenSilla, useMarcas } from './marcas';
+import { useDeSerie } from './skins/deSerie';
 import { useImagenesSkin } from './skins/variables';
 import { urlDelServidor } from '../utils/api';
 import type { ReactNode } from 'react';
@@ -149,6 +150,8 @@ const Asiento = ({
   const estiloSilla = useMarcas().silla;
   // La silla propia de la skin, por ángulos (los que falten, de la elegida)
   const sillasSkin = useImagenesSkin().sillas;
+  // La silla de comedor es la de la skin de serie: al llegar, se pinta
+  useDeSerie();
 
   return (
     <div
@@ -179,7 +182,7 @@ const Asiento = ({
           ) : (
             // La silla vacía no se lee: lo dice el pie («Asiento 3, libre»)
             <img
-              src={sillasSkin[silla.imagen] ? urlDelServidor(sillasSkin[silla.imagen]) : `${carpetaSilla(estiloSilla)}${silla.imagen}.webp`}
+              src={(sillasSkin[silla.imagen] ? urlDelServidor(sillasSkin[silla.imagen]) : imagenSilla(estiloSilla, silla.imagen)) || undefined}
               alt=""
               className={`h-full w-full object-cover ${silla.espejo ? '-scale-x-100' : ''}`}
             />

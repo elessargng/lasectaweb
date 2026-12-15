@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 import Calavera from './Calavera';
 import { useMarcas } from './marcas';
-import { archivoDeSerie } from './skins/deSerie';
 
-/** Las texturas de serie de las fichas (las de botc.app, copias en skins/default/ficha). */
-const ANVERSO = `url("${archivoDeSerie('ficha/anverso.webp')}")`;
-const REVERSO = `url("${archivoDeSerie('ficha/reverso.webp')}")`;
-const REVERSO_MUERTA = `url("${archivoDeSerie('ficha/reverso-muerta.webp')}")`;
+/** Las texturas de serie de las fichas (las de botc.app, en la skin de serie: ver skins/deSerie.ts). */
+const ANVERSO = 'var(--serie-ficha-anverso, none)';
+const REVERSO = 'var(--serie-ficha-reverso, none)';
+const REVERSO_MUERTA = 'var(--serie-ficha-reverso-muerta, none)';
 
 interface FichaRedondaProps {
   /** Lo que lleva dentro (más adelante, el rol). */

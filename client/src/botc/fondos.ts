@@ -1,11 +1,10 @@
+import { fondoDeSerie } from './skins/deSerie';
+
 /**
  * Los fondos de la sala que elige cada uno para sí (Preferencias > Interfaz):
  * el del guion (o el que ha puesto el narrador), o siempre uno fijo. Están en
- * public/fondos.
+ * public/fondos, salvo el de La Secta, que es el de la skin de serie.
  */
-
-/** El de La Secta: el de por defecto si la sala no tiene uno propio. */
-export const FONDO_LA_SECTA = '/fondos/la-secta.webp';
 
 /** Los fondos, en el orden en que salen en las preferencias. */
 export const FONDOS = [
@@ -15,7 +14,7 @@ export const FONDOS = [
     descripcion: 'El que trae el guion o pone el narrador; si no hay, el de La Secta.',
   },
   { id: 'botc', nombre: 'botc.app', descripcion: 'El grimorio de botc.app.', ruta: '/fondos/botc.webp' },
-  { id: 'laSecta', nombre: 'La Secta', descripcion: 'El sello de La Secta.', ruta: FONDO_LA_SECTA },
+  { id: 'laSecta', nombre: 'La Secta', descripcion: 'El sello de La Secta.' },
   {
     id: 'laSectaEstrella',
     nombre: 'La Secta, con estrella',
@@ -42,10 +41,12 @@ export const esPreferenciaFondo = (v: unknown): v is PreferenciaFondo => FONDOS.
 
 /**
  * La imagen que se ve de fondo: con «El del guion», la de la sala (`deLaSala`, ya
- * con su dirección completa) o, si no tiene, la de La Secta; si no, la elegida.
+ * con su dirección completa) o, si no tiene, la de La Secta (la de la skin de serie:
+ * '' hasta que llega); si no, la elegida.
  */
 export function rutaFondo(preferencia: PreferenciaFondo, deLaSala: string | null): string {
   const elegido = FONDOS.find((f) => f.id === preferencia);
   if (elegido && 'ruta' in elegido) return elegido.ruta;
-  return deLaSala ?? FONDO_LA_SECTA;
+  if (preferencia === 'laSecta') return fondoDeSerie();
+  return deLaSala ?? fondoDeSerie();
 }

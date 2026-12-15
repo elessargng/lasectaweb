@@ -62,9 +62,11 @@ export class SkinService {
       .map((id) => this.paraLaSala(id, todas))
       .filter((s): s is SkinDto => s !== null && s.publicada)
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const serie = todas.get(SKIN_DE_SERIE);
     return {
       skins: publicadas.map((s) => ({ id: s.id, nombre: s.nombre, ...(s.definicion.descripcion ? { descripcion: s.definicion.descripcion } : {}) })),
       temporada: skinDeTemporada(publicadas, this.hoy()),
+      deSerie: serie ? this.conRutas(serie) : {},
     };
   }
 
@@ -140,7 +142,7 @@ export class SkinService {
     }
     let propia: DefinicionSkinDto;
     if (cambios.definicion !== undefined) {
-      propia = await this.guardarArchivosDe(id, actual.carpeta, cambios.definicion);
+      propia = await this.guardarArchivosDe(id, actual.carpeta, cambios.definicion, this.paletaDeSerie(todas));
     } else if ('error' in actual.leida) {
       throw new SkinError(`Primero hay que arreglarla: ${actual.leida.error}`);
     } else {
@@ -179,9 +181,19 @@ export class SkinService {
 
   // --- Lo de dentro ---
 
+  /** Todas, comprobadas (el contraste de cada una, sobre la paleta de la de serie). */
   private async leidas(): Promise<Map<string, Leida>> {
     const carpetas = await this.skins.todas();
-    return new Map(carpetas.map((c) => [c.id, { carpeta: c, leida: validarSkin(c) }]));
+    const serie = carpetas.find((c) => c.id === SKIN_DE_SERIE);
+    const leidaSerie = serie ? validarSkin(serie) : null;
+    const base = leidaSerie && 'propia' in leidaSerie ? (leidaSerie.propia.paleta ?? {}) : {};
+    return new Map(carpetas.map((c) => [c.id, { carpeta: c, leida: c === serie && leidaSerie ? leidaSerie : validarSkin(c, base) }]));
+  }
+
+  /** La paleta de la de serie (sobre ella se mide el contraste de las demás). */
+  private paletaDeSerie(todas: Map<string, Leida>): Record<string, string> {
+    const serie = todas.get(SKIN_DE_SERIE)?.leida;
+    return serie && 'propia' in serie ? (serie.propia.paleta ?? {}) : {};
   }
 
   /** La ruta pública de un archivo (con su fecha: si cambia, se vuelve a pedir). */
@@ -302,7 +314,7 @@ export class SkinService {
    * Lo suyo que llega del gestor (con rutas públicas), ya guardado: los subidos, con el
    * nombre de su pieza; los archivos que ya no usa, fuera. Lo devuelve con los archivos relativos.
    */
-  private async guardarArchivosDe(id: string, carpeta: SkinGuardadaDto, valor: unknown): Promise<DefinicionSkinDto> {
+  private async guardarArchivosDe(id: string, carpeta: SkinGuardadaDto, valor: unknown, paletaBase: Record<string, string>): Promise<DefinicionSkinDto> {
     const conRutas = prepararDefinicion(valor, (v, que, formatos) => {
       const archivo = typeof v === 'string' ? this.archivoDeRuta(id, v) : null;
       const ext = archivo?.slice(archivo.lastIndexOf('.') + 1) ?? '';
@@ -310,7 +322,7 @@ export class SkinService {
         throw new SkinError(`${que}: tiene que ser un archivo de esta skin (${formatos.join(', ')}).`);
       }
       return archivo;
-    });
+    }, paletaBase);
     if ('error' in conRutas) throw new SkinError(conRutas.error);
 
     // Cada subido, al nombre de su pieza (si otra pieza ya usa ese nombre, con un número detrás)

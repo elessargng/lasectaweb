@@ -5,7 +5,7 @@ import { compressImage } from '../utils/image';
 import { useAriaLive } from './avisosConfig';
 import { botonSecundario } from './estilos';
 import SelectorFondoBiblioteca from './SelectorFondoBiblioteca';
-import { FONDO_LA_SECTA } from './fondos';
+import { fondoDeSerie, useDeSerie } from './skins/deSerie';
 import type { ResultadoAccion } from './useSala';
 
 /** Cómo se cambia el fondo (ver la acción narrador:cambiarFondo del servidor). */
@@ -28,6 +28,8 @@ const LADO_FONDO = 1920;
  */
 const FondoSala = ({ fondo, onCambiar }: FondoSalaProps) => {
   const [biblioteca, setBiblioteca] = useState(false);
+  // El de por defecto es el de la skin de serie: al llegar, se pinta
+  useDeSerie();
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
   const ariaLive = useAriaLive(resultado && !resultado.ok ? 'errores' : 'preferencias');
@@ -62,7 +64,7 @@ const FondoSala = ({ fondo, onCambiar }: FondoSalaProps) => {
       </h3>
       <div className="flex flex-wrap items-center gap-3">
         <img
-          src={fondo ? urlDelServidor(fondo) : FONDO_LA_SECTA}
+          src={(fondo ? urlDelServidor(fondo) : fondoDeSerie()) || undefined}
           alt=""
           className="h-20 w-36 rounded border border-outline-ghost object-cover"
         />

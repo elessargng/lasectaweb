@@ -95,6 +95,8 @@ export interface Skin {
 export interface CatalogoSkins {
   skins: { id: string; nombre: string; descripcion?: string }[];
   temporada: Skin | null;
+  /** La de serie: lo que se ve donde una skin no cambia nada (ver deSerie.ts). */
+  deSerie: DefinicionSkin;
 }
 
 /**

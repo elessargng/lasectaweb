@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fase } from './useSala';
 import { urlDelServidor } from '../utils/api';
 import { useImagenesSkin } from './skins/variables';
-import { archivoDeSerie } from './skins/deSerie';
+import { urlDeSerie, useDeSerie } from './skins/deSerie';
 
 /** Lo que dura el atardecer o el amanecer (botc.css lo reparte entre el cielo, el sol y las luces). */
 const DURACION_TRANSICION_MS = 3600;
@@ -35,9 +35,6 @@ function describir(transicion: 'atardecer' | 'amanecer', poblado: boolean, propi
     ? 'En la plaza, amanece sobre el pueblo: un destello, el sol asoma por el este y sube, el cielo se aclara, se apagan las luces y las casas se iluminan, pasan las nubes y cruzan unas golondrinas.'
     : 'En la plaza, amanece: un destello, el sol asoma por el este y sube, el cielo se aclara, pasan las nubes y cruzan unas golondrinas.';
 }
-
-/** Las ilustraciones de serie, en skins/default/ciudad (la ciudad de día, de noche y sus luces encajan al píxel). */
-const ilustracion = (nombre: string) => archivoDeSerie(`ciudad/${nombre}.webp`);
 
 /** Un número fijo a partir de unos cuantos: así las estrellas están siempre en el mismo sitio. */
 function fijo(...n: number[]): number {
@@ -153,6 +150,9 @@ const CiudadPlaza = ({
 }) => {
   // Las capas que cambia la skin (el cielo, la ciudad, sus luces, el sol, la luna, las nubes y las aves); el resto, las de siempre
   const { ciudad: propias, audiodescripcion } = useImagenesSkin();
+  // Las de serie (skins/default: la ciudad de día, de noche y sus luces encajan al píxel)
+  const deSerieCiudad = useDeSerie().plaza?.ciudad;
+  const ilustracion = (nombre: string) => urlDeSerie(deSerieCiudad?.[nombre]);
   const audiodescripcionRef = useRef(audiodescripcion);
   useEffect(() => {
     audiodescripcionRef.current = audiodescripcion;
@@ -228,8 +228,11 @@ const CiudadPlaza = ({
 
   // Las ilustraciones, cargadas de antemano: cuando sale, ya están
   useEffect(() => {
-    for (const nombre of PRECARGA) new Image().src = propias[nombre] ? urlDelServidor(propias[nombre]) : ilustracion(nombre);
-  }, [propias]);
+    for (const nombre of PRECARGA) {
+      const ruta = propias[nombre] ? urlDelServidor(propias[nombre]) : urlDeSerie(deSerieCiudad?.[nombre]);
+      if (ruta) new Image().src = ruta;
+    }
+  }, [propias, deSerieCiudad]);
 
   // Con la pestaña oculta, quieta (no gasta)
   const [oculta, setOculta] = useState(() => document.hidden);

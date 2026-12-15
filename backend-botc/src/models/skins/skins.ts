@@ -235,31 +235,32 @@ export function contraste(a: string, b: string): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-/** Los colores de siempre de la sala que importan para el contraste del texto. */
-const PALETA_DE_SIEMPRE = { fondo: '#0b0914', superficie: '#13101f', texto: '#ebe2cc', textoTenue: '#aba18c' };
-
-/** El texto tiene que leerse (AA: 4,5) sobre el fondo y sobre las superficies, también el tenue. */
-function comprobarContraste(paleta: Record<string, string>): void {
-  const p = { ...PALETA_DE_SIEMPRE, ...paleta };
+/**
+ * El texto tiene que leerse (AA: 4,5) sobre el fondo y sobre las superficies, también el
+ * tenue: con lo que cambia encima de la paleta `base` (la de la de serie).
+ */
+function comprobarContraste(paleta: Record<string, string>, base: Record<string, string>): void {
+  const p: Record<string, string | undefined> = { ...base, ...paleta };
   const pares: [string, string, string][] = [
     ['texto', 'fondo', 'El texto sobre el fondo'],
     ['texto', 'superficie', 'El texto sobre las superficies'],
     ['textoTenue', 'superficie', 'El texto tenue sobre las superficies'],
   ];
   for (const [t, f, que] of pares) {
-    const c = contraste(p[t as keyof typeof p], p[f as keyof typeof p]);
+    if (!p[t] || !p[f]) continue;
+    const c = contraste(p[t]!, p[f]!);
     if (c < 4.5) throw new NoVale(`${que} no se lee bien (contraste ${c.toFixed(1)}; hace falta al menos 4,5).`);
   }
 }
 
-function leerPaleta(v: unknown): Record<string, string> | undefined {
+function leerPaleta(v: unknown, base: Record<string, string>): Record<string, string> | undefined {
   if (!esObjeto(v)) throw new NoVale('La paleta no vale.');
   const paleta: Record<string, string> = {};
   for (const [clave, valor] of Object.entries(v)) {
     if (!(COLORES_SKIN as readonly string[]).includes(clave)) throw new NoVale(`La paleta no tiene el color «${clave}».`);
     if (valor !== undefined && valor !== null && valor !== '') paleta[clave] = color(valor, `El color «${clave}»`);
   }
-  comprobarContraste(paleta);
+  comprobarContraste(paleta, base);
   return Object.keys(paleta).length ? paleta : undefined;
 }
 
@@ -335,7 +336,7 @@ function leerFondo(fo: Record<string, unknown>, recurso: Archivo): DefinicionSki
 }
 
 /** Cada parte de la definición: cómo se lee. */
-function leerDefinicion(v: Record<string, unknown>, recurso: Archivo): DefinicionSkinDto {
+function leerDefinicion(v: Record<string, unknown>, recurso: Archivo, paletaBase: Record<string, string>): DefinicionSkinDto {
   const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'sinCielo', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'manos', 'sonidos'];
   const otra = Object.keys(v).find((k) => !conocidas.includes(k));
   if (otra) throw new NoVale(`Una skin no tiene «${otra}».`);
@@ -397,7 +398,7 @@ function leerDefinicion(v: Record<string, unknown>, recurso: Archivo): Definicio
   return sinVacios({
     descripcion,
     temporada: t && { desde: fecha(t.desde, 'El principio de la temporada'), hasta: fecha(t.hasta, 'El final de la temporada') },
-    paleta: opcional(v.paleta, leerPaleta),
+    paleta: opcional(v.paleta, (x) => leerPaleta(x, paletaBase)),
     fuentes: f && sinVacios({
       titulos: opcional(f.titulos, (x) => fuente(x, 'La fuente de los títulos', recurso)),
       rotulos: opcional(f.rotulos, (x) => fuente(x, 'La fuente de los rótulos', recurso)),
@@ -466,12 +467,17 @@ function leerDefinicion(v: Record<string, unknown>, recurso: Archivo): Definicio
 
 /**
  * La definición limpia (solo lo que vale, sin vacíos) y en JSON, o por qué no vale. Los
- * archivos, como los da `recurso`: por defecto, relativos a la carpeta de la skin.
+ * archivos, como los da `recurso`: por defecto, relativos a la skin. El contraste del
+ * texto se mide con su paleta encima de `paletaBase` (la de la de serie).
  */
-export function prepararDefinicion(valor: unknown, recurso: Archivo = archivoRelativo): { definicion: DefinicionSkinDto; json: string } | { error: string } {
+export function prepararDefinicion(
+  valor: unknown,
+  recurso: Archivo = archivoRelativo,
+  paletaBase: Record<string, string> = {},
+): { definicion: DefinicionSkinDto; json: string } | { error: string } {
   if (!esObjeto(valor)) return { error: 'La definición de la skin no vale.' };
   try {
-    const definicion = leerDefinicion(valor, recurso);
+    const definicion = leerDefinicion(valor, recurso, paletaBase);
     const json = JSON.stringify(definicion);
     if (json.length > MAX_DEFINICION) return { error: 'La definición de la skin es demasiado grande.' };
     return { definicion, json };
@@ -575,8 +581,11 @@ export function idDeNombre(nombre: string): string {
   return id || 'skin';
 }
 
-/** Comprueba lo que guarda una skin (y que sus archivos están). Una que no vale dice por qué. */
-export function validarSkin(guardada: Pick<SkinGuardadaDto, 'id' | 'datos' | 'error' | 'archivos'>): SkinLeida {
+/**
+ * Comprueba lo que guarda una skin (y que sus archivos están), con el contraste medido
+ * encima de `paletaBase` (la de la de serie). Una que no vale dice por qué.
+ */
+export function validarSkin(guardada: Pick<SkinGuardadaDto, 'id' | 'datos' | 'error' | 'archivos'>, paletaBase: Record<string, string> = {}): SkinLeida {
   const { id } = guardada;
   const deSerie = id === SKIN_DE_SERIE;
   const porDefecto: CabeceraSkin = { nombre: id, hereda: deSerie ? null : SKIN_DE_SERIE, publicada: false };
@@ -591,7 +600,7 @@ export function validarSkin(guardada: Pick<SkinGuardadaDto, 'id' | 'datos' | 'er
   if ('error' in limpio) return { cabecera, error: limpio.error };
   if (hereda !== undefined && hereda !== null && !esIdSkin(hereda)) return { cabecera, error: 'De quién hereda: el id de otra skin.' };
   if (publicada !== undefined && typeof publicada !== 'boolean') return { cabecera, error: 'Publicada: true o false.' };
-  const preparada = prepararDefinicion(definicion);
+  const preparada = prepararDefinicion(definicion, archivoRelativo, deSerie ? {} : paletaBase);
   if ('error' in preparada) return { cabecera, error: preparada.error };
   const falta = archivosDe(preparada.definicion).find((a) => !(a in guardada.archivos));
   if (falta) return { cabecera, error: `Falta el archivo ${falta}.` };
