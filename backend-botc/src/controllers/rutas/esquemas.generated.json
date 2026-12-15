@@ -113,6 +113,27 @@
     ],
     "description": "Un asiento de la mesa en el historial; si quien se sentaba no se puede ver, va vacío y oculto."
   },
+  "BurbujaVentanaDto": {
+    "type": "object",
+    "properties": {
+      "fondo": {
+        "type": "string"
+      },
+      "texto": {
+        "type": "string"
+      },
+      "borde": {
+        "type": "string"
+      },
+      "radio": {
+        "type": "number"
+      },
+      "tamano": {
+        "type": "number"
+      }
+    },
+    "description": "Una burbuja del chat: fondo, texto, borde, radio (px) y tamaño de letra (px)."
+  },
   "CatalogoSkinsDto": {
     "type": "object",
     "properties": {
@@ -161,6 +182,58 @@
   "CausaMuerte": {
     "type": "string",
     "description": "Por qué muere alguien: lo ejecuta la plaza, lo expulsa (un viajero), lo mata el narrador a mano o lo mata una habilidad (el id del personaje: el demonio, el Exterminador…)."
+  },
+  "ChatVentanaDto": {
+    "type": "object",
+    "properties": {
+      "titulo": {
+        "$ref": "#/components/schemas/TextoVentanaDto"
+      },
+      "canal": {
+        "$ref": "#/components/schemas/PegatinaVentanaDto",
+        "description": "La conversación elegida."
+      },
+      "vacio": {
+        "type": "object",
+        "properties": {
+          "icono": {
+            "type": "string"
+          },
+          "estallido": {
+            "type": "string"
+          },
+          "tamano": {
+            "type": "number"
+          }
+        },
+        "description": "Sin mensajes: su icono, el estallido de detrás y el tamaño del título (px)."
+      },
+      "burbuja": {
+        "$ref": "#/components/schemas/BurbujaVentanaDto"
+      },
+      "propia": {
+        "$ref": "#/components/schemas/BurbujaVentanaDto"
+      },
+      "entrada": {
+        "type": "object",
+        "properties": {
+          "fondo": {
+            "type": "string"
+          },
+          "borde": {
+            "type": "string"
+          },
+          "enviar": {
+            "type": "string"
+          },
+          "iconoEnviar": {
+            "type": "string"
+          }
+        },
+        "description": "El campo de escribir: fondo y borde; el botón de enviar: su color y su icono."
+      }
+    },
+    "description": "El chat: título, conversación elegida, estado vacío, burbujas (de los demás y propias) y el campo de escribir."
   },
   "ConteoDto": {
     "type": "object",
@@ -434,6 +507,10 @@
           }
         },
         "description": "Sonidos: el ambiente en bucle (con su volumen 0–1): el de siempre y, si los hay, uno de día y otro de noche, que en su fase sustituyen al de siempre; y los que cambia de la partida: el gong y los de la votación."
+      },
+      "ventanas": {
+        "$ref": "#/components/schemas/VentanasSkinDto",
+        "description": "Las ventanas de la sala: el reparto de la partida y el panel lateral con el chat (ver VentanasSkinDto)."
       }
     },
     "description": "Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se queda como siempre. Los colores van en hex (#rrggbb) y los recursos (imágenes, vídeos, sonidos, fuentes) son, en el skin.yml, archivos de su carpeta y, para la sala y el gestor, sus rutas públicas (/skins-archivos/<skin>/…). Lo valida models/skins/skins.ts."
@@ -2388,6 +2465,75 @@
     ],
     "description": "Quien tiene sus estadísticas públicas, con cuántas partidas lleva."
   },
+  "MarcoVentanaDto": {
+    "type": "object",
+    "properties": {
+      "fondo": {
+        "type": "string"
+      },
+      "imagen": {
+        "type": "string"
+      },
+      "trama": {
+        "type": "string"
+      },
+      "borde": {
+        "type": "string"
+      },
+      "grosor": {
+        "type": "number",
+        "description": "El grosor del borde, en px."
+      },
+      "radio": {
+        "type": "number",
+        "description": "El radio de las esquinas, en px."
+      },
+      "sombra": {
+        "type": "string",
+        "description": "La sombra dura, desplazada abajo a la derecha."
+      },
+      "filo": {
+        "type": "string",
+        "description": "Un segundo filo, por fuera del borde, con su resplandor."
+      }
+    },
+    "description": "El marco común de las ventanas: fondo (color, imagen y trama de puntos), borde, sombra dura y filo."
+  },
+  "PanelVentanaDto": {
+    "type": "object",
+    "properties": {
+      "barra": {
+        "type": "object",
+        "properties": {
+          "fondo": {
+            "type": "string"
+          },
+          "activa": {
+            "type": "string"
+          },
+          "textoActiva": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          }
+        },
+        "description": "La barra: su fondo, la pestaña elegida (fondo y texto) y el texto de las demás."
+      },
+      "iconos": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "El icono de cada pestaña y el del botón «Panel» (ver ICONOS_PANEL_SKIN)."
+      },
+      "contador": {
+        "$ref": "#/components/schemas/PegatinaVentanaDto",
+        "description": "Los contadores (sin leer…)."
+      }
+    },
+    "description": "El panel lateral: la barra de pestañas, sus iconos y los contadores."
+  },
   "ParticipacionPartidaDto": {
     "type": "object",
     "properties": {
@@ -2744,6 +2890,21 @@
     ],
     "description": "Alguien con cuenta en una partida del historial, con su nombre y si sus estadísticas son públicas."
   },
+  "PegatinaVentanaDto": {
+    "type": "object",
+    "properties": {
+      "fondo": {
+        "type": "string"
+      },
+      "texto": {
+        "type": "string"
+      },
+      "giro": {
+        "type": "number"
+      }
+    },
+    "description": "Una pegatina: un rótulo sobre su color, algo girado (grados)."
+  },
   "PersonajeDto": {
     "type": "object",
     "properties": {
@@ -2910,6 +3071,45 @@
       "votos"
     ],
     "description": "Una nominación del día y, si se votó, su votación, para el registro del narrador."
+  },
+  "RepartoVentanaDto": {
+    "type": "object",
+    "properties": {
+      "forma": {
+        "type": "string",
+        "enum": [
+          "arco",
+          "tarjeta"
+        ],
+        "description": "Arcos de piedra (los de siempre) o tarjetas con su icono."
+      },
+      "titulo": {
+        "$ref": "#/components/schemas/TextoVentanaDto"
+      },
+      "vivos": {
+        "$ref": "#/components/schemas/PegatinaVentanaDto",
+        "description": "«7/7 jugadores vivos», como pegatina."
+      },
+      "numero": {
+        "type": "object",
+        "properties": {
+          "tamano": {
+            "type": "number"
+          },
+          "color": {
+            "type": "string"
+          }
+        }
+      },
+      "tipos": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/TipoRepartoDto"
+        },
+        "description": "Por tipo: aldeanos, forasteros, esbirros, demonios (ver TIPOS_REPARTO_SKIN)."
+      }
+    },
+    "description": "El reparto de la partida: la forma de cada tipo, el título, los vivos, el número y cada tipo."
   },
   "RespuestaPregunta": {
     "type": "string",
@@ -3231,6 +3431,27 @@
       "teHaElegido"
     ]
   },
+  "TextoVentanaDto": {
+    "type": "object",
+    "properties": {
+      "tamano": {
+        "type": "number"
+      },
+      "color": {
+        "type": "string"
+      },
+      "sombra": {
+        "type": "string"
+      },
+      "giro": {
+        "type": "number"
+      },
+      "mayusculas": {
+        "type": "boolean"
+      }
+    },
+    "description": "Un título de ventana: su tamaño (px), color, sombra dura, giro (grados) y si va en mayúsculas."
+  },
   "TipoPersonaje": {
     "type": "string",
     "enum": [
@@ -3242,6 +3463,24 @@
       "fabled",
       "loric"
     ]
+  },
+  "TipoRepartoDto": {
+    "type": "object",
+    "properties": {
+      "color": {
+        "type": "string"
+      },
+      "hondo": {
+        "type": "string"
+      },
+      "tinta": {
+        "type": "string"
+      },
+      "icono": {
+        "type": "string"
+      }
+    },
+    "description": "Cada tipo del reparto: su color (y el hondo del degradado), la tinta de su nombre y su icono."
   },
   "TraduccionPersonajeDto": {
     "type": "object",
@@ -3315,5 +3554,35 @@
       "traducciones"
     ],
     "description": "Las traducciones de un idioma (en un género, si los distingue)."
+  },
+  "VentanasSkinDto": {
+    "type": "object",
+    "properties": {
+      "fuentes": {
+        "type": "object",
+        "properties": {
+          "titulos": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          }
+        },
+        "description": "Las letras de los títulos y del texto de las ventanas: una de la sala o una subida (WOFF2, TTF u OTF)."
+      },
+      "marco": {
+        "$ref": "#/components/schemas/MarcoVentanaDto"
+      },
+      "reparto": {
+        "$ref": "#/components/schemas/RepartoVentanaDto"
+      },
+      "panel": {
+        "$ref": "#/components/schemas/PanelVentanaDto"
+      },
+      "chat": {
+        "$ref": "#/components/schemas/ChatVentanaDto"
+      }
+    },
+    "description": "Lo que cambia una skin en las ventanas de la sala: el reparto de la partida y el panel lateral (la barra de pestañas y el chat). Todo es opcional: lo que no dice se queda como siempre. Colores en hex (#rrggbb); tamaños, grosores y radios en px; giros en grados. Lo valida models/skins/ventanas.ts."
   }
 }
