@@ -2479,12 +2479,6 @@ html[data-skin-paleta] .btn-runic-primary:hover:not(:disabled) {
   background-size: 14px 14px;
 }
 
-/* Un icono de la skin: su dibujo como máscara, del color del texto */
-.sala-icono-skin {
-  display: inline-block;
-  flex-shrink: 0;
-  background-color: currentColor;
-}
 .sala-icono-volteado { transform: scaleX(-1); }
 
 /* --- El marco: fondo (color, imagen, trama de puntos), borde grueso, filo y sombra dura --- */
@@ -2629,7 +2623,7 @@ html[data-skin-paleta] .btn-runic-primary:hover:not(:disabled) {
 @media (forced-colors: active) {
   .sala-reparto-tarjeta { background: Canvas; border-color: CanvasText; }
   .sala-reparto[data-forma='tarjeta'] .sala-reparto-numero { color: CanvasText; -webkit-text-stroke: 0; text-shadow: none; }
-  .sala-icono-skin { background-color: CanvasText; }
+  .sala-icono-skin { background-color: CanvasText !important; }
 }
 
 /* --- La barra de pestañas del panel lateral --- */

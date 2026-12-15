@@ -21,7 +21,7 @@ const IconoVentana = ({ clave, Respaldo, size = 20, strokeWidth, className = '' 
   const ruta = useVentanasSkin().iconos[clave];
   if (!ruta) return Respaldo ? <Respaldo size={size} strokeWidth={strokeWidth} className={className} /> : null;
   const mascara = `url("${urlDelServidor(ruta)}") center / contain no-repeat`;
-  return <span aria-hidden="true" className={`sala-icono-skin ${className}`} style={{ width: size, height: size, mask: mascara, WebkitMask: mascara }} />;
+  return <span aria-hidden="true" className={`sala-icono-skin ${className}`} style={{ display: 'inline-block', flexShrink: 0, backgroundColor: 'currentColor', width: size, height: size, mask: mascara, WebkitMask: mascara }} />;
 };
 
 export default IconoVentana;
