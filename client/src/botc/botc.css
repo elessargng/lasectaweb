@@ -277,10 +277,12 @@
   pointer-events: none;
 }
 
-/* El título del guion en la cabecera (LHF Unlovable) */
-.sala-titulo-guion {
+/* El título del guion en la cabecera (LHF Unlovable): el color de su edición o el lacre */
+.sala-titulo-guion,
+.sala-cartela-version {
   line-height: 1;
   font-weight: normal;
+  color: var(--titulo-guion-color, var(--color-hoja-lacre));
 }
 
 /*
@@ -2465,6 +2467,15 @@ html[data-skin-paleta] .btn-runic-primary:hover:not(:disabled) {
   background: linear-gradient(180deg, var(--color-gold-bright) 0%, var(--color-gold-bright) 45%, var(--color-gold) 100%);
 }
 
+/* El reparto de la partida (con su azul tinta escrito a mano) del fondo de los paneles de
+   la skin, como el panel lateral; si la skin cambia el marco de las ventanas, manda el marco */
+html[data-skin-paleta]:not([data-v-marco]) .sala-reparto {
+  background:
+    radial-gradient(130% 70% at 50% 0%, rgba(var(--gold-rgb), 0.09), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 35%),
+    rgba(var(--surface-rgb), 0.97);
+}
+
 /* ===================================================================================
  * Las ventanas que cambia una skin (skins/ventanas.ts): el reparto de la partida y el
  * panel lateral con el chat. Cada valor llega como --v-<ruta> (--v-chat-burbuja-fondo…)
@@ -2780,4 +2791,51 @@ html[data-skin-paleta] .btn-runic-primary:hover:not(:disabled) {
   border: 3px solid var(--v-marco-borde, transparent);
   border-radius: 9999px;
   box-shadow: 3px 3px 0 var(--v-marco-sombra, transparent);
+}
+
+/* --- La cartela del título del guion (cabecera): con trama, borde grueso y sombra dura;
+       el título con contorno, la versión como pegatina y, debajo, el autor --- */
+[data-v-cartela] .sala-cartela {
+  gap: 0.15rem;
+  padding: 0.25rem 0.9rem 0.3rem;
+  border-radius: 2px;
+  background-color: var(--v-cartela-fondo, var(--color-hoja-papel));
+  background-image: radial-gradient(circle, rgba(var(--v-cartela-trama-rgb, 0, 0, 0), var(--v-cartela-trama-alfa, 0)) 1.6px, transparent 1.9px);
+  background-size: 9px 9px;
+  border: var(--v-cartela-grosor, 3px) solid var(--v-cartela-borde, #111);
+  box-shadow: 6px 6px 0 var(--v-cartela-sombra, transparent);
+  transform: rotate(var(--v-cartela-giro, 0deg));
+}
+[data-v-cartela] .sala-cartela-nombre { align-items: center; gap: 0.5em; }
+[data-v-cartela] .sala-titulo-guion {
+  /* Holgura para el contorno y la sombra, que «truncate» recortaría */
+  padding: 0.1em 0.2em 0.15em 0.05em;
+  font-family: var(--v-font-titulos, var(--font-guion));
+  font-size: var(--v-cartela-titulo-tamano, 1.5rem);
+  letter-spacing: 0.02em;
+  color: var(--v-cartela-titulo-color, var(--titulo-guion-color, var(--color-hoja-lacre)));
+  text-transform: var(--v-cartela-titulo-mayusculas, none);
+  -webkit-text-stroke: 3px var(--v-cartela-borde, transparent);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--v-cartela-titulo-sombra, transparent);
+  transform: rotate(var(--v-cartela-titulo-giro, 0deg));
+}
+[data-v-cartela] .sala-cartela-version {
+  padding: 0.2em 0.45em 0.15em;
+  font-family: var(--v-font-titulos, var(--font-guion));
+  font-size: calc(var(--v-cartela-titulo-tamano, 1.5rem) * 0.55);
+  letter-spacing: 0.03em;
+  background: var(--v-cartela-version-fondo, var(--color-hoja-lacre));
+  color: var(--v-cartela-version-texto, #fff);
+  border: 2px solid var(--v-cartela-borde, #111);
+  box-shadow: 3px 3px 0 var(--v-cartela-sombra, transparent);
+  transform: rotate(var(--v-cartela-version-giro, -3deg));
+}
+[data-v-cartela] .sala-cartela-autor {
+  font-family: var(--v-font-texto, var(--font-ui));
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--v-cartela-autor-color, var(--color-hoja-cuerpo));
+  transform: rotate(var(--v-cartela-autor-giro, 0deg));
 }

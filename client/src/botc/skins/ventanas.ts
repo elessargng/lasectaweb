@@ -4,8 +4,8 @@ import { rgbDe } from './paleta';
 import { TIPOS_REPARTO_SKIN, type DefinicionSkin, type VentanasSkin } from './tipos';
 
 /**
- * Las ventanas que cambia una skin: el reparto de la partida y el panel lateral (la
- * barra de pestañas y el chat). Cada valor va a una variable CSS con su ruta
+ * Las ventanas que cambia una skin: el reparto de la partida, el panel lateral (la
+ * barra de pestañas y el chat) y la cartela del título del guion en la cabecera. Cada valor va a una variable CSS con su ruta
  * (`reparto.titulo.tamano` → `--v-reparto-titulo-tamano: 40px`; los colores, también
  * con su triplete en `…-rgb`), y cada parte que trae la skin, a un atributo
  * (`data-v-reparto`…): botc.css solo cambia una parte si la skin la trae, así que sin
@@ -42,13 +42,14 @@ export function variablesDeVentanas(d: DefinicionSkin | undefined): [string, str
   if (d?.ventanas) valoresDe(d.ventanas as Record<string, unknown>, '--v', v);
   // La trama de puntos, solo si la hay (sin ella, transparente)
   if (d?.ventanas?.marco?.trama) v.push(['--v-marco-trama-alfa', '0.09']);
+  if (d?.ventanas?.cartela?.trama) v.push(['--v-cartela-trama-alfa', '0.5']);
   return v;
 }
 
 /** Las partes de las ventanas que trae la skin, como atributos (data-v-marco, data-v-reparto…). */
 export function atributosDeVentanas(d: DefinicionSkin | undefined): string[] {
   const v = d?.ventanas ?? {};
-  return (['marco', 'reparto', 'panel', 'chat'] as const).filter((k) => v[k] && Object.keys(v[k]!).length).map((k) => `data-v-${k}`);
+  return (['marco', 'reparto', 'panel', 'chat', 'cartela'] as const).filter((k) => v[k] && Object.keys(v[k]!).length).map((k) => `data-v-${k}`);
 }
 
 /** Los iconos de las ventanas que trae la skin (clave → ruta) y si el reparto va en tarjetas. */

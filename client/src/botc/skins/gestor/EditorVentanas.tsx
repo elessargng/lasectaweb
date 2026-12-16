@@ -15,8 +15,8 @@ const giro = (ruta: string, etiqueta = 'Giro'): Campo => ({ ruta: ruta.split('.'
 const icono = (ruta: string, etiqueta: string): Campo => ({ ruta: ruta.split('.'), etiqueta, clase: 'icono' });
 
 /** Un título: su tamaño, color, sombra, giro y si va en mayúsculas. */
-const titulo = (base: string): Campo[] => [
-  px(`${base}.tamano`, 'Tamaño del título', 12, 96),
+const titulo = (base: string, min = 12, max = 96): Campo[] => [
+  px(`${base}.tamano`, 'Tamaño del título', min, max),
   color(`${base}.color`, 'Color del título'),
   color(`${base}.sombra`, 'Sombra del título'),
   giro(`${base}.giro`, 'Giro del título'),
@@ -107,6 +107,25 @@ const GRUPOS: { leyenda: string; ayuda?: string; apartados: { leyenda?: string; 
       },
     ],
   },
+  {
+    leyenda: 'Título del guion',
+    ayuda: 'La cartela del centro de la cabecera: el nombre del guion, su versión (si el nombre acaba con una, como «Alpha08d» o «v2») y el autor. Con algo cambiado, va con la letra de los títulos de las ventanas.',
+    apartados: [
+      {
+        campos: [
+          color('cartela.fondo', 'Fondo'),
+          color('cartela.trama', 'Trama de puntos'),
+          color('cartela.borde', 'Borde (y contorno del título)'),
+          px('cartela.grosor', 'Grosor del borde', 0, 6),
+          color('cartela.sombra', 'Sombra dura'),
+          giro('cartela.giro'),
+        ],
+      },
+      { leyenda: 'Nombre', campos: titulo('cartela.titulo', 14, 40) },
+      { leyenda: 'Versión', campos: [color('cartela.version.fondo', 'Fondo de la pegatina'), color('cartela.version.texto', 'Texto de la pegatina'), giro('cartela.version.giro')] },
+      { leyenda: 'Autor', campos: [color('cartela.autor.color', 'Color'), giro('cartela.autor.giro')] },
+    ],
+  },
 ];
 
 type Objeto = Record<string, unknown>;
@@ -123,7 +142,7 @@ function poner(o: Objeto | undefined, [k, ...resto]: string[], valor: unknown): 
 
 /**
  * Las ventanas de la skin en el gestor: las fuentes, el marco, el reparto, el panel
- * lateral y el chat. Cada campo dice lo que hereda (y de quién) mientras no ponga lo suyo.
+ * lateral, el chat y la cartela del título del guion. Cada campo dice lo que hereda (y de quién) mientras no ponga lo suyo.
  */
 const EditorVentanas = ({
   ventanas,
@@ -217,7 +236,7 @@ const EditorVentanas = ({
 
   return (
     <>
-      <Grupo leyenda="Letras de las ventanas" ayuda="Para el reparto de la partida y el panel lateral. Sin ellas, las de la skin.">
+      <Grupo leyenda="Letras de las ventanas" ayuda="Para el reparto de la partida, el panel lateral y el título del guion. Sin ellas, las de la skin.">
         {fuente('titulos', 'Títulos y números')}
         {fuente('texto', 'Texto')}
       </Grupo>

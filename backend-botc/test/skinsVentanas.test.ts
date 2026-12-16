@@ -23,6 +23,17 @@ const VENTANAS = {
     vacio: { icono: 'iconos/vacio.svg', estallido: '#e9e09a', tamano: 30 },
     entrada: { fondo: '#0b130d', borde: '#2f6b3c', enviar: '#5fae6e', iconoEnviar: 'iconos/enviar.png' },
   },
+  cartela: {
+    fondo: '#fff3c4',
+    trama: '#f2b632',
+    borde: '#111111',
+    grosor: 3,
+    sombra: '#111111',
+    giro: -1,
+    titulo: { tamano: 30, color: '#ffd23f', sombra: '#d6202a', mayusculas: true },
+    version: { fondo: '#1d5fb0', texto: '#ffffff', giro: -3 },
+    autor: { color: '#111111', giro: -2 },
+  },
 };
 
 const error = (ventanas: unknown) => {
@@ -36,6 +47,7 @@ describe('las ventanas de una skin', () => {
     if ('error' in r) throw new Error(r.error);
     expect(r.definicion.ventanas?.reparto?.forma).toBe('tarjeta');
     expect(r.definicion.ventanas?.marco?.grosor).toBe(4);
+    expect(r.definicion.ventanas?.cartela?.version?.fondo).toBe('#1d5fb0');
     expect(archivosDe(r.definicion).sort()).toEqual(
       ['fuentes/bangers.woff2', 'iconos/enviar.png', 'iconos/estrella.svg', 'iconos/mensajes.svg', 'iconos/vacio.svg'].sort(),
     );
@@ -61,12 +73,19 @@ describe('las ventanas de una skin', () => {
     expect(error({ reparto: { tipos: { viajeros: {} } } })).toMatch(/no tiene «viajeros»/);
     expect(error({ panel: { iconos: { mensajes: 'iconos/mensajes.mp3' } } })).toMatch(/svg, webp, png/);
     expect(error({ otra: {} })).toMatch(/no tiene «otra»/);
+    expect(error({ cartela: { titulo: { tamano: 60 } } })).toMatch(/cartela del guion, el título, el tamaño.*entre 14 y 40/);
+    expect(error({ cartela: { autor: { giro: 9 } } })).toMatch(/entre -5 y 5/);
   });
 
   it('el texto tiene que leerse sobre su fondo', () => {
     expect(error({ chat: { burbuja: { fondo: '#f4f1e4', texto: '#dddddd' } } })).toMatch(/burbujas no se lee bien/);
     expect(error({ reparto: { vivos: { fondo: '#e9e09a', texto: '#ffffff' } } })).toMatch(/vivos no se lee bien/);
     expect(error({ marco: { fondo: '#15241a' }, reparto: { tipos: { demonios: { tinta: '#3f0f0c' } } } })).toMatch(/demonios no se lee bien/);
+    expect(error({ cartela: { version: { fondo: '#1d5fb0', texto: '#2a4f80' } } })).toMatch(/versión del guion no se lee bien/);
+    expect(error({ cartela: { fondo: '#fff3c4', autor: { color: '#f2e6b0' } } })).toMatch(/autor del guion no se lee bien/);
+    // El título, sobre su contorno (el borde): amarillo sobre negro, aunque el fondo sea claro
+    expect(error({ cartela: { fondo: '#fff3c4', borde: '#111111', titulo: { color: '#ffd23f' } } })).toBeNull();
+    expect(error({ cartela: { fondo: '#fff3c4', titulo: { color: '#ffd23f' } } })).toMatch(/título del guion no se lee bien/);
   });
 });
 

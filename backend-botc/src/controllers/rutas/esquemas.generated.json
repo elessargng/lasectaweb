@@ -134,6 +134,47 @@
     },
     "description": "Una burbuja del chat: fondo, texto, borde, radio (px) y tamaño de letra (px)."
   },
+  "CartelaVentanaDto": {
+    "type": "object",
+    "properties": {
+      "fondo": {
+        "type": "string"
+      },
+      "trama": {
+        "type": "string"
+      },
+      "borde": {
+        "type": "string"
+      },
+      "grosor": {
+        "type": "number"
+      },
+      "sombra": {
+        "type": "string"
+      },
+      "giro": {
+        "type": "number"
+      },
+      "titulo": {
+        "$ref": "#/components/schemas/TextoVentanaDto"
+      },
+      "version": {
+        "$ref": "#/components/schemas/PegatinaVentanaDto"
+      },
+      "autor": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "giro": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "description": "La cartela del título del guion, en el centro de la cabecera: su fondo (con trama de puntos), su borde, su sombra dura y su giro; el título (con un contorno del color del borde), la versión del guion (lo que acaba su nombre: «Alpha08d», «v2») como pegatina y el autor."
+  },
   "CatalogoSkinsDto": {
     "type": "object",
     "properties": {
@@ -3645,8 +3686,11 @@
       },
       "chat": {
         "$ref": "#/components/schemas/ChatVentanaDto"
+      },
+      "cartela": {
+        "$ref": "#/components/schemas/CartelaVentanaDto"
       }
     },
-    "description": "Lo que cambia una skin en las ventanas de la sala: el reparto de la partida y el panel lateral (la barra de pestañas y el chat). Todo es opcional: lo que no dice se queda como siempre. Colores en hex (#rrggbb); tamaños, grosores y radios en px; giros en grados. Lo valida models/skins/ventanas.ts."
+    "description": "Lo que cambia una skin en las ventanas de la sala: el reparto de la partida, el panel lateral (la barra de pestañas y el chat) y la cartela del título del guion. Todo es opcional: lo que no dice se queda como siempre. Colores en hex (#rrggbb); tamaños, grosores y radios en px; giros en grados. Lo valida models/skins/ventanas.ts."
   }
 }

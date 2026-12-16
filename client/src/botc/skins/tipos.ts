@@ -111,7 +111,7 @@ export type TipoRepartoSkin = (typeof TIPOS_REPARTO_SKIN)[number];
 /** Las pestañas del panel lateral y el botón «Panel», con icono propio. */
 export const ICONOS_PANEL_SKIN = ['mensajes', 'conversaciones', 'npcs', 'faroles', 'skin', 'panel'] as const;
 
-/** Lo que cambia una skin en el reparto de la partida y en el panel lateral (todo opcional). */
+/** Lo que cambia una skin en el reparto de la partida, el panel lateral y la cartela del guion (todo opcional). */
 export interface VentanasSkin {
   fuentes?: { titulos?: string; texto?: string };
   marco?: { fondo?: string; imagen?: string; trama?: string; borde?: string; grosor?: number; radio?: number; sombra?: string; filo?: string };
@@ -126,6 +126,19 @@ export interface VentanasSkin {
     barra?: { fondo?: string; activa?: string; textoActiva?: string; texto?: string };
     iconos?: Partial<Record<(typeof ICONOS_PANEL_SKIN)[number], string>>;
     contador?: PegatinaVentana;
+  };
+  /** La cartela del título del guion, en la cabecera (ver CartelaVentanaDto en el servidor). */
+  cartela?: {
+    fondo?: string;
+    trama?: string;
+    borde?: string;
+    grosor?: number;
+    sombra?: string;
+    giro?: number;
+    titulo?: TextoVentana;
+    /** La versión del guion (lo que acaba su nombre: «Alpha08d»), como pegatina. */
+    version?: PegatinaVentana;
+    autor?: { color?: string; giro?: number };
   };
   chat?: {
     titulo?: TextoVentana;

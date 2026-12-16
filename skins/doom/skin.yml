@@ -173,3 +173,22 @@ ventanas:
       borde: "#2f6b3c"
       enviar: "#5fae6e"
       iconoEnviar: ventanas/iconos/enviar.svg
+  cartela:
+    fondo: "#0f2a18"
+    trama: "#2f6b3c"
+    borde: "#111111"
+    grosor: 3
+    sombra: "#111111"
+    giro: -1
+    titulo:
+      tamano: 30
+      color: "#6fe09a"
+      sombra: "#1f5a33"
+      mayusculas: true
+    version:
+      fondo: "#1d5fb0"
+      texto: "#ffffff"
+      giro: -3
+    autor:
+      color: "#b8e6b4"
+      giro: -2

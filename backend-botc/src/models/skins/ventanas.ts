@@ -2,8 +2,8 @@ import type { VentanasSkinDto } from '../../dto/skins/VentanasSkinDto';
 import { color, esObjeto, exigirContraste, FUENTE, fuente, ICONO, IMAGEN, NoVale, numero, opcional, pieza, sinVacios, type Archivo, type Pieza } from './lectura';
 
 /**
- * Las ventanas de la sala que cambia una skin: el reparto de la partida y el panel
- * lateral (la barra de pestañas y el chat). Cada parte se describe con sus campos y
+ * Las ventanas de la sala que cambia una skin: el reparto de la partida, el panel
+ * lateral (la barra de pestañas y el chat) y la cartela del título del guion. Cada parte se describe con sus campos y
  * cómo se lee cada uno; lo que no se conoce, no vale. Ver VentanasSkinDto.
  */
 
@@ -97,12 +97,26 @@ const CHAT = parte({
   entrada: ['el campo de escribir', parte({ fondo: ['el fondo', COLOR], borde: ['el borde', COLOR], enviar: ['el botón de enviar', COLOR], iconoEnviar: ['el icono de enviar', ARCHIVO_ICONO] })],
 });
 
+const CARTELA = parte({
+  fondo: ['el fondo', COLOR],
+  trama: ['la trama', COLOR],
+  borde: ['el borde', COLOR],
+  grosor: ['el grosor', px(0, 6)],
+  sombra: ['la sombra', COLOR],
+  giro: ['el giro', GIRO],
+  // Cabe en la cabecera: no tan grande como los de las ventanas
+  titulo: ['el título', parte({ tamano: ['el tamaño', px(14, 40)], color: ['el color', COLOR], sombra: ['la sombra', COLOR], giro: ['el giro', GIRO], mayusculas: ['las mayúsculas', SI_NO] })],
+  version: ['la versión', PEGATINA],
+  autor: ['el autor', parte({ color: ['el color', COLOR], giro: ['el giro', GIRO] })],
+});
+
 const VENTANAS = parte({
   fuentes: ['las fuentes', parte({ titulos: ['la de los títulos', LETRA], texto: ['la del texto', LETRA] })],
   marco: ['el marco', MARCO],
   reparto: ['el reparto', REPARTO],
   panel: ['el panel lateral', PANEL],
   chat: ['el chat', CHAT],
+  cartela: ['la cartela del guion', CARTELA],
 });
 
 /** Lo que tiene que leerse sobre su fondo (cuando la skin dice los dos). */
@@ -117,6 +131,10 @@ function comprobarContrastes(v: VentanasSkinDto): void {
     [v.chat?.propia?.texto, v.chat?.propia?.fondo, 'El texto de las burbujas propias'],
     [v.reparto?.titulo?.color, v.marco?.fondo, 'El título del reparto'],
     [v.chat?.titulo?.color, v.marco?.fondo, 'El título del chat'],
+    [v.cartela?.version?.texto, v.cartela?.version?.fondo, 'El texto de la versión del guion'],
+    [v.cartela?.autor?.color, v.cartela?.fondo, 'El autor del guion'],
+    // El título lleva contorno del color del borde: se lee sobre él (sin borde, sobre el fondo)
+    [v.cartela?.titulo?.color, v.cartela?.borde ?? v.cartela?.fondo, 'El título del guion'],
     ...TIPOS_REPARTO_SKIN.map((t): [string | undefined, string | undefined, string] => [v.reparto?.tipos?.[t]?.tinta, v.marco?.fondo, `El nombre de los ${t}`]),
   ];
   for (const [texto, fondo, que] of pares) exigirContraste(texto, fondo, que);
