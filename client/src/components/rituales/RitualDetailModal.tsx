@@ -21,7 +21,7 @@ import { RITUAL_KINDS, alpha, kindOf } from './ritualKinds';
 import { describeRecurrence, formatLongDay, formatTime, isMultiDay, ritualPath } from './ritualDates';
 import { isFull } from './ritualSignups';
 import RitualAttendees, { type SignupActions } from './RitualAttendees';
-import { RUTA_BOTC, esBotcLaSecta } from './botcLaSecta';
+import { esBotcLaSecta, rutaBotcDe } from './botcLaSecta';
 
 const VILLACUERVOS_COLOR = RITUAL_KINDS.online_villacuervos.color;
 
@@ -188,7 +188,7 @@ export const RitualDetailModal = ({ ritual, canManage, token, userId, onPhotosCh
                 // La sala de La Secta se abre en esta web, con rel="opener" para que herede la
                 // sesión sin «Recordarme» (vive en sessionStorage), como el botón de Rituales
                 <a
-                  href={esBotcLaSecta(ritual.link) ? RUTA_BOTC : ritual.link}
+                  href={esBotcLaSecta(ritual.link) ? rutaBotcDe(ritual.link) : ritual.link}
                   target="_blank"
                   rel={esBotcLaSecta(ritual.link) ? 'opener' : 'noopener noreferrer'}
                   className="btn-runic btn-runic-primary px-4 py-2 text-xs gap-2"
