@@ -14,6 +14,7 @@ import type { RevelacionController } from '../sala/RevelacionController';
 import type { SenalamientoController } from '../sala/SenalamientoController';
 import type { Credenciales, SalaController, Sesion } from '../sala/SalaController';
 import type { SalaService } from '../../services/sala/SalaService';
+import type { SalasService } from '../../services/sala/SalasService';
 import { DifusorSocketIo } from './DifusorSocketIo';
 
 /** Bajo /api para que pase por el mismo proxy que el resto de la API. */
@@ -180,36 +181,70 @@ const contestar = (ack: unknown) => (respuesta: unknown) => {
   if (typeof ack === 'function') ack(respuesta);
 };
 
+/** El cliente reconoce este error: la sala del enlace no existe (o ya se ha cerrado). */
+export const SALA_NO_EXISTE = 'SALA_NO_EXISTE';
+
+/** Los controladores de cada sala abierta, montados la primera vez que alguien llega a ella. */
+class SalasMontadas {
+  private readonly montadas = new WeakMap<SalaService, ControladoresSala>();
+
+  constructor(
+    private readonly io: Server,
+    private readonly salas: SalasService<SalaService>,
+    private readonly controladoresDe: (sala: SalaService) => ControladoresSala,
+  ) {}
+
+  /** Los controladores de la sala con ese nombre (el que trae quien llega), o undefined si no está abierta. */
+  de(nombre: unknown): ControladoresSala | undefined {
+    const sala = this.salas.buscar(nombre);
+    if (sala && !this.montadas.has(sala)) this.montar(sala);
+    return sala && this.montadas.get(sala);
+  }
+
+  /** Lo que pasa en la sala se manda a los suyos por socket.io (ver DifusorSocketIo). */
+  private montar(sala: SalaService): void {
+    sala.difundirCon(new DifusorSocketIo(this.io, sala.nombre));
+    this.montadas.set(sala, this.controladoresDe(sala));
+  }
+}
+
 /**
- * La sala de juego por WebSocket (socket.io) sobre ese servidor HTTP: lleva cada
- * evento a su controlador, como las rutas de la API, y lo que pasa en la sala se
- * manda por DifusorSocketIo.
+ * Las salas de juego por WebSocket (socket.io) sobre ese servidor HTTP: quien llega
+ * dice a qué sala va (`sala`, su nombre); cada evento va al controlador de su sala,
+ * como las rutas de la API, y lo que pasa en ella se manda por DifusorSocketIo.
  */
 export function abrirSalaPorSocket(
   httpServer: HttpServer,
-  salaService: SalaService,
-  controladores: ControladoresSala,
+  salas: SalasService<SalaService>,
+  controladoresDe: (sala: SalaService) => ControladoresSala,
 ): void {
-  const { sala: salaController } = controladores;
   const io = new Server(httpServer, {
     path: SALA_SOCKET_PATH,
     cors: { origin: '*' },
     // Un fondo de la sala subido desde el ordenador (data URL) puede pasar de 1 MB
     maxHttpBufferSize: 8 * 1024 * 1024,
   });
-  salaService.difundirCon(new DifusorSocketIo(io));
+  const montadas = new SalasMontadas(io, salas, controladoresDe);
 
   // Aquí solo se identifica: se entra en la sala al completarse la conexión. Si se
   // entrase ya y la conexión se cortara ahora (StrictMode, recarga rápida), nunca
   // llegaría su 'disconnect' y quedaría un participante fantasma.
   io.use(async (socket, next) => {
-    const credenciales = await salaController.identificar(socket.handshake.auth);
+    const { auth } = socket.handshake;
+    const controladores = montadas.de(auth.sala);
+    if (!controladores) return next(new Error(SALA_NO_EXISTE));
+    const credenciales = await controladores.sala.identificar(auth);
     if ('error' in credenciales) return next(new Error(credenciales.error));
-    socket.data.credenciales = credenciales;
+    socket.data = { credenciales, sala: auth.sala };
     next();
   });
 
   io.on('connection', (socket) => {
+    // Su sala sigue abierta: solo se cierran las que llevan mucho sin nadie
+    const controladores = montadas.de(socket.data.sala)!;
+    const { sala: salaController } = controladores;
+    // En el grupo de su sala: lo que es para todos los de la sala les llega solo a ellos
+    void socket.join(socket.data.sala as string);
     const sesion = salaController.entrar(socket.id, socket.data.credenciales as Credenciales);
     for (const [evento, metodo] of Object.entries(PETICIONES)) {
       socket.on(evento, (peticion: unknown, ack?: unknown) => void salaController[metodo](sesion, peticion, contestar(ack)));

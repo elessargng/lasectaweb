@@ -24,6 +24,32 @@ export const TABLAS_BOTC = [
 const COPIA = '002_copiar_de_la_base_de_la_web';
 
 /**
+ * Las salas: antes había una sola, con su partida en sala_en_curso (una fila). Ahora
+ * cada sala tiene su fila, con su partida en curso (si la ha guardado). La que hubiera
+ * sigue en la sala «la-secta».
+ */
+const SALAS = `
+  CREATE TABLE IF NOT EXISTS salas (
+    nombre TEXT PRIMARY KEY,
+    creadaPor TEXT,
+    creada DATETIME NOT NULL,
+    version INTEGER,
+    datos TEXT,
+    actualizada DATETIME
+  );
+  INSERT OR IGNORE INTO salas (nombre, creadaPor, creada, version, datos, actualizada)
+    SELECT 'la-secta', NULL, actualizada, version, datos, actualizada FROM sala_en_curso WHERE id = 1;
+  DROP TABLE sala_en_curso;
+`;
+
+/** Las migraciones que van detrás de la copia de la base de la web (que es de las primeras tablas). */
+async function despuesDeLaCopia(db: Database): Promise<void> {
+  await aplicarMigracion(db, '004_salas', async (db) => {
+    await db.exec(SALAS);
+  });
+}
+
+/**
  * Las migraciones de la base de Clocktower online (botc.sqlite), en orden. Cada
  * una se aplica una sola vez y no se cambia nunca: los arreglos van en una nueva.
  *
@@ -179,9 +205,9 @@ export function migracionesBotc(baseDeLaWeb: string | null) {
       `);
     });
 
-    // La copia (la última: si ya se hizo, no hay nada más). La base de la web se adjunta
+    // La copia (si ya se hizo, solo queda lo de después). La base de la web se adjunta
     // fuera de la transacción (SQLite no deja hacerlo dentro)
-    if (await migracionAplicada(db, COPIA)) return;
+    if (await migracionAplicada(db, COPIA)) return despuesDeLaCopia(db);
     const hayWeb = !!baseDeLaWeb && fs.existsSync(baseDeLaWeb);
     if (hayWeb) await db.run('ATTACH DATABASE ? AS web', [baseDeLaWeb]);
     try {
@@ -203,5 +229,6 @@ export function migracionesBotc(baseDeLaWeb: string | null) {
     } finally {
       if (hayWeb) await db.exec('DETACH DATABASE web');
     }
+    await despuesDeLaCopia(db);
   };
 }

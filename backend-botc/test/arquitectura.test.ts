@@ -121,7 +121,9 @@ describe('arquitectura', () => {
     };
     /** Las bases de las que heredan los repositorios (BaseBDRepository, BaseVillacuervosRepository): no son repositorios. */
     const esBase = (f: string) => /(^|\/)Base\w*Repository(\.ts)?$/.test(f);
-    const repositorios = archivos('repositories').filter((f) => !esBase(f));
+    /** Las clases XConsultas (el SQL de un repositorio) viven a su lado, pero no son repositorios. */
+    const esConsultas = (f: string) => /Consultas(\.ts)?$/.test(f);
+    const repositorios = archivos('repositories').filter((f) => !esBase(f) && !esConsultas(f));
     const clases = repositorios.flatMap((f) => clasesDe(f).map((c) => ({ ...c, archivo: f }))).filter((c) => !c.extiende.includes('Error'));
 
     /** Lo que aún no cumple cada regla (si algún cambio lo necesita, que lo apunte aquí). */
@@ -144,7 +146,7 @@ describe('arquitectura', () => {
     });
 
     it('un repositorio no usa otro repositorio (sí la base de la que hereda): los coordina el servicio', () => {
-      const permitido = (i: string) => esBase(i);
+      const permitido = (i: string) => esBase(i) || esConsultas(i);
       const fuera = repositorios.filter((f) => importsDe(f).some((i) => i.startsWith('repositories/') && !permitido(i)));
       expect(fuera.sort()).toEqual([...PENDIENTES.usanOtroRepositorio].sort());
     });

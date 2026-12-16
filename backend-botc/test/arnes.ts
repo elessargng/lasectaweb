@@ -4,21 +4,11 @@ import type { AddressInfo } from 'net';
 import { io as conectar, type Socket } from 'socket.io-client';
 import type { SalaDeJuego } from '../src/models/SalaDeJuego';
 import { MemoriaChatRepository } from '../src/repositories/memoria/sala/ChatRepository';
-import { BolsaController } from '../src/controllers/sala/BolsaController';
-import { FarolController } from '../src/controllers/sala/FarolController';
-import { DiaController } from '../src/controllers/sala/DiaController';
-import { FaseController } from '../src/controllers/sala/FaseController';
-import { GrimorioController } from '../src/controllers/sala/GrimorioController';
-import { NarradorVirtualController } from '../src/controllers/sala/NarradorVirtualController';
-import { NocheController } from '../src/controllers/sala/NocheController';
-import { ParticipantesController } from '../src/controllers/sala/ParticipantesController';
-import { PreparacionController } from '../src/controllers/sala/PreparacionController';
-import { RelojController } from '../src/controllers/sala/RelojController';
-import { RevelacionController } from '../src/controllers/sala/RevelacionController';
-import { SenalamientoController } from '../src/controllers/sala/SenalamientoController';
-import { SalaController } from '../src/controllers/sala/SalaController';
 import { abrirSalaPorSocket, SALA_SOCKET_PATH } from '../src/controllers/rutas/salaPorSocket';
 import { SalaService } from '../src/services/sala/SalaService';
+import { SalasService } from '../src/services/sala/SalasService';
+import { MemoriaSalaRepository } from '../src/repositories/memoria/sala/MemoriaSalaRepository';
+import { controladoresDeSala } from '../src/routes';
 import type { DependenciasSala, ServicioGuiones } from '../src/services/sala/puertos';
 import { MemoriaImagenRepository } from '@lasecta/backend-comun/repositories/disco/ImagenRepository';
 import type { SalaDto } from '../src/dto/sala/SalaDto';
@@ -33,6 +23,12 @@ const PREDETERMINADOS = [
 
 const ESPERA_MAX_MS = 2000;
 
+/** La sala en la que entran los clientes si no se dice otra (el arnés la crea al arrancar). */
+export const SALA_DE_PRUEBA = 'prueba';
+
+/** Lo que se puede cambiar del arnés: lo que usa cada sala y cuántas caben. */
+type Cambios = Partial<Omit<DependenciasSala, 'guiones'>> & { guiones?: Partial<ServicioGuiones>; maximoSalas?: number };
+
 /** Un navegador conectado a la sala: guarda el último estado que le ha llegado. */
 export class Cliente {
   /** Cuántos estados le han llegado (cada difusión manda uno a cada conexión). */
@@ -43,6 +39,8 @@ export class Cliente {
   constructor(
     readonly nombre: string,
     readonly socket: Socket,
+    /** La sala en la que está. */
+    readonly sala = SALA_DE_PRUEBA,
   ) {
     socket.on('sala:estado', (estado: SalaDto) => {
       this.ultimo = estado;
@@ -101,9 +99,14 @@ export class Arnes {
   private constructor(
     private readonly http: HttpServer,
     private readonly url: string,
-    /** El servicio de la sala (para recuperarla o guardarla, como al reiniciar el servidor). */
-    readonly servicio: SalaService,
+    /** Las salas abiertas del servidor (al arrancar, solo SALA_DE_PRUEBA). */
+    readonly salas: SalasService<SalaService>,
   ) {}
+
+  /** El servicio de la sala de prueba (para recuperarla o guardarla, como al reiniciar el servidor). */
+  get servicio(): SalaService {
+    return this.salas.buscar(SALA_DE_PRUEBA)!;
+  }
 
   /** La sala de juego del servidor, para mirar lo que no llega a los clientes (la historia de la partida). */
   get juego(): SalaDeJuego {
@@ -111,9 +114,10 @@ export class Arnes {
   }
 
   /** `guiones`: lo que cambia de los de por defecto (el guion de prueba, con cualquier id; y los predeterminados, PREDETERMINADOS). */
-  static async crear(cambios: Partial<Omit<DependenciasSala, 'guiones'>> & { guiones?: Partial<ServicioGuiones> } = {}): Promise<Arnes> {
+  static async crear({ maximoSalas = 4, ...cambios }: Cambios = {}): Promise<Arnes> {
     const http = createServer();
-    const deps: DependenciasSala = {
+    // Cada sala, con sus mensajes y su azar (lo demás, lo comparten)
+    const deps = (): DependenciasSala => ({
       mensajes: new MemoriaChatRepository(),
       video: null,
       imagenesBiblioteca: { leerPublica: async () => Promise.reject(new Error('Sin Biblioteca')) },
@@ -127,42 +131,33 @@ export class Arnes {
       },
       // El azar, con semilla: la misma sala sale siempre igual
       azar: cambios.azar ?? conSemilla(1),
-    };
-    const salaService = new SalaService(deps);
-    abrirSalaPorSocket(http, salaService, {
-      sala: new SalaController(salaService),
-      bolsa: new BolsaController(salaService.bolsa),
-      faroles: new FarolController(salaService.faroles),
-      dia: new DiaController(salaService.dia),
-      fase: new FaseController(salaService.fase),
-      grimorio: new GrimorioController(salaService.grimorio),
-      narradorVirtual: new NarradorVirtualController(salaService.narradorVirtual),
-      noche: new NocheController(salaService.noche),
-      participantes: new ParticipantesController(salaService.participantes),
-      preparacion: new PreparacionController(salaService.preparacion),
-      reloj: new RelojController(salaService.reloj),
-      revelacion: new RevelacionController(salaService.revelacion),
-      senalamiento: new SenalamientoController(salaService.senalamiento),
     });
+    const salas = new SalasService((nombre) => new SalaService(nombre, deps()), new MemoriaSalaRepository(), {
+      maximo: maximoSalas,
+      vaciaMs: 2 * 60 * 60 * 1000,
+      cronLimpieza: '',
+    });
+    await salas.crear(SALA_DE_PRUEBA, 'arnes');
+    abrirSalaPorSocket(http, salas, controladoresDeSala);
     await new Promise<void>((resolver) => http.listen(0, '127.0.0.1', resolver));
     const { port } = http.address() as AddressInfo;
-    return new Arnes(http, `http://127.0.0.1:${port}`, salaService);
+    return new Arnes(http, `http://127.0.0.1:${port}`, salas);
+  }
+
+  /** La conexión de alguien que llega a esa sala con esas credenciales (sin esperar a que entre). */
+  conectar(auth: Record<string, unknown>, sala: string = SALA_DE_PRUEBA): Socket {
+    return conectar(this.url, { path: SALA_SOCKET_PATH, transports: ['websocket'], auth: { sala, ...auth }, reconnection: false });
   }
 
   /**
-   * Entra un invitado con ese nombre (o, con `cuenta`, ese usuario con su token) y
-   * espera a que todos tengan el estado nuevo.
+   * Entra un invitado con ese nombre (o, con `cuenta`, ese usuario con su token) en
+   * la sala de prueba (o en `sala`) y espera a que todos los de la sala tengan el estado nuevo.
    */
-  async entrar(nombre: string, { cuenta }: { cuenta?: string } = {}): Promise<Cliente> {
-    const antes = this.recuento();
+  async entrar(nombre: string, { cuenta, sala = SALA_DE_PRUEBA }: { cuenta?: string; sala?: string } = {}): Promise<Cliente> {
+    const antes = this.recuento(sala);
     const token = cuenta ? jwt.sign({ id: cuenta, username: nombre }, process.env.JWT_SECRET || 'secret') : undefined;
-    const socket = conectar(this.url, {
-      path: SALA_SOCKET_PATH,
-      transports: ['websocket'],
-      auth: { nombre, clienteId: `cliente-${nombre}`, ...(token ? { token } : {}) },
-      reconnection: false,
-    });
-    const cliente = new Cliente(nombre, socket);
+    const socket = this.conectar({ nombre, clienteId: `cliente-${nombre}`, ...(token ? { token } : {}) }, sala);
+    const cliente = new Cliente(nombre, socket, sala);
     await cliente.esperarMasDe(0);
     await this.esperarA(antes);
     this.clientes.push(cliente);
@@ -193,7 +188,7 @@ export class Arnes {
 
   /** Una petición por su evento (la bolsa: 'bolsa:meter'…) y, si sale bien, espera a que llegue la sala a todos. */
   async pedir<R extends { ok: boolean } = ResultadoAccionDto>(cliente: Cliente, evento: string, datos?: unknown): Promise<R> {
-    const antes = this.recuento();
+    const antes = this.recuento(cliente.sala);
     const resultado = await new Promise<R>((resolver) => cliente.socket.emit(evento, datos, resolver));
     if (resultado.ok) await this.esperarA(antes);
     return resultado;
@@ -210,8 +205,9 @@ export class Arnes {
     await new Promise<void>((resolver) => this.http.close(() => resolver()));
   }
 
-  private recuento(): Map<Cliente, number> {
-    return new Map(this.clientes.map((c) => [c, c.recibidos]));
+  /** Cuántos estados ha recibido cada cliente de esa sala (lo que pasa en una sala no llega a las demás). */
+  private recuento(sala: string): Map<Cliente, number> {
+    return new Map(this.clientes.filter((c) => c.sala === sala).map((c) => [c, c.recibidos]));
   }
 
   private async esperarA(antes: Map<Cliente, number>): Promise<void> {

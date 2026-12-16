@@ -25,17 +25,28 @@ import { RelojController } from './controllers/sala/RelojController';
 import { RevelacionController } from './controllers/sala/RevelacionController';
 import { SenalamientoController } from './controllers/sala/SenalamientoController';
 import { rolesBotc } from './controllers/middlewares/roles';
+import { SalasController } from './controllers/sala/SalasController';
 import { SalaService } from './services/sala/SalaService';
-import { abrirSalaPorSocket } from './controllers/rutas/salaPorSocket';
+import { SalasService } from './services/sala/SalasService';
+import { abrirSalaPorSocket, type ControladoresSala } from './controllers/rutas/salaPorSocket';
 import esquemas from './controllers/rutas/esquemas.generated.json';
+
+/** Las salas de juego abiertas: las mismas para la API (la lista, crear una) y para el socket (jugar en ellas). */
+export type SalasDeJuego = SalasService<SalaService>;
+
+/** Las salas de juego de verdad (cada una, con lo suyo: ver dependenciasSala). */
+export function salasDeJuego(): SalasDeJuego {
+  return new SalasService((nombre) => new SalaService(nombre));
+}
 
 /**
  * Los controladores de la API (/api/…) de Clocktower online: el catálogo, las
- * estadísticas, la configuración de la sala y las skins. Cada uno declara su prefijo y sus
+ * estadísticas, la configuración de la sala, las salas abiertas y las skins. Cada uno declara su prefijo y sus
  * rutas con decoradores (@Controlador('/personajes'), @Get('/')…) y crea lo que necesita.
  */
-export function controladoresApi(): object[] {
+export function controladoresApi(salas: SalasDeJuego = salasDeJuego()): object[] {
   return [
+    new SalasController(salas),
     new PersonajeController(),
     new GuionController(),
     new TraduccionController(),
@@ -47,8 +58,8 @@ export function controladoresApi(): object[] {
 }
 
 /** Todas las rutas de la API, para montarlas en /api; su documentación, en /api/docs. */
-export function rutasApi(): Router {
-  const controladores = controladoresApi();
+export function rutasApi(salas?: SalasDeJuego): Router {
+  const controladores = controladoresApi(salas);
   const openApi = documentoOpenApi(controladores, esquemas);
   return Router()
     .get('/health', (_req, res) => {
@@ -61,26 +72,36 @@ export function rutasApi(): Router {
     .use('/docs', swaggerUi.serve, swaggerUi.setup(undefined, { swaggerOptions: { url: '/api/openapi.json' } }));
 }
 
+/** Los controladores de la partida de una sala: cada uno recibe su parte de ella. */
+const controladoresDeLaPartida = (sala: SalaService) => ({
+  bolsa: new BolsaController(sala.bolsa),
+  faroles: new FarolController(sala.faroles),
+  dia: new DiaController(sala.dia),
+  fase: new FaseController(sala.fase),
+  grimorio: new GrimorioController(sala.grimorio),
+  noche: new NocheController(sala.noche),
+  preparacion: new PreparacionController(sala.preparacion),
+});
+
+/** Los controladores de lo demás de una sala: quién está, el narrador virtual, el reloj y lo que se enseña a todos. */
+const controladoresDeLaPlaza = (sala: SalaService) => ({
+  sala: new SalaController(sala),
+  narradorVirtual: new NarradorVirtualController(sala.narradorVirtual),
+  participantes: new ParticipantesController(sala.participantes),
+  reloj: new RelojController(sala.reloj),
+  revelacion: new RevelacionController(sala.revelacion),
+  senalamiento: new SenalamientoController(sala.senalamiento),
+});
+
+/** Los controladores de una sala (los eventos bolsa:*, dia:*… van cada uno al suyo). */
+export function controladoresDeSala(sala: SalaService): ControladoresSala {
+  return { ...controladoresDeLaPartida(sala), ...controladoresDeLaPlaza(sala) };
+}
+
 /**
- * La sala de juego (en memoria) por WebSocket sobre el mismo servidor HTTP: cada
- * evento (bolsa:*, dia:*…) va a su controlador. Los controladores comparten la
- * única sala, así que reciben su parte de ella.
+ * Las salas de juego (en memoria) por WebSocket sobre el mismo servidor HTTP: cada
+ * una tiene sus controladores, que se montan cuando llega alguien.
  */
-export function rutasSala(httpServer: HttpServer, salaService = new SalaService()): SalaService {
-  abrirSalaPorSocket(httpServer, salaService, {
-    sala: new SalaController(salaService),
-    bolsa: new BolsaController(salaService.bolsa),
-    faroles: new FarolController(salaService.faroles),
-    dia: new DiaController(salaService.dia),
-    fase: new FaseController(salaService.fase),
-    grimorio: new GrimorioController(salaService.grimorio),
-    narradorVirtual: new NarradorVirtualController(salaService.narradorVirtual),
-    noche: new NocheController(salaService.noche),
-    participantes: new ParticipantesController(salaService.participantes),
-    preparacion: new PreparacionController(salaService.preparacion),
-    reloj: new RelojController(salaService.reloj),
-    revelacion: new RevelacionController(salaService.revelacion),
-    senalamiento: new SenalamientoController(salaService.senalamiento),
-  });
-  return salaService;
+export function rutasSala(httpServer: HttpServer, salas: SalasDeJuego): void {
+  abrirSalaPorSocket(httpServer, salas, controladoresDeSala);
 }

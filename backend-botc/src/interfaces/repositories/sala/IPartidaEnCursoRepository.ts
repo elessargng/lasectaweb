@@ -1,8 +1,9 @@
 import type { PartidaEnCursoDto } from '../../../dto/sala/PartidaEnCursoDto';
 
-/** Dónde se guarda la partida en curso de la sala para recuperarla tras un reinicio (ver SalaService.recuperar). */
+/** Dónde se guarda la partida en curso de cada sala para recuperarla tras un reinicio (ver SalaService.recuperar). */
 export interface IPartidaEnCursoRepository {
-  /** La guardada, o null si no hay. */
-  leer(): Promise<PartidaEnCursoDto | null>;
-  guardar(partida: PartidaEnCursoDto): Promise<void>;
+  /** La guardada de esa sala, o null si no hay. */
+  leer(sala: string): Promise<PartidaEnCursoDto | null>;
+  /** Si la sala ya no existe (se ha cerrado), no guarda nada. */
+  guardar(sala: string, partida: PartidaEnCursoDto): Promise<void>;
 }
