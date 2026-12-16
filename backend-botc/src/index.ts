@@ -8,7 +8,7 @@ import cors from 'cors';
 import { carpetaUploads, RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
 import { conexionBD } from './database/conexionBD';
 import { leerConfigSkins } from './config/skins';
-import { rutasApi, rutasSala } from './routes';
+import { rutasApi, rutasSala, salasDeJuego } from './routes';
 import { arrancarTareas } from './tareas';
 
 // Las subidas, en la carpeta de la web (UPLOAD_DIR, que si es relativa lo es a backend-web, como allí):
@@ -32,21 +32,23 @@ app.use(RUTA_UPLOADS, express.static(carpetaUploads()));
 // código) y luego las del gestor (con lo subido que espera a guardarse, en .pendiente)
 const skins = leerConfigSkins();
 app.use(skins.rutaPublica, express.static(skins.carpetaRepo), express.static(skins.carpetaLocal, { dotfiles: 'allow' }));
-app.use('/api', rutasApi());
+// Las salas de juego: las mismas para la API (la lista, crear una) y para el socket
+const salas = salasDeJuego();
+app.use('/api', rutasApi(salas));
 
-// Primero la base de datos; después las tareas, la sala y el servidor
+// Primero la base de datos; después las tareas, las salas y el servidor
 conexionBD().abrir()
   .then(async () => {
     console.log('Database initialized successfully');
-    await arrancarTareas();
+    await arrancarTareas(salas);
 
     const httpServer = http.createServer(app);
-    const salaService = rutasSala(httpServer);
-    // La partida que había antes de reiniciar, antes de que entre nadie
-    await salaService.recuperar();
+    rutasSala(httpServer, salas);
+    // Las salas que había antes de reiniciar, cada una con su partida, antes de que entre nadie
+    await salas.recuperarTodas();
     // Al apagar, lo último que haya cambiado (se guarda al rato de cada cambio) no se pierde
     for (const senal of ['SIGINT', 'SIGTERM'] as const) {
-      process.once(senal, () => void salaService.guardarAhora().finally(() => process.exit(0)));
+      process.once(senal, () => void salas.guardarTodas().finally(() => process.exit(0)));
     }
     httpServer.listen(PORT, () => {
       console.log(`Clocktower online running on port ${PORT}`);

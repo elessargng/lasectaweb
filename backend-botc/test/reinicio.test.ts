@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoriaPartidaEnCursoRepository } from '../src/repositories/memoria/sala/MemoriaPartidaEnCursoRepository';
 import { VERSION_PARTIDA_GUARDADA } from '../src/services/sala/puertos';
-import { Arnes } from './arnes';
+import { Arnes, SALA_DE_PRUEBA } from './arnes';
 import { guionTroubleBrewing } from './guionDePrueba';
 
 /**
@@ -69,7 +69,7 @@ describe('reinicio del servidor', () => {
   it('sin nada guardado, o de otra versión, empieza de cero', async () => {
     const bd = new MemoriaPartidaEnCursoRepository();
     expect(await (await servidor(bd)).servicio.recuperar()).toBe(false);
-    await bd.guardar({ version: VERSION_PARTIDA_GUARDADA + 1, datos: {} });
+    await bd.guardar(SALA_DE_PRUEBA, { version: VERSION_PARTIDA_GUARDADA + 1, datos: {} });
     expect(await (await servidor(bd)).servicio.recuperar()).toBe(false);
   });
 

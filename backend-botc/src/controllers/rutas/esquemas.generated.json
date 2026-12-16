@@ -3115,6 +3115,70 @@
     ],
     "description": "Las estadísticas de un jugador, calculadas de sus partidas guardadas."
   },
+  "SalaNuevaDto": {
+    "type": "object",
+    "properties": {
+      "nombre": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "nombre"
+    ],
+    "description": "Lo que se pide para crear una sala: su nombre (minúsculas, números y guiones)."
+  },
+  "SalaResumenDto": {
+    "type": "object",
+    "properties": {
+      "nombre": {
+        "type": "string",
+        "description": "El nombre de la sala: con él se entra (/botc/nombre)."
+      },
+      "jugadores": {
+        "type": "number",
+        "description": "Cuántos jugadores hay sentados, y cuántos asientos tiene la plaza."
+      },
+      "asientos": {
+        "type": "number"
+      },
+      "fase": {
+        "type": "object",
+        "properties": {
+          "momento": {
+            "type": "string",
+            "enum": [
+              "preparacion",
+              "noche",
+              "dia"
+            ]
+          },
+          "numero": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "momento",
+          "numero"
+        ],
+        "description": "Por dónde va la partida: en preparación, o la noche o el día que sea."
+      },
+      "guion": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "El nombre del guion cargado, o null si aún no hay."
+      }
+    },
+    "required": [
+      "nombre",
+      "jugadores",
+      "asientos",
+      "fase",
+      "guion"
+    ],
+    "description": "Lo que se ve de una sala en la lista de salas: quién juega, por dónde va la partida y con qué guion."
+  },
   "SkinDto": {
     "type": "object",
     "properties": {

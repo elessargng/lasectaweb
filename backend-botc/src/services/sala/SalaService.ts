@@ -4,7 +4,7 @@ import { resumenPartida } from '../../models/partida/proyecciones/resumenPartida
 import { temporizadorReal, type RespuestaAccion } from '../../models/narradorVirtual/puertos';
 import { ChatError, ChatService } from './ChatService';
 import { ConversacionError, Conversaciones } from '../../models/sala/Conversaciones';
-import { VideollamadaError, VideollamadaService, type PaseVideo } from './VideollamadaService';
+import { SalasDeVideo, VideollamadaError, VideollamadaService, type PaseVideo } from './VideollamadaService';
 import { NarradorVirtualService } from './NarradorVirtualService';
 import { NarradorIAService } from './NarradorIAService';
 import { BolsaService } from './BolsaService';
@@ -19,6 +19,7 @@ import { PreparacionService } from './PreparacionService';
 import { GrimorioService } from './GrimorioService';
 import { ParticipantesService } from './ParticipantesService';
 import { ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
+import { resumenDeSala } from '../../models/salas/resumenDeSala';
 import { BolsasRecientesModel } from '../../models/sala/BolsasRecientesModel';
 import { dependenciasDeLaSala } from './dependenciasSala';
 import { VERSION_PARTIDA_GUARDADA, type DependenciasSala, type DifusorSala, type PartidaGuardada } from './puertos';
@@ -26,6 +27,7 @@ import type { SalaLlegadaDto } from '../../dto/sala/SalaLlegadaDto';
 import { VistaPartida } from './VistaPartida';
 import { mensajeChatDto, susurroDto } from './VistaChat';
 import type { SalaDto } from '../../dto/sala/SalaDto';
+import type { SalaResumenDto } from '../../dto/sala/SalaResumenDto';
 
 /** Quien llega a la sala, antes de entrar. */
 export interface PeticionLlegada {
@@ -62,7 +64,8 @@ const SIN_DIFUSOR: DifusorSala = {
 };
 
 /**
- * La sala de juego en tiempo real (servicio de aplicación): junta la partida, el
+ * Una sala de juego en tiempo real (servicio de aplicación; las que hay abiertas, en
+ * SalasService), con su nombre, que es el de su enlace: junta la partida, el
  * chat, las conversaciones, la videollamada, el narrador virtual y las
  * estadísticas. Quien la usa (SalaController, hoy por socket) le pasa lo que piden los
  * participantes; tras cada cambio, la sala se manda entera a todos por el difusor.
@@ -108,8 +111,15 @@ export class SalaService {
   /** Lo que se está guardando de la partida en curso (en orden), y si hay un guardado esperando. */
   private guardando: Promise<void> = Promise.resolve();
   private guardadoPendiente = false;
+  /** Desde cuándo no hay nadie conectado (ms), o null si hay alguien: una sala vacía se acaba cerrando. */
+  private sinNadieDesde: number | null = Date.now();
+  /** Cerrada, ya no avisa a nadie ni se guarda (aunque le quede algún temporizador por saltar). */
+  private cerrada = false;
 
-  constructor(private readonly deps: DependenciasSala = dependenciasDeLaSala()) {
+  constructor(
+    readonly nombre: string,
+    private readonly deps: DependenciasSala = dependenciasDeLaSala(),
+  ) {
     this.juego = new SalaDeJuego(deps.azar);
     const { sala, partida } = this.juego;
     // Al revelar el grimorio, la partida se guarda para las estadísticas (sacada de su diario)
@@ -153,7 +163,7 @@ export class SalaService {
     });
     this.conversaciones = new Conversaciones(this.juego);
     // Sin servidor de vídeo configurado, la sala funciona igual, sin cámaras ni micrófonos
-    this.videollamada = deps.video ? new VideollamadaService(deps.video, this.juego, this.conversaciones) : null;
+    this.videollamada = deps.video ? new VideollamadaService(deps.video, this.juego, this.conversaciones, new SalasDeVideo(nombre)) : null;
     this.versionGuionMandada = partida.guion.version();
 
     const cuentaDe = (participanteId: string) => sala.participantes.cuentaDe(participanteId);
@@ -405,12 +415,41 @@ export class SalaService {
 
   /** Tras cada cambio: todo al día con la sala, a cada uno lo suyo, el narrador virtual mira si le toca algo y se guarda. */
   private difundir(): void {
+    if (this.cerrada) return;
+    this.mirarSiHayAlguien();
     // Las conversaciones y el servidor de vídeo, al día con la sala (papeles, fase, quién está)
     this.conversaciones.depurar();
     this.videollamada?.sincronizar();
     this.difusor.estado(this.estados());
     this.narradorVirtual.alCambiarSala();
     this.guardarPronto();
+  }
+
+  /** Apunta desde cuándo no hay nadie conectado (ver vaciaDesde). */
+  private mirarSiHayAlguien(): void {
+    const hayAlguien = this.juego.sala.participantes.conexiones().length > 0;
+    this.sinNadieDesde = hayAlguien ? null : (this.sinNadieDesde ?? Date.now());
+  }
+
+  /** Desde cuándo no hay nadie conectado (ms), o null si hay alguien. */
+  vaciaDesde(): number | null {
+    return this.sinNadieDesde;
+  }
+
+  /** Lo que se ve de la sala en la lista de salas. */
+  resumen(): SalaResumenDto {
+    return resumenDeSala(this.nombre, this.juego);
+  }
+
+  /**
+   * Cierra la sala (vacía): se va el narrador virtual, espera a lo que se estuviera
+   * guardando y cierra sus salas de vídeo. Ya no avisa a nadie ni se guarda más.
+   */
+  async cerrar(): Promise<void> {
+    this.cerrada = true;
+    this.narradorVirtual.quitar();
+    await this.guardando;
+    await this.videollamada?.cerrar();
   }
 
   /**
@@ -421,7 +460,7 @@ export class SalaService {
    * Si lo guardado es de otra versión, se descarta. Devuelve si se ha recuperado.
    */
   async recuperar(): Promise<boolean> {
-    const leida = await this.deps.partidaEnCurso?.leer().catch((err) => {
+    const leida = await this.deps.partidaEnCurso?.leer(this.nombre).catch((err) => {
       console.error('[SALA] No se ha podido leer la partida en curso:', err);
       return null;
     });
@@ -444,16 +483,16 @@ export class SalaService {
     for (const userId of guardada.narradores) this.reservas.set(userId, { asiento: null, narrador: true });
     if (guardada.narradorVirtual) await this.narradorVirtual.retomar(guardada.narradorVirtual);
     this.versionGuionMandada = partida.guion.version();
-    console.log(`[SALA] Recuperada la partida en curso (${partida.fases.actual().momento} ${partida.fases.actual().numero}).`);
+    console.log(`[SALA] ${this.nombre}: recuperada la partida en curso (${partida.fases.actual().momento} ${partida.fases.actual().numero}).`);
     return true;
   }
 
   /** Guarda ya la partida en curso (sin esperar a ESPERA_GUARDAR_MS): al apagar el servidor, y en los tests. */
   async guardarAhora(): Promise<void> {
     const destino = this.deps.partidaEnCurso;
-    if (!destino) return;
+    if (!destino || this.cerrada) return;
     const guardada = this.guardable();
-    this.guardando = this.guardando.then(() => destino.guardar({ version: VERSION_PARTIDA_GUARDADA, datos: guardada })).catch((err) => console.error('[SALA] No se ha podido guardar la partida en curso:', err));
+    this.guardando = this.guardando.then(() => destino.guardar(this.nombre, { version: VERSION_PARTIDA_GUARDADA, datos: guardada })).catch((err) => console.error('[SALA] No se ha podido guardar la partida en curso:', err));
     await this.guardando;
   }
 

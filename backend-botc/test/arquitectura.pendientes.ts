@@ -149,7 +149,7 @@ export const PENDIENTES = {
     'repositories/sqlite/catalogo/TraduccionRepository.ts': ['TraduccionRepository.(anónima)', 'TraduccionRepository.deIdioma', 'TraduccionRepository.reemplazarDeIdioma'],
     'repositories/sqlite/estadisticas/EstadisticasRepository.ts': ['EstadisticasRepository.(anónima)', 'EstadisticasRepository.(anónima)', 'EstadisticasRepository.(anónima)', 'EstadisticasRepository.guardar', 'EstadisticasRepository.historial', 'EstadisticasRepository.participaciones'],
     'repositories/sqlite/sala/BolsasRecientesRepository.ts': ['BolsasRecientesRepository.apuntar'],
-    'routes.ts': ['controladoresApi', 'rutasApi', 'rutasSala'],
+    'routes.ts': ['controladoresApi', 'rutasApi'],
     'services/catalogo/RegistroSincronizacionesService.ts': ['RegistroSincronizacionesService.registrar'],
     'services/catalogo/SincronizacionCatalogoService.ts': ['SincronizacionCatalogoService.sincronizarTraducciones'],
     'services/catalogo/SincronizacionDjinnService.ts': ['SincronizacionDjinnService.sincronizar'],
@@ -187,7 +187,6 @@ export const PENDIENTES = {
     'repositories/sqlite/catalogo/TraduccionRepository.ts',
     'repositories/sqlite/estadisticas/EstadisticasRepository.ts',
     'repositories/sqlite/sala/BolsasRecientesRepository.ts',
-    'repositories/sqlite/sala/PartidaEnCursoRepository.ts',
     'repositories/sqlite/sala/SalaConfiguracionRepository.ts',
   ],
 };
