@@ -135,6 +135,8 @@ import { aEnvio, describirAviso, describirOpcion, esFilaFija, ESTADO_HABILIDAD, 
 import DialogoNuevoImp from './DialogoNuevoImp';
 
 interface SalaJuegoProps {
+  /** El nombre de la sala (el de su enlace). */
+  sala: string;
   /** Con cuenta: su token, su id de usuario (para recordar su perfil en la sala) y su avatar en la web. */
   cuenta: { token: string; id: string; username: string; avatar: string | null } | null;
   /** Nombre de invitado; se ignora si hay `cuenta`. */
@@ -145,6 +147,8 @@ interface SalaJuegoProps {
   onSalir: () => void;
   /** Como invitado, el nombre ya lo usa otro en la sala: hay que elegir otro. */
   onNombreOcupado: (nombre: string) => void;
+  /** La sala no existe (o se ha cerrado). */
+  onNoExiste: () => void;
 }
 
 const MENSAJE_CONEXION = {
@@ -177,7 +181,7 @@ function destinoFoco(estado: EstadoSala): string {
  * - Errores y estado de la conexión: a la vista, flotando abajo para no mover
  *   la página, y también para el lector.
  */
-const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: SalaJuegoProps) => {
+const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, onNoExiste }: SalaJuegoProps) => {
   const tituloRef = useRef<HTMLHeadingElement>(null);
   // La hoja de personajes y el orden de noche, con sus atajos (los abre TituloGuion)
   const alternarVistaGuionRef = useRef<((v: VistaGuion) => void) | null>(null);
@@ -657,12 +661,14 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     preparacion,
     grimorio,
   } = useSala(
+    sala,
     cuenta?.token ?? null,
     cuenta ? null : invitado,
     { alias, avatar: avatarElegido },
     {
       alCambiar,
       alNombreOcupado: () => onNombreOcupado(alias || invitado || ''),
+      alNoExistir: onNoExiste,
       alCambiarGuion: (g) => g && anunciar('guion', `Guion: ${tituloDeGuion(g)}.`),
       alMensaje,
       alSusurro,
@@ -2148,7 +2154,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
     : preferencias.tamanoAvatar;
   // La semilla de los estilos «al azar»: quién mira (su nombre, que no cambia al recargar)
   // y la partida (sube al limpiar el grimorio o cambiar de guion)
-  const semillaPartida = `${yo?.nombre ?? ''}:${estado?.fase.reinicios ?? 0}`;
+  const semillaPartida = `${sala}:${yo?.nombre ?? ''}:${estado?.fase.reinicios ?? 0}`;
   // Tu mano (la elegida o, al azar, la de esta partida) es tu «skin»: la ven así todos, así que
   // se le dice a la sala cada vez que cambia. Las de los demás se ven con la suya.
   // (La que impone una skin no se manda: es de quien ve la skin, ver ManoSkinContexto)
@@ -2382,7 +2388,7 @@ const SalaJuego = ({ cuenta, invitado, enfocar, onSalir, onNombreOcupado }: Sala
         <main className="flex-1 w-full px-4 py-6">
           {/* Oculto a la vista (ocupaba sitio), pero es el título de la página para el lector y el destino del foco al entrar */}
           <h1 ref={tituloRef} tabIndex={-1} className="sr-only">
-            Sala de juego
+            Sala {sala}
           </h1>
 
           <div aria-live="polite" className="sr-only">

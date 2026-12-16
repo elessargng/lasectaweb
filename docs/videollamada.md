@@ -27,6 +27,25 @@ Sin las variables `LIVEKIT_*` la sala funciona igual, sin cámaras ni micrófono
 
 LiveKit no recodifica vídeo, solo lo reenvía, así que gasta poca CPU; lo que más gasta es ancho de banda. Con los cuadros pequeños de la mesa cada cámara viaja a baja resolución (unos 150 kbps por cámara y persona que la ve): una partida de 18 personas son unos 40–50 Mbps de salida mientras dura.
 
+### Varias salas a la vez
+
+Cada sala de juego tiene sus salas de vídeo (`la-secta-mesa-<sala>` y `la-secta-conversacion-<sala>-<id>`), todas en el mismo LiveKit. Estimación para salas de 12 jugadores y un narrador, de día y con todas las cámaras encendidas (de noche solo hay voz y baja a casi nada):
+
+| Salas | Salida | Entrada |
+|---|---|---|
+| 1 | ~25–28 Mbps | ~9 Mbps |
+| 2 | ~55 Mbps | ~18 Mbps |
+| 3 | ~85 Mbps | ~27 Mbps |
+| 4 | ~110 Mbps | ~36 Mbps |
+
+- **Ancho de banda**: con un puerto de 200 Mbit/s caben las 4. Son unos 40 GB por sala y velada de 3 horas.
+- **CPU**: es el límite real, y esto es una estimación, no una medida. Con 2 núcleos compartidos con los servidores de la web, 2–3 salas deberían ir bien y 4 irían justas; para 4 con holgura, 4 núcleos o LiveKit en otra máquina.
+- **Puertos UDP**: cada persona conectada gasta un par (el doble en una conversación privada); por eso el rango es `50000-51000`.
+- **Tope de salas**: `BOTC_MAX_SALAS` (4 si no se dice) en el `.env` de backend-botc.
+- **Antes de abrir 4 salas, medir**: `lk load-test` contra el VPS (4 salas de 13 publicadores de vídeo) mirando la CPU y los Mbps, y ajustar `BOTC_MAX_SALAS` con lo que salga.
+
+### Instalación
+
 1. **Docker** instalado.
 2. **Claves**: inventar una clave y un secreto largos (p. ej. `openssl rand -hex 32`). Ponerlos en el `.env` del servidor de Clocktower online (backend-botc; el `.env` de la raíz, si es el mismo) y en `deploy/livekit/.env`:
    ```
@@ -35,7 +54,7 @@ LiveKit no recodifica vídeo, solo lo reenvía, así que gasta poca CPU; lo que 
    ```
 3. **Arrancar LiveKit**: `cd deploy/livekit && docker compose up -d`.
 4. **Subdominio con TLS**: un registro DNS `video.<dominio>` al VPS; copiar `deploy/livekit/nginx-video.conf` (cambiando el dominio), activarlo y `sudo certbot --nginx -d video.<dominio>`.
-5. **Cortafuegos** (p. ej. `ufw`): abrir `7881/tcp`, `50000:50200/udp` y `3478/udp` (además del 80/443 que ya tiene la web).
+5. **Cortafuegos** (p. ej. `ufw`): abrir `7881/tcp`, `50000:51000/udp` y `3478/udp` (además del 80/443 que ya tiene la web).
 6. **`.env` del servidor de la web**:
    ```
    LIVEKIT_URL=wss://video.<dominio>

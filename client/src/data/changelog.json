@@ -1,5 +1,22 @@
 [
   {
+    "version": "1.11.0",
+    "date": "2026-12-16",
+    "title": "Salas de Clocktower online",
+    "description": "Clocktower online ya no es una sola sala: al entrar se ve la lista de salas abiertas y se puede crear una con su propio enlace.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Añadida la lista de salas.",
+          "Añadida la creación de salas.",
+          "Añadido el enlace propio de cada sala.",
+          "Añadido el cambio de sala desde el menú."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-05",
     "title": "Skins de la Sala",

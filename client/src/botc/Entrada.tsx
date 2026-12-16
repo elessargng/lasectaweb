@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { parseApiResponse } from '../utils/api';
-import { botonPrincipal, campo } from './estilos';
+import { botonPrincipal, botonSecundario, campo } from './estilos';
 import { NOMBRE_MAX, getUltimoNombre, limpiarNombre } from './invitado';
 import Interruptor from './Interruptor';
 
@@ -17,6 +17,11 @@ interface EntradaProps {
   /** Error del nombre de invitado con el que se vuelve aquí (ya lo usa otro). */
   errorInvitado: string;
   onInvitado: (nombre: string) => void;
+  /**
+   * Se llega desde la lista de salas, para crear una: hace falta una cuenta, así
+   * que no se ofrece entrar como invitado, y se puede volver a la lista.
+   */
+  alVolver?: () => void;
 }
 
 /**
@@ -25,7 +30,7 @@ interface EntradaProps {
  * opciones van una tras otra con su título, para llegar a cada una navegando
  * por títulos.
  */
-const Entrada = ({ enfocar, aviso, errorInvitado, onInvitado }: EntradaProps) => {
+const Entrada = ({ enfocar, aviso, errorInvitado, onInvitado, alVolver }: EntradaProps) => {
   const { login } = useAuth();
   const tituloRef = useRef<HTMLHeadingElement>(null);
 
@@ -85,10 +90,12 @@ const Entrada = ({ enfocar, aviso, errorInvitado, onInvitado }: EntradaProps) =>
   return (
     <>
       <h1 ref={tituloRef} tabIndex={-1} className="mb-2 font-display text-4xl text-gold-bright drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] focus:outline-none">
-        Entrar en la sala de juego
+        {alVolver ? 'Iniciar sesión' : 'Entrar en la sala de juego'}
       </h1>
       <p className="mb-8 text-lg text-on-surface [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">
-        Entra con tu cuenta de La Secta o, si no tienes, con el nombre que quieras usar en la partida.
+        {alVolver
+          ? 'Para crear una sala hace falta una cuenta de La Secta.'
+          : 'Entra con tu cuenta de La Secta o, si no tienes, con el nombre que quieras usar en la partida.'}
       </p>
 
       {aviso && (
@@ -158,6 +165,13 @@ const Entrada = ({ enfocar, aviso, errorInvitado, onInvitado }: EntradaProps) =>
           </form>
         </section>
 
+        {alVolver ? (
+          <div>
+            <button type="button" onClick={alVolver} className={botonSecundario}>
+              Volver a las salas
+            </button>
+          </div>
+        ) : (
         <section aria-labelledby="entrada-invitado" className="sala-cofre sala-cofre-esquinas p-6">
           <h2 id="entrada-invitado" className="sala-cofre-titulo mb-4">Sin cuenta</h2>
           <form onSubmit={entrarComoInvitado} noValidate className="flex flex-col gap-4">
@@ -185,6 +199,7 @@ const Entrada = ({ enfocar, aviso, errorInvitado, onInvitado }: EntradaProps) =>
             <button type="submit" className={botonPrincipal}>Entrar como invitado</button>
           </form>
         </section>
+        )}
       </div>
     </>
   );

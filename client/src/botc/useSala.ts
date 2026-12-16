@@ -30,13 +30,14 @@ export type SalaConexion = 'conectando' | 'conectada' | 'reconectando' | 'expuls
 
 const CLIENTE_KEY = 'sala:cliente';
 
-/** Id de esta pestaña para recuperar el sitio en la sala si se recarga o se corta. */
-function clienteId(): string | null {
+/** Id de esta pestaña en esa sala, para recuperar el sitio en ella si se recarga o se corta. */
+function clienteId(sala: string): string | null {
   try {
-    let id = sessionStorage.getItem(CLIENTE_KEY);
+    const clave = `${CLIENTE_KEY}:${sala}`;
+    let id = sessionStorage.getItem(clave);
     if (!id) {
       id = crypto.randomUUID();
-      sessionStorage.setItem(CLIENTE_KEY, id);
+      sessionStorage.setItem(clave, id);
     }
     return id;
   } catch {
@@ -45,10 +46,12 @@ function clienteId(): string | null {
 }
 
 /**
- * Conexión con la sala en tiempo real. Con `token` se entra con la cuenta de la
- * web; si no, con `nombre` como invitado. Al desmontarse se sale de la sala.
+ * Conexión en tiempo real con una sala (`sala`, su nombre: el de su enlace). Con
+ * `token` se entra con la cuenta de la web; si no, con `nombre` como invitado. Al
+ * desmontarse se sale de la sala.
  */
 export function useSala(
+  sala: string,
   token: string | null,
   nombre: string | null,
   /** Nombre y avatar preferidos para la sala; se mandan al conectar, no reconectan al cambiar. */
@@ -58,6 +61,8 @@ export function useSala(
     alCambiar?: (anterior: EstadoSala | null, nuevo: EstadoSala) => void;
     /** El servidor no deja entrar como invitado con ese nombre: ya lo usa otro. */
     alNombreOcupado?: () => void;
+    /** Esa sala no existe (o se ha cerrado por llevar mucho vacía). */
+    alNoExistir?: () => void;
     /** Ha cambiado el guion de la sala (no al entrar, cuando llega el que ya había). */
     alCambiarGuion?: (guion: GuionResuelto | null) => void;
     /** Ha llegado un mensaje de texto (también los propios). */
@@ -91,10 +96,11 @@ export function useSala(
       // Se evalúa en cada (re)conexión: así lleva el perfil vigente.
       auth: (cb) =>
         cb({
+          sala,
           ...(token ? { token } : { nombre }),
           alias: perfilRef.current.alias,
           avatar: perfilRef.current.avatar,
-          clienteId: clienteId(),
+          clienteId: clienteId(sala),
         }),
     });
     socketRef.current = socket;
@@ -143,6 +149,10 @@ export function useSala(
         avisosRef.current.alNombreOcupado?.();
         return;
       }
+      if (err.message === 'SALA_NO_EXISTE') {
+        avisosRef.current.alNoExistir?.();
+        return;
+      }
       // Si el servidor rechazó la entrada no se reintenta; si es la red, sí.
       setConexion(socket.active ? 'reconectando' : 'error');
     });
@@ -151,7 +161,7 @@ export function useSala(
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [token, nombre]);
+  }, [sala, token, nombre]);
 
   /**
    * Manda un mensaje de texto: `para` es «general», «visitantes» o el id de un
