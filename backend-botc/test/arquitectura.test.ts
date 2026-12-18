@@ -124,8 +124,8 @@ describe('arquitectura', () => {
     };
     /** Las bases de las que heredan los repositorios (BaseBDRepository, BaseVillacuervosRepository): no son repositorios. */
     const esBase = (f: string) => /(^|\/)Base\w*Repository(\.ts)?$/.test(f);
-    /** Las clases XConsultas (el SQL de un repositorio) viven a su lado, pero no son repositorios. */
-    const esConsultas = (f: string) => /Consultas(\.ts)?$/.test(f);
+    /** Las clases XConsultas (el SQL de un repositorio) y XFilas (de fila a DTO) viven a su lado, pero no son repositorios. */
+    const esConsultas = (f: string) => /(Consultas|Filas)(\.ts)?$/.test(f);
     const repositorios = archivos('repositories').filter((f) => !esBase(f) && !esConsultas(f));
     const clases = repositorios.flatMap((f) => clasesDe(f).map((c) => ({ ...c, archivo: f }))).filter((c) => !c.extiende.includes('Error'));
 

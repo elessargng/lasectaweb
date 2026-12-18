@@ -8,13 +8,11 @@ export class PartidaEnCursoRepository extends BaseBDRepository implements IParti
   private readonly consultas = new SalaConsultas();
 
   async leer(sala: string): Promise<PartidaEnCursoDto | null> {
-    const { sql, parametros } = this.consultas.partida(sala);
-    const fila = await this.bd.una<{ version: number; datos: string }>(sql, parametros);
+    const fila = await this.unaDe<{ version: number; datos: string }>(this.consultas.partida(sala));
     return fila ? { version: fila.version, datos: JSON.parse(fila.datos) } : null;
   }
 
   async guardar(sala: string, { version, datos }: PartidaEnCursoDto): Promise<void> {
-    const { sql, parametros } = this.consultas.guardarPartida(sala, version, JSON.stringify(datos));
-    await this.bd.ejecutar(sql, parametros);
+    await this.ejecutar(this.consultas.guardarPartida(sala, version, JSON.stringify(datos)));
   }
 }

@@ -27,7 +27,6 @@ export const PENDIENTES = {
     'models/sala/Participantes.ts:Participantes',
     'models/sala/Sala.ts:Sala',
     'repositories/disco/skins/SkinCarpetaRepository.ts:SkinCarpetaRepository',
-    'repositories/sqlite/estadisticas/EstadisticasRepository.ts:EstadisticasRepository',
     'services/sala/NarradorVirtualService.ts:NarradorVirtualService',
     'services/sala/ParticipantesService.ts:ParticipantesService',
     'services/sala/PreparacionService.ts:PreparacionService',
@@ -146,11 +145,6 @@ export const PENDIENTES = {
     'repositories/api/narrador/NarradorJevRepository.ts': ['NarradorJevRepository.preguntar'],
     'repositories/api/sala/ImagenBibliotecaRepository.ts': ['ImagenBibliotecaRepository.leerPublica'],
     'repositories/disco/skins/SkinCarpetaRepository.ts': ['SkinCarpetaRepository.datosDe', 'SkinCarpetaRepository.guardar', 'SkinCarpetaRepository.leer'],
-    'repositories/sqlite/catalogo/DjinnRepository.ts': ['DjinnRepository.reemplazarTodas'],
-    'repositories/sqlite/catalogo/PersonajeRepository.ts': ['PersonajeRepository.aModelo', 'PersonajeRepository.guardar'],
-    'repositories/sqlite/catalogo/TraduccionRepository.ts': ['TraduccionRepository.(anónima)', 'TraduccionRepository.deIdioma', 'TraduccionRepository.reemplazarDeIdioma'],
-    'repositories/sqlite/estadisticas/EstadisticasRepository.ts': ['EstadisticasRepository.(anónima)', 'EstadisticasRepository.(anónima)', 'EstadisticasRepository.(anónima)', 'EstadisticasRepository.guardar', 'EstadisticasRepository.historial', 'EstadisticasRepository.participaciones'],
-    'repositories/sqlite/sala/BolsasRecientesRepository.ts': ['BolsasRecientesRepository.apuntar'],
     'routes.ts': ['controladoresApi', 'rutasApi'],
     'services/catalogo/RegistroSincronizacionesService.ts': ['RegistroSincronizacionesService.registrar'],
     'services/catalogo/SincronizacionCatalogoService.ts': ['SincronizacionCatalogoService.sincronizarTraducciones'],
@@ -181,16 +175,7 @@ export const PENDIENTES = {
     'models/partida/Historia.ts',
   ],
   /** Archivos con SQL fuera de las clases XConsultas y de database/. */
-  sqlFueraDeConsultas: [
-    'repositories/sqlite/catalogo/DjinnRepository.ts',
-    'repositories/sqlite/catalogo/IdiomaRepository.ts',
-    'repositories/sqlite/catalogo/PersonajeRepository.ts',
-    'repositories/sqlite/catalogo/SincronizacionRepository.ts',
-    'repositories/sqlite/catalogo/TraduccionRepository.ts',
-    'repositories/sqlite/estadisticas/EstadisticasRepository.ts',
-    'repositories/sqlite/sala/BolsasRecientesRepository.ts',
-    'repositories/sqlite/sala/SalaConfiguracionRepository.ts',
-  ],
+  sqlFueraDeConsultas: [] as string[],
 };
 
 /**
