@@ -27,6 +27,24 @@ function detalle(cuerpo: unknown): string | null {
   return null;
 }
 
+/** El error de una respuesta con error, o null si no lo es. */
+function errorDe(res: Response, cuerpo: unknown): ErrorJev | null {
+  if (res.status === 401 || res.status === 403) return new ErrorJev('La key no es válida.');
+  if (res.status === 404) return new ErrorJev('No se encuentra la API en ese endpoint (404): revisa la dirección.');
+  if (!res.ok) return new ErrorJev(`El modelo ha contestado con un error (${res.status})${detalle(cuerpo) ? `: ${detalle(cuerpo)}` : ''}.`);
+  return null;
+}
+
+/** La llamada, que se aborta si no contesta a tiempo; si falla, un ErrorJev que dice por qué. */
+async function conTope<T>(llamada: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const abortar = new AbortController();
+  const tope = setTimeout(() => abortar.abort(), TOPE_JEV_MS);
+  const fallo = (e: Error): never => {
+    throw new ErrorJev(abortar.signal.aborted ? 'El modelo no ha contestado a tiempo.' : `No se puede llegar al modelo: ${e.message}`);
+  };
+  return llamada(abortar.signal).catch(fallo).finally(() => clearTimeout(tope));
+}
+
 /**
  * El modelo JEV de TypeSafe por su API (docs.typesafe.ai/api): `POST /v1/systemone`
  * con `{ model, state, questions }` y la key como Bearer; responde `{ answers }`
@@ -63,27 +81,21 @@ export class NarradorJevRepository implements INarradorIARepository {
 
   /** Una sola pregunta (`decision`): lo que contesta a ella. */
   private async preguntar(state: unknown, pregunta: PreguntaJev): Promise<RespuestaJev | undefined> {
-    const abortar = new AbortController();
-    const tope = setTimeout(() => abortar.abort(), TOPE_JEV_MS);
-    let res: Response;
-    try {
-      res = await this.hacerFetch(`${baseJev(this.config.endpoint)}/v1/systemone`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: this.config.modelo, state, questions: { decision: pregunta } }),
-        signal: abortar.signal,
-      });
-    } catch (e) {
-      throw new ErrorJev(abortar.signal.aborted ? 'El modelo no ha contestado a tiempo.' : `No se puede llegar al modelo: ${(e as Error).message}`);
-    } finally {
-      clearTimeout(tope);
-    }
+    const res = await conTope((signal) => this.hacerFetch(`${baseJev(this.config.endpoint)}/v1/systemone`, this.peticion(state, pregunta, signal)));
     const cuerpo: unknown = await res.json().catch(() => null);
-    if (res.status === 401 || res.status === 403) throw new ErrorJev('La key no es válida.');
-    if (res.status === 404) throw new ErrorJev('No se encuentra la API en ese endpoint (404): revisa la dirección.');
-    if (!res.ok) throw new ErrorJev(`El modelo ha contestado con un error (${res.status})${detalle(cuerpo) ? `: ${detalle(cuerpo)}` : ''}.`);
+    const error = errorDe(res, cuerpo);
+    if (error) throw error;
     const answers = (cuerpo as { answers?: unknown } | null)?.answers;
     if (!answers || typeof answers !== 'object') throw new ErrorJev(NO_SE_ENTIENDE);
     return (answers as Record<string, RespuestaJev>).decision;
+  }
+
+  private peticion(state: unknown, pregunta: PreguntaJev, signal: AbortSignal): RequestInit {
+    return {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: this.config.modelo, state, questions: { decision: pregunta } }),
+      signal,
+    };
   }
 }

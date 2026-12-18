@@ -49,19 +49,19 @@ const texto = (t: string | null | undefined) => (t && t.trim() ? t.trim() : null
 /** Una traducción de Villacuervos en nuestro modelo; null si no traduce nada. */
 export function traduccionDesdeVillacuervos(t: TraduccionVillacuervosDto): TraduccionPersonajeDto | null {
   const personajeId = normalizarIdPersonaje(t.role || '');
-  if (!personajeId) return null;
-  const traduccion: TraduccionPersonajeDto = {
-    personajeId,
-    nombre: texto(t.name),
-    habilidad: texto(t.ability),
-    recordatorios: texto(t.reminders),
-    recordatoriosGlobales: texto(t.global_reminders),
-    recordatorioPrimeraNoche: texto(t.first_night),
-    recordatorioOtrasNoches: texto(t.other_nights),
-  };
-  const { personajeId: _, ...textos } = traduccion;
-  return Object.values(textos).some((v) => v !== null) ? traduccion : null;
+  const textos = textosDe(t);
+  return personajeId && Object.values(textos).some((v) => v !== null) ? { personajeId, ...textos } : null;
 }
+
+/** Lo que traduce (lo que no, null). */
+const textosDe = (t: TraduccionVillacuervosDto): Omit<TraduccionPersonajeDto, 'personajeId'> => ({
+  nombre: texto(t.name),
+  habilidad: texto(t.ability),
+  recordatorios: texto(t.reminders),
+  recordatoriosGlobales: texto(t.global_reminders),
+  recordatorioPrimeraNoche: texto(t.first_night),
+  recordatorioOtrasNoches: texto(t.other_nights),
+});
 
 const GENEROS_VILLACUERVOS: Record<Genero, string> = { masculino: 'male', femenino: 'female' };
 

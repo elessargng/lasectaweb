@@ -25,12 +25,7 @@ export class CuentaRepository implements ICuentaRepository {
   async perfiles(ids: readonly string[]): Promise<CuentaDto[]> {
     const ahora = this.ahora();
     const unicos = [...new Set(ids)];
-    const faltan = unicos.filter((id) => (this.recordadas.get(id)?.hasta ?? 0) <= ahora);
-    for (let i = 0; i < faltan.length; i += POR_PETICION) {
-      const tanda = faltan.slice(i, i + POR_PETICION);
-      const llegan = await this.pedir(tanda);
-      for (const id of tanda) this.recordadas.set(id, { cuenta: llegan.get(id) ?? null, hasta: ahora + CUENTA_VIGENTE_MS });
-    }
+    await this.recordar(unicos.filter((id) => (this.recordadas.get(id)?.hasta ?? 0) <= ahora), ahora);
     return unicos.flatMap((id) => this.recordadas.get(id)?.cuenta ?? []);
   }
 
@@ -44,15 +39,23 @@ export class CuentaRepository implements ICuentaRepository {
     return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [];
   }
 
+  /** Pide esas (por tandas) y las recuerda, también las que no existen. */
+  private async recordar(faltan: string[], ahora: number): Promise<void> {
+    for (let i = 0; i < faltan.length; i += POR_PETICION) {
+      const tanda = faltan.slice(i, i + POR_PETICION);
+      const llegan = await this.pedir(tanda);
+      for (const id of tanda) this.recordadas.set(id, { cuenta: llegan.get(id) ?? null, hasta: ahora + CUENTA_VIGENTE_MS });
+    }
+  }
+
   private async pedir(ids: string[]): Promise<Map<string, CuentaDto>> {
     const respuesta = await this.hacerFetch(`${this.url}/usuarios/perfiles?ids=${ids.map(encodeURIComponent).join(',')}`);
     if (!respuesta.ok) throw new Error(`La web no da las cuentas (${respuesta.status}).`);
-    const perfiles = (await respuesta.json()) as CuentaDto[];
-    return new Map(
-      perfiles.map(({ userId, username, profilePicture, estadisticasPublicas }) => [
-        userId,
-        { userId, username, profilePicture: profilePicture ?? null, estadisticasPublicas: !!estadisticasPublicas },
-      ]),
-    );
+    return new Map(((await respuesta.json()) as CuentaDto[]).map((p) => [p.userId, cuentaDe(p)]));
   }
+}
+
+/** Lo que se queda de cada cuenta que da la web. */
+function cuentaDe({ userId, username, profilePicture, estadisticasPublicas }: CuentaDto): CuentaDto {
+  return { userId, username, profilePicture: profilePicture ?? null, estadisticasPublicas: !!estadisticasPublicas };
 }

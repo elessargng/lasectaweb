@@ -16,14 +16,17 @@ export class ImagenBibliotecaRepository implements IImagenBibliotecaRepository {
   ) {}
 
   async leerPublica(versionId: string): Promise<Buffer> {
-    let respuesta: Response;
-    try {
-      respuesta = await this.hacerFetch(`${this.url}/library/versions/${encodeURIComponent(versionId)}/download?inline=true`);
-    } catch {
-      throw new Error('No se ha podido leer la imagen de la Biblioteca.');
-    }
+    const respuesta = await this.descargar(versionId);
     if (!respuesta.ok) throw new Error(NO_ESTA);
     if (!(respuesta.headers.get('content-type') ?? '').startsWith('image/')) throw new Error(NO_ES_IMAGEN);
     return Buffer.from(await respuesta.arrayBuffer());
+  }
+
+  private async descargar(versionId: string): Promise<Response> {
+    try {
+      return await this.hacerFetch(`${this.url}/library/versions/${encodeURIComponent(versionId)}/download?inline=true`);
+    } catch {
+      throw new Error('No se ha podido leer la imagen de la Biblioteca.');
+    }
   }
 }
