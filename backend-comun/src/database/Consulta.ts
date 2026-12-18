@@ -7,3 +7,6 @@ export interface Consulta {
   sql: string;
   parametros: readonly unknown[];
 }
+
+/** Las marcas de n valores («?, ?, ?»), para un IN o un VALUES. */
+export const marcas = (n: number): string => Array.from({ length: n }, () => '?').join(', ');
