@@ -35,7 +35,13 @@ interface PanelGuionProps {
   nochePorDefecto: 'primera' | 'otras';
   /** El reparto de la partida, resumido bajo el título (abajo a la derecha de la sala lo taparía la hoja). */
   reparto?: ReactNode;
+  /** En completo (con las habilidades) o en resumido: lo lleva TituloGuion, que lo cambia también con el atajo. */
+  completo: boolean;
+  onCompleto: (completo: boolean) => void;
 }
+
+/** El interruptor «Completo» (el atajo de la hoja lleva el foco a él al pasar a completo). */
+export const ID_INTERRUPTOR_COMPLETO = 'sala-panel-guion-completo';
 
 /**
  * La ficha recordatorio del orden de noche (la estrella blanca): marca lo que
@@ -121,8 +127,7 @@ const colorDe = (tipo: string) =>
  *
  * Al abrirse el foco va a su título; Escape (con el foco dentro) lo cierra.
  */
-const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onCambiarIdiomaDescripciones, onCerrar, reparto }: PanelGuionProps) => {
-  const [completo, setCompleto] = useState(false);
+const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onCambiarIdiomaDescripciones, onCerrar, reparto, completo, onCompleto }: PanelGuionProps) => {
   const traduccionesNombres = useTraducciones(idiomas.nombres, idiomas.genero);
   const traduccionesDescripciones = useTraducciones(idiomas.descripciones, idiomas.genero);
   const personajes = mostrarPersonajes(guion.personajes, traduccionesNombres, traduccionesDescripciones);
@@ -290,9 +295,10 @@ const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onC
           {/* Interruptor (role=switch): el lector lo anuncia como «activado/desactivado» */}
           <button
             type="button"
+            id={ID_INTERRUPTOR_COMPLETO}
             role="switch"
             aria-checked={completo}
-            onClick={() => setCompleto((v) => !v)}
+            onClick={() => onCompleto(!completo)}
             className="group flex items-center gap-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-hoja-lacre"
           >
             <span

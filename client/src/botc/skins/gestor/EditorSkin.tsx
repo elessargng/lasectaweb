@@ -14,7 +14,9 @@ import { esArchivoFuente, FUENTES_SALA } from '../useAplicarSkin';
 import { cambiarSkin } from './api';
 import { CampoArchivo, CampoColor, CampoPorcentaje, CLASE_BOTON_PEQUENO, CLASE_CONTROL, Grupo } from './campos';
 import { EditorSkinContexto, type Heredado } from './contexto';
+import EditorVentanas from './EditorVentanas';
 import VistaPreviaSkin from './VistaPreviaSkin';
+import VistaPreviaVentanas from './VistaPreviaVentanas';
 
 /** Cómo se llama en el gestor cada color de la paleta. */
 const NOMBRES_COLOR: Record<ColorSkin, string> = {
@@ -938,6 +940,9 @@ const EditorSkin = ({
             ))}
           </Grupo>
 
+          {/* El reparto de la partida y el panel lateral con el chat */}
+          <EditorVentanas ventanas={d.ventanas} heredadas={hi.ventanas} her={her} onCambio={(v) => parte('ventanas', v)} />
+
           </fieldset>
           <div className="flex flex-col gap-3">
             {error && (
@@ -966,6 +971,8 @@ const EditorSkin = ({
             </button>
           </div>
           <VistaPreviaSkin definicion={fusionar(sinLoDeSerie(h, skin.procedencia), sinFondoVacio(d))} nombre={nombre} noche={noche} />
+          {/* El reparto de la partida y el panel lateral, con lo heredado y lo suyo */}
+          <VistaPreviaVentanas definicion={fusionar(sinLoDeSerie(h, skin.procedencia), d)} />
         </div>
       </div>
     </section>

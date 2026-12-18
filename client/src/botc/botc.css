@@ -277,10 +277,12 @@
   pointer-events: none;
 }
 
-/* El título del guion en la cabecera (LHF Unlovable) */
-.sala-titulo-guion {
+/* El título del guion en la cabecera (LHF Unlovable): el color de su edición o el lacre */
+.sala-titulo-guion,
+.sala-cartela-version {
   line-height: 1;
   font-weight: normal;
+  color: var(--titulo-guion-color, var(--color-hoja-lacre));
 }
 
 /*
@@ -2463,4 +2465,377 @@ html[data-skin-paleta] .btn-runic-primary {
 }
 html[data-skin-paleta] .btn-runic-primary:hover:not(:disabled) {
   background: linear-gradient(180deg, var(--color-gold-bright) 0%, var(--color-gold-bright) 45%, var(--color-gold) 100%);
+}
+
+/* El reparto de la partida (con su azul tinta escrito a mano) del fondo de los paneles de
+   la skin, como el panel lateral; si la skin cambia el marco de las ventanas, manda el marco */
+html[data-skin-paleta]:not([data-v-marco]) .sala-reparto {
+  background:
+    radial-gradient(130% 70% at 50% 0%, rgba(var(--gold-rgb), 0.09), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 35%),
+    rgba(var(--surface-rgb), 0.97);
+}
+
+/* ===================================================================================
+ * Las ventanas que cambia una skin (skins/ventanas.ts): el reparto de la partida y el
+ * panel lateral con el chat. Cada valor llega como --v-<ruta> (--v-chat-burbuja-fondo…)
+ * y cada parte que trae la skin, como atributo en <html> o en la vista previa
+ * (data-v-marco, data-v-reparto, data-v-panel, data-v-chat): sin él, nada de esto se
+ * aplica y todo se ve como siempre.
+ * =================================================================================== */
+
+/* La trama de la lista de mensajes de siempre (antes, en línea en PanelChat) */
+.sala-chat-lista {
+  background-image: radial-gradient(rgba(var(--gold-rgb), 0.05) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.sala-icono-volteado { transform: scaleX(-1); }
+
+/* --- El marco: fondo (color, imagen, trama de puntos), borde grueso, filo y sombra dura --- */
+[data-v-marco] .sala-reparto,
+[data-v-marco] .sala-panel {
+  background-color: var(--v-marco-fondo, rgba(var(--surface-rgb), 0.95));
+  background-image:
+    radial-gradient(circle, rgba(var(--v-marco-trama-rgb, 0, 0, 0), var(--v-marco-trama-alfa, 0)) 1.4px, transparent 1.6px),
+    var(--v-marco-imagen, none);
+  background-size: 9px 9px, cover;
+  background-position: 0 0, center;
+  border: var(--v-marco-grosor, 1px) solid var(--v-marco-borde, rgba(var(--gold-rgb), 0.3));
+  border-radius: var(--v-marco-radio, 4px);
+  box-shadow:
+    0 0 0 2px var(--v-marco-filo, transparent),
+    8px 8px 0 var(--v-marco-sombra, transparent),
+    0 0 34px rgba(var(--v-marco-filo-rgb, 0, 0, 0), 0.35);
+}
+[data-v-marco] .sala-panel::before,
+[data-v-marco] .sala-reparto-esquina { display: none; }
+/* El reparto que no cuadra sigue en rojo */
+[data-v-marco] .sala-reparto[data-mal] {
+  border-color: var(--color-blood-bright);
+  box-shadow:
+    0 0 0 2px var(--color-blood-bright),
+    8px 8px 0 var(--v-marco-sombra, transparent),
+    0 0 30px rgba(var(--blood-bright-rgb), 0.5);
+}
+
+/* --- El reparto --- */
+[data-v-reparto] .sala-reparto-titulo {
+  font-family: var(--v-font-titulos, var(--font-ui));
+  font-size: var(--v-reparto-titulo-tamano, 0.72rem);
+  font-weight: normal;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  color: var(--v-reparto-titulo-color, var(--color-gold-bright));
+  text-transform: var(--v-reparto-titulo-mayusculas, uppercase);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85), 4px 4px 0 var(--v-reparto-titulo-sombra, transparent);
+  transform: rotate(var(--v-reparto-titulo-giro, 0deg));
+}
+/* Los vivos, como pegatina */
+[data-v-reparto] .sala-reparto-vivos {
+  display: table;
+  margin: 0.55rem auto 0;
+  padding: 0.15rem 0.7rem;
+  font-family: var(--v-font-texto, var(--font-ui));
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--v-reparto-vivos-fondo, transparent);
+  color: var(--v-reparto-vivos-texto, var(--color-on-surface-muted));
+  border: 3px solid var(--v-marco-borde, transparent);
+  box-shadow: 4px 4px 0 var(--v-marco-sombra, transparent);
+  transform: rotate(var(--v-reparto-vivos-giro, 0deg));
+}
+[data-v-reparto] .sala-reparto-vivos span { color: inherit; font-family: var(--v-font-titulos, var(--font-display)); margin-right: 0.3em; }
+[data-v-reparto] .sala-reparto-filete { background: linear-gradient(90deg, transparent, var(--v-marco-filo, rgba(var(--gold-rgb), 0.55)), transparent); }
+[data-v-reparto] .sala-reparto-filete::after { background: var(--v-marco-filo, var(--color-gold)); }
+
+/* Las tarjetas (en vez de los arcos): su color y su tinta, por tipo */
+.sala-reparto[data-forma='tarjeta'] .sala-reparto-tipo[data-tipo='aldeanos'] {
+  --t-color: var(--v-reparto-tipos-aldeanos-color, #2f6fb3);
+  --t-hondo: var(--v-reparto-tipos-aldeanos-hondo, #10294a);
+  --t-tinta: var(--v-reparto-tipos-aldeanos-tinta, #9cc8f2);
+}
+.sala-reparto[data-forma='tarjeta'] .sala-reparto-tipo[data-tipo='forasteros'] {
+  --t-color: var(--v-reparto-tipos-forasteros-color, #2f8f86);
+  --t-hondo: var(--v-reparto-tipos-forasteros-hondo, #0f3330);
+  --t-tinta: var(--v-reparto-tipos-forasteros-tinta, #8fd9cf);
+}
+.sala-reparto[data-forma='tarjeta'] .sala-reparto-tipo[data-tipo='esbirros'] {
+  --t-color: var(--v-reparto-tipos-esbirros-color, #b0352d);
+  --t-hondo: var(--v-reparto-tipos-esbirros-hondo, #3f0f0c);
+  --t-tinta: var(--v-reparto-tipos-esbirros-tinta, #f2a39b);
+}
+.sala-reparto[data-forma='tarjeta'] .sala-reparto-tipo[data-tipo='demonios'] {
+  --t-color: var(--v-reparto-tipos-demonios-color, #7e1414);
+  --t-hondo: var(--v-reparto-tipos-demonios-hondo, #240505);
+  --t-tinta: var(--v-reparto-tipos-demonios-tinta, #ef8e8e);
+}
+/* Una viñeta: degradado de su color, rayos de cómic, borde grueso y sombra dura, algo torcida */
+.sala-reparto-tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 45%, rgba(255, 255, 255, 0.07) 0deg 8deg, transparent 8deg 16deg),
+    radial-gradient(circle at 50% 40%, var(--t-color), var(--t-hondo) 78%);
+  border: 3px solid var(--v-marco-borde, #050a06);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--v-marco-sombra, #050a06);
+  transform: rotate(-1deg);
+}
+.sala-reparto-tipo:nth-child(even) .sala-reparto-tarjeta { transform: rotate(1deg); }
+.sala-reparto-tarjeta .sala-reparto-icono {
+  width: 30% !important;
+  flex-shrink: 0;
+  height: auto !important;
+  aspect-ratio: 1;
+  color: var(--t-tinta);
+  filter: drop-shadow(2px 2px 0 var(--v-marco-borde, #050a06));
+}
+.sala-reparto[data-forma='tarjeta'] .sala-reparto-numero {
+  position: relative;
+  inset: auto;
+  display: block;
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--v-reparto-numero-color, #f4f1e4);
+  font-family: var(--v-font-titulos, var(--font-display));
+  font-size: var(--v-reparto-numero-tamano, 2.2rem);
+  line-height: 0.9;
+  margin-top: 0.15rem;
+  -webkit-text-stroke: 2px var(--v-marco-borde, #050a06);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--v-marco-borde, #050a06);
+  filter: none;
+}
+.sala-reparto[data-forma='tarjeta'] .sala-reparto-nombre {
+  margin-top: 0.45rem;
+  color: var(--t-tinta);
+  font-family: var(--v-font-texto, var(--font-ui));
+  font-weight: 700;
+  font-size: 0.6rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.sala-reparto-tipo[data-cero] .sala-reparto-tarjeta { opacity: 0.55; }
+.sala-reparto-tipo[data-fallo] .sala-reparto-tarjeta {
+  border-color: var(--color-blood-bright);
+  animation: sala-reparto-latido 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sala-reparto-tipo[data-fallo] .sala-reparto-tarjeta { animation: none; }
+}
+@media (forced-colors: active) {
+  .sala-reparto-tarjeta { background: Canvas; border-color: CanvasText; }
+  .sala-reparto[data-forma='tarjeta'] .sala-reparto-numero { color: CanvasText; -webkit-text-stroke: 0; text-shadow: none; }
+  .sala-icono-skin { background-color: CanvasText !important; }
+}
+
+/* --- La barra de pestañas del panel lateral --- */
+[data-v-panel] .sala-barra {
+  background: var(--v-panel-barra-fondo, rgba(var(--tinta-rgb), 0.6));
+  border-color: var(--v-marco-borde, rgba(var(--gold-rgb), 0.15));
+}
+@media (min-width: 1024px) {
+  [data-v-panel] .sala-barra { border-right-width: var(--v-marco-grosor, 1px); }
+}
+[data-v-panel] .sala-pestana {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--v-panel-barra-texto, var(--color-on-surface-muted));
+  border: 3px solid transparent;
+  box-shadow: none;
+}
+[data-v-panel] .sala-pestana:hover:not([aria-selected='true']) {
+  background: rgba(var(--v-panel-barra-activa-rgb, var(--grimorio-rgb)), 0.18);
+}
+[data-v-panel] .sala-pestana[aria-selected='true'] {
+  background: var(--v-panel-barra-activa, rgba(var(--grimorio-rgb), 0.55));
+  color: var(--v-panel-barra-textoActiva, var(--color-gold-bright));
+  border-color: var(--v-marco-borde, transparent);
+  box-shadow: 3px 3px 0 var(--v-marco-sombra, transparent);
+}
+[data-v-panel] .sala-pestana-texto { font-family: var(--v-font-texto, var(--font-ui)); }
+[data-v-panel] .sala-contador {
+  background: var(--v-panel-contador-fondo, #ebcf91);
+  color: var(--v-panel-contador-texto, #1a1206);
+  border: 2px solid var(--v-marco-borde, transparent);
+  box-shadow: 2px 2px 0 var(--v-marco-sombra, transparent);
+  transform: rotate(var(--v-panel-contador-giro, 0deg));
+}
+
+/* --- El chat --- */
+[data-v-chat] .sala-chat-titulo {
+  font-family: var(--v-font-titulos, var(--font-ui));
+  font-size: var(--v-chat-titulo-tamano, 0.8rem);
+  font-weight: normal;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  color: var(--v-chat-titulo-color, var(--color-gold-bright));
+  text-transform: var(--v-chat-titulo-mayusculas, uppercase);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85), 4px 4px 0 var(--v-chat-titulo-sombra, transparent);
+  transform: rotate(var(--v-chat-titulo-giro, 0deg));
+  transform-origin: left center;
+}
+[data-v-chat] .sala-chat-canal { font-family: var(--v-font-texto, var(--font-ui)); }
+[data-v-chat] .sala-chat-canal[aria-selected='true'] {
+  font-family: var(--v-font-titulos, var(--font-ui));
+  font-weight: normal;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  background: var(--v-chat-canal-fondo, var(--color-theme-container));
+  color: var(--v-chat-canal-texto, var(--color-gold-bright));
+  border: 2px solid var(--v-marco-borde, transparent);
+  box-shadow: 2px 2px 0 var(--v-marco-sombra, transparent);
+  transform: rotate(var(--v-chat-canal-giro, 0deg));
+}
+[data-v-chat] .sala-chat-lista {
+  background-color: transparent;
+  background-image: radial-gradient(rgba(var(--v-marco-trama-rgb, var(--gold-rgb)), 0.07) 1.4px, transparent 1.6px);
+  background-size: 9px 9px;
+}
+/* Las burbujas: las de los demás y, si dice, las propias con lo suyo */
+[data-v-chat] .sala-chat-burbuja {
+  background: var(--v-chat-burbuja-fondo, var(--color-surface-high));
+  color: var(--v-chat-burbuja-texto, var(--color-on-surface));
+  border: 3px solid var(--v-chat-burbuja-borde, var(--color-outline-ghost));
+  border-radius: var(--v-chat-burbuja-radio, 8px);
+  font-family: var(--v-font-texto, inherit);
+  font-size: var(--v-chat-burbuja-tamano, inherit);
+  box-shadow: 3px 3px 0 var(--v-marco-sombra, rgba(0, 0, 0, 0.6));
+}
+[data-v-chat] .sala-chat-propia {
+  background: var(--v-chat-propia-fondo, var(--v-chat-burbuja-fondo, var(--color-theme-container)));
+  color: var(--v-chat-propia-texto, var(--v-chat-burbuja-texto, var(--color-on-surface-bright)));
+  border-color: var(--v-chat-propia-borde, var(--v-chat-burbuja-borde, rgba(var(--gold-rgb), 0.25)));
+  border-radius: var(--v-chat-propia-radio, var(--v-chat-burbuja-radio, 8px));
+  font-size: var(--v-chat-propia-tamano, var(--v-chat-burbuja-tamano, inherit));
+}
+[data-v-chat] .sala-chat-piquito { display: none; }
+/* El nombre y la hora, del color del texto de la burbuja (los colores de autor no se leerían sobre cualquier fondo) */
+[data-v-chat] .sala-chat-autor {
+  color: inherit !important;
+  font-family: var(--v-font-titulos, var(--font-ui));
+  font-weight: normal;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+}
+[data-v-chat] .sala-chat-hora { color: inherit; opacity: 0.75; }
+/* Sin mensajes: el icono sobre un estallido, el título de cómic y la pista en una pegatina (los colores de los contadores) */
+[data-v-chat] .sala-chat-vacio-icono {
+  position: relative;
+  width: 6.5rem;
+  height: 6.5rem;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--v-marco-borde, var(--color-gold));
+}
+[data-v-chat] .sala-chat-vacio-icono::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--v-chat-vacio-estallido, rgba(var(--gold-rgb), 0.3));
+  clip-path: polygon(50% 0%, 58% 14.9%, 71.7% 5%, 72.4% 21.9%, 89.1% 18.8%, 82.4% 34.4%, 98.7% 38.9%, 86% 50%, 98.7% 61.1%, 82.4% 65.6%, 89.1% 81.2%, 72.4% 78.1%, 71.7% 95%, 58% 85.1%, 50% 100%, 42% 85.1%, 28.3% 95%, 27.6% 78.1%, 10.9% 81.2%, 17.6% 65.6%, 1.3% 61.1%, 14% 50%, 1.3% 38.9%, 17.6% 34.4%, 10.9% 18.8%, 27.6% 21.9%, 28.3% 5%, 42% 14.9%);
+}
+[data-v-chat] .sala-chat-vacio-icono > * {
+  position: relative;
+  width: 2.6rem !important;
+  height: 2.6rem !important;
+}
+[data-v-chat] .sala-chat-vacio-titulo {
+  font-family: var(--v-font-titulos, var(--font-display));
+  font-size: var(--v-chat-vacio-tamano, 1.125rem);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--v-chat-titulo-color, var(--color-on-surface-bright));
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85), 4px 4px 0 var(--v-chat-titulo-sombra, transparent);
+}
+[data-v-chat] .sala-chat-vacio-texto {
+  padding: 0.2rem 0.6rem;
+  font-family: var(--v-font-texto, inherit);
+  font-weight: 700;
+  font-size: 0.8rem;
+  background: var(--v-panel-contador-fondo, transparent);
+  color: var(--v-panel-contador-texto, var(--color-on-surface-muted));
+  border: 3px solid var(--v-marco-borde, transparent);
+  box-shadow: 3px 3px 0 var(--v-marco-sombra, transparent);
+  transform: rotate(1deg);
+}
+/* El campo de escribir, en píldora, y el botón de enviar redondo */
+[data-v-chat] .sala-chat-pie {
+  background: transparent;
+  border-top: var(--v-marco-grosor, 1px) solid var(--v-marco-borde, rgba(var(--gold-rgb), 0.15));
+}
+[data-v-chat] .sala-chat-entrada {
+  background: var(--v-chat-entrada-fondo, var(--color-surface));
+  border: 3px solid var(--v-marco-borde, rgba(var(--gold-rgb), 0.3));
+  box-shadow: inset 0 0 0 2px var(--v-chat-entrada-borde, transparent);
+  font-family: var(--v-font-texto, inherit);
+}
+[data-v-chat] .sala-chat-enviar {
+  background: var(--v-chat-entrada-enviar, var(--color-surface-high));
+  color: var(--v-marco-borde, var(--color-gold-bright));
+  border: 3px solid var(--v-marco-borde, transparent);
+  border-radius: 9999px;
+  box-shadow: 3px 3px 0 var(--v-marco-sombra, transparent);
+}
+
+/* --- La cartela del título del guion (cabecera): con trama, borde grueso y sombra dura;
+       el título con contorno, la versión como pegatina y, debajo, el autor --- */
+[data-v-cartela] .sala-cartela {
+  gap: 0.15rem;
+  padding: 0.25rem 0.9rem 0.3rem;
+  border-radius: 2px;
+  background-color: var(--v-cartela-fondo, var(--color-hoja-papel));
+  background-image: radial-gradient(circle, rgba(var(--v-cartela-trama-rgb, 0, 0, 0), var(--v-cartela-trama-alfa, 0)) 1.6px, transparent 1.9px);
+  background-size: 9px 9px;
+  border: var(--v-cartela-grosor, 3px) solid var(--v-cartela-borde, #111);
+  box-shadow: 6px 6px 0 var(--v-cartela-sombra, transparent);
+  transform: rotate(var(--v-cartela-giro, 0deg));
+}
+[data-v-cartela] .sala-cartela-nombre { align-items: center; gap: 0.5em; }
+[data-v-cartela] .sala-titulo-guion {
+  /* Holgura para el contorno y la sombra, que «truncate» recortaría */
+  padding: 0.1em 0.2em 0.15em 0.05em;
+  font-family: var(--v-font-titulos, var(--font-guion));
+  font-size: var(--v-cartela-titulo-tamano, 1.5rem);
+  letter-spacing: 0.02em;
+  color: var(--v-cartela-titulo-color, var(--titulo-guion-color, var(--color-hoja-lacre)));
+  text-transform: var(--v-cartela-titulo-mayusculas, none);
+  -webkit-text-stroke: 3px var(--v-cartela-borde, transparent);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--v-cartela-titulo-sombra, transparent);
+  transform: rotate(var(--v-cartela-titulo-giro, 0deg));
+}
+[data-v-cartela] .sala-cartela-version {
+  padding: 0.2em 0.45em 0.15em;
+  font-family: var(--v-font-titulos, var(--font-guion));
+  font-size: calc(var(--v-cartela-titulo-tamano, 1.5rem) * 0.55);
+  letter-spacing: 0.03em;
+  background: var(--v-cartela-version-fondo, var(--color-hoja-lacre));
+  color: var(--v-cartela-version-texto, #fff);
+  border: 2px solid var(--v-cartela-borde, #111);
+  box-shadow: 3px 3px 0 var(--v-cartela-sombra, transparent);
+  transform: rotate(var(--v-cartela-version-giro, -3deg));
+}
+[data-v-cartela] .sala-cartela-autor {
+  font-family: var(--v-font-texto, var(--font-ui));
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--v-cartela-autor-color, var(--color-hoja-cuerpo));
+  transform: rotate(var(--v-cartela-autor-giro, 0deg));
 }

@@ -1,14 +1,14 @@
 import { IconoLibroHechizos, IconoLuna, IconoPluma } from './IconosJuego';
 import IconoBolsa from './IconoBolsa';
 import ConAyuda from './ConAyuda';
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { TipoAviso } from './avisosConfig';
 import DialogoBolsa from './DialogoBolsa';
 import DialogoConfirmar from './DialogoConfirmar';
 import MenuDesplegable, { type OpcionMenu } from './MenuDesplegable';
-import PanelGuion, { type RecordatoriosNoche } from './PanelGuion';
+import PanelGuion, { ID_INTERRUPTOR_COMPLETO, type RecordatoriosNoche } from './PanelGuion';
 import { botonIcono } from './estilos';
-import { aspectoDeGuion, usePredeterminados, type Genero, type GuionResuelto } from './guiones';
+import { aspectoDeGuion, nombreYVersion, usePredeterminados, type Genero, type GuionResuelto } from './guiones';
 import type { AccionesBolsa, AccionesPreparacion, Distribucion, Reparto } from './useSala';
 
 interface TituloGuionProps {
@@ -84,8 +84,11 @@ const TituloGuion = ({
   const [preparandoBolsa, setPreparandoBolsa] = useState(false);
   const predeterminados = usePredeterminados();
   const [vista, setVista] = useState<Vista | null>(null);
+  // Resumido (sin las habilidades) o completo; al cerrar, vuelve a resumido
+  const [completo, setCompleto] = useState(false);
   const archivoRef = useRef<HTMLInputElement>(null);
   const aspecto = guion && aspectoDeGuion(guion);
+  const titulo = nombreYVersion(guion?.nombre ?? '');
   const hojaAbierta = !!(vista && guion);
   useEffect(() => onHojaAbierta(hojaAbierta), [hojaAbierta, onHojaAbierta]);
 
@@ -95,22 +98,33 @@ const TituloGuion = ({
       if (actual) window.setTimeout(() => document.getElementById(ID_BOTON[actual])?.focus(), 0);
       return null;
     });
+    setCompleto(false);
   }, []);
-  const alternar = (v: Vista) => setVista((actual) => (actual === v ? null : v));
+  const alternar = (v: Vista) => {
+    if (vista === v) setCompleto(false);
+    setVista(vista === v ? null : v);
+  };
 
-  // Con el atajo: se abre (el foco va a su título) o, si ya se veía, se cierra (el foco
-  // vuelve a su botón, porque el panel desaparece y con él quizá el foco)
+  // Con el atajo, en tres pasos: se abre en resumido (el foco va a su título), luego se
+  // pasa a completo y, a la tercera, se cierra (el foco vuelve a su botón, porque el panel
+  // desaparece y con él quizá el foco)
   useEffect(() => {
     if (!alternarVistaRef) return;
     alternarVistaRef.current = (v) => {
       if (!guion) return;
-      if (vista === v) cerrar();
-      else setVista(v);
+      if (vista !== v) {
+        setVista(v);
+        setCompleto(false);
+      } else if (!completo) {
+        setCompleto(true);
+        // El foco, a su interruptor: el lector anuncia «Completo, activado»
+        window.setTimeout(() => document.getElementById(ID_INTERRUPTOR_COMPLETO)?.focus(), 0);
+      } else cerrar();
     };
     return () => {
       alternarVistaRef.current = null;
     };
-  }, [alternarVistaRef, guion, vista, cerrar]);
+  }, [alternarVistaRef, guion, vista, completo, cerrar]);
 
   // El servidor interpreta y resuelve el guion (y limpia el grimorio): aquí solo se dice
   // cuál (o se manda el JSON). Con la partida empezada, antes se confirma (pendiente).
@@ -164,20 +178,22 @@ const TituloGuion = ({
     <div className="flex min-w-0 items-center gap-1">
       {guion ? (
         // Una cartela de pergamino con filo de latón (sala-cartela, en botc.css): el nombre
-        // y, debajo, el autor en pequeño, en tinta, como en la hoja del guion
+        // (y su versión, si acaba con una) y, debajo, el autor en pequeño, en tinta, como en
+        // la hoja del guion. Una skin puede cambiarla entera (data-v-cartela, en botc.css):
+        // la versión como pegatina y el autor al lado.
         <div className="mr-1 flex min-w-0 items-center px-1">
-          <p className="sala-cartela flex min-w-0 flex-col items-center gap-0.5 text-center leading-none">
-            {/* En LHF Unlovable, como los títulos del juego: en las ediciones oficiales, del color
-                de su logo; si no, el lacre de la hoja */}
-            <span
-              className={`sala-titulo-guion truncate font-guion text-2xl ${aspecto ? '' : 'text-hoja-lacre'}`}
-              style={aspecto ? { color: aspecto.color } : undefined}
-              lang={guion.edicion ? 'en' : undefined}
-            >
-              {guion.nombre}
+          <p
+            className="sala-cartela flex min-w-0 flex-col items-center gap-0.5 text-center leading-none"
+            // En las ediciones oficiales, del color de su logo; si no, el lacre de la hoja (botc.css)
+            style={aspecto ? ({ '--titulo-guion-color': aspecto.color } as CSSProperties) : undefined}
+          >
+            <span className="sala-cartela-nombre flex min-w-0 max-w-full items-baseline gap-[0.3em]" lang={guion.edicion ? 'en' : undefined}>
+              {/* En LHF Unlovable, como los títulos del juego */}
+              <span className="sala-titulo-guion truncate font-guion text-2xl">{titulo.nombre}</span>
+              {titulo.version && <span className="sala-cartela-version shrink-0 font-guion text-2xl">{titulo.version}</span>}
             </span>
             {guion.autor && (
-              <span className="truncate font-ui text-[0.56rem] font-semibold uppercase tracking-[0.2em] text-hoja-cuerpo">
+              <span className="sala-cartela-autor truncate font-ui text-[0.56rem] font-semibold uppercase tracking-[0.2em] text-hoja-cuerpo">
                 <span className="sr-only">, </span>
                 por {guion.autor}
               </span>
@@ -267,6 +283,8 @@ const TituloGuion = ({
             onCambiarIdiomaDescripciones={onCambiarIdiomaDescripciones}
             onCerrar={cerrar}
             reparto={reparto}
+            completo={completo}
+            onCompleto={setCompleto}
           />
         </div>
       )}

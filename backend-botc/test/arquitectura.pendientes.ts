@@ -46,6 +46,7 @@ export const PENDIENTES = {
     'models/partida/habilidades/HabilidadNocturna.ts',
     'models/partida/proyecciones/resumenPartida.ts',
     'models/skins/skins.ts',
+    'models/skins/ventanas.ts',
     'services/sala/VistaPartida.ts',
   ],
   /** Funciones de más de 4 parámetros (archivo:nombre). */
@@ -138,6 +139,7 @@ export const PENDIENTES = {
     'models/sala/usos/narradorVirtual.ts': ["'narradorVirtual:seguirNominando'"],
     'models/sala/video.ts': ['permisosEnMesa'],
     'models/skins/skins.ts': ['(anónima)', 'cadenaDe', 'comprobarContraste', 'escribirRuta', 'idDeNombre', 'leerDefinicion', 'leerEfectos', 'leerFondo', 'leerPropio', 'mapearArchivos', 'prepararDefinicion', 'procedencias', 'validarSkin'],
+    'models/skins/ventanas.ts': ['comprobarContrastes'],
     'repositories/api/catalogo/VillacuervosPersonajesRepository.ts': ['iconosPorAlineamiento', 'personajeDesdeVillacuervos'],
     'repositories/api/catalogo/VillacuervosTraduccionesRepository.ts': ['traduccionDesdeVillacuervos'],
     'repositories/api/cuentas/CuentaRepository.ts': ['CuentaRepository.pedir', 'CuentaRepository.perfiles'],

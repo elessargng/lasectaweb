@@ -9,6 +9,7 @@ import Resplandor from './skins/Resplandor';
 import SonidoAmbiente from './skins/SonidoAmbiente';
 import PanelSkin from './skins/PanelSkin';
 import { ImagenesSkinContexto, ManoSkinContexto, manoDeSkin, manosDeSkin, ManosPropiasSkinContexto, sillaDeSkin, VelaSkinContexto } from './skins/variables';
+import { VentanasSkinContexto, ventanasDeSkin } from './skins/ventanas';
 import { useMenosMovimiento } from './useMenosMovimiento';
 import { urlDelServidor } from '../utils/api';
 import { botonPrincipal } from './estilos';
@@ -766,6 +767,8 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     return traidos.length && traidos.length < FORMAS_MANO.length ? traidos.map((f) => f.nombre.toLowerCase()) : undefined;
   }, [manosPropiasSkin]);
   const velaSkin = useMemo(() => skins.activa?.definicion.vela ?? {}, [skins.activa]);
+  // Los iconos de las ventanas (reparto y panel lateral) y si el reparto va en tarjetas
+  const ventanasSkin = useMemo(() => ventanasDeSkin(skins.activa?.definicion.ventanas), [skins.activa]);
   const imagenesSkin = useMemo(
     () => ({
       ciudad: skins.activa?.definicion.plaza?.ciudad ?? {},
@@ -2192,6 +2195,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
       <ElegirEnPlazaContexto.Provider value={elegirEnPlaza}>
       {/* La calavera, la mano, la silla y el voto de los muertos que se pintan: las elegidas o, al azar, unas por partida (y por persona) */}
       <ImagenesSkinContexto.Provider value={imagenesSkin}>
+      <VentanasSkinContexto.Provider value={ventanasSkin}>
       <VelaSkinContexto.Provider value={velaSkin}>
       <ManoSkinContexto.Provider value={manoSkin}>
       <ManosPropiasSkinContexto.Provider value={manosPropiasSkin}>
@@ -2682,6 +2686,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
       </ManosPropiasSkinContexto.Provider>
       </ManoSkinContexto.Provider>
       </VelaSkinContexto.Provider>
+      </VentanasSkinContexto.Provider>
       </ImagenesSkinContexto.Provider>
       </ElegirEnPlazaContexto.Provider>
     </AvisosContexto.Provider>

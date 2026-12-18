@@ -129,6 +129,7 @@ export const CampoArchivo = ({
   deSerie,
   tipos,
   onCambio,
+  conSvg = false,
 }: {
   etiqueta: string;
   valor: string | undefined;
@@ -138,6 +139,8 @@ export const CampoArchivo = ({
   deSerie?: string;
   tipos: RecursoSkin['tipo'][];
   onCambio: (url: string | undefined) => void;
+  /** Un icono: también vale un SVG (sin scripts ni enlaces). */
+  conSvg?: boolean;
 }) => {
   const { token, idSkin, soloLectura } = useContext(EditorSkinContexto);
   const original = heredado ? urlDelServidor(heredado.valor) : deSerie;
@@ -148,13 +151,13 @@ export const CampoArchivo = ({
   const [error, setError] = useState('');
   // Las rutas llevan su versión detrás (?v=…): la extensión, sin ella
   const archivo = valor?.split('?')[0] ?? '';
-  const esImagen = /\.(jpg|png|webp|gif)$/.test(archivo);
+  const esImagen = /\.(jpg|png|webp|gif|svg)$/.test(archivo);
   const esAudio = /\.(mp3|ogg)$/.test(archivo);
   const esVideo = /\.(mp4|webm)$/.test(archivo);
   // Lo que se ve o se escucha: el propio o, si no hay, el heredado o el de siempre
   const mostrado = valor ? urlDelServidor(valor) : original;
   const sinVersion = (u: string) => u.split('?')[0];
-  const imagenMostrada = !!mostrado && /\.(jpg|png|webp|gif)$/.test(sinVersion(mostrado));
+  const imagenMostrada = !!mostrado && /\.(jpg|png|webp|gif|svg)$/.test(sinVersion(mostrado));
   const audioMostrado = !!mostrado && /\.(mp3|ogg)$/.test(sinVersion(mostrado));
 
   const subir = async (archivo: File | undefined) => {
@@ -206,7 +209,7 @@ export const CampoArchivo = ({
       </span>
       {!soloLectura && (
         <>
-          <input ref={entrada} type="file" hidden accept={tipos.map((t) => ACEPTA[t]).join(',')} onChange={(e) => void subir(e.target.files?.[0])} />
+          <input ref={entrada} type="file" hidden accept={[...tipos.map((t) => ACEPTA[t]), ...(conSvg ? ['image/svg+xml,.svg'] : [])].join(',')} onChange={(e) => void subir(e.target.files?.[0])} />
           <button ref={boton} type="button" className={CLASE_BOTON_PEQUENO} disabled={subiendo} onClick={() => entrada.current?.click()}>
             {valor ? 'Cambiar' : 'Subir'}
           </button>
@@ -246,6 +249,68 @@ export const CampoArchivo = ({
         <p role="alert" className="basis-full text-sm text-blood-bright">
           {error}
         </p>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Un número de la skin (px o grados), con sus límites. Sin valor propio, se ve el
+ * heredado (y de quién) o «Como siempre»; con valor, «Usar el heredado» (o
+ * «Restablecer») lo quita.
+ */
+export const CampoNumero = ({
+  etiqueta,
+  valor,
+  heredado,
+  min,
+  max,
+  paso = 1,
+  unidad,
+  onCambio,
+}: {
+  etiqueta: string;
+  valor: number | undefined;
+  heredado?: { valor: number; de: string };
+  min: number;
+  max: number;
+  paso?: number;
+  /** «px» o «grados»: se dice detrás del valor. */
+  unidad: string;
+  onCambio: (v: number | undefined) => void;
+}) => {
+  const id = useId();
+  const estado = `${id}-estado`;
+  const { soloLectura } = useContext(EditorSkinContexto);
+  const quitar = heredado ? 'Usar el heredado' : 'Restablecer';
+  return (
+    <div className="flex items-center gap-3 flex-wrap">
+      <label htmlFor={id} className="text-sm text-on-surface min-w-0 flex-1">
+        {etiqueta} <span className="text-on-surface-muted">({unidad})</span>
+      </label>
+      <input
+        id={id}
+        type="number"
+        min={min}
+        max={max}
+        step={paso}
+        value={valor ?? ''}
+        placeholder={heredado ? String(heredado.valor) : ''}
+        disabled={soloLectura}
+        aria-describedby={estado}
+        onChange={(e) => {
+          const n = e.target.valueAsNumber;
+          onCambio(Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : undefined);
+        }}
+        className={`${CLASE_CONTROL} w-24`}
+      />
+      <span id={estado} className="text-xs text-on-surface-muted">
+        {valor !== undefined ? `De ${min} a ${max}` : heredado ? `${heredado.valor}, de ${heredado.de}` : 'Como siempre'}
+      </span>
+      {valor !== undefined && !soloLectura && (
+        <button type="button" className={CLASE_BOTON_PEQUENO} onClick={() => onCambio(undefined)} aria-label={`${quitar}: ${etiqueta.toLowerCase()}`}>
+          {quitar}
+        </button>
       )}
     </div>
   );

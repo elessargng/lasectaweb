@@ -1,4 +1,5 @@
 import type { EfectoPropioDto } from './EfectoPropioDto';
+import type { VentanasSkinDto } from './VentanasSkinDto';
 
 /**
  * Lo que cambia una skin de la sala de juego. Todo es opcional: lo que no dice se
@@ -51,4 +52,6 @@ export interface DefinicionSkinDto {
    * y los de la votación.
    */
   sonidos?: { ambiente?: string; ambienteDia?: string; ambienteNoche?: string; volumen?: number; gong?: string; voto?: string; sinVoto?: string; cuentaAtras?: string };
+  /** Las ventanas de la sala: el reparto de la partida y el panel lateral con el chat (ver VentanasSkinDto). */
+  ventanas?: VentanasSkinDto;
 }

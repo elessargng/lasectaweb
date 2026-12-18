@@ -30,8 +30,18 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(RUTA_UPLOADS, express.static(carpetaUploads()));
 // Los archivos de las skins: primero las del repositorio (la de serie y las que vienen con el
 // código) y luego las del gestor (con lo subido que espera a guardarse, en .pendiente)
+// Los iconos SVG, como imágenes y nada más: aunque se abran sueltos, no ejecutan nada ni cargan otros archivos
 const skins = leerConfigSkins();
-app.use(skins.rutaPublica, express.static(skins.carpetaRepo), express.static(skins.carpetaLocal, { dotfiles: 'allow' }));
+const soloDibujo = (res: http.ServerResponse, ruta: string) => {
+  if (!ruta.toLowerCase().endsWith('.svg')) return;
+  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+};
+app.use(
+  skins.rutaPublica,
+  express.static(skins.carpetaRepo, { setHeaders: soloDibujo }),
+  express.static(skins.carpetaLocal, { dotfiles: 'allow', setHeaders: soloDibujo }),
+);
 // Las salas de juego: las mismas para la API (la lista, crear una) y para el socket
 const salas = salasDeJuego();
 app.use('/api', rutasApi(salas));

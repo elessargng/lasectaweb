@@ -108,6 +108,16 @@ const EDICIONES: Record<string, { color: string; hoja: string; lomo: string }> =
 export const aspectoDeGuion = (g: { edicion: string | null }) =>
   (g.edicion && EDICIONES[g.edicion]) || null;
 
+/**
+ * La versión con que acaba el nombre de un guion: «Alpha08d», «v2», «Beta 3», «1.4.2»
+ * (sin ella, todo es nombre). Un número suelto («Catfishing 11») no es versión.
+ */
+const VERSION = /^(.*\S)\s+((?:v|ver\.?|versi[oó]n|alpha|alfa|beta|rc)\s?\d[\w.-]*|v?\d+(?:\.\d+)+[a-z]?)$/i;
+export function nombreYVersion(nombre: string): { nombre: string; version: string | null } {
+  const m = VERSION.exec(nombre.trim());
+  return m ? { nombre: m[1], version: m[2] } : { nombre, version: null };
+}
+
 /** «Trouble Brewing by Steven Medway». */
 export const tituloDeGuion = (g: { nombre: string; autor: string | null }) =>
   g.autor ? `${g.nombre} by ${g.autor}` : g.nombre;

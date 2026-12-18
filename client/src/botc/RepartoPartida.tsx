@@ -3,6 +3,8 @@ import { Fragment, useRef, useState } from 'react';
 import { useAriaLive } from './avisosConfig';
 import { botonSecundario } from './estilos';
 import { TIPOS_REPARTO } from './fichas';
+import IconoVentana from './skins/IconoVentana';
+import { useVentanasSkin } from './skins/ventanas';
 import type { Distribucion, Reparto, ResultadoAccion } from './useSala';
 
 interface RepartoPartidaProps {
@@ -49,6 +51,8 @@ const RepartoPartida = ({ distribucion, reparto, aceptarReparto, onError, resumi
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const [confirmacion, setConfirmacion] = useState('');
   const ariaLive = useAriaLive('bolsa');
+  // La skin puede cambiar los arcos por tarjetas, con el icono de cada tipo
+  const { tarjeta } = useVentanasSkin();
   const { jugadores, jugadoresVivos, viajeros, viajerosVivos } = distribucion;
   const hayReparto = distribucion.aldeanos !== null;
 
@@ -121,8 +125,8 @@ const RepartoPartida = ({ distribucion, reparto, aceptarReparto, onError, resumi
     );
 
   return (
-    <section aria-labelledby="sala-reparto-titulo" className="sala-reparto text-sm" data-mal={mal || undefined} data-minimizado={minimizado || undefined}>
-      <DefinicionesArco />
+    <section aria-labelledby="sala-reparto-titulo" className="sala-reparto text-sm" data-mal={mal || undefined} data-minimizado={minimizado || undefined} data-forma={tarjeta ? 'tarjeta' : undefined}>
+      {!tarjeta && <DefinicionesArco />}
       {/* Las esquinas de latón de la placa */}
       <span aria-hidden="true" className="sala-reparto-esquina left-1 top-1" />
       <span aria-hidden="true" className="sala-reparto-esquina right-1 top-1 rotate-90" />
@@ -169,7 +173,7 @@ const RepartoPartida = ({ distribucion, reparto, aceptarReparto, onError, resumi
         </p>
       ) : (
         <>
-          <p className="mt-1 text-center text-xs text-on-surface-muted">
+          <p className="sala-reparto-vivos mt-1 text-center text-xs text-on-surface-muted">
             <span className="font-display text-base leading-none text-on-surface-bright tabular-nums">
               {jugadoresVivos}/{jugadores}
             </span>{' '}
@@ -210,18 +214,27 @@ const RepartoPartida = ({ distribucion, reparto, aceptarReparto, onError, resumi
                     <div
                       key={tipo}
                       className="sala-reparto-tipo"
+                      data-tipo={clave}
                       data-bando={tipo === 'townsfolk' || tipo === 'outsider' ? 'bien' : 'mal'}
                       data-cero={numero === 0 || undefined}
                       data-fallo={fallo || undefined}
                     >
                       <dt className="sala-reparto-nombre">{nombre}</dt>
                       <dd className="contents">
-                        <span className="sala-reparto-arco">
-                          <svg aria-hidden="true" viewBox="0 0 64 74">
-                            <use href="#sala-reparto-arco" />
-                          </svg>
-                          <span className="sala-reparto-numero">{numero}</span>
-                        </span>
+                        {tarjeta ? (
+                          // La tarjeta: el icono de su tipo (decoración) y el número delante
+                          <span className="sala-reparto-tarjeta">
+                            <IconoVentana clave={clave} size={40} className="sala-reparto-icono" />
+                            <span className="sala-reparto-numero">{numero}</span>
+                          </span>
+                        ) : (
+                          <span className="sala-reparto-arco">
+                            <svg aria-hidden="true" viewBox="0 0 64 74">
+                              <use href="#sala-reparto-arco" />
+                            </svg>
+                            <span className="sala-reparto-numero">{numero}</span>
+                          </span>
+                        )}
                         {cuentas && (
                           <>
                             <span className="sr-only"> {donde}</span>

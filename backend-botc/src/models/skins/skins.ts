@@ -4,6 +4,10 @@ import type { DefinicionSkinDto } from '../../dto/skins/DefinicionSkinDto';
 import type { EfectoPropioDto } from '../../dto/skins/EfectoPropioDto';
 import type { SkinDto } from '../../dto/skins/SkinDto';
 import type { SkinGuardadaDto } from '../../dto/skins/SkinGuardadaDto';
+import { AUDIO, color, contraste, esObjeto, FUENTE, fuente, FUENTES_SALA, IMAGEN, NoVale, numero, opcional, pieza, sinVacios, VIDEO, type Archivo, type Pieza } from './lectura';
+import { leerVentanas, PIEZAS_VENTANAS } from './ventanas';
+
+export { contraste, FUENTES_SALA, type Pieza } from './lectura';
 
 /**
  * Las reglas de las skins de la sala de juego: qué puede cambiar cada una (y con qué
@@ -103,9 +107,6 @@ export const CAPAS_CIUDAD = [
   'golondrina',
 ] as const;
 
-/** Las letras que ya tiene la sala (botc.html): una skin puede usarlas por su nombre, sin subirlas. */
-export const FUENTES_SALA = ['Dum1', 'Cinzel', 'Crimson Text', 'Teutonic No1'] as const;
-
 /** Cuánto pueden ocupar el nombre, la descripción y la definición entera. */
 const MAX_NOMBRE = 60;
 const MAX_DESCRIPCION = 300;
@@ -115,28 +116,10 @@ const MAX_EFECTOS = 6;
 const MB = 1024 * 1024;
 /** Lo que se puede subir para una skin y cuánto puede ocupar cada formato. */
 export const REGLA_RECURSO_SKIN: ReglaArchivo = {
-  maximos: { jpg: 5 * MB, png: 5 * MB, webp: 5 * MB, gif: 8 * MB, mp4: 15 * MB, webm: 15 * MB, mp3: 8 * MB, ogg: 8 * MB, woff2: 2 * MB, ttf: 2 * MB, otf: 2 * MB },
-  noValido: 'Ese archivo no vale: tiene que ser una imagen (JPG, PNG, WebP o GIF), un vídeo (MP4 o WebM), un sonido (MP3 u OGG) o una fuente (WOFF2, TTF u OTF).',
-  demasiadoGrande: 'Ese archivo es demasiado grande (imágenes hasta 5 MB, GIF hasta 8, vídeos hasta 15, sonidos hasta 8 y fuentes hasta 2).',
+  maximos: { jpg: 5 * MB, png: 5 * MB, webp: 5 * MB, gif: 8 * MB, mp4: 15 * MB, webm: 15 * MB, mp3: 8 * MB, ogg: 8 * MB, woff2: 2 * MB, ttf: 2 * MB, otf: 2 * MB, svg: 200 * 1024 },
+  noValido: 'Ese archivo no vale: tiene que ser una imagen (JPG, PNG, WebP o GIF), un icono (SVG, sin scripts ni enlaces), un vídeo (MP4 o WebM), un sonido (MP3 u OGG) o una fuente (WOFF2, TTF u OTF).',
+  demasiadoGrande: 'Ese archivo es demasiado grande (imágenes hasta 5 MB, GIF hasta 8, iconos SVG hasta 200 KB, vídeos hasta 15, sonidos hasta 8 y fuentes hasta 2).',
 };
-
-/** Los formatos que admite cada clase de recurso. */
-const IMAGEN: FormatoArchivo[] = ['webp', 'png', 'jpg', 'gif'];
-const VIDEO: FormatoArchivo[] = ['mp4', 'webm'];
-const AUDIO: FormatoArchivo[] = ['mp3', 'ogg'];
-const FUENTE: FormatoArchivo[] = ['woff2', 'ttf', 'otf'];
-
-/**
- * Una pieza de la skin que es un archivo: dónde va en la definición y el nombre (sin
- * extensión, relativo a la skin) que toma un archivo subido para ella.
- */
-export interface Pieza {
-  ruta: string[];
-  nombre: string;
-  formatos: FormatoArchivo[];
-}
-
-const pieza = (ruta: string[], nombre: string, formatos: FormatoArchivo[]): Pieza => ({ ruta, nombre, formatos });
 
 /** Las piezas que son archivos (además de las capas del efecto propio, que van en una lista: ver nombreCapaPropia). */
 export const PIEZAS: Pieza[] = [
@@ -160,6 +143,7 @@ export const PIEZAS: Pieza[] = [
   pieza(['sonidos', 'voto'], 'sonidos/voto', AUDIO),
   pieza(['sonidos', 'sinVoto'], 'sonidos/sin-voto', AUDIO),
   pieza(['sonidos', 'cuentaAtras'], 'sonidos/cuenta-atras', AUDIO),
+  ...PIEZAS_VENTANAS,
 ];
 
 /** El nombre que toma la imagen subida para una capa del efecto propio (efecto y capa, desde 1). */
@@ -169,9 +153,6 @@ export const nombreCapaPropia = (efecto: number, capa: number): string => `efect
 export function esArchivoRelativo(v: unknown, formatos: FormatoArchivo[]): v is string {
   return typeof v === 'string' && new RegExp(`^(?:[a-z0-9_-]+/)*[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*\\.(${formatos.join('|')})$`).test(v);
 }
-
-/** Cómo se comprueba un archivo de la definición (su nombre en la carpeta, o la ruta pública ya resuelta). */
-type Archivo = (v: unknown, que: string, formatos: FormatoArchivo[]) => string;
 
 /** Los archivos de una skin guardada: relativos a ella. */
 const archivoRelativo: Archivo = (v, que, formatos) => {
@@ -187,53 +168,10 @@ export function nombreDeSkin(valor: unknown): { nombre: string } | { error: stri
   return { nombre };
 }
 
-/** Un error de validación: se corta en el primero. */
-class NoVale extends Error {}
-
-const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-function color(v: unknown, que: string): string {
-  if (typeof v !== 'string' || !/^#[0-9a-f]{6}$/i.test(v)) throw new NoVale(`${que}: tiene que ser un color como #1a2b3c.`);
-  return v.toLowerCase();
-}
-
-function numero(v: unknown, que: string, min: number, max: number): number {
-  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) throw new NoVale(`${que}: tiene que ser un número entre ${min} y ${max}.`);
-  return v;
-}
-
-/** Una fuente: una de las de la sala (por su nombre) o un archivo. */
-function fuente(v: unknown, que: string, recurso: Archivo): string {
-  return (FUENTES_SALA as readonly unknown[]).includes(v) ? (v as string) : recurso(v, que, FUENTE);
-}
-
-/** Copia solo lo que tiene valor (los opcionales que no vienen no se guardan). */
-function sinVacios<T extends Record<string, unknown>>(o: T): T | undefined {
-  const limpio = Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
-  return Object.keys(limpio).length ? limpio : undefined;
-}
-
-const opcional = <T>(v: unknown, leer: (v: unknown) => T): T | undefined => (v === undefined || v === null || v === '' ? undefined : leer(v));
-
 const fecha = (v: unknown, que: string): string => {
   if (typeof v !== 'string' || !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) throw new NoVale(`${que}: tiene que ser una fecha como 12-24 (mes-día).`);
   return v;
 };
-
-/** Luminancia relativa (WCAG) de un color #rrggbb. */
-function luminancia(hex: string): number {
-  const canal = (i: number) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5);
-}
-
-/** El contraste (WCAG) entre dos colores #rrggbb: de 1 a 21. */
-export function contraste(a: string, b: string): number {
-  const [l1, l2] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
-  return (l1 + 0.05) / (l2 + 0.05);
-}
 
 /**
  * El texto tiene que leerse (AA: 4,5) sobre el fondo y sobre las superficies, también el
@@ -337,7 +275,7 @@ function leerFondo(fo: Record<string, unknown>, recurso: Archivo): DefinicionSki
 
 /** Cada parte de la definición: cómo se lee. */
 function leerDefinicion(v: Record<string, unknown>, recurso: Archivo, paletaBase: Record<string, string>): DefinicionSkinDto {
-  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'sinCielo', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'manos', 'sonidos'];
+  const conocidas = ['descripcion', 'temporada', 'paleta', 'fuentes', 'fondo', 'efectos', 'sinCielo', 'resplandor', 'ficha', 'camara', 'plaza', 'vela', 'mano', 'manos', 'sonidos', 'ventanas'];
   const otra = Object.keys(v).find((k) => !conocidas.includes(k));
   if (otra) throw new NoVale(`Una skin no tiene «${otra}».`);
   const parte = (clave: string) => {
@@ -462,6 +400,7 @@ function leerDefinicion(v: Record<string, unknown>, recurso: Archivo, paletaBase
       sinVoto: opcional(s.sinVoto, (x) => recurso(x, 'El sonido de quien no vota', AUDIO)),
       cuentaAtras: opcional(s.cuentaAtras, (x) => recurso(x, 'El sonido de la cuenta atrás', AUDIO)),
     }),
+    ventanas: opcional(v.ventanas, (x) => leerVentanas(x, recurso)),
   }) ?? {};
 }
 
@@ -538,7 +477,7 @@ export function mapearArchivos(d: DefinicionSkinDto, f: (valor: string, pieza: {
   const copia = structuredClone(d) as Record<string, unknown>;
   for (const p of PIEZAS) {
     const v = leerRuta(copia, p.ruta);
-    if (typeof v !== 'string' || (p.ruta[0] === 'fuentes' && (FUENTES_SALA as readonly string[]).includes(v))) continue;
+    if (typeof v !== 'string' || (p.formatos === FUENTE && (FUENTES_SALA as readonly string[]).includes(v))) continue;
     escribirRuta(copia, p.ruta, f(v, { nombre: p.nombre, fija: true }));
   }
   const efectos = copia.efectos as DefinicionSkinDto['efectos'];
