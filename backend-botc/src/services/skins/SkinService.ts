@@ -21,6 +21,8 @@ import {
 import { SkinModel } from '../../models/skins/SkinModel';
 import { SkinCarpetaRepository } from '../../repositories/disco/skins/SkinCarpetaRepository';
 import type { ISkinRepository } from '../../interfaces/repositories/skins/ISkinRepository';
+import { ArchivoSkinCarpetaRepository } from '../../repositories/disco/skins/ArchivoSkinCarpetaRepository';
+import type { IArchivoSkinRepository } from '../../interfaces/repositories/skins/IArchivoSkinRepository';
 import type { CatalogoSkinsDto } from '../../dto/skins/CatalogoSkinsDto';
 import type { DefinicionSkinDto } from '../../dto/skins/DefinicionSkinDto';
 import type { RecursoSkinDto } from '../../dto/skins/RecursoSkinDto';
@@ -49,10 +51,11 @@ export class SkinService {
 
   constructor(
     repositorio: ISkinRepository = new SkinCarpetaRepository(),
+    archivos: IArchivoSkinRepository = new ArchivoSkinCarpetaRepository(),
     private readonly hoy: () => Date = () => new Date(),
     private readonly rutaPublica: string = leerConfigSkins().rutaPublica,
   ) {
-    this.skins = new SkinModel(repositorio);
+    this.skins = new SkinModel(repositorio, archivos);
   }
 
   /** Las publicadas (para elegir) y la de temporada que toca hoy, entera. */
