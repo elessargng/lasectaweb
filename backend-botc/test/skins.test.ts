@@ -17,6 +17,7 @@ import {
   validarSkin,
 } from '../src/models/skins/skins';
 import { SkinCarpetaRepository } from '../src/repositories/disco/skins/SkinCarpetaRepository';
+import { ArchivoSkinCarpetaRepository } from '../src/repositories/disco/skins/ArchivoSkinCarpetaRepository';
 import { SkinError, SkinService } from '../src/services/skins/SkinService';
 
 /** Unas cabeceras de cada formato, con relleno. */
@@ -263,7 +264,7 @@ describe('las skins en sus carpetas', () => {
     escribir(repo, 'doom/skin.yml', 'nombre: Doom\npublicada: true\nplaza:\n  halo: "#2ee86b"\n  ciudad:\n    ciudad-dia: ciudad/ciudad-dia.webp\nmanos:\n  palma: manos/palma.png\n');
     escribir(repo, 'doom/ciudad/ciudad-dia.webp', WEBP());
     escribir(repo, 'doom/manos/palma.png', PNG());
-    servicio = new SkinService(new SkinCarpetaRepository(repo, local), () => new Date(2026, 11, 24), '/skins-archivos');
+    servicio = new SkinService(new SkinCarpetaRepository(repo, local), new ArchivoSkinCarpetaRepository(repo, local), () => new Date(2026, 11, 24), '/skins-archivos');
   });
   afterEach(() => fs.rmSync(raiz, { recursive: true, force: true }));
 
@@ -357,15 +358,16 @@ describe('las skins en sus carpetas', () => {
 
   it('el repositorio: lo que se guarda es lo que se lee, con sus archivos y los subidos aparte', async () => {
     const skins = new SkinCarpetaRepository(repo, local);
+    const archivos = new ArchivoSkinCarpetaRepository(repo, local);
     await skins.guardar('mia', { nombre: 'Mía', publicada: false, plaza: { halo: '#ff0000' } });
-    const subido = await skins.subir('mia', PNG(), 'png');
+    const subido = await archivos.subir('mia', PNG(), 'png');
     const mia = await skins.leer('mia');
     expect(mia).toMatchObject({ id: 'mia', origen: 'local', datos: { nombre: 'Mía', publicada: false, plaza: { halo: '#ff0000' } }, subidos: [subido] });
     expect(Object.keys(mia!.archivos)).toEqual([subido]);
-    await skins.moverArchivo('mia', subido, 'ciudad/sol.png');
+    await archivos.moverArchivo('mia', subido, 'ciudad/sol.png');
     expect(hay('mia/.pendiente')).toBe(false);
     expect((await skins.leer('mia'))?.subidos).toEqual([]);
-    await expect(skins.borrarArchivo('mia', 'skin.yml')).rejects.toThrow();
+    await expect(archivos.borrarArchivo('mia', 'skin.yml')).rejects.toThrow();
     await expect(skins.guardar('doom', {})).rejects.toThrow('viene con el código');
   });
 });
