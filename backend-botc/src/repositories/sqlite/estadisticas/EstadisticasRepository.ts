@@ -1,5 +1,5 @@
 import { BaseBDRepository } from '../../BaseBDRepository';
-import type { RegistroPartida } from '../../../models/partida/proyecciones/resumenPartida';
+import type { PartidaTerminadaDto } from '../../../dto/estadisticas/PartidaTerminadaDto';
 import type { IEstadisticasRepository } from '../../../interfaces/repositories/estadisticas/IEstadisticasRepository';
 import type { ParticipacionPartidaDto } from '../../../dto/estadisticas/ParticipacionPartidaDto';
 import type { PartidaGuardadaDto } from '../../../dto/estadisticas/PartidaGuardadaDto';
@@ -20,7 +20,7 @@ export class EstadisticasRepository extends BaseBDRepository implements IEstadis
    * (se deshizo la revelación y se volvió a revelar), la sustituye. Quien narraba, si
    * también jugaba en ella (no debería), cuenta como jugador.
    */
-  async guardar(r: RegistroPartida): Promise<void> {
+  async guardar(r: PartidaTerminadaDto): Promise<void> {
     await this.enTransaccion([
       ...this.consultas.borrar(r.id),
       this.consultas.crearPartida(this.filas.aFilaPartida(r)),

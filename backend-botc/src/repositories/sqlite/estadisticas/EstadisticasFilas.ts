@@ -1,4 +1,6 @@
-import type { AsientoPartida, RegistroJugador, RegistroPartida } from '../../../models/partida/proyecciones/resumenPartida';
+import type { AsientoPartida } from '../../../models/partida/proyecciones/resumenPartida';
+import type { JugadorTerminadoDto } from '../../../dto/estadisticas/JugadorTerminadoDto';
+import type { PartidaTerminadaDto } from '../../../dto/estadisticas/PartidaTerminadaDto';
 import type { RegistroVotacion } from '../../../models/partida/tiposPartida';
 import type { EntradaDiario } from '../../../models/partida/diario';
 import type { ParticipacionPartidaDto } from '../../../dto/estadisticas/ParticipacionPartidaDto';
@@ -39,13 +41,13 @@ const EN_JSON = ['causas', 'mesa', 'narradoresNombres', 'npcs', 'votaciones', 'd
 
 /** Las partidas terminadas y sus participantes, de registro a fila y de fila a DTO. */
 export class EstadisticasFilas {
-  aFilaPartida(r: RegistroPartida): Record<string, unknown> {
+  aFilaPartida(r: PartidaTerminadaDto): Record<string, unknown> {
     const { id, guion, edicion, ganador, dias } = r;
     const json = Object.fromEntries(EN_JSON.map((c) => [c, JSON.stringify(r[c])]));
     return { id, fecha: r.fecha.toISOString(), guion, edicion, ganador, dias, jugadores: r.jugadores.length, ...json };
   }
 
-  aFilaJugador(partidaId: string, j: RegistroJugador): Record<string, unknown> {
+  aFilaJugador(partidaId: string, j: JugadorTerminadoDto): Record<string, unknown> {
     const gano = j.gano === null ? null : Number(j.gano);
     const vivo = j.vivo === null ? null : Number(j.vivo);
     return { ...j, partidaId, papel: 'jugador', roles: JSON.stringify(j.roles), causas: JSON.stringify(j.causas), gano, vivo };

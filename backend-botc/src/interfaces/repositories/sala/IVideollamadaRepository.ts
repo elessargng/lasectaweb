@@ -1,4 +1,4 @@
-import type { PermisosVideo } from '../../../models/sala/video';
+import type { PermisosVideoDto } from '../../../dto/sala/PermisosVideoDto';
 import type { PeticionPaseVideoDto } from '../../../dto/sala/PeticionPaseVideoDto';
 
 /**
@@ -13,7 +13,7 @@ export interface IVideollamadaRepository {
   /** Un pase para entrar en una sala con esos permisos (lo usa el navegador). */
   token(peticion: PeticionPaseVideoDto): Promise<string>;
   /** Cambia los permisos de alguien que ya está dentro (si no está, no hace nada). */
-  cambiarPermisos(sala: string, identidad: string, permisos: PermisosVideo): Promise<void>;
+  cambiarPermisos(sala: string, identidad: string, permisos: PermisosVideoDto): Promise<void>;
   /** Saca a alguien de una sala (si no está, no hace nada). */
   expulsar(sala: string, identidad: string): Promise<void>;
   /** Cierra una sala y saca a todos (si no existe, no hace nada). */

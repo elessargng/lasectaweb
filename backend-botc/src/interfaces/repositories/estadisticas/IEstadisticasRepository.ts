@@ -1,4 +1,4 @@
-import type { RegistroPartida } from '../../../models/partida/proyecciones/resumenPartida';
+import type { PartidaTerminadaDto } from '../../../dto/estadisticas/PartidaTerminadaDto';
 import type { ParticipacionPartidaDto } from '../../../dto/estadisticas/ParticipacionPartidaDto';
 import type { PartidaGuardadaDto } from '../../../dto/estadisticas/PartidaGuardadaDto';
 import type { PartidasDeJugadorDto } from '../../../dto/estadisticas/PartidasDeJugadorDto';
@@ -6,7 +6,7 @@ import type { PartidasDeJugadorDto } from '../../../dto/estadisticas/PartidasDeJ
 /** Las partidas de la sala que han terminado y lo de cada jugador y narrador con cuenta en ellas (las cuentas son de la web: ver ICuentaRepository). */
 export interface IEstadisticasRepository {
   /** Guarda una partida terminada y lo de cada uno, de una vez; si ya estaba guardada, la sustituye. */
-  guardar(r: RegistroPartida): Promise<void>;
+  guardar(r: PartidaTerminadaDto): Promise<void>;
   /** Las partidas de alguien, de la más reciente a la más antigua. */
   participaciones(userId: string): Promise<ParticipacionPartidaDto[]>;
   /** Las partidas en las que ha estado alguien, con todo lo guardado y todos los que tenían cuenta. */
