@@ -59,6 +59,14 @@ describe('arquitectura', () => {
     expect(mal).toEqual([]);
   });
 
+  it('los contratos de los repositorios hablan en Dto: del dominio solo toman listas de valores (Genero, TipoPersonaje)', () => {
+    const valores = ['models/catalogo/Genero', 'models/catalogo/TipoPersonaje'];
+    const fuera = archivos('interfaces/repositories').filter((f) =>
+      importsDe(f).some((i) => i.startsWith('models/') && !valores.includes(i)),
+    );
+    expect(fuera, 'Estos contratos usan un tipo del modelo: que usen un Dto').toEqual([]);
+  });
+
   it('los servicios y los controladores no conocen a ningún personaje: usan la lista de models/personajes', () => {
     const comunes = ['models/personajes', 'models/personajes/DeclaracionDia', 'models/personajes/idPersonaje'];
     const fuera = ['services', 'controllers'].flatMap(archivos).filter((f) =>

@@ -13,7 +13,7 @@ import { SincronizacionRepository } from '../src/repositories/sqlite/catalogo/Si
 import { TraduccionRepository } from '../src/repositories/sqlite/catalogo/TraduccionRepository';
 import { EstadisticasRepository } from '../src/repositories/sqlite/estadisticas/EstadisticasRepository';
 import type { PersonajeGuardadoDto } from '../src/dto/catalogo/PersonajeGuardadoDto';
-import type { RegistroPartida } from '../src/models/partida/proyecciones/resumenPartida';
+import type { PartidaTerminadaDto } from '../src/dto/estadisticas/PartidaTerminadaDto';
 
 /**
  * Los repositorios de SQLite contra una base en memoria, migrada: lo que guardan es lo que
@@ -201,7 +201,7 @@ describe('repositorios del catálogo', () => {
 
 describe('estadísticas', () => {
   const asiento = { numero: 1, nombre: 'Ana', userId: 'u1', personaje: 'imp', ficha: null, alineamiento: 'malvado' as const, muerto: false };
-  const registro = (cambios: Partial<RegistroPartida> = {}): RegistroPartida => ({
+  const registro = (cambios: Partial<PartidaTerminadaDto> = {}): PartidaTerminadaDto => ({
     id: 'p1',
     fecha: new Date('2026-12-01T20:00:00.000Z'),
     guion: 'Trouble Brewing',
