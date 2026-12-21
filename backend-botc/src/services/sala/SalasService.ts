@@ -18,6 +18,8 @@ export class SalasError extends Error {
 
 /** Lo que hace falta de una sala de juego para tenerla abierta (lo cumple SalaService). */
 export interface SalaAbierta {
+  /** Recién creada: lo que trae de entrada (la skin de temporada, si toca). */
+  estrenar(): Promise<void>;
   /** Recupera su partida en curso, si la guardó antes de un reinicio. */
   recuperar(): Promise<boolean>;
   guardarAhora(): Promise<void>;
@@ -62,6 +64,7 @@ export class SalasService<S extends SalaAbierta> {
     // Abierta ya, antes de apuntarla: dos que piden el mismo nombre a la vez no la crean dos veces
     this.abiertas.set(valido, sala);
     await this.salas.apuntar(valido, creadaPor).catch((err) => this.deshacer(valido, err));
+    await sala.estrenar();
     return sala.resumen();
   }
 

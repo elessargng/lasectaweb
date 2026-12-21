@@ -16,7 +16,7 @@ interface PanelPartidaProps {
   onCambiar: (cambios: Partial<Configuracion>) => void;
   /** Cambia el fondo de la sala (subida, Biblioteca o el de por defecto). */
   onCambiarFondo: (cambio: CambioFondo) => Promise<ResultadoAccion>;
-  /** Las skins publicadas y la de temporada de hoy (su nombre), para elegir la de la sala. */
+  /** Las skins publicadas y la de temporada de hoy (su id), para elegir la de la sala. */
   skins: { catalogo: CatalogoSkins['skins']; temporada: string | null };
   onCambiarSkin: (skin: string | null) => Promise<ResultadoAccion>;
 }

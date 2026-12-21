@@ -453,6 +453,18 @@ export class SalaService {
   }
 
   /**
+   * La sala, recién creada: si hoy toca una skin de temporada, empieza con ella (el
+   * narrador puede cambiarla o quitarla). Si no se puede saber, se queda sin skin.
+   */
+  async estrenar(): Promise<void> {
+    const temporada = await this.deps.skins?.deTemporada?.().catch((err) => {
+      console.error('[SALA] No se ha podido mirar la skin de temporada:', err);
+      return null;
+    });
+    if (temporada) this.juego.partida.configuracion.cambiar({ skin: temporada.id });
+  }
+
+  /**
    * Recupera la sala guardada antes de un reinicio (ver PartidaGuardada): la plaza
    * con sus asientos, la partida y su diario, los ajustes y el narrador virtual, que
    * retoma su etapa. Cada cuenta recupera su asiento o su papel de narrador al

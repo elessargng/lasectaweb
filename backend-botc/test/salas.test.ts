@@ -129,6 +129,7 @@ class SalaFalsa implements SalaAbierta {
   recuperada = false;
   desde: number | null = 0;
   constructor(readonly nombre: string) {}
+  estrenar = async () => {};
   recuperar = async () => (this.recuperada = true);
   guardarAhora = async () => {};
   cerrar = async () => void (this.cerrada = true);

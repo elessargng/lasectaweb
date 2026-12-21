@@ -1,10 +1,9 @@
 import Interruptor from '../Interruptor';
 import type { PreferenciasSala } from '../preferencias';
 
-/** Qué skin hay: la del narrador (su nombre; '' si aún no ha llegado), la de temporada de hoy y la que se ve. */
+/** Qué skin hay: la de la sala (su nombre; '' si aún no ha llegado; null: la de por defecto) y la que se ve. */
 export interface SkinesVisibles {
   deLaSala: string | null;
-  temporada: string | null;
   activa: string | null;
 }
 
@@ -19,7 +18,7 @@ interface AjustesSkinProps {
 }
 
 /**
- * Qué skin se ve (la del narrador, o elegir la de temporada o la de siempre) y si se
+ * Qué skin se ve (la de la sala, que la ven todos, o la de por defecto) y si se
  * mueve (efectos animados). En Preferencias > Interfaz y en la pestaña Skin del panel
  * lateral: son las mismas preferencias.
  */
@@ -27,29 +26,10 @@ const AjustesSkin = ({ prefijo, skins, preferencias, onCambiar, menosMovimiento 
   <>
     {skins.deLaSala !== null ? (
       <p className="text-sm">
-        {skins.deLaSala ? `El narrador ha puesto la skin ${skins.deLaSala}: la ven todos.` : 'El narrador ha puesto una skin: la ven todos.'}
+        {skins.deLaSala ? `La sala tiene la skin ${skins.deLaSala}: la ven todos. La cambia el narrador.` : 'La sala tiene una skin: la ven todos. La cambia el narrador.'}
       </p>
-    ) : skins.temporada ? (
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1 text-sm">Qué skin ves</legend>
-        {[
-          { valor: true, texto: `Skin de temporada (${skins.temporada})` },
-          { valor: false, texto: 'Por defecto' },
-        ].map((o) => (
-          <label key={String(o.valor)} className="flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name={`${prefijo}-skin-temporada`}
-              checked={preferencias.skinTemporada === o.valor}
-              onChange={() => onCambiar({ skinTemporada: o.valor })}
-              className="accent-[var(--color-theme-main)]"
-            />
-            {o.texto}
-          </label>
-        ))}
-      </fieldset>
     ) : (
-      <p className="text-sm text-on-surface-muted">Ahora no hay ninguna skin: la sala se ve como siempre.</p>
+      <p className="text-sm text-on-surface-muted">La sala tiene la skin por defecto. La cambia el narrador.</p>
     )}
     {skins.activa && (
       <div className="flex flex-col gap-1">

@@ -22,8 +22,7 @@ interface PanelSkinProps {
 }
 
 /**
- * Pestaña Skin del panel lateral (solo si el narrador ha puesto una skin o hay una de
- * temporada): a mano, lo de la skin que está también en Preferencias. Qué skin se ve,
+ * Pestaña Skin del panel lateral (solo si la sala tiene una skin): a mano, lo de la skin que está también en Preferencias. Qué skin se ve,
  * sus efectos animados, su ambiente (silenciarlo y su volumen) y el volumen de los
  * efectos de sonido que trae; y, si impone una mano, cuál. Se aplica al momento.
  */

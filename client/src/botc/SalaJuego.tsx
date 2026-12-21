@@ -728,9 +728,9 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
   useEffect(() => setVolumenSonidosSkin(preferencias.volumenSonidosSkin / 100), [preferencias.volumenSonidosSkin]);
   useEffect(() => setTonoDespertar(preferencias.tonoDespertar), [preferencias.tonoDespertar]);
 
-  // La skin que se ve: la del narrador (manda) o, si no hay, la de temporada si cada uno
-  // la quiere (ver skins/useSkins). Lo que cambia (paleta, fuentes, fondo…), en <html>
-  const skins = useSkins(estado?.configuracion.skin ?? null, preferencias.skinTemporada);
+  // La skin que se ve: la de la sala (la de temporada con la que se creó, o la que ponga el
+  // narrador; ver skins/useSkins). Lo que cambia (paleta, fuentes, fondo…), en <html>
+  const skins = useSkins(estado?.configuracion.skin ?? null);
   useAplicarSkin(skins.activa);
   // Lo que se mueve de la skin, solo si se quiere y el sistema no pide menos movimiento
   const menosMovimiento = useMenosMovimiento();
@@ -749,10 +749,9 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
   const ambienteSkin = (estado?.fase.momento === 'noche' ? sonidosSkin?.ambienteNoche : sonidosSkin?.ambienteDia) ?? sonidosSkin?.ambiente;
   const conAmbienteSkin = !!(sonidosSkin?.ambiente || sonidosSkin?.ambienteDia || sonidosSkin?.ambienteNoche);
   const volumenAmbiente = preferencias.ambienteSkin ? (sonidosSkin?.volumen ?? 0.6) * (preferencias.volumenAmbiente / 100) : 0;
-  // Qué skin hay, para Preferencias y la pestaña Skin: la del narrador ('' si aún no ha llegado), la de temporada y la que se ve
+  // Qué skin hay, para Preferencias y la pestaña Skin: la de la sala ('' si aún no ha llegado) y la que se ve
   const skinsVisibles = {
     deLaSala: estado?.configuracion.skin != null ? (skins.deLaSala?.nombre ?? '') : null,
-    temporada: skins.temporada?.nombre ?? null,
     activa: skins.activa?.nombre ?? null,
   };
   // Las piezas que pone la skin y mandan sobre las preferencias: la silla (de las que hay o la
@@ -1811,7 +1810,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                 configuracion={estado.configuracion}
                 onCambiar={configurarPartida}
                 onCambiarFondo={(cambio) => preparacion.fondo(cambio)}
-                skins={{ catalogo: skins.catalogo, temporada: skins.temporada?.nombre ?? null }}
+                skins={{ catalogo: skins.catalogo, temporada: skins.temporada?.id ?? null }}
                 onCambiarSkin={(skin) => preparacion.skin(skin)}
               />
             ),
@@ -2073,8 +2072,8 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                 },
               ]
             : []),
-          // Skin: solo si el narrador ha puesto una o hay una de temporada
-          ...(skinsVisibles.deLaSala !== null || skinsVisibles.temporada
+          // Skin: solo si la sala tiene una
+          ...(skinsVisibles.deLaSala !== null
             ? [
                 {
                   id: 'skin' as const,

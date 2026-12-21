@@ -103,6 +103,25 @@ describe('la skin de la sala', () => {
     await ana.esperarQue((e) => e.configuracion.skin === null);
   });
 
+  it('con una skin de temporada, la sala se crea con ella; el narrador la quita y se ve la de por defecto', async () => {
+    await arnes.cerrar();
+    arnes = await Arnes.crear({ skins: { publicada: async (id) => ({ id }), deTemporada: async () => ({ id: 'navidad' }) } });
+    narradora = await arnes.entrar('Nora');
+    ana = await arnes.entrar('Ana');
+    await arnes.accion(narradora, 'sala:hacerseNarrador');
+
+    expect(ana.estado.configuracion.skin).toBe('navidad');
+    expect(await pedir(narradora, 'skin', { skin: null })).toEqual({ ok: true });
+    await ana.esperarQue((e) => e.configuracion.skin === null);
+  });
+
+  it('si no se puede mirar la de temporada, la sala se crea sin skin', async () => {
+    await arnes.cerrar();
+    arnes = await Arnes.crear({ skins: { publicada: async (id) => ({ id }), deTemporada: async () => Promise.reject(new Error('sin disco')) } });
+    ana = await arnes.entrar('Ana');
+    expect(ana.estado.configuracion.skin).toBeNull();
+  });
+
   it('sin catálogo de skins no se puede poner ninguna', async () => {
     expect(await pedir(narradora, 'skin', { skin: 'doom' })).toEqual({ ok: false, error: 'Esa skin no existe o no está publicada.' });
   });

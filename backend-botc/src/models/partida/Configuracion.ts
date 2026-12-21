@@ -16,7 +16,7 @@ export interface Ajustes {
   fondo: string | null;
   /** Las cámaras de quien conversa en privado no se ven en la plaza. */
   ocultarCamarasConversacion: boolean;
-  /** La skin de la sala (su id, el nombre de su carpeta; la ven todos y manda sobre la de temporada), o null: ninguna. */
+  /** La skin de la sala (su id, el nombre de su carpeta; la ven todos; de entrada, la de temporada si toca), o null: la de por defecto. */
   skin: string | null;
 }
 

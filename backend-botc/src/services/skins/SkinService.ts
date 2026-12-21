@@ -77,6 +77,11 @@ export class SkinService {
     return skin?.publicada ? skin : null;
   }
 
+  /** La de temporada que toca hoy (con ella se estrena cada sala), o null si no hay. */
+  async deTemporada(): Promise<SkinDto | null> {
+    return (await this.catalogo()).temporada;
+  }
+
   /** Todas, para el gestor (también las que no están publicadas o no valen). */
   async todas(): Promise<SkinGestionDto[]> {
     const todas = await this.leidas();
