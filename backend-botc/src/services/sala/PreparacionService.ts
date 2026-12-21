@@ -3,7 +3,7 @@ import { leerDataUrl } from '@lasecta/backend-comun/models/imagenes';
 import { FONDO_SALA } from '../../models/sala/imagenes';
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
-import type { ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
+import type { Guardado, ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
 import type { ServicioGuiones, ServicioSkins } from './puertos';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_PREPARACION, type UsoPreparacion, type PeticionFondo, PERMISOS } from '../../models/sala/usos/preparacion';
@@ -82,8 +82,8 @@ export class PreparacionService {
   }
 
   /**
-   * Cambia el fondo de la sala (para todos); contesta (valor) dónde ha quedado. De la
-   * Biblioteca solo vale lo público, aunque el narrador tenga cuenta: lo que pide
+   * Cambia el fondo de la sala (para todos); contesta (valor) dónde ha quedado. Se sube
+   * una imagen; de la Biblioteca vale una imagen o un vídeo, y solo lo público, aunque el narrador tenga cuenta: lo que pide
    * registro no se puede poner a la vista de toda la partida (se copia).
    */
   async fondo(yoId: string, peticion: PeticionFondo): Promise<ResultadoUso> {
@@ -93,23 +93,26 @@ export class PreparacionService {
         configuracion.cambiar({ fondo: null });
         return null;
       }
-      let bytes: Buffer;
-      if ('imagen' in peticion) {
-        const leido = leerDataUrl(peticion.imagen);
-        if (!leido) return FONDO_SALA.noValida;
-        bytes = leido.datos;
-      } else {
-        try {
-          bytes = await this.deps.imagenesBiblioteca.leerPublica(peticion.biblioteca);
-        } catch (e) {
-          return e instanceof Error ? e.message : 'No se ha podido leer la imagen.';
-        }
-      }
-      const guardado = this.deps.imagenes.guardarFondo(bytes);
+      const guardado = 'imagen' in peticion ? this.fondoSubido(peticion.imagen) : await this.fondoDeBiblioteca(peticion.biblioteca);
       if ('error' in guardado) return guardado.error;
       configuracion.cambiar({ fondo: guardado.ruta });
       return { valor: guardado.ruta };
     });
+  }
+
+  /** La imagen que sube el narrador (data URL), guardada. */
+  private fondoSubido(imagen: unknown): Guardado {
+    const leido = leerDataUrl(imagen);
+    return leido ? this.deps.imagenes.guardarFondo(leido.datos) : { error: FONDO_SALA.noValida };
+  }
+
+  /** La imagen o el vídeo público de la Biblioteca, guardado (una copia). */
+  private async fondoDeBiblioteca(versionId: string): Promise<Guardado> {
+    try {
+      return this.deps.imagenes.guardarFondoDeBiblioteca(await this.deps.imagenesBiblioteca.leerPublica(versionId));
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'No se ha podido leer el documento.' };
+    }
   }
 
   /** Pone la skin de la sala (la ven todos), que tiene que estar publicada; null la quita. */

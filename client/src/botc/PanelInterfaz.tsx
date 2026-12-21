@@ -12,7 +12,7 @@ import { imagenSilla, ESTILOS_CALAVERA, ESTILOS_DESPERTAR, ESTILOS_ENTENDIDO, ES
 import IconoDespertar from './IconoDespertar';
 import type { TamanosPlaza } from './Plaza';
 import { RANGOS, type ModoCiudad, type PreferenciasSala } from './preferencias';
-import { FONDOS, rutaFondo, type PreferenciaFondo } from './fondos';
+import { esFondoVideo, FONDOS, rutaFondo, type PreferenciaFondo } from './fondos';
 import { useDeSerie } from './skins/deSerie';
 import VelaVoto from './VelaVoto';
 import Galaxy from '../components/Galaxy';
@@ -185,7 +185,11 @@ const ElegirSkin = ({ skins, preferencias, onCambiar }: Pick<PanelInterfazProps,
 /** Un fondo en pequeño (el de La Secta, de la skin de serie: al llegar, se pinta). */
 const MuestraFondo = ({ fondo, deLaSala }: { fondo: PreferenciaFondo; deLaSala: string | null }) => {
   useDeSerie();
-  return <img src={rutaFondo(fondo, deLaSala) || undefined} alt="" loading="lazy" className="block aspect-[2/1] w-20 rounded-[3px] object-cover" />;
+  const ruta = rutaFondo(fondo, deLaSala);
+  const clase = 'block aspect-[2/1] w-20 rounded-[3px] object-cover';
+  // El de la sala puede ser un vídeo: quieto, su primer fotograma
+  if (esFondoVideo(ruta)) return <video src={ruta} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} className={clase} />;
+  return <img src={ruta || undefined} alt="" loading="lazy" className={clase} />;
 };
 
 /** Una silla como en el asiento de arriba a la derecha de la plaza (la de comedor, de la skin de serie). */
