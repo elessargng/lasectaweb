@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.11.1",
+    "date": "2026-12-21",
+    "title": "Skin de temporada en las salas nuevas",
+    "description": "En fechas señaladas, las salas se crean con la skin de temporada y el narrador puede cambiarla para todos.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Añadida la skin de temporada al crear una sala.",
+          "Eliminada la elección de la skin de temporada de cada jugador.",
+          "Cambiado el gong de la skin Doom por el de por defecto."
+        ]
+      },
+      {
+        "category": "Narrador",
+        "items": [
+          "Añadida la opción «Por defecto» en la skin de la sala."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-16",
     "title": "Salas de Clocktower online",
