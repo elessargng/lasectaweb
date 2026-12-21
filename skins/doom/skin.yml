@@ -77,8 +77,6 @@ manos:
   palma: manos/palma.webp
   tijera: manos/tijera.webp
   puno: manos/puno.webp
-sonidos:
-  gong: sonidos/gong.mp3
 ventanas:
   # Bangers y Oswald (Google Fonts, licencia SIL OFL 1.1: ver ventanas/fuentes/OFL-*.txt)
   fuentes:
