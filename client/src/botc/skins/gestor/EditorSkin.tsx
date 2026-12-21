@@ -402,7 +402,7 @@ const EditorSkin = ({
               onCambiar={(si) => parte('temporada', si ? { desde: '12-01', hasta: '12-31' } : undefined)}
               textoClassName="text-sm text-on-surface"
             >
-              De temporada (se pone sola esos días si está publicada)
+              De temporada (esos días, si está publicada, las salas se crean con ella)
             </Interruptor>
             {d.temporada && (
               <div className="flex gap-4 flex-wrap">

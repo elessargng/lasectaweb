@@ -161,11 +161,6 @@ export interface PreferenciasSala {
   /** Cuánto parpadean, en % (0: nada). Pestaña Interfaz. */
   parpadeoCielo: number;
   /**
-   * Si no hay skin del narrador, ver la de temporada (de entrada) o la sala como
-   * siempre. Pestaña Interfaz.
-   */
-  skinTemporada: boolean;
-  /**
    * Lo que se mueve de la skin (efectos, vídeo de fondo, resplandor que late): de entrada,
    * sí; con menos movimiento en el sistema, nunca. Pestaña Interfaz.
    */
@@ -204,7 +199,6 @@ type ClaveSiNo =
   | 'llamadaBotc'
   | 'vozNarrador'
   | 'vozNeuronal'
-  | 'skinTemporada'
   | 'efectosSkin'
   | 'ambienteSkin';
 
@@ -256,7 +250,6 @@ const SI_NO: Record<ClaveSiNo, boolean> = {
   llamadaBotc: false,
   vozNarrador: true,
   vozNeuronal: false,
-  skinTemporada: true,
   efectosSkin: true,
   ambienteSkin: true,
 };

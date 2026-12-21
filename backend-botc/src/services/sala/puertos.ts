@@ -62,9 +62,11 @@ export interface DifusorSala {
   sigueAbierta(conexion: string): boolean;
 }
 
-/** Las skins de la sala de juego (SkinService): si una está publicada. */
+/** Las skins de la sala de juego (SkinService): si una está publicada y la de temporada de hoy. */
 export interface ServicioSkins {
   publicada(id: string): Promise<{ id: string } | null>;
+  /** La de temporada que toca hoy, si hay: con ella se estrena cada sala. Sin esto, ninguna. */
+  deTemporada?(): Promise<{ id: string } | null>;
 }
 
 /** Lo que necesita la sala de juego (SalaService). */

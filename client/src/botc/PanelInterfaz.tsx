@@ -161,14 +161,14 @@ interface PanelInterfazProps {
   /** El fondo de la sala (del guion o del narrador), con su dirección completa, o null. */
   fondoDeLaSala: string | null;
   /**
-   * Las skins: la del narrador (su nombre; '' mientras llega; null si no hay), la de
-   * temporada de hoy, la que se ve y si pone su fondo.
+   * Las skins: la de la sala (su nombre; '' mientras llega; null si no hay), la que
+   * se ve y si pone su fondo.
    */
-  skins: { deLaSala: string | null; temporada: string | null; activa: string | null; conFondo: boolean; conSilla: boolean; conMano: boolean; sinCielo: boolean };
+  skins: { deLaSala: string | null; activa: string | null; conFondo: boolean; conSilla: boolean; conMano: boolean; sinCielo: boolean };
   onCambiar: (cambios: Partial<PreferenciasSala>) => void;
 }
 
-/** Arriba del todo: qué skin se ve (la del narrador, o elegir la de temporada o la de siempre) y sus efectos. */
+/** Arriba del todo: qué skin se ve (la de la sala o la de por defecto) y sus efectos. */
 const ElegirSkin = ({ skins, preferencias, onCambiar }: Pick<PanelInterfazProps, 'skins' | 'preferencias' | 'onCambiar'>) => (
   <section aria-labelledby="sala-pref-skin-titulo" className="flex flex-col gap-3">
     <h3 id="sala-pref-skin-titulo" className="text-sm">
