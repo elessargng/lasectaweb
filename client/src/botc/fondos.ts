@@ -39,8 +39,11 @@ export type PreferenciaFondo = (typeof FONDOS)[number]['id'];
 export const FONDO_DEFECTO: PreferenciaFondo = 'guion';
 export const esPreferenciaFondo = (v: unknown): v is PreferenciaFondo => FONDOS.some((f) => f.id === v);
 
+/** Si ese fondo es un vídeo (el narrador puede poner uno de la Biblioteca): por su extensión. */
+export const esFondoVideo = (ruta: string | null | undefined): boolean => !!ruta && /\.(mp4|webm)(\?|#|$)/i.test(ruta);
+
 /**
- * La imagen que se ve de fondo: con «El del guion», la de la sala (`deLaSala`, ya
+ * La imagen (o el vídeo: ver esFondoVideo) que se ve de fondo: con «El del guion», la de la sala (`deLaSala`, ya
  * con su dirección completa) o, si no tiene, la de La Secta (la de la skin de serie:
  * '' hasta que llega); si no, la elegida.
  */

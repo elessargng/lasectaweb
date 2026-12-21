@@ -17,7 +17,7 @@ export const USOS_PREPARACION = [
 ] as const;
 export type UsoPreparacion = (typeof USOS_PREPARACION)[number];
 
-/** El fondo de la sala que se pide: el de por defecto, una imagen subida (data URL) o una pública de la Biblioteca. */
+/** El fondo de la sala que se pide: el de por defecto, una imagen subida (data URL) o una imagen o un vídeo público de la Biblioteca. */
 export type PeticionFondo = { predeterminado: true } | { imagen: unknown } | { biblioteca: string };
 
 /** Solo un narrador (si no, `noPuede`). */

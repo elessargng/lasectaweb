@@ -12,7 +12,7 @@ export interface Ajustes {
   segundosPorFicha: number;
   /** Mensajes privados entre jugadores: ninguno, solo con los vecinos o con todos. */
   mensajes: MensajesPrivados;
-  /** El fondo de la sala (una imagen subida o de la Biblioteca, o la del guion), o null: el de por defecto. */
+  /** El fondo de la sala (una imagen subida, una imagen o un vídeo de la Biblioteca, o la del guion), o null: el de por defecto. */
   fondo: string | null;
   /** Las cámaras de quien conversa en privado no se ven en la plaza. */
   ocultarCamarasConversacion: boolean;

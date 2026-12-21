@@ -1,4 +1,4 @@
-import { ChevronRight, Folder } from 'lucide-react';
+import { ChevronRight, Film, Folder } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   fetchLibraryTree,
@@ -10,7 +10,7 @@ import {
 } from '../utils/libraryApi';
 
 interface SelectorFondoBibliotecaProps {
-  /** Se ha elegido una imagen (la versión del documento). */
+  /** Se ha elegido una imagen o un vídeo (la versión del documento). */
   onElegir: (version: LibraryDocumentVersion, titulo: string) => void;
 }
 
@@ -34,15 +34,18 @@ function caminoHasta(carpetas: LibrarySection[], id: string): LibrarySection[] |
   return null;
 }
 
-/** La versión más reciente de un documento, si es una imagen. */
-function imagenDe(doc: LibraryDocument): LibraryDocumentVersion | null {
+/** Si esa versión es un vídeo de los que valen de fondo (MP4 o WebM). */
+const esVideo = (v: LibraryDocumentVersion) => /^video\/(mp4|webm)$/i.test(v.mimeType || '') || /\.(mp4|webm)$/i.test(v.originalFilename || '');
+
+/** La versión más reciente de un documento que vale de fondo (una imagen o un vídeo), si la tiene. */
+function fondoDe(doc: LibraryDocument): LibraryDocumentVersion | null {
   const recientes = [...(doc.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return recientes.find((v) => getViewableType(v) === 'image') ?? null;
+  return recientes.find((v) => getViewableType(v) === 'image' || esVideo(v)) ?? null;
 }
 
 /**
- * Elegir un fondo entre las imágenes de la Biblioteca de la web: se navega por
- * sus carpetas (con el camino arriba para volver) y se elige una imagen. Se
+ * Elegir un fondo entre las imágenes y los vídeos de la Biblioteca de la web: se navega
+ * por sus carpetas (con el camino arriba para volver) y se elige uno. Se
  * vuelve a la última carpeta visitada (guardada en este navegador).
  *
  * Solo lo público: se pide la Biblioteca sin sesión, como la ve alguien sin
@@ -83,7 +86,7 @@ const SelectorFondoBiblioteca = ({ onElegir }: SelectorFondoBibliotecaProps) => 
   const actual = camino[camino.length - 1];
   const carpetas = actual ? (actual.subsections ?? []) : arbol;
   const imagenes = (actual?.documents ?? [])
-    .map((doc) => ({ doc, version: imagenDe(doc) }))
+    .map((doc) => ({ doc, version: fondoDe(doc) }))
     .filter((x): x is { doc: LibraryDocument; version: LibraryDocumentVersion } => !!x.version);
 
   return (
@@ -129,29 +132,45 @@ const SelectorFondoBiblioteca = ({ onElegir }: SelectorFondoBibliotecaProps) => 
       )}
 
       {imagenes.length > 0 ? (
-        <ul aria-label="Imágenes" className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
+        <ul aria-label="Imágenes y vídeos" className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
           {imagenes.map(({ doc, version }) => (
             <li key={doc.id}>
               <button
                 type="button"
                 onClick={() => onElegir(version, doc.title)}
-                aria-label={`Usar «${doc.title}» de fondo`}
+                aria-label={esVideo(version) ? `Usar el vídeo «${doc.title}» de fondo` : `Usar «${doc.title}» de fondo`}
                 className="flex w-full flex-col gap-1 rounded border border-outline-ghost p-1 text-left text-xs hover:border-theme-main focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main"
               >
-                <img
-                  src={getLibraryVersionDownloadUrl(version, true, false)}
-                  alt=""
-                  loading="lazy"
-                  className="aspect-video w-full rounded object-cover"
-                />
-                <span className="truncate">{doc.title}</span>
+                {esVideo(version) ? (
+                  // Quieto, su primer fotograma (solo se piden sus primeros datos)
+                  <video
+                    src={getLibraryVersionDownloadUrl(version, true, false)}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="aspect-video w-full rounded object-cover"
+                  />
+                ) : (
+                  <img
+                    src={getLibraryVersionDownloadUrl(version, true, false)}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-video w-full rounded object-cover"
+                  />
+                )}
+                <span className="flex items-center gap-1">
+                  {esVideo(version) && <Film size={13} className="shrink-0 text-theme-main" />}
+                  <span className="truncate">{doc.title}</span>
+                </span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
         <p className="text-sm text-on-surface-muted">
-          {actual ? 'En esta carpeta no hay imágenes.' : 'Elige una carpeta.'}
+          {actual ? 'En esta carpeta no hay imágenes ni vídeos.' : 'Elige una carpeta.'}
         </p>
       )}
     </div>

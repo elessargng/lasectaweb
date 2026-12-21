@@ -4,6 +4,7 @@ import { urlDelServidor } from '../utils/api';
 import { compressImage } from '../utils/image';
 import { useAriaLive } from './avisosConfig';
 import { botonSecundario } from './estilos';
+import { esFondoVideo } from './fondos';
 import SelectorFondoBiblioteca from './SelectorFondoBiblioteca';
 import { fondoDeSerie, useDeSerie } from './skins/deSerie';
 import type { ResultadoAccion } from './useSala';
@@ -23,8 +24,8 @@ const LADO_FONDO = 1920;
 /**
  * En la pestaña Partida (narradores): el fondo de la sala, para todos. Se ve
  * el actual en pequeño y se cambia subiendo una imagen del ordenador, eligiendo
- * una de la Biblioteca de la web (navegando por sus carpetas, se abre debajo) o
- * volviendo al de por defecto. El resultado se dice al momento.
+ * una imagen o un vídeo de la Biblioteca de la web (navegando por sus carpetas, se
+ * abre debajo) o volviendo al de por defecto. El resultado se dice al momento.
  */
 const FondoSala = ({ fondo, onCambiar }: FondoSalaProps) => {
   const [biblioteca, setBiblioteca] = useState(false);
@@ -63,12 +64,27 @@ const FondoSala = ({ fondo, onCambiar }: FondoSalaProps) => {
         Fondo de la sala
       </h3>
       <div className="flex flex-wrap items-center gap-3">
-        <img
-          src={(fondo ? urlDelServidor(fondo) : fondoDeSerie()) || undefined}
-          alt=""
-          className="h-20 w-36 rounded border border-outline-ghost object-cover"
-        />
-        <p className="text-xs text-on-surface-muted">{fondo ? 'Ahora: una imagen elegida.' : 'Ahora: el de por defecto.'}</p>
+        {fondo && esFondoVideo(fondo) ? (
+          // Un vídeo de la Biblioteca: quieto, su primer fotograma
+          <video
+            src={urlDelServidor(fondo)}
+            muted
+            playsInline
+            preload="metadata"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="h-20 w-36 rounded border border-outline-ghost object-cover"
+          />
+        ) : (
+          <img
+            src={(fondo ? urlDelServidor(fondo) : fondoDeSerie()) || undefined}
+            alt=""
+            className="h-20 w-36 rounded border border-outline-ghost object-cover"
+          />
+        )}
+        <p className="text-xs text-on-surface-muted">
+          {!fondo ? 'Ahora: el de por defecto.' : esFondoVideo(fondo) ? 'Ahora: un vídeo elegido.' : 'Ahora: una imagen elegida.'}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {/* Subir una imagen del ordenador */}

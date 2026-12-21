@@ -64,6 +64,23 @@ describe('la preparación', () => {
     expect(ana.estado.configuracion.fondo).toBeNull();
   });
 
+  it('el fondo, de la Biblioteca: una imagen o un vídeo; otra cosa, no', async () => {
+    const MP4 = Buffer.from([0, 0, 0, 0x18, ...Buffer.from('ftypmp42'), 0, 0, 0, 0]);
+    await arnes.cerrar();
+    arnes = await Arnes.crear({
+      imagenesBiblioteca: { leerPublica: async (id) => (id === 'video' ? MP4 : id === 'pdf' ? Buffer.from('%PDF-1.7') : Promise.reject(new Error('Ese documento no está en la parte pública de la Biblioteca.'))) },
+    });
+    narradora = await arnes.entrar('Nora');
+    ana = await arnes.entrar('Ana');
+    await arnes.accion(narradora, 'sala:hacerseNarrador');
+
+    expect(await pedir(narradora, 'fondo', { biblioteca: 'video' })).toEqual({ ok: true, valor: expect.stringMatching(/^\/uploads\/sala\/fondos\/[0-9a-f-]{36}\.mp4$/) });
+    await ana.esperarQue((e) => !!e.configuracion.fondo?.endsWith('.mp4'));
+    expect(await pedir(narradora, 'fondo', { biblioteca: 'pdf' })).toEqual({ ok: false, error: expect.stringContaining('MP4 o WebM') });
+    expect(await pedir(narradora, 'fondo', { biblioteca: 'privado' })).toEqual({ ok: false, error: 'Ese documento no está en la parte pública de la Biblioteca.' });
+    expect(ana.estado.configuracion.fondo).toMatch(/\.mp4$/);
+  });
+
   it('los NPC: solo legendarios y lóricos; el Storm Catcher nombra a uno bueno; las reglas del Bootlegger, limpias', async () => {
     await arnes.hacer(narradora, 'preparacion:guion', { predeterminado: 'prueba' });
     expect(await pedir(narradora, 'npc', { personajeId: 'chef' })).toEqual({ ok: false, error: 'Como NPC solo van legendarios y lóricos.' });

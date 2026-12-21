@@ -94,7 +94,7 @@ import { esTeclaLlamadaBotc, LlamadaBotcContexto } from './llamadaBotc';
 import CieloEstrellado from './CieloEstrellado';
 import DialogoFinal, { type FinPropuesto } from './DialogoFinal';
 import DialogoLlamar, { type JugadorLlamable } from './DialogoLlamar';
-import { rutaFondo } from './fondos';
+import { esFondoVideo, rutaFondo } from './fondos';
 import { useDeSerie } from './skins/deSerie';
 import { idFichaNominar, idPestanaLateral, ID_BOTON_MENU_NARRADOR, ID_SIN_NARRADOR, ID_TITULO_DESPERTAR, idLunaFicha, idNombreNarrador } from './ids';
 import { ElegirEnPlazaContexto, type PedidoEleccion } from './elegirEnPlaza';
@@ -791,16 +791,15 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
 
   // El fondo: el de la skin, si pone uno; si no, el de la sala (el del guion o el que ha
   // elegido el narrador; sin él, el de La Secta) o el que ha elegido cada uno en
-  // Preferencias > Interfaz (ver fondos.ts). Un vídeo va debajo (FondoVideo), sin imagen
+  // Preferencias > Interfaz (ver fondos.ts). Un vídeo (de la skin o de la sala) va debajo (FondoVideo), sin imagen
   // (el de La Secta es el de la skin de serie: al llegar, se pinta)
   useDeSerie();
   const fondoSala = estado?.configuracion.fondo ?? null;
   const fondoDeLaSala = fondoSala ? urlDelServidor(fondoSala) : null;
-  const fondoVisto = fondoSkin
-    ? fondoSkin.video
-      ? null
-      : fondoSkin.imagen
-    : rutaFondo(preferencias.fondo, fondoDeLaSala);
+  const fondoElegido = fondoSkin ? null : rutaFondo(preferencias.fondo, fondoDeLaSala);
+  // El de la sala puede ser un vídeo (de la Biblioteca): va como el de una skin
+  const videoSala = esFondoVideo(fondoElegido) ? fondoElegido : null;
+  const fondoVisto = fondoSkin ? (fondoSkin.video ? null : fondoSkin.imagen) : videoSala ? null : fondoElegido;
   useEffect(() => {
     document.documentElement.style.setProperty('--sala-fondo', fondoVisto ? `url("${fondoVisto}")` : 'none');
     return () => {
@@ -2213,6 +2212,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
       <div className="contents" style={tamanos}>
         {/* De noche, el cielo estrellado detrás de la sala */}
         {fondoSkin?.video && <FondoVideo src={fondoSkin.video} poster={fondoSkin.poster} quieto={skinQuieta} />}
+        {videoSala && <FondoVideo src={videoSala} poster={null} quieto={menosMovimiento} />}
         {skins.activa?.definicion.resplandor && <Resplandor {...skins.activa.definicion.resplandor} quieto={skinQuieta} />}
         {/* El cielo de la noche: el de cada uno, salvo que la skin lo quite */}
         <CieloEstrellado activo={esNoche && preferencias.cieloEstrellado && !skins.activa?.definicion.sinCielo} ajustes={preferencias} />

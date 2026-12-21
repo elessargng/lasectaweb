@@ -60,7 +60,7 @@ describe('las estadísticas con las cuentas', () => {
   });
 });
 
-describe('las imágenes de la Biblioteca, de la API de la web', () => {
+describe('las imágenes y los vídeos de la Biblioteca, de la API de la web', () => {
   /** Una web de mentira que contesta siempre lo mismo y apunta lo que le piden. */
   const web = (status: number, tipo: string | null, cuerpo = 'png') => {
     const pedidas: string[] = [];
@@ -77,11 +77,15 @@ describe('las imágenes de la Biblioteca, de la API de la web', () => {
     expect(pedidas).toEqual(['http://web/api/library/versions/a%2F..%2Fb/download?inline=true']);
   });
 
-  it('si no está (o no es pública) o no es una imagen, lo dice', async () => {
-    await expect(web(404, 'application/json').repo.leerPublica('x')).rejects.toThrow('Esa imagen no está en la parte pública de la Biblioteca.');
-    await expect(web(200, 'text/plain').repo.leerPublica('x')).rejects.toThrow('Ese documento no es una imagen.');
+  it('un vídeo también vale', async () => {
+    expect((await web(200, 'video/mp4', 'mp4').repo.leerPublica('v')).toString()).toBe('mp4');
+  });
+
+  it('si no está (o no es pública) o no es una imagen ni un vídeo, lo dice', async () => {
+    await expect(web(404, 'application/json').repo.leerPublica('x')).rejects.toThrow('Ese documento no está en la parte pública de la Biblioteca.');
+    await expect(web(200, 'text/plain').repo.leerPublica('x')).rejects.toThrow('Ese documento no es una imagen ni un vídeo.');
     const caida = new ImagenBibliotecaRepository('http://web/api', (async () => Promise.reject(new Error('ECONNREFUSED'))) as unknown as typeof fetch);
-    await expect(caida.leerPublica('x')).rejects.toThrow('No se ha podido leer la imagen de la Biblioteca.');
+    await expect(caida.leerPublica('x')).rejects.toThrow('No se ha podido leer el documento de la Biblioteca.');
   });
 });
 
