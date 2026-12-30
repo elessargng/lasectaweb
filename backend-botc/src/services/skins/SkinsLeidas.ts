@@ -1,19 +1,16 @@
 import { leerConfigSkins } from '../../config/skins';
 import type { DefinicionSkinDto } from '../../dto/skins/DefinicionSkinDto';
 import type { SkinDto } from '../../dto/skins/SkinDto';
-import type { SkinGuardadaDto } from '../../dto/skins/SkinGuardadaDto';
+import type { SkinGestionDto } from '../../dto/skins/SkinGestionDto';
 import type { IArchivoSkinRepository } from '../../interfaces/repositories/skins/IArchivoSkinRepository';
 import type { ISkinRepository } from '../../interfaces/repositories/skins/ISkinRepository';
 import { SkinModel } from '../../models/skins/SkinModel';
-import { cadenaDe, fusionar, mapearArchivos, SKIN_DE_SERIE, validarSkin, type SkinLeida } from '../../models/skins/skins';
+import { hijasDe, type Leida } from '../../models/skins/gestion';
+import { cadenaDe, fusionar, mapearArchivos, procedencias, SKIN_DE_SERIE, validarSkin } from '../../models/skins/skins';
 import { ArchivoSkinCarpetaRepository } from '../../repositories/disco/skins/ArchivoSkinCarpetaRepository';
 import { SkinCarpetaRepository } from '../../repositories/disco/skins/SkinCarpetaRepository';
 
-/** Una skin como está guardada y comprobada. */
-export interface Leida {
-  carpeta: SkinGuardadaDto;
-  leida: SkinLeida;
-}
+export type { Leida };
 
 /** Una capa de las que se funden para montar una skin: lo suyo de cada una de la cadena, con rutas públicas. */
 export interface CapaSkin {
@@ -32,7 +29,7 @@ export class SkinsLeidas {
   constructor(
     repositorio: ISkinRepository = new SkinCarpetaRepository(),
     archivos: IArchivoSkinRepository = new ArchivoSkinCarpetaRepository(),
-    private readonly rutaPublica: string = leerConfigSkins().rutaPublica,
+    readonly rutaPublica: string = leerConfigSkins().rutaPublica,
   ) {
     this.skins = new SkinModel(repositorio, archivos);
   }
@@ -76,6 +73,27 @@ export class SkinsLeidas {
     const { carpeta, leida } = todas.get(id)!;
     const definicion = capas.reduce<DefinicionSkinDto>((d, c) => fusionar(d, c.definicion), {});
     return { id, nombre: leida.cabecera.nombre, publicada: leida.cabecera.publicada, actualizadaEn: carpeta.actualizadaEn, definicion };
+  }
+
+  /** Como la ve el gestor: lo suyo, lo que hereda y de quién, y por qué no vale, si no vale. */
+  paraElGestor(id: string, todas: Map<string, Leida>): SkinGestionDto {
+    const { carpeta, leida } = todas.get(id)!;
+    const { nombre, publicada, hereda } = leida.cabecera;
+    const { error: noHereda, ...heredado } = this.heredado(id, hereda, todas);
+    const error = 'error' in leida ? leida.error : noHereda;
+    const suyo = { id, nombre, publicada, hereda, actualizadaEn: carpeta.actualizadaEn, origen: carpeta.origen, editable: carpeta.origen === 'local' };
+    return { ...suyo, hijas: hijasDe(id, todas), propia: this.conRutas(todas.get(id)!), ...heredado, ...(error ? { error } : {}) };
+  }
+
+  /** Lo que hereda, fundido, y de quién viene cada cosa; y por qué no vale su cadena (o da la vuelta hasta ella misma), si es así. */
+  private heredado(id: string, hereda: string | null, todas: Map<string, Leida>): Pick<SkinGestionDto, 'heredada' | 'procedencia' | 'error'> {
+    if (hereda === null) return { heredada: {}, procedencia: {} };
+    const cadena = this.cadena(hereda, todas);
+    const capas = 'error' in cadena ? cadena : this.capas(cadena, todas);
+    if ('error' in capas) return { heredada: {}, procedencia: {}, error: capas.error };
+    const propia = this.cadena(id, todas);
+    const heredada = capas.reduce<DefinicionSkinDto>((d, c) => fusionar(d, c.definicion), {});
+    return { heredada, procedencia: procedencias(capas), error: 'error' in propia ? propia.error : undefined };
   }
 
   /** Las capas de esa skin sin la de serie, o null si no vale (ella o alguna de las que hereda). */
