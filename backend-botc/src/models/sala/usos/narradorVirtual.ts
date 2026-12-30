@@ -32,6 +32,9 @@ export const enSuTurno = (juego: SalaDeJuego, yo: Participante, turno: 'acusacio
 };
 
 /** Quién puede pedir cada cosa al narrador virtual y, si no, por qué (también cada declaración del día). */
+/** Se está en las nominaciones del narrador virtual y no hay ninguna abierta. */
+const nominandoSinNominacion = ({ partida, narrador }: SalaDeJuego) => narrador.actual()?.etapa === 'nominaciones' && !partida.nominaciones.nominacion();
+
 export const PERMISOS: Record<string, Permiso> = {
   // En lugar de hacerse narrador; solo con cuenta: los invitados, no
   'narradorVirtual:anadir': ({ sala }, yo) => {
@@ -66,15 +69,9 @@ export const PERMISOS: Record<string, Permiso> = {
       : 'Ahora no hay que decir si estás listo.',
   // Ya no está listo: quiere seguir nominando (quien ya ha nominado hoy, no)
   'narradorVirtual:seguirNominando': (juego, yo) => {
-    const { partida, narrador } = juego;
-    const jugador = partida.jugadorDe(yo.id);
-    const puede =
-      narrador.actual()?.etapa === 'nominaciones' &&
-      !partida.nominaciones.nominacion() &&
-      !!jugador &&
-      !jugador.muerto &&
-      narrador.actual()!.listos.includes(yo.id) &&
-      !nominoHoy(juego, jugador.id);
+    const listos = juego.narrador.actual()?.listos ?? [];
+    const jugador = juego.partida.jugadorDe(yo.id);
+    const puede = nominandoSinNominacion(juego) && !!jugador && !jugador.muerto && listos.includes(yo.id) && !nominoHoy(juego, jugador.id);
     return puede ? null : 'Ahora no puedes dejar de estar listo.';
   },
   // Las declaraciones del día: sus permisos son los suyos (ver noPuedeDeclarar)

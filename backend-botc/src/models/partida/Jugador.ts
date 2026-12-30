@@ -52,14 +52,13 @@ export class Jugador {
 
   /**
    * Muere. De noche, si estaba vivo, la muerte queda pendiente (ver muertePendiente).
-   * Devuelve si ha muerto ya (false: queda pendiente).
+   * Devuelve si ha muerto ya (false: queda pendiente). Al morir tiene su voto.
    */
   morir(deNoche: boolean): boolean {
     if (deNoche && !this.muerto) {
       this.muertePendiente = true;
       return false;
     }
-    // Al morir tiene su voto
     if (!this.muerto) this.votoGastado = false;
     this.muerto = true;
     this.muertePendiente = false;

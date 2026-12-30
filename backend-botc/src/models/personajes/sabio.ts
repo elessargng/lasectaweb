@@ -34,7 +34,7 @@ class Sabio extends RecibeInformacion {
   preparar(ctx: ContextoNoche, jugador: Jugador): Resultado {
     if (jugador.muerto) return falta([{ tipo: 'muerto' }]);
     if (!muereAManosDelDemonio(ctx, jugador)) return falta([{ tipo: 'noMuere' }]);
-    return informar(ctx, jugador, this.informacion(ctx, jugador), [], true);
+    return informar(ctx, jugador, this.informacion(ctx, jugador), { siempreRevisa: true });
   }
 
   /** Sin repetir la misma tarjeta (la primera, la de verdad). */

@@ -23,14 +23,14 @@ function callado({ sala, partida }: SalaDeJuego, id: string): boolean {
  * Los permisos en la mesa de alguien, según su papel, la fase, si conversa en
  * privado (`conversacion`, la suya si la tiene) y el silencio. En la mesa todos ven
  * y oyen; emiten los jugadores y los narradores, y de noche nadie emite cámara.
+ * Quien está en una conversación (hablando o escuchando) no emite en la mesa; si
+ * el narrador no oculta sus cámaras, los que hablan en ella siguen emitiendo la cámara.
  */
 export function permisosEnMesa(juego: SalaDeJuego, id: string, conversacion: Conversacion | undefined): PermisosVideo {
   const { sala, partida } = juego;
   const p = sala.participantes.buscar(id);
   const puede = !!p && (p.rol === 'jugador' || p.rol === 'narrador');
   const dia = partida.fases.actual().momento !== 'noche';
-  // Quien está en una conversación (hablando o escuchando) no emite en la mesa; si
-  // el narrador no oculta sus cámaras, los que hablan en ella siguen emitiendo la cámara
   if (!conversacion) return { publicar: puede, camara: dia, microfono: !callado(juego, id) };
   const camara = puede && dia && !partida.configuracion.actual().ocultarCamarasConversacion && conversacion.miembros.includes(id);
   return { publicar: camara, camara, microfono: false };
