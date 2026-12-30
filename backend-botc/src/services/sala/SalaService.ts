@@ -41,35 +41,26 @@ export class SalaService {
    * Identifica a quien llega: con su cuenta o, sin ella, con el nombre con el que
    * entra, que no puede usar ya otro. Aún no entra (ver conectar).
    */
-  async llegada({ usuario, nombre, alias, avatar, clienteId }: PeticionLlegada): Promise<SalaLlegadaDto | { error: ErrorLlegada }> {
-    const { imagenes } = this;
-    const { contarPartidas, avatarDe } = this.sala.deps;
-    if (usuario) {
-      return {
-        cuenta: {
-          usuarioId: usuario.id,
-          partidasJugadas: contarPartidas ? await contarPartidas(usuario.id).catch(() => null) : null,
-        },
-        nombreBase: usuario.username,
-        alias: limpiarNombreSala(alias),
-        avatarPorDefecto: avatarDe ? await avatarDe(usuario.id).catch(() => null) : null,
-        avatarElegido: imagenes.avatarValido(avatar),
-      };
-    }
-    const nombreBase = limpiarNombreSala(nombre);
+  async llegada(peticion: PeticionLlegada): Promise<SalaLlegadaDto | { error: ErrorLlegada }> {
+    const elegido = { alias: limpiarNombreSala(peticion.alias), avatarElegido: this.imagenes.avatarValido(peticion.avatar) };
+    if (peticion.usuario) return { ...(await this.deSuCuenta(peticion.usuario)), ...elegido };
+    const nombreBase = limpiarNombreSala(peticion.nombre);
     if (!nombreBase) return { error: 'SIN_NOMBRE' };
-    const llegada: SalaLlegadaDto = {
-      cuenta: null,
-      nombreBase,
-      alias: limpiarNombreSala(alias),
-      avatarPorDefecto: SALA_AVATAR_INVITADO,
-      avatarElegido: imagenes.avatarValido(avatar),
-    };
-    const nombreFinal = llegada.alias || llegada.nombreBase;
-    if (!this.sala.juego.sala.participantes.llegadas.nombreLibreParaInvitado(nombreFinal, clienteId, (c) => this.sala.difusion.canal.sigueAbierta(c))) {
-      return { error: 'NOMBRE_OCUPADO' };
-    }
-    return llegada;
+    if (!this.nombreLibre(elegido.alias || nombreBase, peticion.clienteId)) return { error: 'NOMBRE_OCUPADO' };
+    return { cuenta: null, nombreBase, avatarPorDefecto: SALA_AVATAR_INVITADO, ...elegido };
+  }
+
+  /** Lo que se sabe de quien llega con su cuenta: sus partidas y su avatar (si no se pueden leer, sin ellos). */
+  private async deSuCuenta(usuario: NonNullable<PeticionLlegada['usuario']>) {
+    const { contarPartidas, avatarDe } = this.sala.deps;
+    const partidasJugadas = contarPartidas ? await contarPartidas(usuario.id).catch(() => null) : null;
+    const avatarPorDefecto = avatarDe ? await avatarDe(usuario.id).catch(() => null) : null;
+    return { cuenta: { usuarioId: usuario.id, partidasJugadas }, nombreBase: usuario.username, avatarPorDefecto };
+  }
+
+  /** Si ese nombre no lo usa ya otro (de quien sigue conectado). */
+  private nombreLibre(nombre: string, clienteId: PeticionLlegada['clienteId']): boolean {
+    return this.sala.juego.sala.participantes.llegadas.nombreLibreParaInvitado(nombre, clienteId, (c) => this.sala.difusion.canal.sigueAbierta(c));
   }
 
   /**

@@ -46,26 +46,52 @@ function iconos(image: unknown, tipo: TipoPersonaje): Pick<PersonajePropio, 'ico
   return { icono: primera, iconoBueno: null, iconoMalvado: null };
 }
 
-/** Un personaje propio del guion (con nombre, equipo y habilidad), o null si le falta algo. */
+/** Un personaje propio del guion (con nombre, equipo y habilidad), o null si le falta algo. Solo imágenes https: el JSON viene de fuera. */
 function personajePropio(e: Record<string, unknown>): PersonajePropio | null {
-  const nombre = texto(e.name, 60);
-  const habilidad = texto(e.ability, 600);
+  const [nombre, habilidad] = [texto(e.name, 60), texto(e.ability, 600)];
   const tipo = typeof e.team === 'string' && TIPOS_PERSONAJE.includes(e.team as TipoPersonaje) ? (e.team as TipoPersonaje) : null;
   const id = typeof e.id === 'string' ? normalizarIdPersonaje(e.id).slice(0, 60) : '';
   if (!id || !nombre || !habilidad || !tipo) return null;
-  return {
-    id,
-    nombre,
-    tipo,
-    habilidad,
-    // Solo imágenes https: el JSON viene de fuera
-    ...iconos(e.image, tipo),
-    primeraNoche: despertar(e.firstNight, e.firstNightReminder),
-    otrasNoches: despertar(e.otherNight, e.otherNightReminder),
-    preparacion: e.setup === true,
-    repetible: repetible(e.special),
-    recordatorios: [...textos(e.reminders), ...textos(e.remindersGlobal)],
-  };
+  const noches = { primeraNoche: despertar(e.firstNight, e.firstNightReminder), otrasNoches: despertar(e.otherNight, e.otherNightReminder) };
+  const recordatorios = [...textos(e.reminders), ...textos(e.remindersGlobal)];
+  return { id, nombre, tipo, habilidad, ...iconos(e.image, tipo), ...noches, preparacion: e.setup === true, repetible: repetible(e.special), recordatorios };
+}
+
+function jsonDe(contenido: string): unknown {
+  try {
+    return JSON.parse(contenido);
+  } catch {
+    throw new GuionInvalidoError('El archivo no es un JSON válido.');
+  }
+}
+
+/** La lista que trae el archivo, o por qué no vale. */
+function listaDe(contenido: unknown): unknown[] {
+  if (typeof contenido !== 'string' || contenido.length === 0) throw new GuionInvalidoError('El guion está vacío.');
+  if (contenido.length > MAX_TEXTO) throw new GuionInvalidoError('El archivo del guion es demasiado grande.');
+  const datos = jsonDe(contenido);
+  if (!Array.isArray(datos)) throw new GuionInvalidoError('El guion tiene que ser una lista de personajes.');
+  return datos;
+}
+
+const esMeta = (e: unknown): e is Record<string, unknown> => !!e && typeof e === 'object' && (e as { id?: unknown }).id === '_meta';
+
+/** Lo que dice el «_meta»: el nombre, el autor, las reglas del Bootlegger (una lista de textos, o uno solo) y el fondo. */
+function leerMeta(e: Record<string, unknown>): Pick<GuionImportado, 'autor' | 'bootlegger' | 'fondo'> & { nombre: string | null } {
+  const reglas = Array.isArray(e.bootlegger) ? e.bootlegger : [e.bootlegger];
+  const bootlegger = reglas.map((r) => texto(r, 600)).filter((r): r is string => !!r).slice(0, 20);
+  return { nombre: texto(e.name, 100), autor: texto(e.author, 100), bootlegger, fondo: imagenHttps(e.background) };
+}
+
+/** La entrada de un elemento: su id (del catálogo), un personaje propio (si trae nombre o habilidad), o null si no dice nada. */
+function entradaDe(elemento: unknown): GuionImportado['entradas'][number] | null {
+  if (typeof elemento === 'string') return normalizarIdPersonaje(elemento) || null;
+  const e = elemento as Record<string, unknown>;
+  if (!e || typeof e.id !== 'string') return null;
+  if (e.name === undefined && e.ability === undefined) return normalizarIdPersonaje(e.id) || null;
+  const propio = personajePropio(e);
+  if (!propio) throw new GuionInvalidoError(`El personaje propio «${String(e.id).slice(0, 30)}» está incompleto.`);
+  return propio;
 }
 
 /**
@@ -77,48 +103,12 @@ function personajePropio(e: Record<string, unknown>): PersonajePropio | null {
  * Solo interpreta y valida el formato; no consulta el catálogo.
  */
 export function leerGuionJson(contenido: unknown, nombrePorDefecto = 'Guion'): GuionImportado {
-  if (typeof contenido !== 'string' || contenido.length === 0) throw new GuionInvalidoError('El guion está vacío.');
-  if (contenido.length > MAX_TEXTO) throw new GuionInvalidoError('El archivo del guion es demasiado grande.');
-  let datos: unknown;
-  try {
-    datos = JSON.parse(contenido);
-  } catch {
-    throw new GuionInvalidoError('El archivo no es un JSON válido.');
-  }
-  if (!Array.isArray(datos)) throw new GuionInvalidoError('El guion tiene que ser una lista de personajes.');
-
-  let nombre = texto(nombrePorDefecto, 100) ?? 'Guion';
-  let autor: string | null = null;
-  let bootlegger: string[] = [];
-  let fondo: string | null = null;
-  const entradas: GuionImportado['entradas'] = [];
-  for (const elemento of datos) {
-    if (typeof elemento === 'string') {
-      const id = normalizarIdPersonaje(elemento);
-      if (id) entradas.push(id);
-      continue;
-    }
-    const e = elemento as Record<string, unknown>;
-    if (!e || typeof e.id !== 'string') continue;
-    if (e.id === '_meta') {
-      nombre = texto(e.name, 100) ?? nombre;
-      autor = texto(e.author, 100);
-      // Las reglas del Bootlegger: una lista de textos (o uno solo)
-      const reglas = Array.isArray(e.bootlegger) ? e.bootlegger : [e.bootlegger];
-      bootlegger = reglas.map((r) => texto(r, 600)).filter((r): r is string => !!r).slice(0, 20);
-      fondo = imagenHttps(e.background);
-      continue;
-    }
-    if (e.name !== undefined || e.ability !== undefined) {
-      const propio = personajePropio(e);
-      if (!propio) throw new GuionInvalidoError(`El personaje propio «${String(e.id).slice(0, 30)}» está incompleto.`);
-      entradas.push(propio);
-    } else {
-      const id = normalizarIdPersonaje(e.id);
-      if (id) entradas.push(id);
-    }
-  }
+  const datos = listaDe(contenido);
+  const entradas = datos.filter((e) => !esMeta(e)).flatMap<GuionImportado['entradas'][number]>((e) => entradaDe(e) ?? []);
   if (entradas.length === 0) throw new GuionInvalidoError('El guion no tiene personajes.');
   if (entradas.length > MAX_ENTRADAS) throw new GuionInvalidoError(`Un guion no puede tener más de ${MAX_ENTRADAS} personajes.`);
-  return { nombre, autor, entradas, bootlegger, fondo };
+  const metas = datos.filter(esMeta).map(leerMeta);
+  const nombre = metas.reduce((n, m) => m.nombre ?? n, texto(nombrePorDefecto, 100) ?? 'Guion');
+  const ultima = metas[metas.length - 1];
+  return { nombre, autor: ultima?.autor ?? null, entradas, bootlegger: ultima?.bootlegger ?? [], fondo: ultima?.fondo ?? null };
 }

@@ -17,40 +17,48 @@ import { CatalogoSkins } from '../skins/CatalogoSkins';
 import { ImagenBibliotecaRepository } from '../../repositories/api/sala/ImagenBibliotecaRepository';
 import type { DependenciasSala } from './puertos';
 
-/** Lo que usa la sala de juego de verdad (en los tests, el arnés le pasa las suyas). */
-export function dependenciasDeLaSala(): DependenciasSala {
-  // Las cuentas son de la web: el avatar de cada una, de su API
+type De<K extends keyof DependenciasSala> = Pick<DependenciasSala, K>;
+
+/** Lo que es de la sala misma: guiones, skins (la que pone el narrador tiene que estar publicada), el azar de verdad (crypto), las imágenes que se suben (en disco, UPLOAD_DIR/sala) y los mensajes (en memoria, como la sala). */
+function deLaSalaMisma(): De<'guiones' | 'skins' | 'azar' | 'imagenes' | 'mensajes'> {
+  return { guiones: new ResolutorGuiones(), skins: new CatalogoSkins(), azar: azarSeguro, imagenes: new ImagenDiscoRepository(), mensajes: new MemoriaChatRepository() };
+}
+
+/**
+ * Lo que es de la web: el avatar de cada cuenta, de su API, y los fondos que se eligen
+ * de las imágenes públicas de la Biblioteca (se descargan sin sesión, como alguien sin
+ * cuenta: lo que pide registro no vale).
+ */
+function deLaWeb(): De<'avatarDe' | 'imagenesBiblioteca'> {
   const cuentas = new CuentaModel(new CuentaRepository());
-  const estadisticas = new EstadisticasModel(new EstadisticasRepository());
+  return { avatarDe: async (id) => (await cuentas.una(id))?.profilePicture || null, imagenesBiblioteca: new ImagenBibliotecaRepository() };
+}
+
+/** Jarvis: el modelo JEV del servidor (JEV_API_KEY), el mismo para todos; y las bolsas del narrador virtual en las últimas partidas de cada usuario. */
+function delNarradorVirtual(): De<'modelosIA' | 'bolsasRecientes'> {
   const configJev = leerConfigJev();
-  const configVideollamada = leerConfigVideollamada();
-  if (!configVideollamada) {
-    console.log('[Videollamada] Sin LIVEKIT_URL/LIVEKIT_API_KEY/LIVEKIT_API_SECRET: la sala no tendrá cámaras ni micrófonos.');
-  }
+  return { modelosIA: async () => (configJev ? new NarradorJevRepository(configJev) : null), bolsasRecientes: new BolsasRecientesRepository() };
+}
+
+/** Cámaras y micrófonos: el servidor LiveKit, si está configurado (LIVEKIT_*). */
+function delVideo(): De<'video'> {
+  const config = leerConfigVideollamada();
+  if (!config) console.log('[Videollamada] Sin LIVEKIT_URL/LIVEKIT_API_KEY/LIVEKIT_API_SECRET: la sala no tendrá cámaras ni micrófonos.');
+  return { video: config ? new VideollamadaRepository(config) : null };
+}
+
+/** Las partidas: las estadísticas al acabar y la partida en curso, en la base de datos (sobrevive a un reinicio del servidor). */
+function deLasPartidas(): De<'guardarPartida' | 'contarPartidas' | 'partidaEnCurso' | 'cambioSinHecho'> {
+  const estadisticas = new EstadisticasModel(new EstadisticasRepository());
   return {
-    guiones: new ResolutorGuiones(),
-    // Las skins (la que pone el narrador tiene que estar publicada)
-    skins: new CatalogoSkins(),
-    // El azar de verdad (crypto): el reparto, la bolsa al azar, el narrador virtual…
-    azar: azarSeguro,
-    cambioSinHecho: leerConfigHistoria().cambioSinHecho,
-    avatarDe: async (id) => (await cuentas.una(id))?.profilePicture || null,
-    // Los avatares y fondos que se suben a la sala, en disco (UPLOAD_DIR/sala)
-    imagenes: new ImagenDiscoRepository(),
-    // Jarvis: el modelo JEV del servidor (JEV_API_KEY), el mismo para todos
-    modelosIA: async () => (configJev ? new NarradorJevRepository(configJev) : null),
-    // Las bolsas del narrador virtual en las últimas partidas de cada usuario
-    bolsasRecientes: new BolsasRecientesRepository(),
-    // Los mensajes de la sala, en memoria (como la sala)
-    mensajes: new MemoriaChatRepository(),
-    // Los fondos de la sala se pueden elegir de las imágenes públicas de la Biblioteca:
-    // se descargan de la API de la web sin sesión, como alguien sin cuenta (lo que pide registro no vale)
-    imagenesBiblioteca: new ImagenBibliotecaRepository(),
-    // Cámaras y micrófonos: el servidor LiveKit, si está configurado (LIVEKIT_*)
-    video: configVideollamada ? new VideollamadaRepository(configVideollamada) : null,
     guardarPartida: (registro) => estadisticas.guardar(registro),
     contarPartidas: (userId) => estadisticas.contarPartidas(userId),
-    // La partida en curso, en la base de datos: sobrevive a un reinicio del servidor
     partidaEnCurso: new PartidaEnCursoRepository(),
+    cambioSinHecho: leerConfigHistoria().cambioSinHecho,
   };
+}
+
+/** Lo que usa la sala de juego de verdad (en los tests, el arnés le pasa las suyas). */
+export function dependenciasDeLaSala(): DependenciasSala {
+  return { ...deLaSalaMisma(), ...deLaWeb(), ...delNarradorVirtual(), ...delVideo(), ...deLasPartidas() };
 }

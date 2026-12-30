@@ -11,12 +11,9 @@ export const PENDIENTES = {
   codigoSuelto: [
     'controllers/rutas/salaPorSocket.ts',
     'database/sqlite/migraciones.ts',
-    'models/catalogo/guiones.ts',
-    'models/estadisticas/estadisticas.ts',
   ],
   /** Funciones de más de 4 parámetros (archivo:nombre). */
   muchosParametros: [
-    'models/estadisticas/estadisticas.ts:resumenDe',
   ],
   /** Funciones de más de 10 líneas, por archivo (las justificadas van en JUSTIFICADAS). */
   funcionesLargas: {
@@ -30,16 +27,7 @@ export const PENDIENTES = {
     'controllers/sala/SenalamientoController.ts': ['SenalamientoController.empezar'],
     'database/sqlite/migraciones.ts': ['(anónima)', '(anónima)', '(anónima)', 'migracionesBotc', 'migrar'],
     'index.ts': ['(anónima)'],
-    'models/catalogo/guiones.ts': ['deCatalogo', 'propio', 'resolverGuion'],
-    'models/catalogo/lectorGuionJson.ts': ['leerGuionJson', 'personajePropio'],
-    'models/estadisticas/estadisticas.ts': ['jugadoresPublicos', 'resumenDe', 'verPartida'],
     'routes.ts': ['controladoresApi', 'rutasApi'],
-    'services/estadisticas/EstadisticasService.ts': ['EstadisticasService.resumen'],
-    'services/sala/ChatService.ts': ['ChatService.enviar'],
-    'services/sala/SalaConfiguracionService.ts': ['SalaConfiguracionService.guardarPerfil'],
-    'services/sala/SalaService.ts': ['SalaService.llegada'],
-    'services/sala/VideoDeLaSala.ts': ['VideoDeLaSala.pase', 'VideoDeLaSala.sincronizar'],
-    'services/sala/dependenciasSala.ts': ['dependenciasDeLaSala'],
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
   serviciosQueUsanServicios: [] as string[],

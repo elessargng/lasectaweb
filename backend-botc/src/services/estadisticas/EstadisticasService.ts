@@ -8,7 +8,8 @@ import type { ResumenEstadisticasDto } from '../../dto/estadisticas/ResumenEstad
 import type { HistorialPartidasDto } from '../../dto/estadisticas/HistorialPartidasDto';
 import type { JugadorPublicoDto } from '../../dto/estadisticas/JugadorPublicoDto';
 import { EstadisticasModel } from '../../models/estadisticas/EstadisticasModel';
-import { conCuentas, cuentasDePartidas, jugadoresPublicos, personajesDelResumen, puedeVerEstadisticas, resumenDe, verPartida } from '../../models/estadisticas/estadisticas';
+import { conCuentas, cuentasDePartidas, jugadoresPublicos, puedeVerEstadisticas, verPartida } from '../../models/estadisticas/estadisticas';
+import { personajesDelResumen, resumenDe } from '../../models/estadisticas/resumen';
 import { CuentaModel } from '../../models/cuentas/CuentaModel';
 import { PersonajeModel } from '../../models/catalogo/PersonajeModel';
 
@@ -35,16 +36,12 @@ export class EstadisticasService {
   /** El resumen de alguien, o null si no existe o no se pueden ver (son privadas y no es quien mira). */
   async resumen(userId: string, quienMira: string | null): Promise<ResumenEstadisticasDto | null> {
     const cuenta = await this.cuentas.una(userId);
-    if (!cuenta) return null;
-    const publicas = cuenta.estadisticasPublicas;
-    if (!puedeVerEstadisticas(publicas, userId, quienMira)) return null;
-    const usuario = { username: cuenta.username, profilePicture: cuenta.profilePicture };
-
+    if (!cuenta || !puedeVerEstadisticas(cuenta.estadisticasPublicas, userId, quienMira)) return null;
+    const de = { userId, usuario: { username: cuenta.username, profilePicture: cuenta.profilePicture }, publicas: cuenta.estadisticasPublicas };
     const todas = await this.estadisticas.participaciones(userId);
-    const personajes = Object.fromEntries(
-      (await this.personajes.porIds(personajesDelResumen(todas))).map((p) => [p.id, { nombre: p.nombre, icono: p.icono, tipo: p.tipo }]),
-    );
-    return resumenDe(userId, usuario, publicas, todas, personajes);
+    const leidos = await this.personajes.porIds(personajesDelResumen(todas));
+    const personajes = Object.fromEntries(leidos.map((p) => [p.id, { nombre: p.nombre, icono: p.icono, tipo: p.tipo }]));
+    return resumenDe(de, todas, personajes);
   }
 
   /**

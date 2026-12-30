@@ -27,6 +27,14 @@ export interface EnvioMensaje {
   susurro: Susurro | null;
 }
 
+/** El texto sin espacios de más: ni vacío ni demasiado largo. */
+function textoLimpio(texto: string): string {
+  const limpio = texto.trim();
+  if (!limpio) throw new ChatError('El mensaje está vacío.');
+  if (limpio.length > LARGO_MAXIMO_MENSAJE) throw new ChatError(`El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE}).`);
+  return limpio;
+}
+
 /**
  * Los mensajes de la sala: comprueba con sus reglas (models/sala/reglasChat)
  * quién puede leer y escribir, y los guarda en MensajesSalaModel.
@@ -98,27 +106,23 @@ export class ChatService {
   enviar(yoId: string, para: string, texto: string): EnvioMensaje {
     const yo = this.sala.participantes.buscar(yoId);
     if (!yo) throw new ChatError('Ya no estás en la sala.');
-    const limpio = texto.trim();
-    if (!limpio) throw new ChatError('El mensaje está vacío.');
-    if (limpio.length > LARGO_MAXIMO_MENSAJE) throw new ChatError(`El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE}).`);
-
-    let canal: string;
-    let otro: Participante | undefined;
-    if (para === CANAL_GENERAL || para === CANAL_VISITANTES) {
-      if (!this.puedeLeer(yo, para)) throw new ChatError('No puedes escribir en ese chat.');
-      canal = para;
-    } else {
-      otro = this.sala.participantes.buscar(para);
-      if (!otro) throw new ChatError('Esa persona ya no está en la sala.');
-      if (!this.puedeEscribirA(yo, otro)) throw new ChatError(porQueNoPuedeEscribir(this.juego, yo, otro));
-      canal = canalPrivado(yo.id, otro.id);
-    }
-
-    const mensaje: MensajeChat = { id: randomUUID(), canal, autor: yo.id, autorNombre: yo.nombre, texto: limpio, hora: this.ahora() };
+    const limpio = textoLimpio(texto);
+    const otro = this.destinatario(yo, para);
+    const mensaje: MensajeChat = { id: randomUUID(), canal: otro ? canalPrivado(yo.id, otro.id) : para, autor: yo.id, autorNombre: yo.nombre, texto: limpio, hora: this.ahora() };
     this.mensajes.guardar(mensaje);
-    // En privado, los dos y, si son jugadores, los narradores
-    const lectores = this.sala.participantes.participantes().filter((p) => this.puedeLeer(p, canal)).map((p) => p.id);
+    const lectores = this.sala.participantes.participantes().filter((p) => this.puedeLeer(p, mensaje.canal)).map((p) => p.id);
     return { mensaje, lectores, susurro: otro ? susurroEntre(this.juego, yo, otro, limpio) : null };
   }
 
+  /** A quién se escribe en privado (lo leen los dos y, si son jugadores, los narradores), o undefined si es a un canal de todos. */
+  private destinatario(yo: Participante, para: string): Participante | undefined {
+    if (para === CANAL_GENERAL || para === CANAL_VISITANTES) {
+      if (!this.puedeLeer(yo, para)) throw new ChatError('No puedes escribir en ese chat.');
+      return undefined;
+    }
+    const otro = this.sala.participantes.buscar(para);
+    if (!otro) throw new ChatError('Esa persona ya no está en la sala.');
+    if (!this.puedeEscribirA(yo, otro)) throw new ChatError(porQueNoPuedeEscribir(this.juego, yo, otro));
+    return otro;
+  }
 }
