@@ -1,11 +1,26 @@
 import { BolsasRecientesModel } from '../../models/sala/BolsasRecientesModel';
-import { temporizadorReal, type BolsasRecientes, type ModelosNarrador } from '../../models/narradorVirtual/puertos';
+import { temporizadorReal, type Azar, type BolsasRecientes, type ModelosNarrador, type Narrador, type Temporizador, type Voz } from '../../models/narradorVirtual/puertos';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { DifusionSala } from './DifusionSala';
-import type { PiezasMotor } from './MotorNarradorVirtual';
 import { NarradorIA } from './NarradorIA';
 import { plazaDelNarrador } from './plazaNarrador';
 import type { DependenciasSala } from './puertos';
+
+/** Lo que usa el narrador virtual de una sala (lo monta `piezasNarradorVirtual`). */
+export interface PiezasMotor {
+  juego: SalaDeJuego;
+  /** La plaza del narrador virtual con ese participante. */
+  plazaDe: (participanteId: string) => Narrador;
+  voz: Voz;
+  temporizador: Temporizador;
+  /** Manda la sala a todos (lo que cambia el propio narrador virtual sin pasar por una acción: su etapa). */
+  difundir: () => void;
+  azar: Azar;
+  /** Para Jarvis (sin esto, no se puede añadir). */
+  modelos: ModelosNarrador | null;
+  /** Las bolsas de las últimas partidas de quien lo añade (sin esto, no se tienen en cuenta). */
+  bolsas: BolsasRecientes | null;
+}
 
 /** De dónde salen las piezas del narrador virtual de una sala. */
 export interface OrigenPiezas {
