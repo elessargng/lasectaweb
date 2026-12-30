@@ -3,6 +3,7 @@ import { SalaDeJuego } from '../src/models/SalaDeJuego';
 import { NocheService } from '../src/services/sala/NocheService';
 import { DiaService } from '../src/services/sala/DiaService';
 import { GrimorioService } from '../src/services/sala/GrimorioService';
+import { ApuntesGrimorioService } from '../src/services/sala/ApuntesGrimorioService';
 import type { RespuestaAccion } from '../src/models/narradorVirtual/puertos';
 import { habilidadesDelGuion } from '../src/models/partida/habilidades';
 import { TontoYTu } from '../src/models/narradorVirtual/estrategias/TontoYTu';
@@ -56,6 +57,7 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
   const deNoche = new NocheService({ juego: juego, alCambiar: () => {} });
   const deDia = new DiaService({ juego: juego, alCambiar: () => {} });
   const delGrimorio = new GrimorioService({ juego: juego, alCambiar: () => {} });
+  const losApuntes = new ApuntesGrimorioService({ juego: juego, alCambiar: () => {} });
   const hecha = (accion: string, datos: unknown, r: RespuestaAccion) => {
     if (r.ok) hechas.push({ accion, datos });
     void etapa?.alCambiar?.(ctx);
@@ -83,9 +85,9 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
       cambiarVida: async (jugadorId, muerto) => hecha('grimorio:vida', { jugadorId, muerto }, delGrimorio.vida(bot, jugadorId, muerto)),
       confirmarMuerte: async (jugadorId) => hecha('grimorio:confirmarMuerte', { jugadorId }, delGrimorio.confirmarMuerte(bot, jugadorId)),
       ponerRecordatorio: async (jugadorId, personajeId, indice) =>
-        hecha('grimorio:recordatorio', { jugadorId, personajeId, indice }, delGrimorio.recordatorio(bot, jugadorId, personajeId, indice)),
+        hecha('grimorio:recordatorio', { jugadorId, personajeId, indice }, losApuntes.recordatorio(bot, jugadorId, personajeId, indice)),
       quitarRecordatorio: async (jugadorId, recordatorioId) =>
-        hecha('grimorio:quitarRecordatorio', { jugadorId, recordatorioId }, delGrimorio.quitarRecordatorio(bot, jugadorId, recordatorioId)),
+        hecha('grimorio:quitarRecordatorio', { jugadorId, recordatorioId }, losApuntes.quitarRecordatorio(bot, jugadorId, recordatorioId)),
       cambiarGuion: async () => ({ ok: false, error: 'En esta prueba el guion ya está puesto.' }),
       configurar: async (cambios) => {
         const error = juego.partida.configurar(cambios);

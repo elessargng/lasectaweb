@@ -1,5 +1,6 @@
 import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
+import type { ApuntesGrimorioController } from '../sala/ApuntesGrimorioController';
 import type { AspectoSalaController } from '../sala/AspectoSalaController';
 import type { BolsaController } from '../sala/BolsaController';
 import type { ChatController } from '../sala/ChatController';
@@ -28,6 +29,7 @@ export const SALA_SOCKET_PATH = '/api/socket.io';
 /** Los controladores de la sala: el general y el de cada parte. */
 export interface ControladoresSala {
   sala: SalaController;
+  apuntes: ApuntesGrimorioController;
   aspecto: AspectoSalaController;
   bolsa: BolsaController;
   chat: ChatController;
@@ -95,6 +97,13 @@ const PETICIONES_PARTES = {
     'fase:deshacer': 'deshacer',
     'fase:limpiarGrimorio': 'limpiarGrimorio',
   },
+  apuntes: {
+    'grimorio:recordatorio': 'recordatorio',
+    'grimorio:recordatorioTexto': 'recordatorioTexto',
+    'grimorio:quitarRecordatorio': 'quitarRecordatorio',
+    'grimorio:nota': 'nota',
+    'grimorio:borrarNota': 'borrarNota',
+  },
   grimorio: {
     'grimorio:personaje': 'personaje',
     'grimorio:intercambiar': 'intercambiar',
@@ -103,11 +112,6 @@ const PETICIONES_PARTES = {
     'grimorio:confirmarMuerte': 'confirmarMuerte',
     'grimorio:voto': 'voto',
     'grimorio:barquero': 'barquero',
-    'grimorio:recordatorio': 'recordatorio',
-    'grimorio:recordatorioTexto': 'recordatorioTexto',
-    'grimorio:quitarRecordatorio': 'quitarRecordatorio',
-    'grimorio:nota': 'nota',
-    'grimorio:borrarNota': 'borrarNota',
     'grimorio:enviar': 'enviar',
   },
   narradorVirtual: {

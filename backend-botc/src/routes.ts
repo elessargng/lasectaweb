@@ -15,6 +15,7 @@ import { ChatController } from './controllers/sala/ChatController';
 import { ConversacionesController } from './controllers/sala/ConversacionesController';
 import { VideollamadaController } from './controllers/sala/VideollamadaController';
 import { AspectoSalaController } from './controllers/sala/AspectoSalaController';
+import { ApuntesGrimorioController } from './controllers/sala/ApuntesGrimorioController';
 import { SalaController } from './controllers/sala/SalaController';
 import { BolsaController } from './controllers/sala/BolsaController';
 import { FarolController } from './controllers/sala/FarolController';
@@ -83,9 +84,14 @@ const controladoresDeLaPartida = (sala: SalaCompartida) => ({
   faroles: new FarolController(sala),
   dia: new DiaController(sala),
   fase: new FaseController(sala),
-  grimorio: new GrimorioController(sala),
   noche: new NocheController(sala),
   preparacion: new PreparacionController(sala),
+});
+
+/** Los controladores de lo que lleva el narrador aparte de la partida: su grimorio (fichas y apuntes) y el aspecto de la sala. */
+const controladoresDelNarrador = (sala: SalaCompartida) => ({
+  grimorio: new GrimorioController(sala),
+  apuntes: new ApuntesGrimorioController(sala),
   aspecto: new AspectoSalaController(sala),
 });
 
@@ -109,7 +115,7 @@ const controladoresDeHablar = (sala: SalaCompartida) => ({
 
 /** Los controladores de una sala (los eventos bolsa:*, dia:*… van cada uno al suyo). */
 export function controladoresDeSala(sala: SalaCompartida): ControladoresSala {
-  return { ...controladoresDeLaPartida(sala), ...controladoresDeLaPlaza(sala), ...controladoresDeHablar(sala) };
+  return { ...controladoresDeLaPartida(sala), ...controladoresDelNarrador(sala), ...controladoresDeLaPlaza(sala), ...controladoresDeHablar(sala) };
 }
 
 /**

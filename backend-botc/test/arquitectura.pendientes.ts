@@ -6,8 +6,6 @@
 export const PENDIENTES = {
   /** Clases de más de 100 líneas (archivo:Clase): partirlas por responsabilidad única. */
   clasesLargas: [
-    'controllers/sala/GrimorioController.ts:GrimorioController',
-    'controllers/skins/SkinController.ts:SkinController',
     'models/narradorVirtual/etapas/Dia.ts:Nominaciones',
     'models/narradorVirtual/etapas/Noche.ts:Noche',
     'models/partida/Bolsa.ts:Bolsa',
@@ -24,7 +22,6 @@ export const PENDIENTES = {
     'models/sala/Participantes.ts:Participantes',
     'models/sala/Sala.ts:Sala',
     'services/sala/VistaPartida.ts:VistaPartida',
-    'services/skins/SkinService.ts:SkinService',
   ],
   /** Archivos con más de 100 líneas de código fuera de las clases: agruparlo mejor. */
   codigoSuelto: [
@@ -58,7 +55,6 @@ export const PENDIENTES = {
     'controllers/sala/SalaConfiguracionController.ts': ['SalaConfiguracionController.borrarPerfil'],
     'controllers/sala/SalaController.ts': ['SalaController.identificar'],
     'controllers/sala/SenalamientoController.ts': ['SenalamientoController.empezar'],
-    'controllers/skins/SkinController.ts': ['SkinController.cambiar'],
     'database/sqlite/migraciones.ts': ['(anónima)', '(anónima)', '(anónima)', 'migracionesBotc', 'migrar'],
     'index.ts': ['(anónima)'],
     'models/catalogo/guiones.ts': ['deCatalogo', 'propio', 'resolverGuion'],
@@ -134,7 +130,6 @@ export const PENDIENTES = {
     'services/sala/VideoDeLaSala.ts': ['VideoDeLaSala.pase', 'VideoDeLaSala.sincronizar'],
     'services/sala/VistaPartida.ts': ['VistaPartida.(anónima)', 'VistaPartida.comoLaVeSuJugador', 'VistaPartida.constructor', 'VistaPartida.para', 'VistaPartida.sinGrimorio', 'narradorVirtualDto', 'nominacionDto', 'nominacionSecreta', 'participanteDto', 'senalamientoDto'],
     'services/sala/dependenciasSala.ts': ['dependenciasDeLaSala'],
-    'services/skins/SkinService.ts': ['SkinService.cambiar', 'SkinService.clonar', 'SkinService.guardarArchivosDe', 'SkinService.paraElGestor'],
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
   serviciosQueUsanServicios: [] as string[],
