@@ -29,14 +29,9 @@ export interface Percepcion {
 export function percepcionReal(ctx: ContextoReglas, jugador: Jugador): Percepcion {
   const id = ctx.identidad(jugador);
   const tipo = id ? ctx.personaje(id)?.tipo : undefined;
-  return {
-    esBueno: () => [ctx.alineamiento(jugador) !== 'malvado'],
-    esDemonio: () => [tipo === 'demon'],
-    esEsbirro: () => [tipo === 'minion'],
-    esForastero: () => [tipo === 'outsider'],
-    esAldeano: () => [tipo === 'townsfolk'],
-    personaje: () => [id],
-  };
+  const es = (t: string) => (): Posibles<boolean> => [tipo === t];
+  const tipos = { esDemonio: es('demon'), esEsbirro: es('minion'), esForastero: es('outsider'), esAldeano: es('townsfolk') };
+  return { esBueno: () => [ctx.alineamiento(jugador) !== 'malvado'], ...tipos, personaje: () => [id] };
 }
 
 /** Lo de verdad y, además, `otras` (sin repetir): de eso elige el narrador. */

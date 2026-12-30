@@ -16,10 +16,7 @@ class Adivina extends EligeYSabe {
   protected saber(ctx: ContextoNoche, _asiento: Jugador, elegidos: Jugador[]) {
     const posibles = (a: Jugador) => registros(ctx.percepcion(a).esDemonio(), 'demonio', 'noDemonio');
     const opciones = segunRegistros(ctx, elegidos, posibles, (registro) => {
-      const demonio = (a: Jugador) => {
-        const r = registro(a);
-        return r ? r === 'demonio' : ctx.percepcion(a).esDemonio()[0];
-      };
+      const demonio = (a: Jugador) => (registro(a) ? registro(a) === 'demonio' : ctx.percepcion(a).esDemonio()[0]);
       const si = elegidos.some((a) => demonio(a) || tieneRecordatorio(a, this.personaje, /^red herring$/i));
       return ficha(si ? 'si' : 'no');
     });

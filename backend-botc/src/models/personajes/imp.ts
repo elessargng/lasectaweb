@@ -6,7 +6,6 @@ import {
   revisar,
   sinEfectos,
   type ContextoNoche,
-  type Efectos,
   type Resultado,
 } from '../partida/habilidades/HabilidadNocturna';
 import type { Jugador } from '../partida/Jugador';
@@ -24,22 +23,14 @@ export class Imp extends EligeYMarca {
   }
 
   protected marcar(ctx: ContextoNoche, jugador: Jugador, elegido: Jugador, avisos: AvisoHabilidad[]): Resultado {
-    if (elegido.id === jugador.id) {
-      return listo(OK, { ...sinEfectos(), recordatorios: [{ asiento: elegido.id, texto: this.recordatorio }], muere: elegido.id, nuevoImp: true }, avisos);
-    }
+    const suMuerte = { asiento: elegido.id, texto: this.recordatorio };
+    if (elegido.id === jugador.id) return listo(OK, { ...sinEfectos(), recordatorios: [suMuerte], muere: elegido.id, nuevoImp: true }, avisos);
     if (elegido.muerto) return listo(OK, sinEfectos(), avisos);
     const desenlaces = ctx.objetivo(elegido).recibe({ origen: 'demonio', personaje: this.personaje, efecto: 'matar' });
-    if (desenlaces.length > 1) {
-      const lista = desenlaces.map(desenlaceDespertar);
-      return revisar([{ envio: OK, registros: [] }], [...avisos, { tipo: 'desenlaces', jugador: elegido.id, desenlaces: lista }]);
-    }
+    if (desenlaces.length > 1) return revisar([{ envio: OK, registros: [] }], [...avisos, { tipo: 'desenlaces', jugador: elegido.id, desenlaces: desenlaces.map(desenlaceDespertar) }]);
     const [{ a, gasta }] = desenlaces;
-    const efectos: Efectos = {
-      ...sinEfectos(),
-      recordatorios: [...(a ? [{ asiento: a.id, texto: this.recordatorio }] : []), ...(gasta ? [gasta] : [])],
-      muere: a?.id ?? null,
-    };
-    return listo(OK, efectos, a ? avisos : [...avisos, { tipo: 'protegido', jugador: elegido.id }]);
+    const recordatorios = [...(a ? [{ asiento: a.id, texto: this.recordatorio }] : []), ...(gasta ? [gasta] : [])];
+    return listo(OK, { ...sinEfectos(), recordatorios, muere: a?.id ?? null }, a ? avisos : [...avisos, { tipo: 'protegido', jugador: elegido.id }]);
   }
 }
 const deNoche = new Imp();

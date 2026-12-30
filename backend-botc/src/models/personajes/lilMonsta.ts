@@ -14,17 +14,13 @@ export const DEMONIO_LILMONSTA = 'lilmonsta';
  * es un demonio y hay un esbirro más de los que tocan (el que hace de demonio).
  * Devuelve los asientos de los esbirros vivos, o null si no.
  */
-export function esbirrosLilmonsta(
-  ctx: ContextoReglas,
-  partida: { noche: boolean; enElGuion: boolean; esbirrosQueTocan: number | null },
-): string[] | null {
+export function esbirrosLilmonsta(ctx: ContextoReglas, partida: { noche: boolean; enElGuion: boolean; esbirrosQueTocan: number | null }): string[] | null {
   if (!partida.noche || !partida.enElGuion) return null;
   const tipo = (a: Jugador) => (a.personaje ? ctx.personaje(a.personaje)?.tipo : undefined);
   const plaza = ctx.plaza();
-  if (plaza.some((a) => tipo(a) === 'demon')) return null;
   const esbirros = plaza.filter((a) => tipo(a) === 'minion');
   const tocan = partida.esbirrosQueTocan;
-  if (esbirros.length === 0 || (tocan !== null && esbirros.length <= tocan)) return null;
+  if (plaza.some((a) => tipo(a) === 'demon') || esbirros.length === 0 || (tocan !== null && esbirros.length <= tocan)) return null;
   const vivos = esbirros.filter((a) => !a.muerto).map((a) => a.id);
   return vivos.length ? vivos : null;
 }
