@@ -749,7 +749,7 @@ describe('la bolsa que elige el narrador', () => {
     const m = plazaVirtual(['empath', 'imp', 'chef', 'washerwoman', 'monk', 'soldier', 'mayor']);
     const { partida } = m.juego;
     const { decidir, preguntas } = laPrimera();
-    const bolsa = (await elegirBolsa(partida.guion.actual()!.personajes, partida.bolsa.distribucion(), partida.bolsa, decidir, { azar: conSemilla(1) }))!;
+    const bolsa = (await elegirBolsa(partida.guion.actual()!.personajes, partida.bolsa.reparto.distribucion(), partida.bolsa.reglas, decidir, { azar: conSemilla(1) }))!;
     const tipos = bolsa.personajes.map((p) => partida.guion.personaje(p)?.tipo);
     expect(tipos.filter((t) => t === 'demon')).toHaveLength(1);
     expect(tipos.filter((t) => t === 'minion')).toHaveLength(1);
@@ -764,7 +764,7 @@ describe('la bolsa que elige el narrador', () => {
     const { partida } = m.juego;
     const personajes = partida.guion.actual()!.personajes;
     const { decidir, preguntas } = laPrimera();
-    await elegirBolsa(personajes, partida.bolsa.distribucion(), partida.bolsa, decidir, { azar: conSemilla(1) });
+    await elegirBolsa(personajes, partida.bolsa.reparto.distribucion(), partida.bolsa.reglas, decidir, { azar: conSemilla(1) });
     const [primera, segunda] = preguntas;
     expect(primera.datos).toMatchObject({ decisionesAnteriores: [] });
     expect((primera.datos!.guion as unknown[]).length).toBe(personajes.length);

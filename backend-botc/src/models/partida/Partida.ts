@@ -597,7 +597,7 @@ export class Partida {
     const nominado = plaza.find((a) => a.id === hasta);
     if (!nominador || !nominado) return { error: 'Ese asiento ya no existe.' };
     // Pedir la expulsión de un viajero no es nominar
-    const efectos = nominador && nominado && !this.bolsa.llevaViajero(nominado) ? this.reglas.ejecuciones.alNominar(nominador, nominado, registro) : null;
+    const efectos = nominador && nominado && !this.bolsa.reparto.llevaViajero(nominado) ? this.reglas.ejecuciones.alNominar(nominador, nominado, registro) : null;
     if (efectos && 'pregunta' in efectos) return efectos;
     this.nominaciones.nominar(desde, hasta);
     if (!efectos) return null;
@@ -706,7 +706,7 @@ export class Partida {
     return esbirrosLilmonsta(this.contextoReglas, {
       noche: this.fases.actual().momento === 'noche',
       enElGuion: !!this.guion.actual()?.personajes.some((p) => p.id === DEMONIO_LILMONSTA),
-      esbirrosQueTocan: this.bolsa.distribucion().esbirros,
+      esbirrosQueTocan: this.bolsa.reparto.distribucion().esbirros,
     });
   }
 
@@ -863,7 +863,7 @@ export class Partida {
     if (a) this.grimorio.vidas.cambiarVida(a.id, true, 'ejecucion');
     // Los vivos que quedan: los asientos (también los libres, que cuentan como jugadores)
     // sin muerte, sin contar a los viajeros
-    const vivos = this.plaza().filter((a) => !a.muerto && !a.muertePendiente && !this.bolsa.llevaViajero(a));
+    const vivos = this.plaza().filter((a) => !a.muerto && !a.muertePendiente && !this.bolsa.reparto.llevaViajero(a));
     const final = this.finPropuesto(vivos, jugador);
     // Con narrador virtual, anochece él cuando acaba de decirlo (o revela, si se acaba la partida)
     const anochece = !final && !this.entorno.hayNarradorVirtual() && this.reglas.ejecuciones.anocheceTrasEjecutar();
@@ -908,11 +908,11 @@ export class Partida {
    * Devuelve el error, si lo hay.
    */
   repartirPersonajes(): string | null {
-    const hacen = this.bolsa.fichasParaRepartir();
+    const hacen = this.bolsa.reparto.fichasParaRepartir();
     const hay = this.bolsa.fichas().length;
     if (hacen === 0) return 'No hay asientos a los que repartir.';
     if (hay !== hacen) return `En la bolsa tiene que haber ${hacen} personajes y hay ${hay}.`;
-    this.bolsa.repartir();
+    this.bolsa.reparto.repartir();
     if (this.npcs.activo(NPC_GARDENER)) this.entregas.retenerFichas(true);
     else this.entregas.entregarFichas();
     return null;

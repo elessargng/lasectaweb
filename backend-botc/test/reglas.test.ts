@@ -255,7 +255,7 @@ describe('reglas de los personajes', () => {
         bolsa.forEach((id) => partida.bolsa.meterOSacar(id));
         partida.grimorio.recordatorios.ponerRecordatorio(asiento(1).id, { personaje: 'revolutionary', indice: 0, texto: 'Used' });
         partida.grimorio.recordatorios.ponerRecordatorio(asiento(4).id, { personaje: 'revolutionary', indice: 0, texto: 'Used' });
-        partida.bolsa.repartir();
+        partida.bolsa.reparto.repartir();
         expect(buenos.has(asiento(1).personaje!)).toBe(buenos.has(asiento(4).personaje!));
         expect(asiento(1).personaje).not.toBe(asiento(4).personaje);
       }

@@ -22,40 +22,40 @@ const cuenta = (aldeanos: number, forasteros: number, esbirros: number) => ({
 
 describe('las reglas de la bolsa', () => {
   it('el Barón: +2 forasteros, y +1 en una partida teensy', () => {
-    expect(bolsa.ajustar(distribucion(8), ['baron'])).toMatchObject({ aldeanos: 3, forasteros: 3, esbirros: 1 });
-    expect(bolsa.ajustar(distribucion(6), ['baron'])).toMatchObject({ aldeanos: 2, forasteros: 2, esbirros: 1 });
-    expect(bolsa.ajustar(distribucion(5), ['baron'])).toMatchObject({ aldeanos: 2, forasteros: 1 });
+    expect(bolsa.reglas.ajustar(distribucion(8), ['baron'])).toMatchObject({ aldeanos: 3, forasteros: 3, esbirros: 1 });
+    expect(bolsa.reglas.ajustar(distribucion(6), ['baron'])).toMatchObject({ aldeanos: 2, forasteros: 2, esbirros: 1 });
+    expect(bolsa.reglas.ajustar(distribucion(5), ['baron'])).toMatchObject({ aldeanos: 2, forasteros: 1 });
   });
 
   it('un poder nuevo solo con datos: sus forasteros posibles, sin programar nada', () => {
     const poderes: Record<string, PoderBolsa> = { inventado: { forasteros: [-3, -1, 0, 3] } };
     const conInventado = bolsaDePrueba((id) => poderes[id]);
     // 9 jugadores: 5 aldeanos y 2 forasteros; posibles: 1, 2 y 5 (−3 se queda por debajo de 0)
-    expect(conInventado.problemas(cuenta(2, 5, 1), distribucion(9), ['inventado'])).toEqual([]);
-    expect(conInventado.problemas(cuenta(6, 1, 1), distribucion(9), ['inventado'])).toEqual([]);
-    expect(conInventado.problemas(cuenta(4, 3, 1), distribucion(9), ['inventado'])).toEqual([
+    expect(conInventado.reglas.problemas(cuenta(2, 5, 1), distribucion(9), ['inventado'])).toEqual([]);
+    expect(conInventado.reglas.problemas(cuenta(6, 1, 1), distribucion(9), ['inventado'])).toEqual([]);
+    expect(conInventado.reglas.problemas(cuenta(4, 3, 1), distribucion(9), ['inventado'])).toEqual([
       'Forasteros: 3; deberían ser 1, 2 o 5',
     ]);
     // Varias opciones: no se aplica sola
-    expect(conInventado.ajustar(distribucion(9), ['inventado'])).toMatchObject({ aldeanos: 5, forasteros: 2 });
+    expect(conInventado.reglas.ajustar(distribucion(9), ['inventado'])).toMatchObject({ aldeanos: 5, forasteros: 2 });
   });
 
   it('el Xaan: cualquier número de forasteros, con los aldeanos compensando', () => {
-    expect(bolsa.problemas(cuenta(0, 7, 1), distribucion(9), ['xaan'])).toEqual([]);
-    expect(bolsa.problemas(cuenta(0, 6, 1), distribucion(9), ['xaan'])).toEqual([
+    expect(bolsa.reglas.problemas(cuenta(0, 7, 1), distribucion(9), ['xaan'])).toEqual([]);
+    expect(bolsa.reglas.problemas(cuenta(0, 6, 1), distribucion(9), ['xaan'])).toEqual([
       'Aldeanos y forasteros: 6; deberían ser 7 entre los dos',
     ]);
   });
 
   it('el Kazali y el Lord of Typhon: sin esbirros en la bolsa, sus huecos para el bien', () => {
     for (const demonio of ['kazali', 'lordoftyphon']) {
-      expect(bolsa.ajustar(distribucion(10), [demonio])).toMatchObject({ aldeanos: 9, forasteros: 0, esbirros: 0 });
-      expect(bolsa.problemas(cuenta(5, 4, 0), distribucion(10), [demonio])).toEqual([]);
-      expect(bolsa.problemas(cuenta(7, 1, 1), distribucion(10), [demonio])).toEqual([
+      expect(bolsa.reglas.ajustar(distribucion(10), [demonio])).toMatchObject({ aldeanos: 9, forasteros: 0, esbirros: 0 });
+      expect(bolsa.reglas.problemas(cuenta(5, 4, 0), distribucion(10), [demonio])).toEqual([]);
+      expect(bolsa.reglas.problemas(cuenta(7, 1, 1), distribucion(10), [demonio])).toEqual([
         'Esbirros: 1; deberían ser 0',
         'Aldeanos y forasteros: 8; deberían ser 9 entre los dos',
       ]);
-      expect(bolsa.descuadres(cuenta(5, 4, 0), distribucion(10), [demonio])).toEqual({ forasteros: false, esbirros: false });
+      expect(bolsa.reglas.descuadres(cuenta(5, 4, 0), distribucion(10), [demonio])).toEqual({ forasteros: false, esbirros: false });
     }
   });
 
@@ -67,7 +67,7 @@ describe('las reglas de la bolsa', () => {
       personaje('e1', 'minion'),
       personaje('e2', 'minion'),
     ];
-    const sorteo = bolsa.sortear(guion, distribucion(10), [], conSemilla(1))!;
+    const sorteo = bolsa.sorteo.sortear(guion, distribucion(10), [], conSemilla(1))!;
     expect(sorteo.personajes).toHaveLength(10);
     expect(sorteo.personajes).toContain('kazali');
     expect(sorteo.personajes.filter((id) => id.startsWith('e'))).toEqual([]);
@@ -83,7 +83,7 @@ describe('las reglas de la bolsa', () => {
       ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'].map((id) => personaje(id, 'townsfolk')),
     ];
     // 9 jugadores: 5 aldeanos, 2 forasteros, 1 esbirro (la Marioneta) y el demonio
-    const sorteo = bolsa.sortear(guion, distribucion(9), [], conSemilla(3))!;
+    const sorteo = bolsa.sorteo.sortear(guion, distribucion(9), [], conSemilla(3))!;
     expect(sorteo.fuera.map(({ personaje: p, falta }) => [p.id, falta]).sort()).toEqual([
       ['drunk', 'outsider'],
       ['marionette', 'minion'],

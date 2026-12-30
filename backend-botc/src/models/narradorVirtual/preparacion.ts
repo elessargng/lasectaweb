@@ -65,7 +65,7 @@ export async function prepararPartida(
     const configurado = await plaza.configurar({ grimorioJugadores: true });
     if (!configurado.ok) throw new Error(configurado.error);
     const personajes = partida.guion.actual()?.personajes ?? [];
-    const bolsa = await elegirBolsa(personajes, partida.bolsa.distribucion(), partida.bolsa, decidir, { azar, recientes });
+    const bolsa = await elegirBolsa(personajes, partida.bolsa.reparto.distribucion(), partida.bolsa.reglas, decidir, { azar, recientes });
     if (!bolsa) return { error: 'No hay reparto para tantos jugadores.' };
     const llena = await plaza.llenarBolsa(bolsa.personajes);
     if (!llena.ok) throw new Error(llena.error);
@@ -99,7 +99,7 @@ export async function elegirBolsa(
   personajes: readonly PersonajeDeGuion[],
   distribucion: Distribucion,
   /** Las reglas de la bolsa de la partida: lo que toca con los ya elegidos y quién no va. */
-  reglas: Pick<Bolsa, 'ajustar' | 'noVa'>,
+  reglas: Pick<Bolsa['reglas'], 'ajustar' | 'noVa'>,
   decidir: <T>(decision: Decision<T>) => Promise<T>,
   { azar, recientes = [] }: { azar: Azar; recientes?: readonly (readonly string[])[] },
 ): Promise<BolsaElegida | null> {

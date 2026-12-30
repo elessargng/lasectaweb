@@ -8,7 +8,6 @@ export const PENDIENTES = {
   clasesLargas: [
     'models/narradorVirtual/etapas/Dia.ts:Nominaciones',
     'models/narradorVirtual/etapas/Noche.ts:Noche',
-    'models/partida/Bolsa.ts:Bolsa',
     'models/partida/DespertarGuiado.ts:DespertarGuiado',
     'models/partida/Partida.ts:Partida',
     'services/sala/VistaPartida.ts:VistaPartida',
@@ -74,7 +73,6 @@ export const PENDIENTES = {
     'models/narradorVirtual/noche/revisiones.ts': ['droison', 'elegirOpcion'],
     'models/narradorVirtual/plazaDeJuego.ts': ['sinEntender'],
     'models/narradorVirtual/preparacion.ts': ['elegir', 'elegirBolsa', 'prepararPartida'],
-    'models/partida/Bolsa.ts': ['Bolsa.ajustar', 'Bolsa.conPoderes', 'Bolsa.distribucion', 'Bolsa.estado', 'Bolsa.llenar', 'Bolsa.ponerEnBolsa', 'Bolsa.probables', 'Bolsa.problemas', 'Bolsa.sortear', 'forasterosPosibles'],
     'models/partida/Configuracion.ts': ['cambiosNoValen'],
     'models/partida/DespertarGuiado.ts': ['DespertarGuiado.alElegir', 'DespertarGuiado.aplicar', 'DespertarGuiado.despertar', 'DespertarGuiado.elegirNuevoImp', 'DespertarGuiado.entregar', 'DespertarGuiado.habilidadesNoche', 'DespertarGuiado.resolver'],
     'models/partida/Jugador.ts': ['Jugador.morir'],

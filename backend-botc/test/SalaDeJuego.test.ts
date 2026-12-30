@@ -274,7 +274,7 @@ describe('SalaDeJuego', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { partida } = juego;
       partida.cambiarGuion(guionDePrueba());
-      expect(partida.bolsa.distribucion()).toEqual({ jugadores: 7, jugadoresVivos: 7, viajeros: 0, viajerosVivos: 0, aldeanos: 5, forasteros: 0, esbirros: 1, demonios: 1 });
+      expect(partida.bolsa.reparto.distribucion()).toEqual({ jugadores: 7, jugadoresVivos: 7, viajeros: 0, viajerosVivos: 0, aldeanos: 5, forasteros: 0, esbirros: 1, demonios: 1 });
     });
 
     it('un viajero puesto a mano no cuenta para el reparto ni para la bolsa', () => {
@@ -282,8 +282,8 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       partida.cambiarGuion(guionDePrueba());
       partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[0].id, 'voudon');
-      expect(partida.bolsa.distribucion()).toMatchObject({ jugadores: 6, viajeros: 1, aldeanos: 3, forasteros: 1 });
-      expect(partida.bolsa.fichasParaRepartir()).toBe(6);
+      expect(partida.bolsa.reparto.distribucion()).toMatchObject({ jugadores: 6, viajeros: 1, aldeanos: 3, forasteros: 1 });
+      expect(partida.bolsa.reparto.fichasParaRepartir()).toBe(6);
     });
 
     it('repartir la bolsa da un personaje de la bolsa a cada asiento y la bolsa se queda igual', () => {
@@ -291,7 +291,7 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       partida.cambiarGuion(guionDePrueba());
       BOLSA_DE_SIETE.forEach((id) => partida.bolsa.meterOSacar(id));
-      partida.bolsa.repartir();
+      partida.bolsa.reparto.repartir();
       const repartidos = partida.plaza().map((a) => a.personaje);
       expect([...repartidos].sort()).toEqual([...BOLSA_DE_SIETE].sort());
       expect(partida.plaza().every((a) => a.alineamiento === null)).toBe(true);
@@ -452,7 +452,7 @@ describe('SalaDeJuego', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
       BOLSA_DE_SIETE.forEach((id) => partida.bolsa.meterOSacar(id));
-      partida.bolsa.repartir();
+      partida.bolsa.reparto.repartir();
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' });
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);

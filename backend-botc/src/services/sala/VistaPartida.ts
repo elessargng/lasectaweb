@@ -234,7 +234,7 @@ export class VistaPartida {
     this.comun = {
       configuracion: configuracionDto(partida.configuracion.actual()),
       fase: partida.fases.actual(),
-      distribucion: partida.bolsa.distribucion(),
+      distribucion: partida.bolsa.reparto.distribucion(),
       bolsa: partida.bolsa.fichas(),
       faroles: partida.faroles.faroles(),
       npcs: partida.npcs.npcs(),
@@ -289,8 +289,8 @@ export class VistaPartida {
       // Los faroles del narrador: también los ven los visitantes (no juegan)
       faroles: yo.rol === 'jugador' ? farolesVacios() : comun.faroles,
       npcs: comun.npcs,
-      reparto: narra ? partida.bolsa.estado(comun.fase.momento === 'preparacion') : null,
-      probables: veGrimorio ? partida.bolsa.probables() : [],
+      reparto: narra ? partida.bolsa.cuenta.estado(comun.fase.momento === 'preparacion') : null,
+      probables: veGrimorio ? partida.bolsa.cuenta.probables() : [],
       silencio: partida.npcs.silencio(),
       voudon: partida.voudonVivo(),
       institutriz: partida.institutrizViva(),

@@ -64,7 +64,7 @@ export class BolsaService {
   /** Da por bueno el reparto aunque no cuadre (su firma), o deja de darlo (null). */
   aceptarReparto(yoId: string, firma: string | null): ResultadoUso {
     return this.hacer(yoId, 'bolsa:aceptarReparto', (bolsa) => {
-      bolsa.aceptarSetup(firma);
+      bolsa.cuenta.aceptarSetup(firma);
       return null;
     });
   }
