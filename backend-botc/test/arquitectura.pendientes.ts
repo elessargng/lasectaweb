@@ -9,7 +9,6 @@ export const PENDIENTES = {
     'models/narradorVirtual/etapas/Dia.ts:Nominaciones',
     'models/narradorVirtual/etapas/Noche.ts:Noche',
     'models/partida/Partida.ts:Partida',
-    'services/sala/VistaPartida.ts:VistaPartida',
   ],
   /** Archivos con más de 100 líneas de código fuera de las clases: agruparlo mejor. */
   codigoSuelto: [
@@ -23,7 +22,6 @@ export const PENDIENTES = {
     'models/partida/proyecciones/resumenPartida.ts',
     'models/skins/skins.ts',
     'models/skins/ventanas.ts',
-    'services/sala/VistaPartida.ts',
   ],
   /** Funciones de más de 4 parámetros (archivo:nombre). */
   muchosParametros: [
@@ -106,7 +104,6 @@ export const PENDIENTES = {
     'services/sala/SalaConfiguracionService.ts': ['SalaConfiguracionService.guardarPerfil'],
     'services/sala/SalaService.ts': ['SalaService.llegada'],
     'services/sala/VideoDeLaSala.ts': ['VideoDeLaSala.pase', 'VideoDeLaSala.sincronizar'],
-    'services/sala/VistaPartida.ts': ['VistaPartida.(anónima)', 'VistaPartida.comoLaVeSuJugador', 'VistaPartida.constructor', 'VistaPartida.para', 'VistaPartida.sinGrimorio', 'narradorVirtualDto', 'nominacionDto', 'nominacionSecreta', 'participanteDto', 'senalamientoDto'],
     'services/sala/dependenciasSala.ts': ['dependenciasDeLaSala'],
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
