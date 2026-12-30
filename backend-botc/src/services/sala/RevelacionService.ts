@@ -7,7 +7,7 @@ import { type UsoRevelacion, PERMISOS } from '../../models/sala/usos/revelacion'
 /**
  * Los casos de uso del final de la partida: el narrador revela el grimorio (quién
  * gana y lo que ha pasado) y va dando la vuelta a las fichas. Las reglas están en
- * la partida (Partida.revelarGrimorio) y en models/partida/Revelacion. Si cambia,
+ * la partida (FinalDeLaPartida.revelar) y en models/partida/Revelacion. Si cambia,
  * avisa para que la sala se mande a todos.
  */
 export class RevelacionService {
@@ -32,7 +32,7 @@ export class RevelacionService {
    * las de esbirro, qué asiento fue.
    */
   empezar(yoId: string, ganador: Alineamiento, causas: readonly string[], esbirros: Readonly<Record<string, string>>): ResultadoUso {
-    return this.usos.hacer(yoId, 'revelacion:empezar', () => this.juego.partida.revelarGrimorio(ganador, causas, esbirros));
+    return this.usos.hacer(yoId, 'revelacion:empezar', () => this.juego.partida.final.revelar(ganador, causas, esbirros));
   }
 
   /** Revela la ficha de un asiento, para todos. */

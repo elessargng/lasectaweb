@@ -19,7 +19,7 @@ function plaza(...personajes: string[]) {
   const { sala, partida } = juego;
   const guion = guionNoGreaterJoy();
   // La Reclusa y el Espía, para ver cómo registran; la Costurera, sin despertar guiado (se despierta a mano)
-  partida.cambiarGuion({
+  partida.preparativos.cambiarGuion({
     ...guion,
     personajes: [...guion.personajes, personaje('recluse', 'outsider'), personaje('spy', 'minion'), personaje('seamstress', 'townsfolk')],
   });
@@ -29,7 +29,7 @@ function plaza(...personajes: string[]) {
     sala.sentar(id, partida.plaza()[i].id);
     partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[i].id, p);
   });
-  partida.irANoche();
+  partida.ciclo.irANoche();
   const asiento = (i: number) => partida.plaza()[i];
   const fila = (personaje: string): HabilidadNocheDto | undefined => partida.guiado.habilidadesNoche().find((h) => h.personaje === personaje);
   const ultimo = (i: number) => partida.despertares.despertares().find((d) => d.jugador === asiento(i).id)?.mensajes.slice(-1)[0];
@@ -102,7 +102,7 @@ describe('No Greater Joy', () => {
     // Al Imp se le enseñan sus esbirros a mano: tampoco cuenta
     const imp = m.asiento(2).id;
     expect(partida.despertares.despertar(imp)).toBeNull();
-    expect(partida.enviarAlDespertar({ narrador: [imp], virtual: false }, { tarjeta: 'esbirros', jugadores: [m.asiento(4).id] })).toBeNull();
+    expect(partida.mensajes.enviar({ narrador: [imp], virtual: false }, { tarjeta: 'esbirros', jugadores: [m.asiento(4).id] })).toBeNull();
     expect(partida.guiado.despertar('chambermaid')).toBeNull();
     m.elegir(0, 2, 4);
     expect(m.fila('chambermaid')!.opciones.map((o) => o.envio.ficha)).toEqual(['uno']);
@@ -112,8 +112,8 @@ describe('No Greater Joy', () => {
     const m = plaza('sage', 'imp', 'empath', 'baron', 'clockmaker');
     const { partida } = m.juego;
     expect(m.fila('sage')).toMatchObject({ estado: 'falta', avisos: [{ tipo: 'noMuere' }] });
-    partida.amanecer();
-    partida.irANoche();
+    partida.ciclo.amanecer();
+    partida.ciclo.irANoche();
     expect(partida.guiado.despertar('imp')).toBeNull();
     m.elegir(1, 0);
     const f = m.fila('sage')!;
@@ -130,8 +130,8 @@ describe('No Greater Joy', () => {
   it('el Sabio también puede ver a la Reclusa como demonio', () => {
     const m = plaza('sage', 'imp', 'recluse', 'baron', 'empath');
     const { partida } = m.juego;
-    partida.amanecer();
-    partida.irANoche();
+    partida.ciclo.amanecer();
+    partida.ciclo.irANoche();
     expect(partida.guiado.despertar('imp')).toBeNull();
     m.elegir(1, 0);
     const f = m.fila('sage')!;

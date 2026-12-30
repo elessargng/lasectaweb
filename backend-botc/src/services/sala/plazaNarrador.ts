@@ -34,7 +34,7 @@ const sinMas = (hacer: () => unknown) => () => {
 
 const dePlazaYReloj = ({ sala, partida }: SalaDeJuego, hacer: Hacer) => ({
   asientos: (cambio) => hacer('sala:asientos', () => sala.cambiarAsientos(cambio)),
-  accesoGrimorio: (otroId, conceder) => hacer('sala:accesoGrimorio', () => partida.responderAcceso(otroId, conceder)),
+  accesoGrimorio: (otroId, conceder) => hacer('sala:accesoGrimorio', () => partida.acceso.responder(otroId, conceder)),
   llenarBolsa: (personajes) => hacer('bolsa:llenar', () => partida.bolsa.llenar(personajes)),
   sonarGong: () => hacer('reloj:sonarGong', () => partida.reloj.sonarGong()),
   ponerReloj: (segundos, mensaje) => hacer('reloj:poner', () => partida.reloj.ponerReloj(segundos, mensaje)),
@@ -43,38 +43,38 @@ const dePlazaYReloj = ({ sala, partida }: SalaDeJuego, hacer: Hacer) => ({
 }) satisfies Partial<Narrador>;
 
 const deFasesYFinal = ({ partida }: SalaDeJuego, hacer: Hacer) => ({
-  irANoche: () => hacer('fase:noche', sinMas(() => partida.irANoche())),
-  amanecer: () => hacer('fase:amanecer', sinMas(() => partida.amanecer())),
-  limpiarGrimorio: () => hacer('fase:limpiarGrimorio', sinMas(() => partida.limpiarGrimorio())),
-  revelarGrimorio: (ganador, causas) => hacer('revelacion:empezar', () => partida.revelarGrimorio(ganador, causas, {})),
+  irANoche: () => hacer('fase:noche', sinMas(() => partida.ciclo.irANoche())),
+  amanecer: () => hacer('fase:amanecer', sinMas(() => partida.ciclo.amanecer())),
+  limpiarGrimorio: () => hacer('fase:limpiarGrimorio', sinMas(() => partida.reinicio.limpiarGrimorio())),
+  revelarGrimorio: (ganador, causas) => hacer('revelacion:empezar', () => partida.final.revelar(ganador, causas, {})),
   revelarFicha: (jugadorId) => hacer('revelacion:revelarFicha', () => partida.revelacion.revelarFicha(jugadorId)),
-  empezarSenalamiento: (peticion) => hacer('senalamiento:empezar', () => partida.empezarSenalamiento(peticion)),
+  empezarSenalamiento: (peticion) => hacer('senalamiento:empezar', () => partida.senales.empezar(peticion)),
   terminarSenalamiento: () => hacer('senalamiento:terminar', sinMas(() => partida.senalamientos.terminar())),
 }) satisfies Partial<Narrador>;
 
 const deNoche = ({ sala, partida }: SalaDeJuego, hacer: Hacer, yoId: string) => ({
   despertar: (jugadorId) => hacer('noche:despertar', () => partida.despertares.despertar(jugadorId)),
   enviarDespertar: (jugadorId, mensaje) =>
-    hacer('noche:enviar', () => partida.enviarAlDespertar(remitenteDelDespertar(sala.participantes.buscar(yoId)!, [jugadorId]), mensaje)),
+    hacer('noche:enviar', () => partida.mensajes.enviar(remitenteDelDespertar(sala.participantes.buscar(yoId)!, [jugadorId]), mensaje)),
   despertarHabilidad: (personajeId) => hacer('noche:despertarHabilidad', () => partida.guiado.despertar(personajeId)),
-  resolverHabilidad: (personajeId, mensaje) => hacer('noche:resolverHabilidad', () => partida.resolverHabilidad(personajeId, mensaje)),
-  nuevoImp: (jugadorId) => hacer('noche:nuevoImp', () => partida.elegirNuevoImp(jugadorId)),
+  resolverHabilidad: (personajeId, mensaje) => hacer('noche:resolverHabilidad', () => partida.mensajes.resolverHabilidad(personajeId, mensaje)),
+  nuevoImp: (jugadorId) => hacer('noche:nuevoImp', () => partida.mensajes.elegirNuevoImp(jugadorId)),
 }) satisfies Partial<Narrador>;
 
 const deDia = ({ partida }: SalaDeJuego, hacer: Hacer) => ({
-  darPalabra: (participanteId) => hacer('dia:darPalabra', () => partida.darPalabra(participanteId)),
+  darPalabra: (participanteId) => hacer('dia:darPalabra', () => partida.juicio.darPalabra(participanteId)),
   nominar: (desde, hasta, comoAldeano) => hacer('dia:nominar', () => nominarEnLaPartida(partida, [desde, hasta], comoAldeano)),
   cuentaAtras: () => hacer('dia:cuentaAtras', sinMas(() => partida.nominaciones.votacion.iniciarCuentaAtras(Date.now()))),
-  marcar: (jugadorId, marcado) => hacer('dia:marcar', () => partida.marcar(jugadorId, marcado, true)),
-  desmarcar: () => hacer('dia:desmarcar', sinMas(() => partida.desmarcar())),
+  marcar: (jugadorId, marcado) => hacer('dia:marcar', () => partida.juicio.marcar(jugadorId, marcado, true)),
+  desmarcar: () => hacer('dia:desmarcar', sinMas(() => partida.juicio.desmarcar())),
   cerrarNominacion: () => hacer('dia:cerrarNominacion', sinMas(() => partida.nominaciones.cerrarNominacion())),
   ejecutar: (jugadorId) => hacer('dia:ejecutar', () => ejecutarEnLaPartida(partida, jugadorId)),
 }) satisfies Partial<Narrador>;
 
 const dePreparacion = ({ partida }: SalaDeJuego, hacer: Hacer) => ({
-  configurar: (cambios) => hacer('preparacion:configurar', () => partida.configurar(cambios)),
+  configurar: (cambios) => hacer('preparacion:configurar', () => partida.preparativos.configurar(cambios)),
   privados: (abiertos) => hacer('preparacion:privados', sinMas(() => partida.configuracion.permitirPrivados(abiertos))),
-  asignarPersonajes: () => hacer('preparacion:asignarPersonajes', () => partida.repartirPersonajes()),
+  asignarPersonajes: () => hacer('preparacion:asignarPersonajes', () => partida.preparativos.repartirPersonajes()),
 }) satisfies Partial<Narrador>;
 
 const deGrimorio = ({ partida: { grimorio } }: SalaDeJuego, hacer: Hacer) => ({
@@ -88,7 +88,7 @@ const deGrimorio = ({ partida: { grimorio } }: SalaDeJuego, hacer: Hacer) => ({
 /** Carga uno de los guiones por defecto (tarda: lo que cambia, ya sin esperar, es un paso de la historia). */
 const deGuion = ({ juego, guiones }: PiezasPlaza, usos: UsosSala<string>, yoId: string) => ({
   cambiarGuion: (predeterminado) => {
-    const poner = (guion: GuionResueltoDto) => usos.paso(yoId, 'preparacion:guion', () => juego.partida.cambiarGuion(guion));
+    const poner = (guion: GuionResueltoDto) => usos.paso(yoId, 'preparacion:guion', () => juego.partida.preparativos.cambiarGuion(guion));
     return usos.hacerAsincrono(yoId, 'preparacion:guion', () => cargarGuion(guiones, { predeterminado }, poner));
   },
 }) satisfies Partial<Narrador>;

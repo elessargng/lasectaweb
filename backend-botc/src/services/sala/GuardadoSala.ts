@@ -78,7 +78,7 @@ export class GuardadoSala {
     sala.plaza.rehacerPlaza(guardada.asientos.map((a) => a.id));
     // El diario antes que la partida: la partida recuerda cuánto había apuntado
     partida.registro.cargar(guardada.diario);
-    partida.restaurar(guardada.partida);
+    partida.memoria.restaurar(guardada.partida);
     partida.configuracion.cambiar(ajustesDe(guardada));
     partida.configuracion.permitirPrivados(guardada.privados);
   }
@@ -120,7 +120,7 @@ export class GuardadoSala {
   private guardable(): PartidaGuardada {
     const { partida } = this.piezas.juego;
     const { registro, configuracion } = partida;
-    const deLaPartida = { partida: partida.instantanea(), diario: registro.exportar(), ajustes: configuracion.actual(), privados: configuracion.privadosPermitidos() };
+    const deLaPartida = { partida: partida.memoria.instantanea(), diario: registro.exportar(), ajustes: configuracion.actual(), privados: configuracion.privadosPermitidos() };
     return { ...this.quienEstaba(), ...deLaPartida, narradorVirtual: this.piezas.narrador.guardable() };
   }
 

@@ -48,7 +48,7 @@ export const PERMISOS: Record<UsoParticipantes, Permiso> = {
   'sala:levantarMano': conMano('Solo los jugadores sentados y los narradores pueden levantar la mano.'),
   // Solo la Banshee muerta con «Has Ability»
   'sala:levantarDosManos': ({ partida }, yo) =>
-    yo.rol === 'jugador' && partida.puedeVotarDoble(yo.id) ? null : 'Solo la Banshee con su habilidad puede levantar las dos manos.',
+    yo.rol === 'jugador' && partida.manos.votaDoble(yo.id) ? null : 'Solo la Banshee con su habilidad puede levantar las dos manos.',
   // Quien ve el grimorio del narrador no puede jugar: sabría los personajes de todos
   'sala:sentarse': ({ partida }, yo) => {
     if (yo.rol === 'jugador') return 'Ya estás sentado.';

@@ -65,12 +65,12 @@ export const PERMISOS: Record<UsoDia, Permiso> = {
 type Contesta = string | null | { valor: string };
 
 /**
- * Nominar, como caso de uso (ver Partida.nominar). Contesta (valor) «comoAldeano» si
+ * Nominar, como caso de uso (ver Juicio.nominar). Contesta (valor) «comoAldeano» si
  * hace falta saberlo y no viene (no se nomina: hay que volver a pedirlo con la
  * respuesta); con la Virgen, «ejecutado» o, si la partida parece acabada, su final (ver valorFinal).
  */
 export function nominarEnLaPartida(partida: Partida, [desde, hasta]: [string, string], comoAldeano?: boolean): Contesta {
-  const r = partida.nominar(desde, hasta, comoAldeano === undefined ? {} : { comoAldeano });
+  const r = partida.juicio.nominar(desde, hasta, comoAldeano === undefined ? {} : { comoAldeano });
   if (!r) return null;
   if ('error' in r) return r.error;
   if ('pregunta' in r) return { valor: r.pregunta };
@@ -79,7 +79,7 @@ export function nominarEnLaPartida(partida: Partida, [desde, hasta]: [string, st
 
 /** Ejecutar a quien lleva la calavera, como caso de uso: si la partida parece acabada, contesta su final (ver valorFinal). */
 export function ejecutarEnLaPartida(partida: Partida, jugadorId: string): Contesta {
-  const r = partida.ejecutarConCalavera(jugadorId);
+  const r = partida.ejecuciones.conCalavera(jugadorId);
   if ('error' in r) return r.error;
   return r.final ? { valor: valorFinal(r.final) } : null;
 }

@@ -73,7 +73,7 @@ export class VistaPartida {
   private deLosPersonajes() {
     const { partida } = this;
     const { npcs } = partida;
-    const vivos = { voudon: partida.voudonVivo(), institutriz: partida.institutrizViva() };
+    const vivos = { voudon: partida.manos.voudonVivo(), institutriz: partida.reglas.voto.soloVecinos() };
     return { silencio: npcs.silencio(), bootlegger: npcs.bootlegger(), rolStormcatcher: npcs.rolStormcatcher(), ...vivos };
   }
 

@@ -68,17 +68,17 @@ export class PerfilSalaService {
 
   /** La forma de su mano (una de las de la sala o el icono de un personaje del guion). */
   elegirMano(yoId: string, forma: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:elegirMano', () => this.juego.partida.elegirMano(yoId, forma));
+    return this.usos.hacer(yoId, 'sala:elegirMano', () => this.juego.partida.manos.elegir(yoId, forma));
   }
 
   /** Levanta o baja la mano (ver Partida.levantarMano). */
   levantarMano(yoId: string, levantada: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:levantarMano', () => this.juego.partida.levantarMano(yoId, levantada));
+    return this.usos.hacer(yoId, 'sala:levantarMano', () => this.juego.partida.manos.levantar(yoId, levantada));
   }
 
   /** Levanta las dos manos (dos votos): la Banshee. Para bajarlas o dejar una, levantarMano. */
   levantarDosManos(yoId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:levantarDosManos', () => this.juego.partida.levantarMano(yoId, true, true));
+    return this.usos.hacer(yoId, 'sala:levantarDosManos', () => this.juego.partida.manos.levantar(yoId, true, true));
   }
 
   private participantes() {

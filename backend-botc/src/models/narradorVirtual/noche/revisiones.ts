@@ -76,7 +76,7 @@ async function droison(ctx: ContextoEtapa, fila: HabilidadNoche): Promise<EnvioD
   // Se apunta en el diario: para ser coherente otras noches y contarlo al revelar
   const estado = fila.avisos.find((a) => a.tipo === 'envenenado' || a.tipo === 'borracho')?.tipo ?? null;
   juego.narrador.paso('noche:informacion', () =>
-    partida.anotar({ tipo: 'informacion', asiento: partida.asientoDiario(fila.jugador), personaje: fila.personaje, verdadera, dada, droison: estado as 'envenenado' | 'borracho' | null }),
+    partida.cronista.anotar({ tipo: 'informacion', asiento: partida.cronista.asiento(fila.jugador), personaje: fila.personaje, verdadera, dada, droison: estado as 'envenenado' | 'borracho' | null }),
   );
   return dada;
 }

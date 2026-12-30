@@ -42,7 +42,7 @@ const guion = () => ({ ...guionTroubleBrewing(), primeraNoche: PRIMERA_NOCHE, ot
 function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDeLaBolsa[] } = {}) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida, narrador } = juego;
-  partida.cambiarGuion(guion());
+  partida.preparativos.cambiarGuion(guion());
   while (partida.plaza().length > personajes.length) sala.quitarAsiento();
   while (partida.plaza().length < personajes.length) sala.plaza.anadirAsiento();
   personajes.forEach((p, i) => partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[i].id, p));
@@ -90,11 +90,11 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
         hecha('grimorio:quitarRecordatorio', { jugadorId, recordatorioId }, losApuntes.quitarRecordatorio(bot, jugadorId, recordatorioId)),
       cambiarGuion: async () => ({ ok: false, error: 'En esta prueba el guion ya está puesto.' }),
       configurar: async (cambios) => {
-        const error = juego.partida.configurar(cambios);
+        const error = juego.partida.preparativos.configurar(cambios);
         return hecha('preparacion:configurar', cambios, error ? { ok: false, error } : { ok: true });
       },
       asignarPersonajes: async () => {
-        const error = juego.partida.repartirPersonajes();
+        const error = juego.partida.preparativos.repartirPersonajes();
         return hecha('preparacion:asignarPersonajes', undefined, error ? { ok: false, error } : { ok: true });
       },
       privados: async (abiertos) => {
@@ -106,7 +106,7 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
         return hecha('sala:asientos', cambio, error ? { ok: false, error } : { ok: true });
       },
       accesoGrimorio: async (participanteId, conceder) => {
-        const error = juego.partida.responderAcceso(participanteId, conceder);
+        const error = juego.partida.acceso.responder(participanteId, conceder);
         return hecha('sala:accesoGrimorio', { participanteId, conceder }, error ? { ok: false, error } : { ok: true });
       },
       llenarBolsa: async (personajes) => {
@@ -129,7 +129,7 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
         return { ok: true };
       },
       revelarGrimorio: async (ganador, causas) => {
-        const error = juego.partida.revelarGrimorio(ganador, causas, {});
+        const error = juego.partida.final.revelar(ganador, causas, {});
         if (!error) hechas.push({ accion: 'revelacion:empezar', datos: { ganador, causas } });
         return error ? { ok: false, error } : { ok: true };
       },
@@ -139,7 +139,7 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
         return error ? { ok: false, error } : { ok: true };
       },
       empezarSenalamiento: async (peticion) => {
-        const error = juego.partida.empezarSenalamiento(peticion);
+        const error = juego.partida.senales.empezar(peticion);
         if (!error) hechas.push({ accion: 'senalamiento:empezar', datos: peticion });
         return error ? { ok: false, error } : { ok: true };
       },
@@ -149,16 +149,16 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
         return error ? { ok: false, error } : { ok: true };
       },
       irANoche: async () => {
-        juego.partida.irANoche();
+        juego.partida.ciclo.irANoche();
         hechas.push({ accion: 'fase:noche', datos: undefined });
         return { ok: true };
       },
       limpiarGrimorio: async () => {
-        juego.partida.limpiarGrimorio();
+        juego.partida.reinicio.limpiarGrimorio();
         return { ok: true };
       },
       amanecer: async () => {
-        juego.partida.amanecer();
+        juego.partida.ciclo.amanecer();
         hechas.push({ accion: 'fase:amanecer', datos: undefined });
         return { ok: true };
       },
@@ -285,7 +285,7 @@ describe('la noche del narrador virtual', () => {
       // El Empático (entre el Imp y el Alcalde) tiene un vecino malvado
       const indice = partida.guion.personaje('poisoner')!.recordatorios.indexOf('Poisoned');
       partida.grimorio.recordatorios.ponerRecordatorio(m.asiento('empath').id, { personaje: 'poisoner', indice, texto: 'Poisoned' });
-      partida.irANoche();
+      partida.ciclo.irANoche();
       await m.noche();
       const enviado = m.hechas.find((h) => h.accion === 'noche:resolverHabilidad' && (h.datos as { personajeId: string }).personajeId === 'empath');
       const f = (enviado?.datos as { ficha: string }).ficha;
@@ -299,7 +299,7 @@ describe('la noche del narrador virtual', () => {
   it('la primera noche: faroles, requisitos, el Envenenador antes que nadie, el Espía el último y buenos días', async () => {
     const m = plazaVirtual(['poisoner', 'imp', 'washerwoman', 'librarian', 'investigator', 'fortuneteller', 'spy']);
     const { partida } = m.juego;
-    partida.irANoche();
+    partida.ciclo.irANoche();
     const siguiente = await m.noche();
     expect(siguiente.id).toBe('privados');
     expect(partida.fases.actual()).toMatchObject({ momento: 'dia', numero: 1 });
@@ -338,7 +338,7 @@ describe('la noche del narrador virtual', () => {
     const { id } = sala.participantes.llegadas.conectar('s-ana', 'c-ana', invitado('Ana'), () => true);
     const asiento = m.asiento('poisoner').id;
     expect(sala.sentar(id, asiento)).toBeNull();
-    partida.irANoche();
+    partida.ciclo.irANoche();
     const noche = new Noche();
     await noche.alEntrar!(m.ctx);
     const mensajes = () => partida.despertares.despertares().find((d) => d.jugador === asiento)?.mensajes ?? [];
@@ -367,7 +367,7 @@ describe('la noche del narrador virtual', () => {
     const { id } = sala.participantes.llegadas.conectar('s-ana', 'c-ana', invitado('Ana'), () => true);
     const asiento = m.asiento('spy').id;
     expect(sala.sentar(id, asiento)).toBeNull();
-    partida.irANoche();
+    partida.ciclo.irANoche();
     const noche = new Noche();
     await noche.alEntrar!(m.ctx);
     const mensajes = () => partida.despertares.despertares().find((d) => d.jugador === asiento)?.mensajes ?? [];
@@ -400,7 +400,7 @@ describe('la noche del narrador virtual', () => {
   it('pone al Borracho la primera noche, si salió en la bolsa', async () => {
     const m = plazaVirtual(['poisoner', 'imp', 'chef', 'empath', 'washerwoman', 'investigator', 'soldier'], { fuera: [{ personaje: 'drunk', creeSer: null }] });
     const { partida } = m.juego;
-    partida.irANoche();
+    partida.ciclo.irANoche();
     await m.noche();
     const borrachos = partida.plaza().filter((a) => a.recordatorios.some((r) => r.texto === 'Is The Drunk'));
     expect(borrachos).toHaveLength(1);
@@ -412,9 +412,9 @@ describe('la noche del narrador virtual', () => {
     for (const semilla of [1, 2, 3, 4, 5]) {
       const m = plazaVirtual(['monk', 'imp', 'empath', 'poisoner', 'chef', 'ravenkeeper', 'soldier'], { semilla });
       const { partida } = m.juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       await m.noche();
-      partida.irANoche();
+      partida.ciclo.irANoche();
       await m.noche();
       const orden = m.despertados();
       const desde = orden.lastIndexOf('poisoner');
@@ -477,8 +477,8 @@ describe('la noche del narrador virtual', () => {
         const { sala, partida } = m.juego;
         const { id } = sala.participantes.llegadas.conectar('s-t', 'c-t', invitado('Tiradora'), () => true);
         sala.sentar(id, m.asiento(tirador).id);
-        partida.irANoche();
-        partida.amanecer();
+        partida.ciclo.irANoche();
+        partida.ciclo.amanecer();
         const muere = await exterminar(m.ctx, id, m.asiento(objetivo).id);
         // La muerte se pone al contarlo
         const ganador = await contarDisparo(m.ctx, id, m.asiento(objetivo).id, muere);
@@ -504,8 +504,8 @@ describe('la noche del narrador virtual', () => {
       const { sala, partida } = m.juego;
       const { id } = sala.participantes.llegadas.conectar('s-t', 'c-t', invitado('Tiradora'), () => true);
       sala.sentar(id, m.asiento('slayer').id);
-      partida.irANoche();
-      partida.amanecer();
+      partida.ciclo.irANoche();
+      partida.ciclo.amanecer();
       const imp = m.asiento('imp').id;
       const muere = await exterminar(m.ctx, id, imp);
       // Aún no está muerto: se pone al decirlo
@@ -540,14 +540,14 @@ describe('la noche del narrador virtual', () => {
     it('la Mujer Escarlata que hereda pasa a ser el Imp esa noche: se le dice y despierta como el Imp', async () => {
       const m = plazaVirtual(['imp', 'scarletwoman', 'chef', 'empath', 'monk', 'soldier', 'mayor']);
       const { partida } = m.juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       await m.noche();
-      partida.amanecer();
+      partida.ciclo.amanecer();
       // De día, muere el Imp: hereda
       partida.grimorio.vidas.cambiarVida(m.asiento('imp').id, true);
       expect(await comprobarFinal(m.ctx)).toBeNull();
       const escarlata = m.asiento('scarletwoman').id;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       await m.noche();
       const jugador = partida.plaza().find((a) => a.id === escarlata)!;
       expect(identidadDe(jugador)).toBe('imp');
@@ -561,8 +561,8 @@ describe('la noche del narrador virtual', () => {
     it('si acaba antes de esa noche, al revelar la Mujer Escarlata que ha heredado ya es el Imp', async () => {
       const m = plazaVirtual(['imp', 'scarletwoman', 'chef', 'empath', 'monk', 'soldier', 'mayor']);
       const { partida } = m.juego;
-      partida.irANoche();
-      partida.amanecer();
+      partida.ciclo.irANoche();
+      partida.ciclo.amanecer();
       partida.grimorio.vidas.cambiarVida(m.asiento('imp').id, true);
       expect(await comprobarFinal(m.ctx)).toBeNull();
       const escarlata = m.asiento('scarletwoman').id;
@@ -577,8 +577,8 @@ describe('la noche del narrador virtual', () => {
     it('al revelar, pasa lo apuntado para los logros (el Exterminador que mató al demonio, el Santo ejecutado)', async () => {
       const m = plazaVirtual(['slayer', 'imp', 'saint', 'chef', 'empath', 'monk', 'poisoner']);
       const { partida } = m.juego;
-      partida.irANoche();
-      partida.amanecer();
+      partida.ciclo.irANoche();
+      partida.ciclo.amanecer();
       const tiradora = m.juego.sala.participantes.llegadas.conectar('s-t', 'c-t', invitado('Tiradora'), () => true).id;
       m.juego.sala.sentar(tiradora, m.asiento('slayer').id);
       const imp = m.asiento('imp').id;
@@ -587,8 +587,8 @@ describe('la noche del narrador virtual', () => {
       expect(m.hechas.find((h) => h.accion === 'revelacion:empezar')?.datos).toEqual({ ganador: 'bueno', causas: ['slayer'] });
 
       const s = plazaVirtual(['saint', 'imp', 'chef', 'empath', 'monk', 'soldier', 'poisoner']);
-      s.juego.partida.irANoche();
-      s.juego.partida.amanecer();
+      s.juego.partida.ciclo.irANoche();
+      s.juego.partida.ciclo.amanecer();
       s.juego.partida.grimorio.vidas.cambiarVida(s.asiento('saint').id, true);
       expect(await comprobarFinal(s.ctx, { ejecutado: s.asiento('saint').id })).toBe('malvado');
       expect([...cronicaDe(s.juego).causas]).toEqual(['saint']);
@@ -597,8 +597,8 @@ describe('la noche del narrador virtual', () => {
     it('revela el grimorio ficha a ficha, con el demonio el último', async () => {
       const m = plazaVirtual(['imp', 'poisoner', 'chef', 'empath', 'monk', 'soldier', 'mayor']);
       const { partida } = m.juego;
-      partida.irANoche();
-      partida.amanecer();
+      partida.ciclo.irANoche();
+      partida.ciclo.amanecer();
       await new Revelando('bueno').alEntrar(m.ctx);
       expect(partida.revelacion.revelacion()?.ganador).toBe('bueno');
       const limite = Date.now() + 3000;
@@ -615,8 +615,8 @@ describe('la noche del narrador virtual', () => {
     it('el Violinista: sin demonio que conteste, elige su estrategia; todos señalan y se revela', async () => {
       const m = plazaVirtual(['imp', 'poisoner', 'chef', 'empath', 'monk', 'soldier', 'mayor']);
       const { partida } = m.juego;
-      partida.irANoche();
-      partida.amanecer();
+      partida.ciclo.irANoche();
+      partida.ciclo.amanecer();
       let siguiente: string | null = null;
       const ctx = { ...m.ctx, pasarA: async (e: { id: string }) => void (siguiente = e.id) };
       await new Violinista().alEntrar(ctx as typeof m.ctx);
@@ -708,7 +708,7 @@ describe('droison con criterio', () => {
     const { partida } = m.juego;
     const empatico = m.asiento('empath').id;
     const dio = (dada: ReturnType<typeof numero>) =>
-      partida.anotar({ tipo: 'informacion', asiento: partida.asientoDiario(empatico), personaje: 'empath', verdadera: numero(1), dada, droison: 'envenenado' });
+      partida.cronista.anotar({ tipo: 'informacion', asiento: partida.cronista.asiento(empatico), personaje: 'empath', verdadera: numero(1), dada, droison: 'envenenado' });
     dio(numero(2));
     expect(probabilidadVerdad(m.juego, empatico, 'empath', numero(1))).toBeLessThanOrEqual(0.05);
     const opciones = opcionesFalsas(m.juego, empatico, 'empath', numero(1), [numero(0), numero(2)]);

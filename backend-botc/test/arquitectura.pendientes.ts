@@ -6,7 +6,6 @@
 export const PENDIENTES = {
   /** Clases de más de 100 líneas (archivo:Clase): partirlas por responsabilidad única. */
   clasesLargas: [
-    'models/partida/Partida.ts:Partida',
   ],
   /** Archivos con más de 100 líneas de código fuera de las clases: agruparlo mejor. */
   codigoSuelto: [
@@ -68,7 +67,6 @@ export const PENDIENTES = {
     'models/narradorVirtual/preparacion.ts': ['elegir', 'elegirBolsa', 'prepararPartida'],
     'models/partida/Configuracion.ts': ['cambiosNoValen'],
     'models/partida/Jugador.ts': ['Jugador.morir'],
-    'models/partida/Partida.ts': ['Partida.(anónima)', 'Partida.asientoDiario', 'Partida.cambiarGuion', 'Partida.constructor', 'Partida.copiarFaroles', 'Partida.ejecutar', 'Partida.empezarLilmonsta', 'Partida.empezarRevelacion', 'Partida.empezarSenalamiento', 'Partida.enviarAlDespertar', 'Partida.enviarGrimorio', 'Partida.enviarGrimorioDeLaPlaza', 'Partida.fotoDeLaPlaza', 'Partida.instantanea', 'Partida.irANoche', 'Partida.limpiarGrimorio', 'Partida.mandarDelNarrador', 'Partida.nominar', 'Partida.resolverLilmonsta', 'Partida.restaurar', 'Partida.revelarGrimorio', 'cambioSinHecho'],
     'models/partida/grimorioEnviado.ts': ['componerGrimorio'],
     'models/partida/habilidades/HabilidadNocturna.ts': ['informar', 'segunRegistros'],
     'models/partida/mensajeDespertar.ts': ['componerMensaje'],

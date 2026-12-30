@@ -27,12 +27,12 @@ export class SenalamientoService {
 
   /** Empieza un señalamiento (sustituye al que hubiera): quiénes señalan, a quiénes, el mensaje y la cuenta atrás. */
   empezar(yoId: string, peticion: PeticionSenalamiento): ResultadoUso {
-    return this.usos.hacer(yoId, 'senalamiento:empezar', () => this.juego.partida.empezarSenalamiento(peticion));
+    return this.usos.hacer(yoId, 'senalamiento:empezar', () => this.juego.partida.senales.empezar(peticion));
   }
 
   /** Lil' Monsta: los esbirros eligen quién lo cuida. */
   lilmonsta(yoId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'senalamiento:lilmonsta', () => this.juego.partida.empezarLilmonsta());
+    return this.usos.hacer(yoId, 'senalamiento:lilmonsta', () => this.juego.partida.lilMonsta.empezar());
   }
 
   /** Quita el señalamiento (en marcha o ya congelado). */
@@ -45,6 +45,6 @@ export class SenalamientoService {
 
   /** El jugador de un asiento que señala elige a quién (null: deja de señalar). */
   senalar(yoId: string, jugadorId: string | null): ResultadoUso {
-    return this.usos.hacer(yoId, 'senalamiento:senalar', () => this.juego.partida.senalar(yoId, jugadorId));
+    return this.usos.hacer(yoId, 'senalamiento:senalar', () => this.juego.partida.senales.senalar(yoId, jugadorId));
   }
 }

@@ -1,6 +1,23 @@
+import type { Alineamiento } from './alineamiento';
+import type { Azar } from './azar';
+import type { CambioSinHecho } from './Historia';
+
 /**
  * La partida: su fase, el reparto, el registro de votaciones y los señalamientos.
  */
+
+/** Tras una ejecución, la partida parece acabada: gana un bando, o quedan dos vivos (ver Ejecuciones.ejecutar). */
+export type FinPropuesto = Alineamiento | 'dosVivos';
+
+/** Lo que la partida necesita saber de fuera de la sala. */
+export interface EntornoPartida {
+  /** Hay un narrador virtual llevando la partida (él decide cuándo anochece tras ejecutar). */
+  hayNarradorVirtual(): boolean;
+  /** El azar de la partida: el reparto, la bolsa al azar y las reglas que sortean. */
+  azar: Azar;
+  /** El guardarraíl del diario (ver Historia); si no se dice, un cambio sin apuntar falla. */
+  cambioSinHecho?: CambioSinHecho;
+}
 
 /** Los límites de un señalamiento: segundos de la cuenta atrás (10 por defecto) y largo del mensaje. */
 export const SALA_SENALAMIENTO = { minSegundos: 3, maxSegundos: 120, defectoSegundos: 10, mensajeMax: 120 };

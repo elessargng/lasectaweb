@@ -21,7 +21,7 @@ async function recontar(juego: SalaDeJuego, contarPartidas: Deps['contarPartidas
 export function guardarAlTerminar(juego: SalaDeJuego, deps: Deps, difundir: () => void): void {
   const guardar = deps.guardarPartida;
   if (!guardar) return;
-  juego.partida.alTerminar = (diario: EntradaDiario[], id: string) => {
+  juego.partida.final.alTerminar = (diario: EntradaDiario[], id: string) => {
     const registro = resumenPartida(id, diario);
     if (!registro) return;
     const hecho = guardar(registro).then(() => recontar(juego, deps.contarPartidas, registro)).then((cambia) => cambia && difundir());

@@ -33,7 +33,7 @@ export class PreparacionService {
 
   /** Los ajustes de la partida (Preferencias > Partida). La cuenta atrás no se configura: siempre es de 3 a 0. */
   configurar(yoId: string, cambios: CambiosAjustesDto): ResultadoUso {
-    return this.usos.hacer(yoId, 'preparacion:configurar', () => this.juego.partida.configurar(cambios));
+    return this.usos.hacer(yoId, 'preparacion:configurar', () => this.juego.partida.preparativos.configurar(cambios));
   }
 
   /** Abre o cierra las conversaciones privadas (al cerrarlas se terminan). */
@@ -46,13 +46,13 @@ export class PreparacionService {
 
   /** Carga un guion en la sala: uno por defecto o uno importado de un JSON (lo interpreta y resuelve ResolutorGuiones). */
   async guion(yoId: string, peticion: PeticionGuion): Promise<ResultadoUso> {
-    const poner = (guion: GuionResueltoDto) => this.usos.paso(yoId, 'preparacion:guion', () => this.juego.partida.cambiarGuion(guion));
+    const poner = (guion: GuionResueltoDto) => this.usos.paso(yoId, 'preparacion:guion', () => this.juego.partida.preparativos.cambiarGuion(guion));
     return this.usos.hacerAsincrono(yoId, 'preparacion:guion', () => cargarGuion(this.guiones, peticion, poner));
   }
 
   /** Pone en juego un NPC (un legendario o un lórico), o lo quita si ya estaba. Lo ven todos. */
   npc(yoId: string, personajeId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'preparacion:npc', () => this.juego.partida.alternarNpc(personajeId));
+    return this.usos.hacer(yoId, 'preparacion:npc', () => this.juego.partida.preparativos.alternarNpc(personajeId));
   }
 
   /** Las reglas del Bootlegger (una por elemento); null vuelve a las del guion. */
@@ -65,7 +65,7 @@ export class PreparacionService {
 
   /** El personaje bueno que nombra el Storm Catcher, o null. */
   stormcatcher(yoId: string, personajeId: string | null): ResultadoUso {
-    return this.usos.hacer(yoId, 'preparacion:stormcatcher', () => this.juego.partida.nombrarStormcatcher(personajeId));
+    return this.usos.hacer(yoId, 'preparacion:stormcatcher', () => this.juego.partida.preparativos.nombrarStormcatcher(personajeId));
   }
 
   /** Pide silencio a todos (o lo levanta): los jugadores no pueden emitir su micrófono. */
@@ -78,7 +78,7 @@ export class PreparacionService {
 
   /** Reparte al azar los personajes de la bolsa entre los asientos que no llevan viajero. */
   asignarPersonajes(yoId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'preparacion:asignarPersonajes', () => this.juego.partida.repartirPersonajes());
+    return this.usos.hacer(yoId, 'preparacion:asignarPersonajes', () => this.juego.partida.preparativos.repartirPersonajes());
   }
 
   /** Con el Gardener: entrega a los jugadores los personajes ya repartidos (como estén ahora en las fichas). */

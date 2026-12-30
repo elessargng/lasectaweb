@@ -18,7 +18,7 @@ const siempreViva = () => true;
 function salaConJugadores(...nombres: string[]) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida } = juego;
-  partida.cambiarGuion(guionDePrueba());
+  partida.preparativos.cambiarGuion(guionDePrueba());
   const ids = nombres.map((nombre, i) => {
     const { id } = sala.participantes.llegadas.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
     expect(sala.sentar(id, partida.plaza()[i].id)).toBeNull();
@@ -31,8 +31,8 @@ function salaConJugadores(...nombres: string[]) {
 /** Pasa al día 1 (noche 1 y amanecer). */
 function alDia(juego: SalaDeJuego) {
   const { partida } = juego;
-  partida.irANoche();
-  partida.amanecer();
+  partida.ciclo.irANoche();
+  partida.ciclo.amanecer();
 }
 
 describe('SalaDeJuego', () => {
@@ -194,7 +194,7 @@ describe('SalaDeJuego', () => {
       partida.acceso.cambiar(luis, 'concedido');
       partida.acceso.cambiar(eva, 'solicitado');
       sala.participantes.salidas.salir(vera.clave, 's1');
-      partida.limpiarGrimorio();
+      partida.reinicio.limpiarGrimorio();
       expect(acceso(juego, luis)).toBe('ninguno');
       expect(acceso(juego, eva)).toBe('solicitado');
       expect(acceso(juego, sala.participantes.llegadas.conectar('s4', 'c1', invitado('Vera'), siempreViva).id)).toBe('ninguno');
@@ -273,14 +273,14 @@ describe('SalaDeJuego', () => {
     it('con 7 asientos, el reparto es de 5 aldeanos, 0 forasteros, 1 esbirro y 1 demonio', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { partida } = juego;
-      partida.cambiarGuion(guionDePrueba());
+      partida.preparativos.cambiarGuion(guionDePrueba());
       expect(partida.bolsa.reparto.distribucion()).toEqual({ jugadores: 7, jugadoresVivos: 7, viajeros: 0, viajerosVivos: 0, aldeanos: 5, forasteros: 0, esbirros: 1, demonios: 1 });
     });
 
     it('un viajero puesto a mano no cuenta para el reparto ni para la bolsa', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { partida } = juego;
-      partida.cambiarGuion(guionDePrueba());
+      partida.preparativos.cambiarGuion(guionDePrueba());
       partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[0].id, 'voudon');
       expect(partida.bolsa.reparto.distribucion()).toMatchObject({ jugadores: 6, viajeros: 1, aldeanos: 3, forasteros: 1 });
       expect(partida.bolsa.reparto.fichasParaRepartir()).toBe(6);
@@ -289,7 +289,7 @@ describe('SalaDeJuego', () => {
     it('repartir la bolsa da un personaje de la bolsa a cada asiento y la bolsa se queda igual', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { partida } = juego;
-      partida.cambiarGuion(guionDePrueba());
+      partida.preparativos.cambiarGuion(guionDePrueba());
       BOLSA_DE_SIETE.forEach((id) => partida.bolsa.meterOSacar(id));
       partida.bolsa.reparto.repartir();
       const repartidos = partida.plaza().map((a) => a.personaje);
@@ -362,29 +362,29 @@ describe('SalaDeJuego', () => {
     it('los NPCs del guion están en juego desde el principio; los del catálogo, al ponerlos', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { partida } = juego;
-      partida.cambiarGuion(guionDePrueba());
+      partida.preparativos.cambiarGuion(guionDePrueba());
       expect(partida.npcs.npcs()).toEqual([]);
-      partida.alternarNpc('gardener');
+      partida.preparativos.alternarNpc('gardener');
       expect(partida.npcs.activo('gardener')).toBe(true);
     });
 
     it('el silencio solo vale con el Bibliotecario del Infierno en juego', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { partida } = juego;
-      partida.cambiarGuion(guionDePrueba());
+      partida.preparativos.cambiarGuion(guionDePrueba());
       partida.npcs.pedirSilencio(true);
       expect(partida.npcs.silencio()).toBe(false);
-      partida.alternarNpc('hellslibrarian');
+      partida.preparativos.alternarNpc('hellslibrarian');
       expect(partida.npcs.silencio()).toBe(true);
     });
 
     it('al quitar el Gardener, los personajes retenidos se entregan', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.alternarNpc('gardener');
+      partida.preparativos.alternarNpc('gardener');
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'chef');
       partida.entregas.retenerFichas(true);
-      partida.alternarNpc('gardener');
+      partida.preparativos.alternarNpc('gardener');
       expect(partida.entregas.fichasRetenidas()).toBe(false);
       expect(partida.entregas.fichaEntregada(asiento(0).id).personaje).toBe('chef');
     });
@@ -394,11 +394,11 @@ describe('SalaDeJuego', () => {
     it('preparación → noche 1 → día 1 → noche 2', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { partida } = juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       expect(partida.fases.actual()).toEqual({ momento: 'noche', numero: 1, reinicios: 0 });
-      partida.amanecer();
+      partida.ciclo.amanecer();
       expect(partida.fases.actual()).toEqual({ momento: 'dia', numero: 1, reinicios: 0 });
-      partida.irANoche();
+      partida.ciclo.irANoche();
       expect(partida.fases.actual()).toEqual({ momento: 'noche', numero: 2, reinicios: 0 });
     });
 
@@ -406,9 +406,9 @@ describe('SalaDeJuego', () => {
       const { juego, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;
       alDia(juego);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       partida.grimorio.marca.marcar(asiento(1).id, true);
-      partida.irANoche();
+      partida.ciclo.irANoche();
       expect(partida.grimorio.marca.hayMarca()).toBe(false);
       expect(partida.nominaciones.nominacion()).toBeNull();
     });
@@ -418,10 +418,10 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       const paso = (hacer: () => unknown) => partida.historia.hacer('narradora', 'prueba', hacer);
       expect(partida.historia.volverDeFase()).toBeNull();
-      paso(() => partida.irANoche());
-      paso(() => partida.amanecer());
+      paso(() => partida.ciclo.irANoche());
+      paso(() => partida.ciclo.amanecer());
       paso(() => partida.grimorio.marca.marcar(asiento(1).id, true, 3));
-      paso(() => partida.irANoche());
+      paso(() => partida.ciclo.irANoche());
       paso(() => partida.grimorio.vidas.cambiarVida(asiento(0).id, true));
       expect(partida.historia.volverDeFase()).not.toBeNull();
       expect(partida.fases.actual()).toMatchObject({ momento: 'dia', numero: 1 });
@@ -438,7 +438,7 @@ describe('SalaDeJuego', () => {
       const { juego, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;
       const paso = (hacer: () => unknown) => partida.historia.hacer('narradora', 'prueba', hacer);
-      paso(() => partida.irANoche());
+      paso(() => partida.ciclo.irANoche());
       paso(() => partida.grimorio.vidas.cambiarVida(asiento(0).id, true));
       paso(() => partida.fases.actual());
       expect(partida.historia.deshacer()).toMatchObject({ quien: 'narradora', uso: 'prueba', cambiaFase: false });
@@ -456,13 +456,13 @@ describe('SalaDeJuego', () => {
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' });
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
-      partida.nominar(asiento(1).id, asiento(2).id);
+      partida.juicio.nominar(asiento(1).id, asiento(2).id);
       const { reinicios } = partida.fases.actual();
-      partida.limpiarGrimorio();
+      partida.reinicio.limpiarGrimorio();
       expect(partida.fases.actual()).toEqual({ momento: 'preparacion', numero: 0, reinicios: reinicios + 1 });
       expect(asiento(0)).toMatchObject({ participanteId: ids[0], muerto: false, personaje: null, recordatorios: [] });
       expect(partida.bolsa.fichas()).toEqual([]);
-      expect(partida.votaciones()).toEqual([]);
+      expect(partida.cronista.votaciones()).toEqual([]);
       expect(partida.nominaciones.nominacion()).toBeNull();
     });
 
@@ -471,7 +471,7 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'chef');
       const version = partida.guion.version();
-      partida.cambiarGuion(guionDePrueba());
+      partida.preparativos.cambiarGuion(guionDePrueba());
       expect(asiento(0).personaje).toBeNull();
       expect(partida.guion.version()).toBe(version + 1);
     });
@@ -491,7 +491,7 @@ describe('SalaDeJuego', () => {
     it('de noche la muerte queda pendiente hasta que el narrador la anuncia', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
       expect(asiento(0)).toMatchObject({ muerto: false, muertePendiente: true });
       expect(partida.grimorio.vidas.confirmarMuerte(asiento(0).id)).toBe(true);
@@ -501,7 +501,7 @@ describe('SalaDeJuego', () => {
     it('al anunciar la muerte se quita el «Dead» de quien lo mató (y nada más)', () => {
       const { juego, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       for (const a of [asiento(0), asiento(1)]) {
         partida.grimorio.recordatorios.ponerRecordatorio(a.id, { personaje: 'imp', indice: 0, texto: 'Dead' });
         partida.grimorio.recordatorios.ponerRecordatorio(a.id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' });
@@ -550,11 +550,11 @@ describe('SalaDeJuego', () => {
       alDia(juego);
       expect(partida.nominaciones.darPalabra(ids[0])).toBe('No hay ninguna nominación.');
       expect(partida.nominaciones.darPalabra(null)).toBeNull();
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       expect(partida.nominaciones.palabra()).toBeNull();
       expect(partida.nominaciones.darPalabra(ids[0])).toBeNull();
       expect(partida.nominaciones.palabra()).toBe(ids[0]);
-      partida.nominar(asiento(1).id, asiento(0).id);
+      partida.juicio.nominar(asiento(1).id, asiento(0).id);
       expect(partida.nominaciones.palabra()).toBeNull();
       partida.nominaciones.darPalabra(ids[1]);
       partida.nominaciones.cerrarNominacion();
@@ -565,12 +565,12 @@ describe('SalaDeJuego', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida, narrador } = juego;
       alDia(juego);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       partida.nominaciones.darPalabra(ids[0]);
       narrador.quitar();
       expect(partida.nominaciones.palabra()).toBeNull();
       partida.nominaciones.darPalabra(ids[0]);
-      partida.irANoche();
+      partida.ciclo.irANoche();
       expect(partida.nominaciones.palabra()).toBeNull();
     });
 
@@ -578,7 +578,7 @@ describe('SalaDeJuego', () => {
       const { juego, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;
       alDia(juego);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       expect(partida.nominaciones.nominacion()).toMatchObject({ votosNecesarios: 4, votosNecesariosPorDefecto: 4, privada: false });
       partida.grimorio.vidas.cambiarVida(asiento(2).id, true);
       expect(partida.nominaciones.nominacion()?.votosNecesarios).toBe(3);
@@ -590,7 +590,7 @@ describe('SalaDeJuego', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana', 'Bea', 'Ceci');
       const { sala, partida } = juego;
       alDia(juego);
-      partida.nominar(asiento(2).id, asiento(1).id);
+      partida.juicio.nominar(asiento(2).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true);
       sala.participantes.manos.levantar(ids[2], true);
       votar(juego);
@@ -600,7 +600,7 @@ describe('SalaDeJuego', () => {
       expect(v?.orden[0]).toBe(asiento(2).id);
       expect(v?.orden[v.orden.length - 1]).toBe(asiento(1).id);
       expect(sala.participantes.buscar(ids[0])?.manoLevantada).toBe(false);
-      expect(partida.votaciones()).toEqual([
+      expect(partida.cronista.votaciones()).toEqual([
         expect.objectContaining({ dia: 1, nomina: 'Ceci', nominado: 'Bea', votantes: ['Ceci', 'Ana'], votos: 2 }),
       ]);
     });
@@ -610,12 +610,12 @@ describe('SalaDeJuego', () => {
       const { sala, partida } = juego;
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
-      partida.nominar(asiento(1).id, asiento(1).id);
+      partida.juicio.nominar(asiento(1).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(1);
       expect(asiento(0).votoGastado).toBe(true);
-      expect(partida.sinVoto(ids[0])).toBe(true);
+      expect(partida.manos.sinVoto(ids[0])).toBe(true);
     });
 
     it('la siguiente votación tiene que superar a la que más tuvo del día', () => {
@@ -623,12 +623,12 @@ describe('SalaDeJuego', () => {
       const { sala, partida } = juego;
       while (partida.plaza().length > 3) sala.quitarAsiento();
       alDia(juego);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       expect(partida.nominaciones.nominacion()?.votosNecesarios).toBe(2);
       sala.participantes.manos.levantar(ids[0], true);
       sala.participantes.manos.levantar(ids[1], true);
       votar(juego);
-      partida.nominar(asiento(1).id, asiento(2).id);
+      partida.juicio.nominar(asiento(1).id, asiento(2).id);
       expect(partida.nominaciones.nominacion()?.votosNecesarios).toBe(3);
     });
 
@@ -636,10 +636,10 @@ describe('SalaDeJuego', () => {
       const { juego, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;
       alDia(juego);
-      partida.nominar(asiento(0).id, asiento(1).id);
-      partida.nominar(asiento(1).id, asiento(0).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(1).id, asiento(0).id);
       expect(partida.nominaciones.nominacion()).toMatchObject({ desde: asiento(1).id, hasta: asiento(0).id, votacion: null });
-      expect(partida.votaciones().map((v) => v.votantes)).toEqual([null, null]);
+      expect(partida.cronista.votaciones().map((v) => v.votantes)).toEqual([null, null]);
     });
 
     it('con el Voudon vivo solo votan él y los muertos, y basta con 1 voto', () => {
@@ -648,11 +648,11 @@ describe('SalaDeJuego', () => {
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'voudon');
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(2).id, true);
-      expect(partida.voudonVivo()).toBe(true);
-      expect(partida.sinVoto(ids[0])).toBe(false);
-      expect(partida.sinVoto(ids[1])).toBe(true);
-      expect(partida.sinVoto(ids[2])).toBe(false);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      expect(partida.manos.voudonVivo()).toBe(true);
+      expect(partida.manos.sinVoto(ids[0])).toBe(false);
+      expect(partida.manos.sinVoto(ids[1])).toBe(true);
+      expect(partida.manos.sinVoto(ids[2])).toBe(false);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       expect(partida.nominaciones.nominacion()?.votosNecesarios).toBe(1);
     });
 
@@ -663,7 +663,7 @@ describe('SalaDeJuego', () => {
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
       partida.grimorio.vidas.cambiarVoto(asiento(0).id, true);
       sala.participantes.manos.levantar(ids[0], true);
-      partida.nominar(asiento(1).id, asiento(1).id);
+      partida.juicio.nominar(asiento(1).id, asiento(1).id);
       expect(sala.participantes.buscar(ids[0])?.manoLevantada).toBe(false);
     });
 
@@ -673,7 +673,7 @@ describe('SalaDeJuego', () => {
       alDia(juego);
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'bureaucrat', indice: 0, texto: '3 Votes' });
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(1).id, { personaje: 'thief', indice: 0, texto: 'Negative Vote' });
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true);
       sala.participantes.manos.levantar(ids[1], true);
       votar(juego);
@@ -686,13 +686,13 @@ describe('SalaDeJuego', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'organgrinder');
-      expect(partida.votacionSecreta()).toBe(true);
+      expect(partida.reglas.voto.votacionSecreta()).toBe(true);
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'organgrinder', indice: 1, texto: 'Drunk' });
-      expect(partida.votacionSecreta()).toBe(false);
+      expect(partida.reglas.voto.votacionSecreta()).toBe(false);
       partida.grimorio.recordatorios.quitarRecordatorio(asiento(0).id, asiento(0).recordatorios[0].id);
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
-      expect(partida.votacionSecreta()).toBe(false);
+      expect(partida.reglas.voto.votacionSecreta()).toBe(false);
     });
 
     it('nominar a un viajero es pedir su expulsión: la mitad de la plaza, votos de 1 y, si sale, muere', () => {
@@ -703,19 +703,19 @@ describe('SalaDeJuego', () => {
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
       partida.grimorio.vidas.cambiarVida(asiento(3).id, true);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       // 7 asientos, vivos o muertos: hacen falta 4; el Organ Grinder no la esconde
       expect(partida.nominaciones.nominacion()).toMatchObject({ expulsion: true, votosNecesarios: 4, privada: false });
       // Los muertos votan sin gastar su voto
-      expect(partida.sinVoto(ids[0])).toBe(false);
+      expect(partida.manos.sinVoto(ids[0])).toBe(false);
       for (const id of ids) sala.participantes.manos.levantar(id, true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(4);
       expect(asiento(0).votoGastado).toBe(false);
       expect(asiento(1).muerto).toBe(true);
-      expect(partida.votaciones()[0]).toMatchObject({ expulsion: true, nominaAsiento: asiento(0).id, nominadoAsiento: asiento(1).id });
+      expect(partida.cronista.votaciones()[0]).toMatchObject({ expulsion: true, nominaAsiento: asiento(0).id, nominadoAsiento: asiento(1).id });
       // No deja récord para las nominaciones del día: la mitad de los 4 vivos, no 5
-      partida.nominar(asiento(2).id, asiento(2).id);
+      partida.juicio.nominar(asiento(2).id, asiento(2).id);
       expect(partida.nominaciones.nominacion()?.votosNecesariosPorDefecto).toBe(2);
     });
 
@@ -724,7 +724,7 @@ describe('SalaDeJuego', () => {
       const { sala, partida } = juego;
       alDia(juego);
       sala.participantes.manos.levantar(ids[0], true);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       expect(sala.participantes.buscar(ids[0])?.manoLevantada).toBe(false);
     });
 
@@ -734,7 +734,7 @@ describe('SalaDeJuego', () => {
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
       // Nominado el último asiento, la aguja empieza por Ana
-      partida.nominar(asiento(1).id, asiento(6).id);
+      partida.juicio.nominar(asiento(1).id, asiento(6).id);
       expect(partida.nominaciones.votacion.enMarcha()).toBe(false);
       sala.participantes.manos.levantar(ids[0], true);
       sala.participantes.manos.levantar(ids[1], true);
@@ -758,7 +758,7 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       alDia(juego);
       partida.grimorio.marca.marcar(asiento(0).id, true);
-      expect(partida.ejecutar(asiento(0).id)).toEqual({ anochece: true, final: null });
+      expect(partida.ejecuciones.ejecutar(asiento(0).id)).toEqual({ anochece: true, final: null });
       expect(asiento(0).muerto).toBe(true);
       expect(partida.fases.actual()).toMatchObject({ momento: 'noche', numero: 2 });
     });
@@ -768,7 +768,7 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'butcher');
       alDia(juego);
-      expect(partida.ejecutar(asiento(0).id)).toEqual({ anochece: false, final: null });
+      expect(partida.ejecuciones.ejecutar(asiento(0).id)).toEqual({ anochece: false, final: null });
       expect(partida.fases.actual().momento).toBe('dia');
     });
 
@@ -777,7 +777,7 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       alDia(juego);
       for (const i of [3, 4, 5, 6]) partida.grimorio.vidas.cambiarVida(asiento(i).id, true);
-      expect(partida.ejecutar(asiento(0).id)).toEqual({ anochece: false, final: 'dosVivos' });
+      expect(partida.ejecuciones.ejecutar(asiento(0).id)).toEqual({ anochece: false, final: 'dosVivos' });
     });
 
     it('con el Enterrador vivo, el ejecutado lleva su «Die Today» (solo uno en la plaza)', () => {
@@ -785,10 +785,10 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'undertaker');
       alDia(juego);
-      partida.ejecutar(asiento(0).id);
+      partida.ejecuciones.ejecutar(asiento(0).id);
       expect(asiento(0).recordatorios.map((r) => r.texto)).toEqual(['Die Today']);
-      partida.amanecer();
-      partida.ejecutar(asiento(2).id);
+      partida.ciclo.amanecer();
+      partida.ejecuciones.ejecutar(asiento(2).id);
       expect(asiento(0).recordatorios).toEqual([]);
       expect(asiento(2).recordatorios.map((r) => r.texto)).toEqual(['Die Today']);
     });
@@ -798,7 +798,7 @@ describe('SalaDeJuego', () => {
     it('al amanecer se cierran los despertares', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       expect(partida.despertares.despertar(asiento(0).id)).toBeNull();
       partida.despertares.enviar(asiento(0).id, {
         autor: 'narrador',
@@ -810,14 +810,14 @@ describe('SalaDeJuego', () => {
         alineamiento: null,
       });
       expect(partida.despertares.asientoDespiertoDe(ids[0])).toBe(asiento(0).id);
-      partida.amanecer();
+      partida.ciclo.amanecer();
       expect(partida.despertares.despertares()).toEqual([]);
     });
 
     it('el jugador no está despierto hasta que el narrador le manda algo', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       partida.despertares.despertar(asiento(0).id);
       expect(partida.despertares.hayDespertar(asiento(0).id)).toBe(true);
       expect(partida.despertares.asientoDespiertoDe(ids[0])).toBeNull();
@@ -826,7 +826,7 @@ describe('SalaDeJuego', () => {
     it('si el jugador se levanta, su despertar se cierra', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana');
       const { sala, partida } = juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       partida.despertares.despertar(asiento(0).id);
       sala.levantar(ids[0]);
       expect(partida.despertares.hayDespertar(asiento(0).id)).toBe(false);
@@ -837,15 +837,15 @@ describe('SalaDeJuego', () => {
       const { sala, partida } = juego;
       const { id: narrador } = sala.participantes.llegadas.conectar('s-n', 'c-n', invitado('Nora'), siempreViva);
       sala.participantes.papeles.cambiarRol(narrador, 'narrador');
-      partida.irANoche();
-      partida.empezarSenalamiento({ mensaje: '', segundos: null, senaladores: [asiento(0).id], objetivos: [] });
+      partida.ciclo.irANoche();
+      partida.senales.empezar({ mensaje: '', segundos: null, senaladores: [asiento(0).id], objetivos: [] });
       expect(partida.senalamientos.senalamiento()?.publico).toBe(false);
       expect(partida.senalamientos.veSenalamiento(sala.participantes.buscar(narrador)!)).toBe(true);
       expect(partida.senalamientos.veSenalamiento(sala.participantes.buscar(ids[0])!)).toBe(true);
       expect(partida.senalamientos.veSenalamiento(sala.participantes.buscar(ids[1])!)).toBe(false);
       expect(partida.despertares.hayDespertar(asiento(0).id)).toBe(true);
-      expect(partida.senalar(ids[1], asiento(0).id)).toBe('No te toca señalar.');
-      expect(partida.senalar(ids[0], asiento(1).id)).toBeNull();
+      expect(partida.senales.senalar(ids[1], asiento(0).id)).toBe('No te toca señalar.');
+      expect(partida.senales.senalar(ids[0], asiento(1).id)).toBeNull();
       expect(partida.senalamientos.senalamiento()?.senales).toEqual({ [asiento(0).id]: asiento(1).id });
     });
 
@@ -853,7 +853,7 @@ describe('SalaDeJuego', () => {
       const { juego, ids } = salaConJugadores('Ana', 'Bea');
       const { sala, partida } = juego;
       alDia(juego);
-      partida.empezarSenalamiento({ mensaje: '¿Quién?', segundos: 10, senaladores: [], objetivos: [] });
+      partida.senales.empezar({ mensaje: '¿Quién?', segundos: 10, senaladores: [], objetivos: [] });
       expect(partida.senalamientos.senalamiento()).toMatchObject({ publico: true, senaladores: partida.plaza().map((a) => a.id) });
       expect(partida.senalamientos.veSenalamiento(sala.participantes.buscar(ids[1])!)).toBe(true);
     });
@@ -865,10 +865,10 @@ describe('SalaDeJuego', () => {
       const { partida } = juego;
       alDia(juego);
       const [a, b] = partida.plaza();
-      partida.nominar(a.id, b.id);
+      partida.juicio.nominar(a.id, b.id);
       partida.reloj.ponerReloj(60, 'Privados');
-      partida.empezarSenalamiento({ mensaje: '¿Quién?', segundos: 10, senaladores: [], objetivos: [] });
-      partida.empezarRevelacion('bueno');
+      partida.senales.empezar({ mensaje: '¿Quién?', segundos: 10, senaladores: [], objetivos: [] });
+      partida.final.empezar('bueno');
       expect(partida.nominaciones.nominacion()).toBeNull();
       expect(partida.reloj.reloj()).toBeNull();
       expect(partida.senalamientos.senalamiento()).toBeNull();
@@ -877,14 +877,14 @@ describe('SalaDeJuego', () => {
     it('al revelar el grimorio se guarda la partida de quien tiene cuenta', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      partida.cambiarGuion(guionDePrueba());
+      partida.preparativos.cambiarGuion(guionDePrueba());
       const { id } = sala.participantes.llegadas.conectar('s1', 'c1', conCuenta('42', 'ana'), siempreViva);
       sala.sentar(id, partida.plaza()[0].id);
       partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[0].id, 'chef');
       const alTerminar = vi.fn();
-      partida.alTerminar = alTerminar;
-      partida.irANoche();
-      partida.empezarRevelacion('bueno');
+      partida.final.alTerminar = alTerminar;
+      partida.ciclo.irANoche();
+      partida.final.empezar('bueno');
       expect(alTerminar).toHaveBeenCalledOnce();
       const [diario, idPartida] = alTerminar.mock.calls[0];
       const registro = resumenPartida(idPartida, diario)!;
@@ -897,8 +897,8 @@ describe('SalaDeJuego', () => {
       const { juego } = salaConJugadores('Ana');
       const { partida } = juego;
       const alTerminar = vi.fn();
-      partida.alTerminar = alTerminar;
-      partida.empezarRevelacion('malvado');
+      partida.final.alTerminar = alTerminar;
+      partida.final.empezar('malvado');
       const [diario, idPartida] = alTerminar.mock.calls[0];
       expect(resumenPartida(idPartida, diario)).toBeNull();
     });
@@ -906,7 +906,7 @@ describe('SalaDeJuego', () => {
     it('las causas solo se cuentan cuando todo está revelado', () => {
       const { juego } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.empezarRevelacion('bueno', ['slayer']);
+      partida.final.empezar('bueno', ['slayer']);
       expect(partida.revelacion.revelacion()).toMatchObject({ terminada: false, causas: [] });
       partida.revelacion.revelarTodas();
       expect(partida.revelacion.revelacion()).toMatchObject({ terminada: true, causas: ['slayer'] });

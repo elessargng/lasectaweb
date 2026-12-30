@@ -74,7 +74,7 @@ export async function contarDisparo(ctx: ContextoEtapa, tirador: string, jugador
   const desde = partida.jugadorDe(tirador);
   if (!desde) return null;
   juego.narrador.paso(`declarar:${deDia.id}`, () =>
-    partida.anotar({ tipo: 'exterminador', asiento: partida.asientoDiario(desde.id), objetivo: partida.asientoDiario(jugadorId), muere: muere !== null }),
+    partida.cronista.anotar({ tipo: 'exterminador', asiento: partida.cronista.asiento(desde.id), objetivo: partida.cronista.asiento(jugadorId), muere: muere !== null }),
   );
   const decirYEsperar = async (frase: string) => {
     ctx.decir(frase);

@@ -12,7 +12,7 @@ import { BOLSA_DE_SIETE, guionDePrueba, conSemilla } from './guionDePrueba';
  */
 function partidaDePrueba() {
   const juego = new SalaDeJuego(conSemilla(1));
-  juego.partida.cambiarGuion(guionDePrueba());
+  juego.partida.preparativos.cambiarGuion(guionDePrueba());
   const asiento = (i: number) => juego.partida.plaza()[i];
   return { ...juego, asiento };
 }
@@ -31,7 +31,7 @@ describe('la bolsa', () => {
   it('un aldeano solo va repetido con el Pope en juego, y hasta el máximo', () => {
     const { partida } = partidaDePrueba();
     expect(partida.bolsa.ponerEnBolsa('chef', 2)).toBe('Solo con el Pope puede haber aldeanos o forasteros repetidos.');
-    partida.alternarNpc(NPC_POPE);
+    partida.preparativos.alternarNpc(NPC_POPE);
     expect(partida.bolsa.ponerEnBolsa('chef', 2)).toBeNull();
     expect(partida.bolsa.fichas()).toEqual(['chef', 'chef']);
     expect(partida.bolsa.ponerEnBolsa('chef', MAX_REPETIDOS + 1)).toBe('Cantidad desconocida.');
@@ -49,10 +49,10 @@ describe('la bolsa', () => {
 
   it('se reparte si hay tantos personajes como asientos; con el Gardener, se retienen', () => {
     const { partida } = partidaDePrueba();
-    expect(partida.repartirPersonajes()).toBe('En la bolsa tiene que haber 7 personajes y hay 0.');
+    expect(partida.preparativos.repartirPersonajes()).toBe('En la bolsa tiene que haber 7 personajes y hay 0.');
     partida.bolsa.llenar(BOLSA_DE_SIETE);
-    partida.alternarNpc(NPC_GARDENER);
-    expect(partida.repartirPersonajes()).toBeNull();
+    partida.preparativos.alternarNpc(NPC_GARDENER);
+    expect(partida.preparativos.repartirPersonajes()).toBeNull();
     expect(partida.entregas.fichasRetenidas()).toBe(true);
     expect(partida.plaza().map((a) => a.personaje).sort()).toEqual([...BOLSA_DE_SIETE].sort());
   });
@@ -95,11 +95,11 @@ describe('las fichas y los recordatorios del grimorio', () => {
 describe('la calavera y los asientos', () => {
   it('el narrador solo ejecuta a quien lleva la calavera', () => {
     const { partida, asiento } = partidaDePrueba();
-    partida.irANoche();
-    partida.amanecer();
-    expect(partida.ejecutarConCalavera(asiento(0).id)).toEqual({ error: 'Solo se ejecuta a quien lleva la calavera.' });
+    partida.ciclo.irANoche();
+    partida.ciclo.amanecer();
+    expect(partida.ejecuciones.conCalavera(asiento(0).id)).toEqual({ error: 'Solo se ejecuta a quien lleva la calavera.' });
     partida.grimorio.marca.marcar(asiento(0).id, true, null);
-    expect(partida.ejecutarConCalavera(asiento(0).id)).toEqual({ final: null });
+    expect(partida.ejecuciones.conCalavera(asiento(0).id)).toEqual({ final: null });
     expect(asiento(0).muerto).toBe(true);
   });
 

@@ -64,7 +64,7 @@ export class GrimorioService {
 
   /** Envía un grimorio (el Espía, la Viuda) a quien se sienta en un asiento (ver Partida.enviarGrimorio). */
   enviar(yoId: string, jugadorId: string, fichas: readonly BorradorFichaDto[], faroles: readonly string[]): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:enviar', () => this.juego.partida.enviarGrimorio(jugadorId, fichas, faroles));
+    return this.usos.hacer(yoId, 'grimorio:enviar', () => this.juego.partida.grimorios.enviar(jugadorId, fichas, faroles));
   }
 
   private grimorio() {

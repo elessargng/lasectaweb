@@ -18,16 +18,16 @@ const deLaPlaza = ({ sala, partida }: SalaDeJuego) => ({
 const delDia = (partida: Partida) => ({
   nominacion: siHay(partida.nominaciones.nominacion(), nominacionDto),
   /** Votación secreta (Organ Grinder): lo que no ve quien no ve el grimorio. */
-  secreta: partida.votacionSecreta(),
+  secreta: partida.reglas.voto.votacionSecreta(),
   gastadosAlVotar: partida.nominaciones.votacion.gastadosAlVotar(),
-  votaciones: partida.votaciones(),
+  votaciones: partida.cronista.votaciones(),
   senalamiento: siHay(partida.senalamientos.senalamiento(), senalamientoDto),
   revelacion: partida.revelacion.revelacion(),
 });
 
 const deLaNoche = (partida: Partida) => ({
   despertares: partida.despertares.despertares().map(despertarDto),
-  recordatoriosNoche: partida.recordatoriosNoche(),
+  recordatoriosNoche: partida.recordatoriosNoche.todos(),
   /** Con Tor, los jugadores no saben quiénes son hasta que mueren. */
   tor: partida.npcs.activo(NPC_TOR),
   /** Con el Gardener, mientras el narrador no los entregue, nadie ve ningún personaje (tampoco el suyo ni los viajeros). */

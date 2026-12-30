@@ -7,7 +7,7 @@ import type { BorradorDespertarDto } from '../../dto/sala/BorradorDespertarDto';
 /**
  * Los casos de uso de la noche: los despertares (también los guiados), el nuevo Imp
  * y la estrella de cada fila del orden de noche. Las reglas están en la partida
- * (Partida.enviarAlDespertar, resolverHabilidad…) y en models/partida/Despertares y
+ * (MensajesAlDespertar.enviar, resolverHabilidad…) y en models/partida/Despertares y
  * DespertarGuiado. Si cambia, avisa para que la sala se mande a todos.
  */
 export class NocheService {
@@ -35,13 +35,13 @@ export class NocheService {
   }
 
   /**
-   * Un mensaje en un despertar (ver Partida.enviarAlDespertar): el narrador, a los de
+   * Un mensaje en un despertar (ver MensajesAlDespertar.enviar): el narrador, a los de
    * esos asientos; el jugador, al narrador en el suyo (`jugadorIds` no cuenta).
    */
   enviar(yoId: string, jugadorIds: readonly string[], borrador: BorradorDespertarDto): ResultadoUso {
     return this.usos.hacer(yoId, 'noche:enviar', () => {
       const yo = this.juego.sala.participantes.buscar(yoId)!;
-      return this.juego.partida.enviarAlDespertar(remitenteDelDespertar(yo, jugadorIds), borrador);
+      return this.juego.partida.mensajes.enviar(remitenteDelDespertar(yo, jugadorIds), borrador);
     });
   }
 
@@ -52,16 +52,16 @@ export class NocheService {
 
   /** El despertar guiado, revisado: lo que ha decidido el narrador para una fila que había que revisar. */
   resolverHabilidad(yoId: string, personajeId: string, borrador: BorradorDespertarDto): ResultadoUso {
-    return this.usos.hacer(yoId, 'noche:resolverHabilidad', () => this.juego.partida.resolverHabilidad(personajeId, borrador));
+    return this.usos.hacer(yoId, 'noche:resolverHabilidad', () => this.juego.partida.mensajes.resolverHabilidad(personajeId, borrador));
   }
 
   /** El Imp se ha elegido a sí mismo: el narrador dice quién es el nuevo. */
   nuevoImp(yoId: string, jugadorId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'noche:nuevoImp', () => this.juego.partida.elegirNuevoImp(jugadorId));
+    return this.usos.hacer(yoId, 'noche:nuevoImp', () => this.juego.partida.mensajes.elegirNuevoImp(jugadorId));
   }
 
   /** Pone o quita la estrella de una fila del orden de noche, para todos los narradores. */
   recordatorio(yoId: string, id: string, activo: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'noche:recordatorio', () => this.juego.partida.cambiarRecordatorio(id, activo));
+    return this.usos.hacer(yoId, 'noche:recordatorio', () => this.juego.partida.recordatoriosNoche.cambiar(id, activo));
   }
 }

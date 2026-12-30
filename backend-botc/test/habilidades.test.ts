@@ -12,7 +12,7 @@ import { MIRA_EL_GRIMORIO } from '../src/models/personajes/espia';
 function plaza(...personajes: string[]) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida } = juego;
-  partida.cambiarGuion(guionTroubleBrewing());
+  partida.preparativos.cambiarGuion(guionTroubleBrewing());
   while (partida.plaza().length > personajes.length) sala.quitarAsiento();
   const ids = personajes.map((p, i) => {
     const { id } = sala.participantes.llegadas.conectar(`s-${i}`, `c-${i}`, invitado(`J${i}`), () => true);
@@ -20,7 +20,7 @@ function plaza(...personajes: string[]) {
     partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[i].id, p);
     return id;
   });
-  partida.irANoche();
+  partida.ciclo.irANoche();
   const asiento = (i: number) => partida.plaza()[i];
   const fila = (personaje: string): HabilidadNocheDto | undefined => partida.guiado.habilidadesNoche().find((h) => h.personaje === personaje);
   const recordatorio = (i: number, personaje: string, texto: string) => {
@@ -44,10 +44,10 @@ describe('despertar guiado', () => {
     const m = plaza('poisoner', 'chef', 'imp');
     const { partida } = m.juego;
     expect(partida.guiado.habilidadesNoche().map((h) => h.personaje).sort()).toEqual(['chef', 'demonios', 'esbirros', 'imp', 'poisoner']);
-    partida.amanecer();
+    partida.ciclo.amanecer();
     expect(partida.guiado.habilidadesNoche()).toEqual([]);
-    partida.cambiarGuion(guionDePrueba());
-    partida.irANoche();
+    partida.preparativos.cambiarGuion(guionDePrueba());
+    partida.ciclo.irANoche();
     expect(partida.guiado.habilidadesNoche()).toEqual([]);
   });
 
@@ -72,8 +72,8 @@ describe('despertar guiado', () => {
       const { partida } = m.juego;
       partida.guiado.despertar('poisoner');
       m.elegir(0, 1);
-      partida.amanecer();
-      partida.irANoche();
+      partida.ciclo.amanecer();
+      partida.ciclo.irANoche();
       expect(m.fila('poisoner')?.estado).toBe('listo');
       partida.guiado.despertar('poisoner');
       m.elegir(0, 2);
@@ -116,8 +116,8 @@ describe('despertar guiado', () => {
       m.elegir(0, 1);
       expect(m.asiento(1).muertePendiente).toBe(false);
       expect(m.fila('imp')?.avisos).toContainEqual({ tipo: 'protegido', jugador: m.asiento(1).id });
-      partida.amanecer();
-      partida.irANoche();
+      partida.ciclo.amanecer();
+      partida.ciclo.irANoche();
       partida.guiado.despertar('imp');
       m.elegir(0, 2);
       expect(m.asiento(2).muertePendiente).toBe(false);

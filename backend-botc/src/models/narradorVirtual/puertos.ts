@@ -49,7 +49,7 @@ export interface Narrador {
   limpiarGrimorio(): Promise<RespuestaAccion>;
   /** Abre el despertar de un asiento. */
   despertar(jugadorId: string): Promise<RespuestaAccion>;
-  /** Manda un mensaje al despertar de un asiento (ver Partida.enviarAlDespertar). */
+  /** Manda un mensaje al despertar de un asiento (ver MensajesAlDespertar.enviar). */
   enviarDespertar(jugadorId: string, mensaje: BorradorDespertarDto): Promise<RespuestaAccion>;
   /** El despertar guiado de una fila del orden de noche, si está listo. */
   despertarHabilidad(personajeId: string): Promise<RespuestaAccion>;

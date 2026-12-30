@@ -18,7 +18,7 @@ import { REGLAS } from '../src/models/personajes/Reglas';
 function salaConJugadores(...nombres: string[]) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida } = juego;
-  partida.cambiarGuion(guionDePrueba());
+  partida.preparativos.cambiarGuion(guionDePrueba());
   const ids = nombres.map((nombre, i) => {
     const { id } = sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true);
     sala.sentar(id, partida.plaza()[i].id);
@@ -30,8 +30,8 @@ function salaConJugadores(...nombres: string[]) {
 
 const alDia = (juego: SalaDeJuego) => {
   const { partida } = juego;
-  partida.irANoche();
-  partida.amanecer();
+  partida.ciclo.irANoche();
+  partida.ciclo.amanecer();
 };
 
 const textos = ({ partida }: SalaDeJuego, i: number) => partida.plaza()[i].recordatorios.map((r) => r.texto);
@@ -53,19 +53,19 @@ describe('reglas de los personajes', () => {
       const { sala, partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'banshee');
       alDia(juego);
-      expect(partida.puedeVotarDoble(ids[0])).toBe(false);
+      expect(partida.manos.votaDoble(ids[0])).toBe(false);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'banshee', indice: 0, texto: 'Has Ability' });
       partida.grimorio.vidas.cambiarVoto(asiento(0).id, true);
-      expect(partida.puedeVotarDoble(ids[0])).toBe(true);
-      expect(partida.sinVoto(ids[0])).toBe(false);
-      partida.nominar(asiento(1).id, asiento(1).id);
+      expect(partida.manos.votaDoble(ids[0])).toBe(true);
+      expect(partida.manos.sinVoto(ids[0])).toBe(false);
+      partida.juicio.nominar(asiento(1).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true, true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(2);
       expect(asiento(0).votoGastado).toBe(true);
       partida.grimorio.vidas.cambiarVoto(asiento(0).id, false);
-      partida.nominar(asiento(1).id, asiento(1).id);
+      partida.juicio.nominar(asiento(1).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
       expect(asiento(0).votoGastado).toBe(false);
@@ -77,7 +77,7 @@ describe('reglas de los personajes', () => {
       partida.grimorio.fichas.cambiarPersonaje(asiento(2).id, 'voudon');
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
-      partida.nominar(asiento(1).id, asiento(1).id);
+      partida.juicio.nominar(asiento(1).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(1);
@@ -90,9 +90,9 @@ describe('reglas de los personajes', () => {
       partida.grimorio.fichas.cambiarPersonaje(asiento(2).id, 'voudon');
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(2).id, true);
-      expect(partida.voudonVivo()).toBe(false);
-      expect(partida.sinVoto(ids[1])).toBe(false);
-      partida.nominar(asiento(0).id, asiento(1).id);
+      expect(partida.manos.voudonVivo()).toBe(false);
+      expect(partida.manos.sinVoto(ids[1])).toBe(false);
+      partida.juicio.nominar(asiento(0).id, asiento(1).id);
       expect(partida.nominaciones.nominacion()?.votosNecesarios).toBe(3);
     });
 
@@ -100,9 +100,9 @@ describe('reglas de los personajes', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'apprentice');
-      expect(partida.voudonVivo()).toBe(false);
+      expect(partida.manos.voudonVivo()).toBe(false);
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'voudon', indice: 0, texto: 'Is The Voudon' });
-      expect(partida.voudonVivo()).toBe(true);
+      expect(partida.manos.voudonVivo()).toBe(true);
     });
   });
 
@@ -115,7 +115,7 @@ describe('reglas de los personajes', () => {
       partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'virgin');
       preparar?.(juego, asiento);
       alDia(juego);
-      const ejecucion = partida.nominar(asiento(0).id, asiento(1).id);
+      const ejecucion = partida.juicio.nominar(asiento(0).id, asiento(1).id);
       return { juego, asiento, ejecucion };
     };
 
@@ -162,7 +162,7 @@ describe('reglas de los personajes', () => {
       expect(ejecucion).toEqual({ pregunta: 'comoAldeano' });
       expect(partida.nominaciones.nominacion()).toBeNull();
       expect(textos(juego, 1)).toEqual([]);
-      expect(partida.nominar(asiento(0).id, asiento(1).id, { comoAldeano: true })).toEqual({ anochece: true, final: null });
+      expect(partida.juicio.nominar(asiento(0).id, asiento(1).id, { comoAldeano: true })).toEqual({ anochece: true, final: null });
       expect(asiento(0).muerto).toBe(true);
       expect(textos(juego, 1)).toEqual(['No Ability']);
     });
@@ -170,7 +170,7 @@ describe('reglas de los personajes', () => {
     it('si el Espía no registra como aldeano, o está envenenado, la Virgen la pierde sin ejecutar', () => {
       const noRegistra = nominaALaVirgen('spy');
       const { partida } = noRegistra.juego;
-      expect(partida.nominar(noRegistra.asiento(0).id, noRegistra.asiento(1).id, { comoAldeano: false })).toBeNull();
+      expect(partida.juicio.nominar(noRegistra.asiento(0).id, noRegistra.asiento(1).id, { comoAldeano: false })).toBeNull();
       expect(partida.nominaciones.nominacion()).not.toBeNull();
       expect(textos(noRegistra.juego, 1)).toEqual(['No Ability']);
       const envenenado = nominaALaVirgen('spy', (s, a) => s.partida.grimorio.recordatorios.ponerRecordatorio(a(0).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' }));
@@ -182,7 +182,7 @@ describe('reglas de los personajes', () => {
       const { partida } = juego;
       partida.nominaciones.cerrarNominacion();
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'chef');
-      expect(partida.nominar(asiento(0).id, asiento(1).id)).toBeNull();
+      expect(partida.juicio.nominar(asiento(0).id, asiento(1).id)).toBeNull();
       expect(asiento(0).muerto).toBe(false);
     });
   });
@@ -193,7 +193,7 @@ describe('reglas de los personajes', () => {
       const { partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'cannibal');
       alDia(juego);
-      partida.ejecutar(asiento(0).id);
+      partida.ejecuciones.ejecutar(asiento(0).id);
       expect(textos(juego, 0)).toEqual(['Lunch']);
     });
 
@@ -202,7 +202,7 @@ describe('reglas de los personajes', () => {
       const { partida } = juego;
       partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'undertaker');
       alDia(juego);
-      partida.ejecutar(asiento(0).id);
+      partida.ejecuciones.ejecutar(asiento(0).id);
       expect(textos(juego, 0)).toEqual([]);
     });
 
@@ -214,11 +214,11 @@ describe('reglas de los personajes', () => {
       partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'poisoner');
       partida.grimorio.fichas.cambiarPersonaje(asiento(2).id, 'empath');
       alDia(juego);
-      partida.ejecutar(asiento(0).id);
-      partida.amanecer();
-      partida.ejecutar(asiento(1).id);
-      partida.amanecer();
-      partida.ejecutar(asiento(2).id);
+      partida.ejecuciones.ejecutar(asiento(0).id);
+      partida.ciclo.amanecer();
+      partida.ejecuciones.ejecutar(asiento(1).id);
+      partida.ciclo.amanecer();
+      partida.ejecuciones.ejecutar(asiento(2).id);
       expect([textos(juego, 0), textos(juego, 1), textos(juego, 2)]).toEqual([['Good Player Executed'], [], ['Good Player Executed']]);
     });
 
@@ -228,7 +228,7 @@ describe('reglas de los personajes', () => {
       partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'butcher');
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(1).id, true);
-      expect(partida.ejecutar(asiento(0).id)?.anochece).toBe(true);
+      expect(partida.ejecuciones.ejecutar(asiento(0).id)?.anochece).toBe(true);
     });
   });
 
@@ -236,12 +236,12 @@ describe('reglas de los personajes', () => {
     it('con la Institutriz viva, solo con los vecinos', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      expect(partida.institutrizViva()).toBe(false);
+      expect(partida.reglas.voto.soloVecinos()).toBe(false);
       partida.grimorio.fichas.cambiarPersonaje(asiento(3).id, 'matron');
-      expect(partida.institutrizViva()).toBe(true);
+      expect(partida.reglas.voto.soloVecinos()).toBe(true);
       alDia(juego);
       partida.grimorio.vidas.cambiarVida(asiento(3).id, true);
-      expect(partida.institutrizViva()).toBe(false);
+      expect(partida.reglas.voto.soloVecinos()).toBe(false);
     });
   });
 
@@ -275,22 +275,22 @@ describe('reglas de los personajes', () => {
     it('se puede empezar de noche, sin demonio y con un esbirro de más', () => {
       const { juego, asiento } = partidaLilMonsta();
       const { partida } = juego;
-      expect(partida.esbirrosLilmonsta()).toBeNull();
-      partida.irANoche();
-      expect(partida.esbirrosLilmonsta()).toEqual([asiento(0).id, asiento(1).id]);
+      expect(partida.lilMonsta.esbirros()).toBeNull();
+      partida.ciclo.irANoche();
+      expect(partida.lilMonsta.esbirros()).toEqual([asiento(0).id, asiento(1).id]);
       partida.grimorio.fichas.cambiarPersonaje(asiento(5).id, 'imp');
-      expect(partida.esbirrosLilmonsta()).toBeNull();
+      expect(partida.lilMonsta.esbirros()).toBeNull();
     });
 
     it('cuando los esbirros coinciden, ese lo cuida: se congela y lleva su «Is The Demon»', () => {
       const { juego, ids, asiento } = partidaLilMonsta();
       const { partida } = juego;
-      partida.irANoche();
+      partida.ciclo.irANoche();
       partida.grimorio.recordatorios.ponerRecordatorio(asiento(6).id, { personaje: 'lilmonsta', indice: 0, texto: 'Is The Demon' });
-      partida.empezarSenalamiento({ tipo: 'lilmonsta', mensaje: '', segundos: null, senaladores: partida.esbirrosLilmonsta()!, objetivos: [] });
-      expect(partida.senalar(ids[0], asiento(2).id)).toBeNull();
+      partida.senales.empezar({ tipo: 'lilmonsta', mensaje: '', segundos: null, senaladores: partida.lilMonsta.esbirros()!, objetivos: [] });
+      expect(partida.senales.senalar(ids[0], asiento(2).id)).toBeNull();
       expect(partida.senalamientos.senalamiento()?.congelado).toBe(false);
-      expect(partida.senalar(ids[1], asiento(2).id)).toBeNull();
+      expect(partida.senales.senalar(ids[1], asiento(2).id)).toBeNull();
       expect(partida.senalamientos.senalamiento()?.congelado).toBe(true);
       expect(textos(juego, 2)).toEqual(['Is The Demon']);
       expect(textos(juego, 6)).toEqual([]);
@@ -299,10 +299,10 @@ describe('reglas de los personajes', () => {
     it('si no coinciden, sigue abierto', () => {
       const { juego, ids, asiento } = partidaLilMonsta();
       const { partida } = juego;
-      partida.irANoche();
-      partida.empezarSenalamiento({ tipo: 'lilmonsta', mensaje: '', segundos: null, senaladores: partida.esbirrosLilmonsta()!, objetivos: [] });
-      partida.senalar(ids[0], asiento(2).id);
-      partida.senalar(ids[1], asiento(3).id);
+      partida.ciclo.irANoche();
+      partida.senales.empezar({ tipo: 'lilmonsta', mensaje: '', segundos: null, senaladores: partida.lilMonsta.esbirros()!, objetivos: [] });
+      partida.senales.senalar(ids[0], asiento(2).id);
+      partida.senales.senalar(ids[1], asiento(3).id);
       expect(partida.senalamientos.senalamiento()?.congelado).toBe(false);
       expect(partida.plaza().some((a) => a.recordatorios.length > 0)).toBe(false);
     });
@@ -472,14 +472,14 @@ describe('al ejecutar, a quién le llega', () => {
     partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'fool');
     partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'sailor');
     alDia(juego);
-    partida.ejecutar(asiento(0).id);
+    partida.ejecuciones.ejecutar(asiento(0).id);
     expect(asiento(0).muerto).toBe(false);
     expect(textos(juego, 0)).toEqual(['No Ability']);
     alDia(juego);
-    partida.ejecutar(asiento(0).id);
+    partida.ejecuciones.ejecutar(asiento(0).id);
     expect(asiento(0).muerto).toBe(true);
     alDia(juego);
-    partida.ejecutar(asiento(1).id);
+    partida.ejecuciones.ejecutar(asiento(1).id);
     expect(asiento(1).muerto).toBe(false);
   });
 });

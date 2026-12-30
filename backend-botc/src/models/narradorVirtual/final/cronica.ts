@@ -140,5 +140,5 @@ function describirInformacion(envio: EnvioDespertar, nombre: (asiento: string) =
 
 /** El narrador virtual apunta en el diario una causa del final (de ahí salen los logros, ver cronicaDe). */
 export function apuntarCausa(juego: SalaDeJuego, id: string): void {
-  juego.narrador.paso('narradorVirtual:causa', () => juego.partida.anotar({ tipo: 'causa', id }));
+  juego.narrador.paso('narradorVirtual:causa', () => juego.partida.cronista.anotar({ tipo: 'causa', id }));
 }

@@ -9,7 +9,7 @@ const siempreViva = () => true;
 function montar(...nombres: string[]) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida } = juego;
-  partida.cambiarGuion(guionDePrueba());
+  partida.preparativos.cambiarGuion(guionDePrueba());
   const narradora = sala.participantes.llegadas.conectar('socket-n', 'cliente-n', invitado('Narradora'), siempreViva).id;
   sala.participantes.papeles.cambiarRol(narradora, 'narrador');
   const ids = nombres.map((nombre, i) => {

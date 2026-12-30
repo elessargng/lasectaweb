@@ -46,7 +46,7 @@ export class FarolService {
 
   /** El jugador despierto copia en sus faroles los personajes que el narrador le ha enseñado. */
   copiar(yoId: string, personajes: readonly string[]): ResultadoUso {
-    return this.usos.hacer(yoId, 'faroles:copiar', () => this.juego.partida.copiarFaroles(yoId, personajes));
+    return this.usos.hacer(yoId, 'faroles:copiar', () => this.juego.partida.grimorios.copiarFaroles(yoId, personajes));
   }
 
   /** Con el asiento en el que se sienta. */

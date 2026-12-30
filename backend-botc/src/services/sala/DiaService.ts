@@ -5,7 +5,7 @@ import { type UsoDia, ejecutarEnLaPartida, nominarEnLaPartida, PERMISOS } from '
 
 /**
  * Los casos de uso del día: las nominaciones, la votación, la calavera y la
- * ejecución. Las reglas están en la partida (Partida.nominar, marcar, ejecutarConCalavera…)
+ * ejecución. Las reglas están en la partida (Juicio.nominar, marcar, Ejecuciones.conCalavera…)
  * y en models/partida/Nominaciones. Si cambia, avisa para que la sala se mande a todos.
  */
 export class DiaService {
@@ -26,7 +26,7 @@ export class DiaService {
 
   /** En la nominación, da la palabra a un participante (los demás jugadores callan) o, con null, a todos. */
   darPalabra(yoId: string, participanteId: string | null): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:darPalabra', () => this.juego.partida.darPalabra(participanteId));
+    return this.usos.hacer(yoId, 'dia:darPalabra', () => this.juego.partida.juicio.darPalabra(participanteId));
   }
 
   /**
@@ -69,19 +69,19 @@ export class DiaService {
 
   /** Pone o quita la calavera a la ficha de un asiento; desde la nominación, además la cierra. */
   marcar(yoId: string, jugadorId: string, marcado: boolean, cerrarNominacion: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:marcar', () => this.juego.partida.marcar(jugadorId, marcado, cerrarNominacion));
+    return this.usos.hacer(yoId, 'dia:marcar', () => this.juego.partida.juicio.marcar(jugadorId, marcado, cerrarNominacion));
   }
 
   /** Quita la calavera a quien la lleve y cierra la nominación. */
   desmarcar(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'dia:desmarcar', () => {
-      this.juego.partida.desmarcar();
+      this.juego.partida.juicio.desmarcar();
       return null;
     });
   }
 
   /**
-   * Ejecuta al que lleva la calavera (ver Partida.ejecutar). Si la partida parece
+   * Ejecuta al que lleva la calavera (ver Ejecuciones.ejecutar). Si la partida parece
    * acabada, no anochece: contesta su final (ver valorFinal; el narrador elige entre
    * la noche y revelar el grimorio).
    */

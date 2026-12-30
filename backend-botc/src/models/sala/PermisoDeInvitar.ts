@@ -91,7 +91,7 @@ export class PermisoDeInvitar {
    * jugadores de `con` (los narradores no cuentan).
    */
   private comprobarVecinos(quien: string, con: string[]): void {
-    if (!this.partida.institutrizViva()) return;
+    if (!this.partida.reglas.voto.soloVecinos()) return;
     const jugadores = con.filter((id) => id !== quien && this.sala.participantes.buscar(id)?.rol === 'jugador');
     const lejos = jugadores.some((id) => !this.sala.plaza.sonVecinos(quien, id));
     lanzar(lejos && 'Con la Institutriz en juego, solo se puede conversar en privado con los vecinos de asiento.');

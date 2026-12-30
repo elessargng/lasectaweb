@@ -90,7 +90,7 @@ export async function preguntarComoArtista(
   }
 
   juego.narrador.paso(`declarar:${deDia.id}`, () =>
-    partida.anotar({ tipo: 'artista', asiento: partida.asientoDiario(asiento.id), pregunta: enPalabras, respuesta }),
+    partida.cronista.anotar({ tipo: 'artista', asiento: partida.cronista.asiento(asiento.id), pregunta: enPalabras, respuesta }),
   );
   if (respuesta === 'reformular') return { respuesta };
   if (creeSerlo) await ponerRecordatorio(ctx, asiento.id, 'artist', 'No Ability');

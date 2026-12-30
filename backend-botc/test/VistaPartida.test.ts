@@ -16,7 +16,7 @@ const contexto: ContextoVista = {
 function partida() {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala } = juego;
-  juego.partida.cambiarGuion(guionDePrueba());
+  juego.partida.preparativos.cambiarGuion(guionDePrueba());
   const entra = (nombre: string) => sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true).id;
   const narradora = entra('Nora');
   sala.participantes.papeles.cambiarRol(narradora, 'narrador');
@@ -65,7 +65,7 @@ describe('VistaPartida', () => {
   it('el visitante con el grimorio ve todos los despertares', () => {
     const { juego, vera, vista, asiento } = partida();
     juego.partida.acceso.cambiar(vera, 'concedido');
-    juego.partida.irANoche();
+    juego.partida.ciclo.irANoche();
     juego.partida.despertares.despertar(asiento(0).id);
     juego.partida.despertares.despertar(asiento(1).id);
     expect(vista(vera).despertares).toHaveLength(2);
@@ -96,7 +96,7 @@ describe('VistaPartida', () => {
     const de = (id: string) => new VistaPartida(juego, { ...contexto, conversaciones }).para(sala.participantes.buscar(id)!);
     expect(de(ana).conversaciones).toHaveLength(2);
     expect(de(ana).conversaciones[0].oyentes).toEqual([]);
-    juego.partida.irANoche();
+    juego.partida.ciclo.irANoche();
     expect(de(ana).conversaciones.map((c) => c.id)).toEqual(['c1']);
   });
 

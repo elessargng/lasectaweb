@@ -31,7 +31,7 @@ export class FaseService {
    */
   irANoche(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'fase:noche', () => {
-      this.juego.partida.irANoche();
+      this.juego.partida.ciclo.irANoche();
       return null;
     });
   }
@@ -39,7 +39,7 @@ export class FaseService {
   /** Amanece: de la noche N al día N. */
   amanecer(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'fase:amanecer', () => {
-      this.juego.partida.amanecer();
+      this.juego.partida.ciclo.amanecer();
       return null;
     });
   }
@@ -63,7 +63,7 @@ export class FaseService {
   /** Borra el registro de votaciones, deja las fichas como al principio y vuelve a la preparación. */
   limpiarGrimorio(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'fase:limpiarGrimorio', () => {
-      this.juego.partida.limpiarGrimorio();
+      this.juego.partida.reinicio.limpiarGrimorio();
       return null;
     });
   }

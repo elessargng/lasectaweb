@@ -70,7 +70,7 @@ export async function contarPatoso(ctx: ContextoEtapa, patosoId: string, elegido
   const elegido = partida.plaza().find((a) => a.id === elegidoId);
   if (!quien || !elegido) return null;
   juego.narrador.paso(`declarar:${deDia.id}`, () =>
-    partida.anotar({ tipo: 'patoso', asiento: partida.asientoDiario(patosoId), objetivo: partida.asientoDiario(elegidoId), porElNarrador }),
+    partida.cronista.anotar({ tipo: 'patoso', asiento: partida.cronista.asiento(patosoId), objetivo: partida.cronista.asiento(elegidoId), porElNarrador }),
   );
   const frase = FRASES.patoso(nombreDeAsiento(juego, patosoId), nombreDeAsiento(juego, elegidoId));
   ctx.decir(frase);

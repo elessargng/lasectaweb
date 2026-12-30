@@ -180,7 +180,7 @@ export class Nominaciones implements Etapa {
   private async seguirNominando({ ctx, jugador, miJugador, narrador }: Peticion): Promise<string | null> {
     const { partida } = ctx.juego;
     if (miJugador.muerto) return 'Los muertos no nominan: estás listo.';
-    const haNominado = partida.votaciones().some((v) => v.dia === partida.fases.actual().numero && v.nominaAsiento === miJugador.id);
+    const haNominado = partida.cronista.votaciones().some((v) => v.dia === partida.fases.actual().numero && v.nominaAsiento === miJugador.id);
     if (haNominado) return 'Ya has nominado hoy: estás listo.';
     ctx.juego.narrador.actualizar({ listos: narrador.listos.filter((id) => id !== jugador) });
     return null;

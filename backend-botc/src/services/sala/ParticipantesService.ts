@@ -52,7 +52,7 @@ export class ParticipantesService {
 
   /** El narrador responde a quien ha pedido ver el grimorio. */
   accesoGrimorio(yoId: string, participanteId: string, conceder: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:accesoGrimorio', () => this.juego.partida.responderAcceso(participanteId, conceder));
+    return this.usos.hacer(yoId, 'sala:accesoGrimorio', () => this.juego.partida.acceso.responder(participanteId, conceder));
   }
 
   hacerseNarrador(yoId: string): ResultadoUso {

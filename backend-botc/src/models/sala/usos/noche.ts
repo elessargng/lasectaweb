@@ -41,7 +41,7 @@ export const PERMISOS: Record<UsoNoche, Permiso> = {
 };
 
 /**
- * De parte de quién va un mensaje en un despertar (ver Partida.enviarAlDespertar): el
+ * De parte de quién va un mensaje en un despertar (ver MensajesAlDespertar.enviar): el
  * narrador, a los de esos asientos; el jugador, al narrador en el suyo (los asientos no cuentan).
  */
 export function remitenteDelDespertar(yo: Participante, jugadorIds: readonly string[]): { narrador: string[]; virtual: boolean } | { jugador: string } {
