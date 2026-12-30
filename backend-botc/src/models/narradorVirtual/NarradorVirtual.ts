@@ -68,14 +68,7 @@ export class NarradorVirtual {
   /** Entra un narrador virtual y se guarda quién lo añadió. Devuelve su participante. */
   anadir(datos: Pick<EstadoNarradorVirtual, 'id' | 'creador' | 'guion' | 'jugadores'>, nombre: string, avatar: string): string {
     const participante = this.sala.participantes.llegadas.anadirVirtual(nombre, avatar, datos.id);
-    this.estado = {
-      ...datos,
-      participante,
-      etapa: 'esperandoJugadores',
-      frase: null,
-      turno: null,
-      listos: [],
-    };
+    this.estado = { ...datos, participante, etapa: 'esperandoJugadores', frase: null, turno: null, listos: [] };
     return participante;
   }
 

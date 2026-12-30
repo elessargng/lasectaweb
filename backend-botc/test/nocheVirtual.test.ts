@@ -711,7 +711,7 @@ describe('droison con criterio', () => {
       partida.cronista.anotar({ tipo: 'informacion', asiento: partida.cronista.asiento(empatico), personaje: 'empath', verdadera: numero(1), dada, droison: 'envenenado' });
     dio(numero(2));
     expect(probabilidadVerdad(m.juego, empatico, 'empath', numero(1))).toBeLessThanOrEqual(0.05);
-    const opciones = opcionesFalsas(m.juego, empatico, 'empath', numero(1), [numero(0), numero(2)]);
+    const opciones = opcionesFalsas(m.juego, { asiento: empatico, personaje: 'empath', verdadera: numero(1) }, [numero(0), numero(2)]);
     const pesos = Object.fromEntries(opciones.map((o) => [o.valor.ficha, o.peso ?? 1]));
     expect(pesos.dos).toBeGreaterThan(pesos.cero * 5);
     // Y si entonces dijo la verdad, la vuelve a decir
@@ -728,7 +728,7 @@ describe('droison con criterio', () => {
     const jugadores = [m.asiento('soldier').id, envenenador];
     const verdadera = tarjeta('esteJugadorEs', { jugadores, personajes: ['soldier'] });
     const falsas = ['monk', 'chef'].map((p) => tarjeta('esteJugadorEs', { jugadores, personajes: [p] }));
-    const [monje, chef] = opcionesFalsas(m.juego, m.asiento('washerwoman').id, 'washerwoman', verdadera, falsas);
+    const [monje, chef] = opcionesFalsas(m.juego, { asiento: m.asiento('washerwoman').id, personaje: 'washerwoman', verdadera }, falsas);
     expect(monje.rasgos).toContain('confirmaFarol');
     expect(monje.peso!).toBeGreaterThan(chef.peso ?? 1);
   });
@@ -749,7 +749,7 @@ describe('la bolsa que elige el narrador', () => {
     const m = plazaVirtual(['empath', 'imp', 'chef', 'washerwoman', 'monk', 'soldier', 'mayor']);
     const { partida } = m.juego;
     const { decidir, preguntas } = laPrimera();
-    const bolsa = (await elegirBolsa(partida.guion.actual()!.personajes, partida.bolsa.reparto.distribucion(), partida.bolsa.reglas, decidir, { azar: conSemilla(1) }))!;
+    const bolsa = (await elegirBolsa({ personajes: partida.guion.actual()!.personajes, distribucion: partida.bolsa.reparto.distribucion(), reglas: partida.bolsa.reglas, decidir, azar: conSemilla(1) }))!;
     const tipos = bolsa.personajes.map((p) => partida.guion.personaje(p)?.tipo);
     expect(tipos.filter((t) => t === 'demon')).toHaveLength(1);
     expect(tipos.filter((t) => t === 'minion')).toHaveLength(1);
@@ -764,7 +764,7 @@ describe('la bolsa que elige el narrador', () => {
     const { partida } = m.juego;
     const personajes = partida.guion.actual()!.personajes;
     const { decidir, preguntas } = laPrimera();
-    await elegirBolsa(personajes, partida.bolsa.reparto.distribucion(), partida.bolsa.reglas, decidir, { azar: conSemilla(1) });
+    await elegirBolsa({ personajes, distribucion: partida.bolsa.reparto.distribucion(), reglas: partida.bolsa.reglas, decidir, azar: conSemilla(1) });
     const [primera, segunda] = preguntas;
     expect(primera.datos).toMatchObject({ decisionesAnteriores: [] });
     expect((primera.datos!.guion as unknown[]).length).toBe(personajes.length);

@@ -12,41 +12,39 @@ export function numeroDe(envio: EnvioDespertar): number | null {
   return envio.ficha === 'personalizado' && envio.texto && /^\d+$/.test(envio.texto) ? Number(envio.texto) : null;
 }
 
+/** Lo que hace falta para inventar una información falsa. */
+interface ParaMentir {
+  verdadera: EnvioDespertar;
+  habilidad: HabilidadNocturna;
+  ctx: ContextoNoche;
+  /** Los del guion: de entre ellos sale el personaje falso. */
+  personajes: readonly PersonajeDeGuion[];
+}
+
+/** Los otros números que puede dar su habilidad (ninguno si no dice hasta cuál). */
+function otrosNumeros(n: number, habilidad: HabilidadNocturna, ctx: ContextoNoche): EnvioDespertar[] {
+  const maximo = habilidad.maximoNumero?.(ctx);
+  if (maximo === undefined) return [];
+  const minimo = habilidad.minimoNumero?.(ctx) ?? 0;
+  const todos = Array.from({ length: Math.max(0, maximo - minimo + 1) }, (_, i) => minimo + i);
+  return todos.filter((i) => i !== n).map(numero);
+}
+
+/** Si un personaje vale como falso: del tipo que enseña la habilidad (o cualquiera conocido), nunca un viajero. */
+const sePuedeEnsenar = (p: PersonajeDeGuion, habilidad: HabilidadNocturna) =>
+  p.tipo !== 'traveller' && (habilidad.tipoEnsenado ? p.tipo === habilidad.tipoEnsenado : p.tipo !== 'desconocido');
+
 /**
  * Las informaciones falsas con la forma de la verdadera, para quien está droison:
  * el «Sí» por el «No» (y al revés), los otros números que puede dar su habilidad,
  * u otros personajes del tipo que enseña con los mismos jugadores. Vacío si no se
  * sabe inventar ninguna (entonces va la verdadera). Cuál se da, lo decide el narrador.
  */
-export function informacionesFalsas({
-  verdadera,
-  habilidad,
-  ctx,
-  personajes,
-}: {
-  verdadera: EnvioDespertar;
-  habilidad: HabilidadNocturna;
-  ctx: ContextoNoche;
-  /** Los del guion: de entre ellos sale el personaje falso. */
-  personajes: readonly PersonajeDeGuion[];
-}): EnvioDespertar[] {
+export function informacionesFalsas({ verdadera, habilidad, ctx, personajes }: ParaMentir): EnvioDespertar[] {
   if (verdadera.ficha === 'si' || verdadera.ficha === 'no') return [ficha(verdadera.ficha === 'si' ? 'no' : 'si')];
-
   const n = numeroDe(verdadera);
-  if (n !== null) {
-    const maximo = habilidad.maximoNumero?.(ctx);
-    if (maximo === undefined) return [];
-    const minimo = habilidad.minimoNumero?.(ctx) ?? 0;
-    return Array.from({ length: Math.max(0, maximo - minimo + 1) }, (_, i) => minimo + i)
-      .filter((i) => i !== n)
-      .map(numero);
-  }
-
-  if (verdadera.tarjeta === 'esteJugadorEs' && verdadera.personajes.length === 1) {
-    const [real] = verdadera.personajes;
-    return personajes
-      .filter((p) => p.id !== real && p.tipo !== 'traveller' && (habilidad.tipoEnsenado ? p.tipo === habilidad.tipoEnsenado : p.tipo !== 'desconocido'))
-      .map((p) => ({ ...verdadera, personajes: [p.id] }));
-  }
-  return [];
+  if (n !== null) return otrosNumeros(n, habilidad, ctx);
+  if (verdadera.tarjeta !== 'esteJugadorEs' || verdadera.personajes.length !== 1) return [];
+  const [real] = verdadera.personajes;
+  return personajes.filter((p) => p.id !== real && sePuedeEnsenar(p, habilidad)).map((p) => ({ ...verdadera, personajes: [p.id] }));
 }

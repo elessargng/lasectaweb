@@ -5,6 +5,7 @@ import { describirEnvio } from '../grimorio';
 import { tipoReal, vivo } from '../plazaDeJuego';
 import { informacionDada, mismoEnvio } from '../../partida/proyecciones/historiaAsientos';
 import { numeroDe } from './informacionFalsa';
+import type { Jugador } from '../../partida/Jugador';
 
 /**
  * Cómo da la información un narrador a un rol de información envenenado o
@@ -55,41 +56,58 @@ export function probabilidadVerdad(juego: SalaDeJuego, asiento: string, personaj
   return destapaAlMal(juego, verdadera) ? entre(0.05, 0.4, 0.05 + Math.max(0, ventaja) * 2) : entre(0.3, 0.7, 0.5 + ventaja);
 }
 
-/** Las informaciones falsas como opciones, con sus rasgos y lo que pesan al azar. */
-export function opcionesFalsas(
-  juego: SalaDeJuego,
-  asiento: string,
-  personaje: string,
-  verdadera: EnvioDespertar,
-  falsas: EnvioDespertar[],
-): Opcion<EnvioDespertar>[] {
-  const { partida } = juego;
+/** A quién se le da la información, por qué personaje y cuál sería la de verdad. */
+export interface Informado {
+  asiento: string;
+  personaje: string;
+  verdadera: EnvioDespertar;
+}
+
+type Criterio = (juego: SalaDeJuego, informado: Informado, falsa: EnvioDespertar) => boolean;
+
+/** La misma mentira que otra noche, a lo mismo. */
+const repiteMentira: Criterio = (juego, { asiento, personaje, verdadera }, falsa) => {
   const antes = anterior(juego, asiento, personaje);
-  const n = numeroDe(verdadera);
-  const asientos = partida.plaza();
+  return !!antes && mismoEnvio(antes.verdadera, verdadera) && mismoEnvio(antes.dada, falsa);
+};
+
+/** Un número a un paso de la verdad. */
+const aUnPaso: Criterio = (_juego, { verdadera }, falsa) => {
+  const [n, m] = [numeroDe(verdadera), numeroDe(falsa)];
+  return n !== null && m !== null && Math.abs(m - n) === 1;
+};
+
+/** Los jugadores que enseña una información. */
+const ensenados = ({ partida }: SalaDeJuego, falsa: EnvioDespertar) => falsa.jugadores.flatMap((id) => partida.plaza().find((a) => a.id === id) ?? []);
+
+/** Enseña a un malvado como el farol que está usando. */
+const confirmaFarol: Criterio = (juego, _informado, falsa) => {
+  const { partida } = juego;
+  const [ensenado] = falsa.personajes;
+  return !!ensenado && ensenados(juego, falsa).some((a) => partida.grimorio.fichas.alineamiento(a) === 'malvado' && partida.faroles.enUso(a) === ensenado);
+};
+
+/** Enseña a un bueno como un personaje malvado. */
+const inculpaABueno: Criterio = (juego, _informado, falsa) => {
+  const [ensenado] = falsa.personajes;
+  const bueno = (a: Jugador) => juego.partida.grimorio.fichas.alineamiento(a) !== 'malvado';
+  return !!ensenado && tipoMalvado(juego, ensenado) && ensenados(juego, falsa).some(bueno);
+};
+
+/** Lo que hace creíble o útil una mentira: su rasgo y por cuánto multiplica su peso al azar. */
+const CRITERIOS: { rasgo: RasgoOpcion; peso: number; vale: Criterio }[] = [
+  { rasgo: 'verosimil', peso: 20, vale: repiteMentira },
+  { rasgo: 'verosimil', peso: 3, vale: aUnPaso },
+  { rasgo: 'confirmaFarol', peso: 6, vale: confirmaFarol },
+  { rasgo: 'inculpaABueno', peso: 2, vale: inculpaABueno },
+];
+
+/** Las informaciones falsas como opciones, con sus rasgos y lo que pesan al azar. */
+export function opcionesFalsas(juego: SalaDeJuego, informado: Informado, falsas: EnvioDespertar[]): Opcion<EnvioDespertar>[] {
   return falsas.map((f, i) => {
-    const rasgos: RasgoOpcion[] = [];
-    let peso = 1;
-    // La misma mentira que otra noche, a lo mismo
-    if (antes && mismoEnvio(antes.verdadera, verdadera) && mismoEnvio(antes.dada, f)) {
-      rasgos.push('verosimil');
-      peso *= 20;
-    }
-    const m = numeroDe(f);
-    if (n !== null && m !== null && Math.abs(m - n) === 1) {
-      rasgos.push('verosimil');
-      peso *= 3;
-    }
-    const [ensenado] = f.personajes;
-    const jugadores = f.jugadores.flatMap((id) => asientos.find((a) => a.id === id) ?? []);
-    if (ensenado && jugadores.some((a) => partida.grimorio.fichas.alineamiento(a) === 'malvado' && partida.faroles.enUso(a) === ensenado)) {
-      rasgos.push('confirmaFarol');
-      peso *= 6;
-    }
-    if (ensenado && tipoMalvado(juego, ensenado) && jugadores.some((a) => partida.grimorio.fichas.alineamiento(a) !== 'malvado')) {
-      rasgos.push('inculpaABueno');
-      peso *= 2;
-    }
-    return { clave: `f${i + 1}`, descripcion: describirEnvio(juego, f), valor: f, peso, ...(rasgos.length ? { rasgos: [...new Set(rasgos)] } : {}) };
+    const cumple = CRITERIOS.filter((c) => c.vale(juego, informado, f));
+    const rasgos = [...new Set(cumple.map((c) => c.rasgo))];
+    const peso = cumple.reduce((p, c) => p * c.peso, 1);
+    return { clave: `f${i + 1}`, descripcion: describirEnvio(juego, f), valor: f, peso, ...(rasgos.length ? { rasgos } : {}) };
   });
 }

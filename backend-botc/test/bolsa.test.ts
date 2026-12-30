@@ -42,7 +42,7 @@ const modelo = (semilla: number) => {
 
 const bolsa = async (jugadores: number, semilla: number) => {
   const { decidir, preguntas } = modelo(semilla);
-  const b = (await elegirBolsa(PERSONAJES, distribucion(jugadores), bolsaDePrueba().reglas, decidir, { azar: conSemilla(semilla) }))!;
+  const b = (await elegirBolsa({ personajes: PERSONAJES, distribucion: distribucion(jugadores), reglas: bolsaDePrueba().reglas, decidir, azar: conSemilla(semilla) }))!;
   return { ...b, preguntas };
 };
 
@@ -84,7 +84,7 @@ describe('la bolsa del narrador virtual, con conceptos', () => {
   it('con el Kazali de demonio, no elige esbirros: sus huecos son aldeanos', async () => {
     const conKazali = [...PERSONAJES.filter((p) => p.tipo !== 'demon'), personaje('kazali', 'demon')];
     const { decidir, preguntas } = modelo(1);
-    const b = (await elegirBolsa(conKazali, distribucion(10), bolsaDePrueba().reglas, decidir, { azar: conSemilla(1) }))!;
+    const b = (await elegirBolsa({ personajes: conKazali, distribucion: distribucion(10), reglas: bolsaDePrueba().reglas, decidir, azar: conSemilla(1) }))!;
     const tipoDe = (id: string) => conKazali.find((p) => p.id === id)!.tipo;
     expect(b.personajes).toContain('kazali');
     expect(b.personajes.filter((id) => tipoDe(id) === 'minion')).toEqual([]);
@@ -179,7 +179,7 @@ describe('la bolsa del narrador virtual, con conceptos', () => {
 
   it('al modelo: los conceptos, el hueco, lo ya elegido y lo usado en las partidas recientes', async () => {
     const { decidir, preguntas } = modelo(1);
-    await elegirBolsa(PERSONAJES, distribucion(8), bolsaDePrueba().reglas, decidir, { azar: conSemilla(1), recientes: [['imp', 'chef', 'empath'], ['imp', 'chef']] });
+    await elegirBolsa({ personajes: PERSONAJES, distribucion: distribucion(8), reglas: bolsaDePrueba().reglas, decidir, azar: conSemilla(1), recientes: [['imp', 'chef', 'empath'], ['imp', 'chef']] });
     const [primera] = preguntas;
     expect(primera.instrucciones).toMatch(/Concepto del bien: .+\. Concepto del mal: .+\./);
     expect(primera.instrucciones).toContain('Personajes usados en partidas recientes: chef (2 veces), empath;');
@@ -188,7 +188,7 @@ describe('la bolsa del narrador virtual, con conceptos', () => {
     expect(aldeano.pregunta).toMatch(/un aldeano de .+ \(1 de \d\)\. Ya en la bolsa: imp, /);
     // Sin recientes, no se habla de ellas
     const sin = modelo(1);
-    await elegirBolsa(PERSONAJES, distribucion(8), bolsaDePrueba().reglas, sin.decidir, { azar: conSemilla(1) });
+    await elegirBolsa({ personajes: PERSONAJES, distribucion: distribucion(8), reglas: bolsaDePrueba().reglas, decidir: sin.decidir, azar: conSemilla(1) });
     expect(sin.preguntas[0].instrucciones).not.toContain('recientes');
   });
 });

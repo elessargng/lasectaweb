@@ -104,11 +104,7 @@ export interface EstrategiaNarrador {
  * Varias de las opciones, de una en una (cada vez sin las ya elegidas): los
  * objetivos de un asiento libre, los faroles…
  */
-export async function elegirVarios<T>(
-  elegir: (decision: Decision<T>) => Promise<T>,
-  decision: Decision<T>,
-  cuantos: number,
-): Promise<T[]> {
+export async function elegirVarios<T>(elegir: (decision: Decision<T>) => Promise<T>, decision: Decision<T>, cuantos: number): Promise<T[]> {
   const elegidos: T[] = [];
   let quedan = decision.opciones;
   while (elegidos.length < cuantos && quedan.length) {

@@ -38,7 +38,7 @@ export class EstrategiasNarrador {
   /** Jarvis con ese modelo y «Tonto y tú» de respaldo. */
   private conRespaldo(modelo: ModeloNarrador): EstrategiaNarrador {
     const respaldo = new TontoYTu(this.piezas.azar);
-    return new ConRespaldo(new Jarvis(modelo), respaldo, this.piezas.temporizador, () => this.jarvisSeVa(respaldo));
+    return new ConRespaldo({ principal: new Jarvis(modelo), respaldo, temporizador: this.piezas.temporizador, alRendirse: () => this.jarvisSeVa(respaldo) });
   }
 
   /** Jarvis no consigue hablar con su modelo: lo dice y sigue la partida «Tonto y tú». */

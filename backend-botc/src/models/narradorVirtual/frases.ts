@@ -1,3 +1,7 @@
+import { alRevelar } from './frasesAlRevelar';
+
+export type { InfoRevelada, MuerteRevelada, NocheRevelada, Revelacion } from './frasesAlRevelar';
+
 /** Lo que dice el narrador virtual (en voz alta y escrito junto a su cuadro). */
 
 /** «Ana», «Ana y a Bea», «Ana, a Bea y a Carla» (detrás de «salvo a…»). */
@@ -42,125 +46,6 @@ const GANA = {
     'La oscuridad se impone esta vez: felicidades a los malos.',
   ],
 } as const;
-
-/** Lo que el narrador dio a alguien, ya en palabras («un 1», «un sí»…), y si era mentira. */
-export interface InfoRevelada {
-  que: string;
-  falsa: boolean;
-}
-
-/** Lo que hizo alguien una noche, ya en palabras. */
-export interface NocheRevelada {
-  noche: number;
-  /** Cada elección («a Ana», «a Ana y a Bea»). */
-  eligio: string[];
-  infos: InfoRevelada[];
-  /** Estaba envenenado (lo que eligió no hizo nada; lo que recibió, quizá mentira). */
-  envenenado: boolean;
-}
-
-/** Cómo y cuándo murió alguien (el número del día o de la noche). */
-export interface MuerteRevelada {
-  momento: 'dia' | 'noche';
-  numero: number;
-  causa: 'ejecucion' | 'exterminador' | 'demonio' | 'suicidio' | 'otra';
-}
-
-/** Lo que se cuenta de alguien al revelar su ficha. */
-export interface Revelacion {
-  nombre: string;
-  /** Quien es de verdad (su nombre), o null si no tiene personaje. */
-  personaje: string | null;
-  /** El personaje que creía ser (el Borracho), o null. */
-  creia: string | null;
-  /** El que tenía antes de pasar a ser el que es (la Mujer Escarlata que pasa a ser el Imp), o null. */
-  antes: string | null;
-  /** Las noches en que eligió o recibió algo. */
-  noches: NocheRevelada[];
-  muerte: MuerteRevelada | null;
-  /** Despertaba cada noche con información y murió antes del final: dejó de recibirla. */
-  sinMasInformacion: boolean;
-}
-
-const ORDINALES = ['primer', 'segund', 'tercer', 'cuart', 'quint', 'sext', 'séptim', 'octav', 'noven', 'décim'];
-/** «el segundo día», «el primer día», «el día 12». */
-const elDia = (n: number) => {
-  const raiz = ORDINALES[n - 1];
-  if (!raiz) return `el día ${n}`;
-  return `el ${raiz}${raiz === 'primer' || raiz === 'tercer' ? '' : 'o'} día`;
-};
-/** «la segunda noche», «la noche 12». */
-const laNoche = (n: number) => {
-  const raiz = ORDINALES[n - 1];
-  if (!raiz) return `la noche ${n}`;
-  return `la ${raiz}a noche`;
-};
-
-/** «a, b y c». */
-const listaConY = (partes: string[]) =>
-  partes.length <= 1 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
-
-function muerteEnPalabras({ momento, numero, causa }: MuerteRevelada): string {
-  const cuando = momento === 'dia' ? elDia(numero) : laNoche(numero);
-  if (causa === 'ejecucion') return `murió en la ejecución del${cuando.slice(2)}`;
-  if (causa === 'exterminador') return `murió por el disparo del Exterminador ${cuando}`;
-  if (causa === 'demonio') return `murió a manos del demonio ${cuando}`;
-  if (causa === 'suicidio') return `se quitó la vida ${cuando}`;
-  return `murió ${cuando}`;
-}
-
-/**
- * Lo de cada noche: «a Ana la primera noche y a Bea la segunda noche (envenenado)»
- * (solo elecciones, o solo información: el verbo lo pone quien llama) o «eligió a
- * Ana y a Bea y recibió un sí la primera noche, …». Lo que recibió envenenado se
- * dice: si era mentira o, si no, que era verdad.
- */
-function porNoches(noches: NocheRevelada[]): string | null {
-  if (!noches.length) return null;
-  // Con una sola noche, la primera, no hace falta decir cuándo
-  const conNoche = noches.length > 1 || noches[0].noche !== 1;
-  const soloInfo = noches.every((n) => !n.eligio.length);
-  const soloEleccion = noches.every((n) => !n.infos.length);
-  const tramo = (n: NocheRevelada) => {
-    const recibio = listaConY(n.infos.map((i) => `${i.que}${i.falsa ? ' (era mentira)' : ''}`));
-    const acciones = soloInfo
-      ? recibio
-      : soloEleccion
-        ? listaConY(n.eligio)
-        : [n.eligio.length && `eligió ${listaConY(n.eligio)}`, n.infos.length && `recibió ${recibio}`].filter(Boolean).join(' y ');
-    const veneno = !n.envenenado ? '' : n.infos.length && !n.infos.some((i) => i.falsa) ? ' (envenenado, pero era verdad)' : ' (envenenado)';
-    return `${acciones}${conNoche ? ` ${laNoche(n.noche)}` : ''}${veneno}`;
-  };
-  const tramos = noches.map(tramo);
-  if (soloInfo) return `recibió ${listaConY(tramos)}`;
-  if (soloEleccion) return `eligió ${listaConY(tramos)}`;
-  return tramos.join('; ');
-}
-
-/**
- * «Pepe era Chef, recibió un 1 y murió en la ejecución del segundo día.»
- * «Ana era Monje, eligió a Bea la segunda noche y a Luis la tercera noche (envenenado).»
- * «Juan creía que era Bibliotecario, pero en realidad era Borracho. Recibió…»
- * «Eva era Mujer Escarlata y pasó a ser Imp, eligió a Luis la tercera noche.»
- */
-function alRevelar({ nombre, personaje, creia, antes, noches, muerte, sinMasInformacion }: Revelacion): string {
-  const inicio =
-    creia && personaje
-      ? `${nombre} creía que era ${creia}, pero en realidad era ${personaje}`
-      : antes && personaje
-        ? `${nombre} era ${antes} y pasó a ser ${personaje}`
-        : personaje
-          ? `${nombre} era ${personaje}`
-          : nombre;
-  const partes = [
-    porNoches(noches),
-    muerte && muerteEnPalabras(muerte),
-    sinMasInformacion && 'ya no recibió más su información',
-  ].filter((p): p is string => !!p);
-  if (!partes.length) return `${inicio}.`;
-  const resto = listaConY(partes);
-  return creia ? `${inicio}. ${resto[0].toUpperCase()}${resto.slice(1)}.` : `${inicio}, ${resto}.`;
-}
 
 /**
  * Lo que se tarda en decir cada letra (ms), para esperar a que acabe una frase: lo

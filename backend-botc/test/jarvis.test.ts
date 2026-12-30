@@ -177,7 +177,7 @@ describe('Jarvis con respaldo', () => {
   it('si falla, lo reintenta; si el reintento sale bien, decide ella', async () => {
     const respaldo = fija('respaldo');
     const apuntes: string[] = [];
-    const conRespaldo = new ConRespaldo(fallaPrimero(1), respaldo, sinEsperas, () => undefined, (t) => apuntes.push(t));
+    const conRespaldo = new ConRespaldo({ principal: fallaPrimero(1), respaldo, temporizador: sinEsperas, alRendirse: () => undefined, apuntar: (t) => apuntes.push(t) });
     expect(await conRespaldo.elegir(DECISION, FOTO)).toBe('principal');
     expect(respaldo.veces).toBe(0);
     expect(apuntes).toHaveLength(1);
@@ -187,7 +187,7 @@ describe('Jarvis con respaldo', () => {
     const respaldo = fija('respaldo');
     const principal = fallaPrimero(1000);
     let rendida = 0;
-    const conRespaldo = new ConRespaldo(principal, respaldo, sinEsperas, () => rendida++, () => undefined);
+    const conRespaldo = new ConRespaldo({ principal, respaldo, temporizador: sinEsperas, alRendirse: () => rendida++, apuntar: () => undefined });
     for (let i = 0; i < FALLOS_PARA_RENDIRSE - 1; i++) expect(await conRespaldo.elegir(DECISION, FOTO)).toBe('respaldo');
     expect(rendida).toBe(0);
     expect(await conRespaldo.elegir(DECISION, FOTO)).toBe('respaldo');
@@ -206,7 +206,7 @@ describe('Jarvis con respaldo', () => {
       return elegir(d, g) as Promise<T>;
     };
     let rendida = 0;
-    const conRespaldo = new ConRespaldo(principal, fija('respaldo'), sinEsperas, () => rendida++, () => undefined);
+    const conRespaldo = new ConRespaldo({ principal, respaldo: fija('respaldo'), temporizador: sinEsperas, alRendirse: () => rendida++, apuntar: () => undefined });
     for (let i = 0; i < FALLOS_PARA_RENDIRSE - 1; i++) await conRespaldo.elegir(DECISION, FOTO);
     falla = false;
     await conRespaldo.elegir(DECISION, FOTO);
