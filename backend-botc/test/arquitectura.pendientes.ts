@@ -8,7 +8,6 @@ export const PENDIENTES = {
   clasesLargas: [
     'models/narradorVirtual/etapas/Dia.ts:Nominaciones',
     'models/narradorVirtual/etapas/Noche.ts:Noche',
-    'models/partida/DespertarGuiado.ts:DespertarGuiado',
     'models/partida/Partida.ts:Partida',
     'services/sala/VistaPartida.ts:VistaPartida',
   ],
@@ -74,7 +73,6 @@ export const PENDIENTES = {
     'models/narradorVirtual/plazaDeJuego.ts': ['sinEntender'],
     'models/narradorVirtual/preparacion.ts': ['elegir', 'elegirBolsa', 'prepararPartida'],
     'models/partida/Configuracion.ts': ['cambiosNoValen'],
-    'models/partida/DespertarGuiado.ts': ['DespertarGuiado.alElegir', 'DespertarGuiado.aplicar', 'DespertarGuiado.despertar', 'DespertarGuiado.elegirNuevoImp', 'DespertarGuiado.entregar', 'DespertarGuiado.habilidadesNoche', 'DespertarGuiado.resolver'],
     'models/partida/Jugador.ts': ['Jugador.morir'],
     'models/partida/Partida.ts': ['Partida.(anónima)', 'Partida.asientoDiario', 'Partida.cambiarGuion', 'Partida.constructor', 'Partida.copiarFaroles', 'Partida.ejecutar', 'Partida.empezarLilmonsta', 'Partida.empezarRevelacion', 'Partida.empezarSenalamiento', 'Partida.enviarAlDespertar', 'Partida.enviarGrimorio', 'Partida.enviarGrimorioDeLaPlaza', 'Partida.fotoDeLaPlaza', 'Partida.instantanea', 'Partida.irANoche', 'Partida.limpiarGrimorio', 'Partida.mandarDelNarrador', 'Partida.nominar', 'Partida.resolverLilmonsta', 'Partida.restaurar', 'Partida.revelarGrimorio', 'cambioSinHecho'],
     'models/partida/grimorioEnviado.ts': ['componerGrimorio'],
