@@ -17,7 +17,7 @@ import type { CambioSinHecho } from '../../models/partida/Historia';
 import type { Ajustes } from '../../models/partida/Configuracion';
 import type { InstantaneaPartida } from '../../models/partida/Partida';
 import type { RegistroGuardado } from '../../models/partida/Registro';
-import type { NarradorVirtualGuardado } from './NarradorVirtualService';
+import type { NarradorVirtualGuardado } from '../../models/narradorVirtual/NarradorVirtualGuardado';
 import type { Temporizador } from '../../models/narradorVirtual/puertos';
 import type { INarradorIARepository } from '../../interfaces/repositories/narrador/INarradorIARepository';
 import type { IPartidaEnCursoRepository } from '../../interfaces/repositories/sala/IPartidaEnCursoRepository';

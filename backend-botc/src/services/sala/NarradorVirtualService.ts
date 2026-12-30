@@ -1,4 +1,5 @@
 import { GUION_DE_LA_SALA, NARRADORES_VIRTUALES, type EtapaNarradorVirtual, type GuionNarrable, type IdNarradorVirtual } from '../../models/narradorVirtual/narradores';
+import type { NarradorVirtualGuardado } from '../../models/narradorVirtual/NarradorVirtualGuardado';
 import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import { desconocidos, jugadoresDelGuion, noSabeNarrar } from '../../models/narradorVirtual/guionNarrable';
 import type { ServicioGuiones } from './puertos';
@@ -452,15 +453,4 @@ export class NarradorVirtualService {
     // Por si ya le toca algo (la plaza ya estaba llena)
     this.alCambiarSala();
   }
-}
-
-/** Lo que se guarda del narrador virtual para retomarlo tras un reinicio (ver NarradorVirtualService.retomar). */
-export interface NarradorVirtualGuardado {
-  id: IdNarradorVirtual;
-  /** La cuenta de quien lo añadió (null: un invitado, que no podrá quitarlo). */
-  creador: string | null;
-  guion: string;
-  jugadores: number;
-  etapa: EtapaNarradorVirtual;
-  fuera: FueraDeLaBolsa[];
 }

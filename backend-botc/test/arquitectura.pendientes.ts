@@ -151,7 +151,6 @@ export const PENDIENTES = {
   serviciosQueUsanServicios: [
     'services/sala/SalaService.ts',
     'services/sala/dependenciasSala.ts',
-    'services/sala/puertos.ts',
   ],
   /** Modelos que leen el entorno (process.env) en lugar de recibirlo. */
   modelosQueLeenElEntorno: [] as string[],
