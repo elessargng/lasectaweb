@@ -1,7 +1,7 @@
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_DIA, type UsoDia, valorFinal, PERMISOS } from '../../models/sala/usos/dia';
+import { USOS_DIA, type UsoDia, ejecutarEnLaPartida, nominarEnLaPartida, PERMISOS } from '../../models/sala/usos/dia';
 
 /**
  * Los casos de uso del día: las nominaciones, la votación, la calavera y la
@@ -41,13 +41,7 @@ export class DiaService {
    * pedirlo con la respuesta); con la Virgen, «ejecutado» o, si la partida parece acabada, su final (ver valorFinal).
    */
   nominar(yoId: string, desde: string, hasta: string, comoAldeano?: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:nominar', () => {
-      const r = this.juego.partida.nominar(desde, hasta, comoAldeano === undefined ? {} : { comoAldeano });
-      if (!r) return null;
-      if ('error' in r) return r.error;
-      if ('pregunta' in r) return { valor: r.pregunta };
-      return { valor: r.final ? valorFinal(r.final) : 'ejecutado' };
-    });
+    return this.usos.hacer(yoId, 'dia:nominar', () => nominarEnLaPartida(this.juego.partida, [desde, hasta], comoAldeano));
   }
 
   cerrarNominacion(yoId: string): ResultadoUso {
@@ -97,10 +91,6 @@ export class DiaService {
    * la noche y revelar el grimorio).
    */
   ejecutar(yoId: string, jugadorId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:ejecutar', () => {
-      const r = this.juego.partida.ejecutarConCalavera(jugadorId);
-      if ('error' in r) return r.error;
-      return r.final ? { valor: valorFinal(r.final) } : null;
-    });
+    return this.usos.hacer(yoId, 'dia:ejecutar', () => ejecutarEnLaPartida(this.juego.partida, jugadorId));
   }
 }

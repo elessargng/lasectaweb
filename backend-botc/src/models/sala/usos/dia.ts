@@ -1,4 +1,4 @@
-import type { FinPropuesto } from '../../partida/Partida';
+import type { FinPropuesto, Partida } from '../../partida/Partida';
 import type { Permiso } from './permiso';
 
 /** Lo que se puede hacer de día (son también los nombres que recibe el cliente para pintar sus botones). */
@@ -60,3 +60,26 @@ export const PERMISOS: Record<UsoDia, Permiso> = {
   'dia:desmarcar': conCalavera('Solo un narrador puede desmarcar.'),
   'dia:ejecutar': conCalavera('Solo un narrador puede ejecutar.'),
 };
+
+/** Lo que contesta un caso de uso: el error, nada (null) o un valor. */
+type Contesta = string | null | { valor: string };
+
+/**
+ * Nominar, como caso de uso (ver Partida.nominar). Contesta (valor) «comoAldeano» si
+ * hace falta saberlo y no viene (no se nomina: hay que volver a pedirlo con la
+ * respuesta); con la Virgen, «ejecutado» o, si la partida parece acabada, su final (ver valorFinal).
+ */
+export function nominarEnLaPartida(partida: Partida, [desde, hasta]: [string, string], comoAldeano?: boolean): Contesta {
+  const r = partida.nominar(desde, hasta, comoAldeano === undefined ? {} : { comoAldeano });
+  if (!r) return null;
+  if ('error' in r) return r.error;
+  if ('pregunta' in r) return { valor: r.pregunta };
+  return { valor: r.final ? valorFinal(r.final) : 'ejecutado' };
+}
+
+/** Ejecutar a quien lleva la calavera, como caso de uso: si la partida parece acabada, contesta su final (ver valorFinal). */
+export function ejecutarEnLaPartida(partida: Partida, jugadorId: string): Contesta {
+  const r = partida.ejecutarConCalavera(jugadorId);
+  if ('error' in r) return r.error;
+  return r.final ? { valor: valorFinal(r.final) } : null;
+}

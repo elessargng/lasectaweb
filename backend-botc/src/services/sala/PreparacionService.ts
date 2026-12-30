@@ -1,4 +1,5 @@
-import { GuionInvalidoError } from '../../models/catalogo/GuionInvalidoError';
+import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
+import { cargarGuion, type PeticionGuion } from './cargaGuion';
 import { leerDataUrl } from '@lasecta/backend-comun/models/imagenes';
 import { FONDO_SALA } from '../../models/sala/imagenes';
 import type { Participante } from '../../models/sala/Participantes';
@@ -63,22 +64,9 @@ export class PreparacionService {
   }
 
   /** Carga un guion en la sala: uno por defecto o uno importado de un JSON (lo interpreta y resuelve ResolutorGuiones). */
-  async guion(yoId: string, peticion: { predeterminado: string } | { json: unknown; archivo?: string }): Promise<ResultadoUso> {
-    return this.usos.hacerAsincrono(yoId, 'preparacion:guion', async () => {
-      try {
-        const guion =
-          'predeterminado' in peticion
-            ? await this.deps.guiones.guionPredeterminado(peticion.predeterminado)
-            : await this.deps.guiones.importar(peticion.json, peticion.archivo);
-        this.usos.paso(yoId, 'preparacion:guion', () => this.juego.partida.cambiarGuion(guion));
-        return null;
-      } catch (e) {
-        // Un guion inválido trae un mensaje para quien lo carga; cualquier otro fallo, no.
-        if (e instanceof GuionInvalidoError) return e.message;
-        console.error('[Sala] Error al cargar un guion:', e);
-        return 'No se pudo cargar el guion. Inténtalo de nuevo.';
-      }
-    });
+  async guion(yoId: string, peticion: PeticionGuion): Promise<ResultadoUso> {
+    const poner = (guion: GuionResueltoDto) => this.usos.paso(yoId, 'preparacion:guion', () => this.juego.partida.cambiarGuion(guion));
+    return this.usos.hacerAsincrono(yoId, 'preparacion:guion', () => cargarGuion(this.deps.guiones, peticion, poner));
   }
 
   /**

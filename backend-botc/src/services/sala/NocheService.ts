@@ -1,7 +1,7 @@
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_NOCHE, type UsoNoche, PERMISOS } from '../../models/sala/usos/noche';
+import { USOS_NOCHE, type UsoNoche, remitenteDelDespertar, PERMISOS } from '../../models/sala/usos/noche';
 import type { BorradorDespertarDto } from '../../dto/sala/BorradorDespertarDto';
 
 /**
@@ -46,8 +46,7 @@ export class NocheService {
   enviar(yoId: string, jugadorIds: readonly string[], borrador: BorradorDespertarDto): ResultadoUso {
     return this.usos.hacer(yoId, 'noche:enviar', () => {
       const yo = this.juego.sala.participantes.buscar(yoId)!;
-      const de = yo.rol === 'narrador' ? { narrador: [...jugadorIds], virtual: yo.persona.tipo === 'virtual' } : { jugador: yoId };
-      return this.juego.partida.enviarAlDespertar(de, borrador);
+      return this.juego.partida.enviarAlDespertar(remitenteDelDespertar(yo, jugadorIds), borrador);
     });
   }
 

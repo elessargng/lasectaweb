@@ -21,7 +21,9 @@ import { ParticipantesService } from './ParticipantesService';
 import { ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
 import { resumenDeSala } from '../../models/salas/resumenDeSala';
 import { BolsasRecientesModel } from '../../models/sala/BolsasRecientesModel';
+import { accionesPermitidas } from '../../models/sala/usos/todos';
 import { dependenciasDeLaSala } from './dependenciasSala';
+import { plazaDelNarrador } from './plazaNarrador';
 import { VERSION_PARTIDA_GUARDADA, type DependenciasSala, type DifusorSala, type PartidaGuardada } from './puertos';
 import type { SalaLlegadaDto } from '../../dto/sala/SalaLlegadaDto';
 import { VistaPartida } from './VistaPartida';
@@ -170,44 +172,8 @@ export class SalaService {
     const bolsasRecientes = deps.bolsasRecientes ? new BolsasRecientesModel(deps.bolsasRecientes) : null;
     this.narradorVirtual = new NarradorVirtualService(
       this.juego,
-      // Actúa como un narrador más: por los mismos servicios (y permisos), y la sala se difunde
-      (participanteId) => ({
-        asientos: async (cambio) => this.participantes.asientos(participanteId, cambio),
-        accesoGrimorio: async (otroId, conceder) => this.participantes.accesoGrimorio(participanteId, otroId, conceder),
-        llenarBolsa: async (personajes) => this.bolsa.llenar(participanteId, personajes),
-        sonarGong: async () => this.reloj.sonarGong(participanteId),
-        ponerReloj: async (segundos, mensaje) => this.reloj.poner(participanteId, segundos, mensaje),
-        terminarReloj: async () => this.reloj.terminar(participanteId),
-        revelarGrimorio: async (ganador, causas) => this.revelacion.empezar(participanteId, ganador, causas, {}),
-        revelarFicha: async (jugadorId) => this.revelacion.revelarFicha(participanteId, jugadorId),
-        empezarSenalamiento: async (peticion) => this.senalamiento.empezar(participanteId, peticion),
-        terminarSenalamiento: async () => this.senalamiento.terminar(participanteId),
-        prepararFarol: async (posicion, personajeId) => this.faroles.preparar(participanteId, posicion, personajeId),
-        irANoche: async () => this.fase.irANoche(participanteId),
-        amanecer: async () => this.fase.amanecer(participanteId),
-        limpiarGrimorio: async () => this.fase.limpiarGrimorio(participanteId),
-        despertar: async (jugadorId) => this.noche.despertar(participanteId, jugadorId),
-        enviarDespertar: async (jugadorId, mensaje) => this.noche.enviar(participanteId, [jugadorId], mensaje),
-        despertarHabilidad: async (personajeId) => this.noche.despertarHabilidad(participanteId, personajeId),
-        resolverHabilidad: async (personajeId, mensaje) => this.noche.resolverHabilidad(participanteId, personajeId, mensaje),
-        nuevoImp: async (jugadorId) => this.noche.nuevoImp(participanteId, jugadorId),
-        darPalabra: async (otroId) => this.dia.darPalabra(participanteId, otroId),
-        nominar: async (desde, hasta, comoAldeano) => this.dia.nominar(participanteId, desde, hasta, comoAldeano),
-        cuentaAtras: async () => this.dia.cuentaAtras(participanteId),
-        marcar: async (jugadorId, marcado) => this.dia.marcar(participanteId, jugadorId, marcado, true),
-        desmarcar: async () => this.dia.desmarcar(participanteId),
-        cerrarNominacion: async () => this.dia.cerrarNominacion(participanteId),
-        ejecutar: async (jugadorId) => this.dia.ejecutar(participanteId, jugadorId),
-        cambiarGuion: (predeterminado) => this.preparacion.guion(participanteId, { predeterminado }),
-        configurar: async (cambios) => this.preparacion.configurar(participanteId, cambios),
-        privados: async (abiertos) => this.preparacion.privados(participanteId, abiertos),
-        asignarPersonajes: async () => this.preparacion.asignarPersonajes(participanteId),
-        cambiarPersonaje: async (jugadorId, personajeId) => this.grimorio.personaje(participanteId, jugadorId, personajeId),
-        cambiarVida: async (jugadorId, muerto, causa) => this.grimorio.vida(participanteId, jugadorId, muerto, causa),
-        confirmarMuerte: async (jugadorId) => this.grimorio.confirmarMuerte(participanteId, jugadorId),
-        ponerRecordatorio: async (jugadorId, personajeId, indice) => this.grimorio.recordatorio(participanteId, jugadorId, personajeId, indice),
-        quitarRecordatorio: async (jugadorId, recordatorioId) => this.grimorio.quitarRecordatorio(participanteId, jugadorId, recordatorioId),
-      }),
+      // Actúa como un narrador más: por los mismos casos de uso (y permisos), y la sala se difunde
+      plazaDelNarrador({ juego: this.juego, alCambiar, guiones: deps.guiones }),
       {
         decir: (texto) => {
           this.difusor.voz(texto);
@@ -258,10 +224,7 @@ export class SalaService {
       conversaciones: this.conversaciones.lista(),
       invitacionesDe: (participanteId: string) => this.conversaciones.invitacionesDe(participanteId),
       video: !!this.videollamada,
-      accionesDe: (yo: Participante) => [
-        ...this.participantes.permitidas(yo),
-        ...this.bolsa.permitidas(yo), ...this.reloj.permitidas(yo), ...this.revelacion.permitidas(yo), ...this.senalamiento.permitidas(yo), ...this.faroles.permitidas(yo), ...this.fase.permitidas(yo), ...this.noche.permitidas(yo), ...this.dia.permitidas(yo), ...this.preparacion.permitidas(yo), ...this.grimorio.permitidas(yo), ...this.narradorVirtual.permitidas(yo),
-      ],
+      accionesDe: (yo: Participante) => accionesPermitidas(this.juego, yo),
     };
   }
 
