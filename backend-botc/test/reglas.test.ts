@@ -326,19 +326,19 @@ describe('Reglas (cómo se combinan)', () => {
 
   it('sin reglas: vota quien no es un muerto sin voto, y hace falta la mitad', () => {
     const reglas = new Reglas(ctx, []);
-    expect(reglas.puedeVotar(asiento())).toBe(true);
-    expect(reglas.puedeVotar(asiento({ muerto: true, votoGastado: true }))).toBe(false);
-    expect(reglas.mayoria(7)).toBe(4);
-    expect(reglas.valorDelVoto(asiento(), false)).toBe(1);
-    expect(reglas.anocheceTrasEjecutar()).toBe(true);
+    expect(reglas.voto.puedeVotar(asiento())).toBe(true);
+    expect(reglas.voto.puedeVotar(asiento({ muerto: true, votoGastado: true }))).toBe(false);
+    expect(reglas.voto.mayoria(7)).toBe(4);
+    expect(reglas.voto.valorDelVoto(asiento(), false)).toBe(1);
+    expect(reglas.ejecuciones.anocheceTrasEjecutar()).toBe(true);
   });
 
   it('decide la primera regla que responde; los multiplicadores se combinan', () => {
     const nadie: ReglaPersonaje = { personaje: 'nadie', puedeVotar: () => false, multiplicaVoto: () => 3 };
     const todos: ReglaPersonaje = { personaje: 'todos', puedeVotar: () => true, multiplicaVoto: () => -2 };
-    expect(new Reglas(ctx, [nadie, todos]).puedeVotar(asiento())).toBe(false);
-    expect(new Reglas(ctx, [todos, nadie]).puedeVotar(asiento())).toBe(true);
-    expect(new Reglas(ctx, [nadie, todos]).valorDelVoto(asiento(), false)).toBe(-6);
+    expect(new Reglas(ctx, [nadie, todos]).voto.puedeVotar(asiento())).toBe(false);
+    expect(new Reglas(ctx, [todos, nadie]).voto.puedeVotar(asiento())).toBe(true);
+    expect(new Reglas(ctx, [nadie, todos]).voto.valorDelVoto(asiento(), false)).toBe(-6);
   });
 
   it('un personaje nuevo es una regla más, sin tocar la sala', () => {
@@ -348,8 +348,8 @@ describe('Reglas (cómo se combinan)', () => {
       impideAnochecer: () => true,
     };
     const reglas = new Reglas(ctx, [verdugo]);
-    expect(reglas.recordatoriosAlEjecutar(asiento())).toEqual([{ personaje: 'verdugo', texto: 'Ajusticiado', unico: true }]);
-    expect(reglas.anocheceTrasEjecutar()).toBe(false);
+    expect(reglas.ejecuciones.recordatoriosAlEjecutar(asiento())).toEqual([{ personaje: 'verdugo', texto: 'Ajusticiado', unico: true }]);
+    expect(reglas.ejecuciones.anocheceTrasEjecutar()).toBe(false);
   });
 });
 

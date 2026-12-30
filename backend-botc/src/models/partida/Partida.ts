@@ -137,9 +137,9 @@ export class Partida {
     segundosPorFicha: () => this.configuracion.actual().segundosPorFicha,
     sinVoto: (id) => this.sinVoto(id),
     cambiarVoto: (jugadorId, gastado) => this.grimorio.cambiarVoto(jugadorId, gastado),
-    votaSinGastar: (jugador) => this.reglas.votaSinGastar(jugador),
-    mayoria: (vivos) => this.reglas.mayoria(vivos),
-    valorDelVoto: (jugador, ocupante) => this.reglas.valorDelVoto(jugador, ocupante.dosManos),
+    votaSinGastar: (jugador) => this.reglas.voto.votaSinGastar(jugador),
+    mayoria: (vivos) => this.reglas.voto.mayoria(vivos),
+    valorDelVoto: (jugador, ocupante) => this.reglas.voto.valorDelVoto(jugador, ocupante.dosManos),
     secreta: () => this.votacionSecreta(),
     diario: this.diario(),
     alExpulsar: (jugadorId) => this.grimorio.cambiarVida(jugadorId, true, 'expulsion'),
@@ -575,7 +575,7 @@ export class Partida {
 
   /** Las votaciones son secretas (el Organ Grinder, ver personajes/organGrinder.ts). */
   votacionSecreta(): boolean {
-    return this.reglas.votacionSecreta();
+    return this.reglas.voto.votacionSecreta();
   }
 
   /**
@@ -597,7 +597,7 @@ export class Partida {
     const nominado = plaza.find((a) => a.id === hasta);
     if (!nominador || !nominado) return { error: 'Ese asiento ya no existe.' };
     // Pedir la expulsión de un viajero no es nominar
-    const efectos = nominador && nominado && !this.bolsa.llevaViajero(nominado) ? this.reglas.alNominar(nominador, nominado, registro) : null;
+    const efectos = nominador && nominado && !this.bolsa.llevaViajero(nominado) ? this.reglas.ejecuciones.alNominar(nominador, nominado, registro) : null;
     if (efectos && 'pregunta' in efectos) return efectos;
     this.nominaciones.nominar(desde, hasta);
     if (!efectos) return null;
@@ -850,7 +850,7 @@ export class Partida {
     if (!jugador) return null;
     this.anotar({ tipo: 'ejecucion', asiento: this.asientoDiario(jugador.id) });
     // Los recordatorios de los personajes que funcionan con las ejecuciones (ver Reglas)
-    for (const { personaje, texto, unico } of this.reglas.recordatoriosAlEjecutar(jugador)) {
+    for (const { personaje, texto, unico } of this.reglas.ejecuciones.recordatoriosAlEjecutar(jugador)) {
       const textos = this.guion.personaje(personaje)?.recordatorios;
       const indice = textos?.findIndex((t) => t.toLowerCase() === texto.toLowerCase()) ?? -1;
       if (indice < 0) continue;
@@ -866,7 +866,7 @@ export class Partida {
     const vivos = this.plaza().filter((a) => !a.muerto && !a.muertePendiente && !this.bolsa.llevaViajero(a));
     const final = this.finPropuesto(vivos, jugador);
     // Con narrador virtual, anochece él cuando acaba de decirlo (o revela, si se acaba la partida)
-    const anochece = !final && !this.entorno.hayNarradorVirtual() && this.reglas.anocheceTrasEjecutar();
+    const anochece = !final && !this.entorno.hayNarradorVirtual() && this.reglas.ejecuciones.anocheceTrasEjecutar();
     if (anochece) this.irANoche();
     return { anochece, final };
   }
@@ -924,7 +924,7 @@ export class Partida {
     if (!jugador) return true;
     // En la expulsión de un viajero vota cualquiera (los muertos, sin gastar su voto)
     if (this.nominaciones.esExpulsion()) return false;
-    return !this.reglas.puedeVotar(jugador);
+    return !this.reglas.voto.puedeVotar(jugador);
   }
 
   /**
@@ -932,7 +932,7 @@ export class Partida {
    * viva). Se llama así por ella, que es quien lo pide (ver personajes/institutriz.ts).
    */
   institutrizViva(): boolean {
-    return this.reglas.soloVecinos();
+    return this.reglas.voto.soloVecinos();
   }
 
   /** El Voudon está vivo en la plaza (ver personajes/voudon.ts). */
@@ -943,7 +943,7 @@ export class Partida {
   /** Puede votar con las dos manos (dos votos): la Banshee con su habilidad (ver personajes/banshee.ts). */
   puedeVotarDoble(participanteId: string): boolean {
     const jugador = this.jugadorDe(participanteId);
-    return !!jugador && this.reglas.votaDoble(jugador);
+    return !!jugador && this.reglas.voto.votaDoble(jugador);
   }
 }
 

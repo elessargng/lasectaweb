@@ -18,7 +18,6 @@ import {
   type FinDePartida,
   type Herencia,
   type PasaASerDemonio,
-  type RegistroAlNominar,
   type ReglaPersonaje,
 } from './ReglaPersonaje';
 import type { Alineamiento } from '../partida/alineamiento';
@@ -36,6 +35,8 @@ import { bufon } from './bufon';
 import { marinero } from './marinero';
 import { monje } from './monje';
 import { soldado } from './soldado';
+import { ReglasDeVoto } from './ReglasDeVoto';
+import { ReglasDeEjecucion, type RecordatorioAlEjecutar } from './ReglasDeEjecucion';
 
 /**
  * Las reglas de los personajes (la `regla` de cada uno), en el orden en que se consultan: el Voudon antes
@@ -74,12 +75,7 @@ export const REGLAS: readonly ReglaPersonaje[] = [
   monje,
 ].flatMap((p) => p.regla ?? []);
 
-/** Un recordatorio que hay que poner al ejecutar (o al nominar): de qué personaje y con qué texto. */
-export interface RecordatorioAlEjecutar {
-  personaje: string;
-  texto: string;
-  unico: boolean;
-}
+export type { RecordatorioAlEjecutar };
 
 /**
  * Lo que dicen las reglas de los personajes sobre la partida tal como está. La
@@ -91,85 +87,14 @@ export class Reglas {
     private readonly reglas: readonly ReglaPersonaje[] = REGLAS,
   ) {}
 
-  /**
-   * Si quien se sienta en el asiento puede votar: lo que diga la primera regla que
-   * decida o, si no, que no sea un muerto que ya ha gastado su voto.
-   */
-  puedeVotar(jugador: Jugador): boolean {
-    for (const r of this.reglas) {
-      const decide = r.puedeVotar?.(this.ctx, jugador);
-      if (decide !== undefined) return decide;
-    }
-    return !(jugador.muerto && jugador.votoGastado);
+  /** Lo que dicen de las votaciones. */
+  get voto(): ReglasDeVoto {
+    return new ReglasDeVoto(this.ctx, this.reglas);
   }
 
-  /** Un muerto que vota desde este asiento no gasta su voto. */
-  votaSinGastar(jugador: Jugador): boolean {
-    return this.reglas.some((r) => r.votaSinGastar?.(this.ctx, jugador));
-  }
-
-  votaDoble(jugador: Jugador): boolean {
-    return this.reglas.some((r) => r.votaDoble?.(this.ctx, jugador));
-  }
-
-  /** Lo que vale el voto de quien se sienta en el asiento: 1 por lo que lo multiplique cada regla. */
-  valorDelVoto(jugador: Jugador, dosManos: boolean): number {
-    return this.reglas.reduce((valor, r) => valor * (r.multiplicaVoto?.(this.ctx, jugador, dosManos) ?? 1), 1);
-  }
-
-  /** Los votos que hacen falta para la calavera con tantas fichas vivas: los de una regla o la mitad, hacia arriba. */
-  mayoria(vivos: number): number {
-    for (const r of this.reglas) {
-      const votos = r.mayoria?.(this.ctx);
-      if (votos !== undefined) return votos;
-    }
-    return Math.ceil(vivos / 2);
-  }
-
-  votacionSecreta(): boolean {
-    return this.reglas.some((r) => r.votacionSecreta?.(this.ctx));
-  }
-
-  soloVecinos(): boolean {
-    return this.reglas.some((r) => r.soloVecinos?.(this.ctx));
-  }
-
-  /**
-   * Al nominar: los recordatorios que se ponen solos en la ficha del nominado, en
-   * orden, y si el nominador se ejecuta al momento; o, si alguna regla necesita
-   * saber cómo registra el nominador, la pregunta (ver ReglaPersonaje.alNominar).
-   */
-  alNominar(
-    nominador: Jugador,
-    nominado: Jugador,
-    registro: RegistroAlNominar = {},
-  ): { recordatorios: RecordatorioAlEjecutar[]; ejecutaAlNominador: boolean } | { pregunta: 'comoAldeano' } {
-    const respuestas = this.reglas.flatMap((r) => {
-      const respuesta = r.alNominar?.(this.ctx, nominador, nominado, registro);
-      return respuesta ? [{ personaje: r.personaje, respuesta }] : [];
-    });
-    const efectos = [];
-    for (const { personaje, respuesta } of respuestas) {
-      if ('pregunta' in respuesta) return respuesta;
-      efectos.push({ personaje, ...respuesta });
-    }
-    return {
-      recordatorios: efectos.flatMap((e) => (e.recordatorio ? [{ personaje: e.personaje, ...e.recordatorio }] : [])),
-      ejecutaAlNominador: efectos.some((e) => e.ejecutaAlNominador),
-    };
-  }
-
-  /** Los recordatorios que se ponen solos en la ficha del ejecutado, en orden. */
-  recordatoriosAlEjecutar(ejecutado: Jugador): RecordatorioAlEjecutar[] {
-    return this.reglas.flatMap((r) => {
-      const recordatorio = r.alEjecutar?.(this.ctx, ejecutado);
-      return recordatorio ? [{ personaje: r.personaje, ...recordatorio }] : [];
-    });
-  }
-
-  /** Tras ejecutar, anochece (salvo que una regla lo impida). */
-  anocheceTrasEjecutar(): boolean {
-    return !this.reglas.some((r) => r.impideAnochecer?.(this.ctx));
+  /** Lo que dicen de nominar y ejecutar. */
+  get ejecuciones(): ReglasDeEjecucion {
+    return new ReglasDeEjecucion(this.ctx, this.reglas);
   }
 
   /**
