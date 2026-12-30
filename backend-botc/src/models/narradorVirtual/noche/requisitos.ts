@@ -85,7 +85,7 @@ export async function cumplirRequisitos(ctx: ContextoEtapa, fila: HabilidadNoche
     let elegido: Jugador | null = null;
     if (clave === 'red herring') {
       // La Pitonisa: un bueno cualquiera (puede ser ella)
-      const buenos = jugadores.filter((a) => partida.grimorio.alineamiento(a) !== 'malvado');
+      const buenos = jugadores.filter((a) => partida.grimorio.fichas.alineamiento(a) !== 'malvado');
       elegido = buenos.length
         ? await ctx.decidir({
             motivo: 'redHerring',

@@ -48,15 +48,15 @@ describe('instantánea de la partida', () => {
     // La noche: despertares, recordatorios, una muerte, faroles, una nota
     expect(partida.despertares.despertar(asiento(0))).toBeNull();
     partida.mandarDelNarrador(asiento(0), { ficha: null, tarjeta: 'tuEres', jugadores: [], personajes: ['chef'], texto: '', alineamiento: null });
-    expect(partida.grimorio.elegirRecordatorio(asiento(1), 'poisoner', 0)).toBeNull();
-    partida.grimorio.cambiarVida(asiento(2), true);
+    expect(partida.grimorio.recordatorios.elegirRecordatorio(asiento(1), 'poisoner', 0)).toBeNull();
+    partida.grimorio.vidas.cambiarVida(asiento(2), true);
     expect(partida.faroles.ponerFarol(0, 'chef')).toBeNull();
     expect(partida.faroles.ponerFarolAsiento(asiento(1), 0, 'empath')).toBeNull();
-    expect(partida.grimorio.escribirNota(asiento(3), 'sospechoso')).toBeNull();
+    expect(partida.grimorio.notas.escribir(asiento(3), 'sospechoso')).toBeNull();
     expect(partida.cambiarRecordatorio('chef', true)).toBeNull();
     // El día: la muerte se anuncia, se nomina, se marca y se ejecuta
     partida.amanecer();
-    partida.grimorio.confirmarMuerte(asiento(2));
+    partida.grimorio.vidas.confirmarMuerte(asiento(2));
     expect(partida.nominar(asiento(4), asiento(5))).toBeNull();
     expect(partida.marcar(asiento(5), true, true)).toBeNull();
     expect(partida.ejecutarConCalavera(asiento(5))).not.toHaveProperty('error');
@@ -73,7 +73,7 @@ describe('instantánea de la partida', () => {
     sala.levantarJugador(ids[0]);
     expect(sala.plaza.anadirAsiento()).toBeNull();
     const nuevo = partida.plaza()[partida.plaza().length - 1].id;
-    partida.grimorio.cambiarPersonaje(nuevo, 'chef');
+    partida.grimorio.fichas.cambiarPersonaje(nuevo, 'chef');
     partida.restaurar(foto);
     expect(partida.plaza()[0].participanteId).toBeNull();
     expect(partida.plaza().find((a) => a.id === asiento(0))?.personaje).not.toBeNull();
@@ -85,8 +85,8 @@ describe('instantánea de la partida', () => {
     const { partida } = juego;
     const foto = partida.instantanea();
     const enJson = JSON.stringify({ ...foto, guion: null });
-    partida.grimorio.cambiarVida(asiento(0), true);
-    expect(partida.grimorio.elegirRecordatorio(asiento(1), 'poisoner', 0)).toBeNull();
+    partida.grimorio.vidas.cambiarVida(asiento(0), true);
+    expect(partida.grimorio.recordatorios.elegirRecordatorio(asiento(1), 'poisoner', 0)).toBeNull();
     expect(JSON.stringify({ ...foto, guion: null })).toEqual(enJson);
   });
 });

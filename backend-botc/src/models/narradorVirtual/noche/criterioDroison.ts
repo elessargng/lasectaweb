@@ -38,7 +38,7 @@ export function destapaAlMal(juego: SalaDeJuego, envio: EnvioDespertar): boolean
 export function ventajaDelMal(juego: SalaDeJuego): number {
   const { partida } = juego;
   const jugadores = partida.plaza().filter((a) => tipoReal(juego, a) !== 'traveller');
-  const malvado = (a: (typeof jugadores)[number]) => partida.grimorio.alineamiento(a) === 'malvado';
+  const malvado = (a: (typeof jugadores)[number]) => partida.grimorio.fichas.alineamiento(a) === 'malvado';
   const vivos = jugadores.filter(vivo);
   if (!vivos.length || !jugadores.length) return 0;
   return vivos.filter(malvado).length / vivos.length - jugadores.filter(malvado).length / jugadores.length;
@@ -82,11 +82,11 @@ export function opcionesFalsas(
     }
     const [ensenado] = f.personajes;
     const jugadores = f.jugadores.flatMap((id) => asientos.find((a) => a.id === id) ?? []);
-    if (ensenado && jugadores.some((a) => partida.grimorio.alineamiento(a) === 'malvado' && partida.faroles.enUso(a) === ensenado)) {
+    if (ensenado && jugadores.some((a) => partida.grimorio.fichas.alineamiento(a) === 'malvado' && partida.faroles.enUso(a) === ensenado)) {
       rasgos.push('confirmaFarol');
       peso *= 6;
     }
-    if (ensenado && tipoMalvado(juego, ensenado) && jugadores.some((a) => partida.grimorio.alineamiento(a) !== 'malvado')) {
+    if (ensenado && tipoMalvado(juego, ensenado) && jugadores.some((a) => partida.grimorio.fichas.alineamiento(a) !== 'malvado')) {
       rasgos.push('inculpaABueno');
       peso *= 2;
     }

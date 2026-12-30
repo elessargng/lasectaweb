@@ -61,32 +61,32 @@ describe('la bolsa', () => {
 describe('las fichas y los recordatorios del grimorio', () => {
   it('en una ficha solo va un personaje del guion que se pueda jugar', () => {
     const { partida, asiento } = partidaDePrueba();
-    expect(partida.grimorio.elegirPersonaje('nadie', 'chef')).toBe('Ese asiento ya no existe.');
-    expect(partida.grimorio.elegirPersonaje(asiento(0).id, 'nadie')).toBe('Ese personaje no está en el guion.');
-    expect(partida.grimorio.elegirPersonaje(asiento(0).id, 'gardener')).toBe('Ese personaje no puede ir en una ficha.');
-    expect(partida.grimorio.elegirPersonaje(asiento(0).id, 'chef')).toBeNull();
+    expect(partida.grimorio.fichas.elegirPersonaje('nadie', 'chef')).toBe('Ese asiento ya no existe.');
+    expect(partida.grimorio.fichas.elegirPersonaje(asiento(0).id, 'nadie')).toBe('Ese personaje no está en el guion.');
+    expect(partida.grimorio.fichas.elegirPersonaje(asiento(0).id, 'gardener')).toBe('Ese personaje no puede ir en una ficha.');
+    expect(partida.grimorio.fichas.elegirPersonaje(asiento(0).id, 'chef')).toBeNull();
     expect(asiento(0).personaje).toBe('chef');
-    expect(partida.grimorio.elegirPersonaje(asiento(0).id, null)).toBeNull();
+    expect(partida.grimorio.fichas.elegirPersonaje(asiento(0).id, null)).toBeNull();
     expect(asiento(0).personaje).toBeNull();
   });
 
   it('cada recordatorio de un personaje es único: ponerlo en otra ficha lo quita de la anterior', () => {
     const { partida, asiento } = partidaDePrueba();
-    expect(partida.grimorio.elegirRecordatorio(asiento(0).id, 'poisoner', 1)).toBe('Ese recordatorio no existe.');
-    expect(partida.grimorio.elegirRecordatorio(asiento(0).id, 'poisoner', 0)).toBeNull();
-    expect(partida.grimorio.elegirRecordatorio(asiento(1).id, 'poisoner', 0)).toBeNull();
+    expect(partida.grimorio.recordatorios.elegirRecordatorio(asiento(0).id, 'poisoner', 1)).toBe('Ese recordatorio no existe.');
+    expect(partida.grimorio.recordatorios.elegirRecordatorio(asiento(0).id, 'poisoner', 0)).toBeNull();
+    expect(partida.grimorio.recordatorios.elegirRecordatorio(asiento(1).id, 'poisoner', 0)).toBeNull();
     expect(asiento(0).recordatorios).toEqual([]);
     expect(asiento(1).recordatorios.map((r) => r.texto)).toEqual(['Poisoned']);
   });
 
   it('un recordatorio de texto propio es corto, con un icono que exista, y no pasa del máximo por ficha', () => {
     const { partida, asiento } = partidaDePrueba();
-    expect(partida.grimorio.escribirRecordatorio(asiento(0).id, '   ', null)).toBe('Escribe el texto del recordatorio.');
-    expect(partida.grimorio.escribirRecordatorio(asiento(0).id, 'Ojo', 'nadie')).toBe('Ese icono no está en el guion.');
-    expect(partida.grimorio.escribirRecordatorio(asiento(0).id, '  Ojo   aquí ', 'chef')).toBeNull();
+    expect(partida.grimorio.recordatorios.escribirRecordatorio(asiento(0).id, '   ', null)).toBe('Escribe el texto del recordatorio.');
+    expect(partida.grimorio.recordatorios.escribirRecordatorio(asiento(0).id, 'Ojo', 'nadie')).toBe('Ese icono no está en el guion.');
+    expect(partida.grimorio.recordatorios.escribirRecordatorio(asiento(0).id, '  Ojo   aquí ', 'chef')).toBeNull();
     expect(asiento(0).recordatorios[0]).toMatchObject({ texto: 'Ojo aquí', icono: 'chef' });
-    for (let i = 1; i < MAX_RECORDATORIOS; i++) partida.grimorio.escribirRecordatorio(asiento(0).id, `${i}`, null);
-    expect(partida.grimorio.escribirRecordatorio(asiento(0).id, 'Uno más', null)).toBe(
+    for (let i = 1; i < MAX_RECORDATORIOS; i++) partida.grimorio.recordatorios.escribirRecordatorio(asiento(0).id, `${i}`, null);
+    expect(partida.grimorio.recordatorios.escribirRecordatorio(asiento(0).id, 'Uno más', null)).toBe(
       `Una ficha no puede llevar más de ${MAX_RECORDATORIOS} recordatorios.`,
     );
   });
@@ -98,7 +98,7 @@ describe('la calavera y los asientos', () => {
     partida.irANoche();
     partida.amanecer();
     expect(partida.ejecutarConCalavera(asiento(0).id)).toEqual({ error: 'Solo se ejecuta a quien lleva la calavera.' });
-    partida.grimorio.marcar(asiento(0).id, true, null);
+    partida.grimorio.marca.marcar(asiento(0).id, true, null);
     expect(partida.ejecutarConCalavera(asiento(0).id)).toEqual({ final: null });
     expect(asiento(0).muerto).toBe(true);
   });

@@ -27,7 +27,7 @@ function plaza(...personajes: string[]) {
   personajes.forEach((p, i) => {
     const { id } = sala.participantes.llegadas.conectar(`s-${i}`, `c-${i}`, invitado(`J${i}`), () => true);
     sala.sentar(id, partida.plaza()[i].id);
-    partida.grimorio.cambiarPersonaje(partida.plaza()[i].id, p);
+    partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[i].id, p);
   });
   partida.irANoche();
   const asiento = (i: number) => partida.plaza()[i];

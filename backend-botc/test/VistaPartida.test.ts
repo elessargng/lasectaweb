@@ -48,8 +48,8 @@ describe('VistaPartida', () => {
 
   it('un viajero ve su alineamiento como se le dijo, no el que se le pone en el grimorio', () => {
     const { juego, ana, vista, asiento } = partida();
-    juego.partida.grimorio.cambiarPersonaje(asiento(0).id, 'voudon');
-    juego.partida.grimorio.cambiarAlineamiento(asiento(0).id, 'malvado');
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'voudon');
+    juego.partida.grimorio.fichas.cambiarAlineamiento(asiento(0).id, 'malvado');
     expect(vista(ana).plaza[0]).toMatchObject({ personaje: 'voudon', alineamiento: null });
     juego.partida.entregas.comunicarFicha(asiento(0).id, [], 'malvado');
     expect(vista(ana).plaza[0]).toMatchObject({ personaje: 'voudon', alineamiento: 'malvado' });
@@ -57,8 +57,8 @@ describe('VistaPartida', () => {
 
   it('se ve quién es de verdad un viajero aunque lleve otra ficha (el Aprendiz)', () => {
     const { juego, bea, vista, asiento } = partida();
-    juego.partida.grimorio.cambiarPersonaje(asiento(0).id, 'apprentice');
-    juego.partida.grimorio.cambiarPersonaje(asiento(0).id, 'chef');
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'apprentice');
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'chef');
     expect(vista(bea).plaza[0].personaje).toBe('apprentice');
   });
 
@@ -80,8 +80,8 @@ describe('VistaPartida', () => {
 
   it('en una votación secreta no se sabe con cuántos votos se puso la calavera', () => {
     const { juego, narradora, ana, vista, asiento } = partida();
-    juego.partida.grimorio.cambiarPersonaje(asiento(4).id, 'organgrinder');
-    juego.partida.grimorio.marcar(asiento(1).id, true, 4);
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(4).id, 'organgrinder');
+    juego.partida.grimorio.marca.marcar(asiento(1).id, true, 4);
     expect(vista(narradora).calavera).toEqual({ jugadorId: asiento(1).id, votos: 4 });
     expect(vista(ana).calavera).toEqual({ jugadorId: asiento(1).id, votos: null });
   });

@@ -15,7 +15,7 @@ function montar() {
     const { id } = sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true);
     sala.sentar(id, partida.plaza()[i].id);
   });
-  ['imp', 'empath', 'chef'].forEach((p, i) => partida.grimorio.cambiarPersonaje(partida.plaza()[i].id, p));
+  ['imp', 'empath', 'chef'].forEach((p, i) => partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[i].id, p));
   const asiento = (i: number) => partida.plaza()[i].id;
   return { juego, partida, asiento };
 }
@@ -28,7 +28,7 @@ describe('la historia de cada asiento', () => {
     partida.despertares.despertar(asiento(0));
     partida.mandarDelNarrador(asiento(0), { ...envio, tarjeta: 'eleccion' }, { eleccion: { cantidad: 1, puedeElegirse: true } });
     partida.despertares.enviar(asiento(0), { ...envio, autor: asiento(0), ficha: 'jugador', jugadores: [asiento(2)] });
-    partida.grimorio.cambiarVida(asiento(2), true, 'imp');
+    partida.grimorio.vidas.cambiarVida(asiento(2), true, 'imp');
     // A la Empática se le da un 2 que es mentira (la verdad era 1)
     const uno = { ...envio, ficha: 'uno' as const };
     const dos = { ...envio, ficha: 'dos' as const };
@@ -49,7 +49,7 @@ describe('la historia de cada asiento', () => {
   it('los personajes que lleva cada asiento desde que empieza la partida', () => {
     const { partida, asiento } = montar();
     partida.irANoche();
-    partida.grimorio.cambiarPersonaje(asiento(1), 'imp');
+    partida.grimorio.fichas.cambiarPersonaje(asiento(1), 'imp');
     expect(personajesPorAsiento(partida.registro.hechos()).get(asiento(1))).toEqual(['empath', 'imp']);
   });
 });

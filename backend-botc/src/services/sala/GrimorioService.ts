@@ -30,36 +30,36 @@ export class GrimorioService {
 
   /** Pone un personaje del guion en la ficha de un asiento, o se lo quita (null). */
   personaje(yoId: string, jugadorId: string, personajeId: string | null): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:personaje', () => this.grimorio().elegirPersonaje(jugadorId, personajeId));
+    return this.usos.hacer(yoId, 'grimorio:personaje', () => this.grimorio().fichas.elegirPersonaje(jugadorId, personajeId));
   }
 
   /** Con el Gardener: intercambia el personaje y el alineamiento de dos fichas. */
   intercambiar(yoId: string, desde: string, hasta: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:intercambiar', () => this.grimorio().intercambiarFichas(desde, hasta));
+    return this.usos.hacer(yoId, 'grimorio:intercambiar', () => this.grimorio().fichas.intercambiarFichas(desde, hasta));
   }
 
   alineamiento(yoId: string, jugadorId: string, alineamiento: Alineamiento): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:alineamiento', () => this.grimorio().elegirAlineamiento(jugadorId, alineamiento));
+    return this.usos.hacer(yoId, 'grimorio:alineamiento', () => this.grimorio().fichas.elegirAlineamiento(jugadorId, alineamiento));
   }
 
   /** Mata o revive la ficha de un asiento (de noche, matar deja la muerte pendiente). */
   vida(yoId: string, jugadorId: string, muerto: boolean, causa?: CausaMuerte): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:vida', () => this.grimorio().elegirVida(jugadorId, muerto, causa));
+    return this.usos.hacer(yoId, 'grimorio:vida', () => this.grimorio().vidas.elegirVida(jugadorId, muerto, causa));
   }
 
   /** Hace efectiva la muerte pendiente de un asiento: ya la ven todos. */
   confirmarMuerte(yoId: string, jugadorId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:confirmarMuerte', () => this.grimorio().anunciarMuerte(jugadorId));
+    return this.usos.hacer(yoId, 'grimorio:confirmarMuerte', () => this.grimorio().vidas.anunciarMuerte(jugadorId));
   }
 
   /** Quita o devuelve a mano el voto de un muerto. */
   voto(yoId: string, jugadorId: string, gastado: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:voto', () => this.grimorio().elegirVoto(jugadorId, gastado));
+    return this.usos.hacer(yoId, 'grimorio:voto', () => this.grimorio().vidas.elegirVoto(jugadorId, gastado));
   }
 
   /** El Barquero: todos los muertos recuperan su voto. */
   barquero(yoId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:barquero', () => this.grimorio().barquero());
+    return this.usos.hacer(yoId, 'grimorio:barquero', () => this.grimorio().vidas.barquero());
   }
 
   /** Envía un grimorio (el Espía, la Viuda) a quien se sienta en un asiento (ver Partida.enviarGrimorio). */

@@ -222,8 +222,8 @@ export class VistaPartida {
       faroles: partida.faroles.deJugador(j),
       farolEnUso: partida.faroles.enUso(j),
     }));
-    this.calavera = partida.grimorio.calavera();
-    this.notas = partida.grimorio.notas();
+    this.calavera = partida.grimorio.marca.calavera();
+    this.notas = partida.grimorio.notas.todas();
     this.nominacion = siHay(partida.nominaciones.nominacion(), nominacionDto);
     this.revelacion = partida.revelacion.revelacion();
     this.reveladas = new Set(this.revelacion?.reveladas ?? []);

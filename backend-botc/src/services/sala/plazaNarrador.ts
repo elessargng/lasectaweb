@@ -78,11 +78,11 @@ const dePreparacion = ({ partida }: SalaDeJuego, hacer: Hacer) => ({
 }) satisfies Partial<Narrador>;
 
 const deGrimorio = ({ partida: { grimorio } }: SalaDeJuego, hacer: Hacer) => ({
-  cambiarPersonaje: (jugadorId, personajeId) => hacer('grimorio:personaje', () => grimorio.elegirPersonaje(jugadorId, personajeId)),
-  cambiarVida: (jugadorId, muerto, causa) => hacer('grimorio:vida', () => grimorio.elegirVida(jugadorId, muerto, causa)),
-  confirmarMuerte: (jugadorId) => hacer('grimorio:confirmarMuerte', () => grimorio.anunciarMuerte(jugadorId)),
-  ponerRecordatorio: (jugadorId, personajeId, indice) => hacer('grimorio:recordatorio', () => grimorio.elegirRecordatorio(jugadorId, personajeId, indice)),
-  quitarRecordatorio: (jugadorId, recordatorioId) => hacer('grimorio:quitarRecordatorio', sinMas(() => grimorio.quitarRecordatorio(jugadorId, recordatorioId))),
+  cambiarPersonaje: (jugadorId, personajeId) => hacer('grimorio:personaje', () => grimorio.fichas.elegirPersonaje(jugadorId, personajeId)),
+  cambiarVida: (jugadorId, muerto, causa) => hacer('grimorio:vida', () => grimorio.vidas.elegirVida(jugadorId, muerto, causa)),
+  confirmarMuerte: (jugadorId) => hacer('grimorio:confirmarMuerte', () => grimorio.vidas.anunciarMuerte(jugadorId)),
+  ponerRecordatorio: (jugadorId, personajeId, indice) => hacer('grimorio:recordatorio', () => grimorio.recordatorios.elegirRecordatorio(jugadorId, personajeId, indice)),
+  quitarRecordatorio: (jugadorId, recordatorioId) => hacer('grimorio:quitarRecordatorio', sinMas(() => grimorio.recordatorios.quitarRecordatorio(jugadorId, recordatorioId))),
 }) satisfies Partial<Narrador>;
 
 /** Carga uno de los guiones por defecto (tarda: lo que cambia, ya sin esperar, es un paso de la historia). */

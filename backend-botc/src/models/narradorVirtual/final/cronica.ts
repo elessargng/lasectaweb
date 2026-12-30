@@ -53,7 +53,7 @@ export function cronicaDe(juego: SalaDeJuego): Cronica {
   const esDemonio = (personaje: string) => partida.guion.personaje(personaje)?.tipo === 'demon';
   const malvado = (asiento: string) => {
     const a = plaza.find((x) => x.id === asiento);
-    return !!a && partida.grimorio.alineamiento(a) === 'malvado';
+    return !!a && partida.grimorio.fichas.alineamiento(a) === 'malvado';
   };
   const noches = new Map<string, NocheApuntada[]>();
   for (const [asiento, lista] of nochesPorAsiento(diario)) {

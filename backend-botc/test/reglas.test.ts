@@ -51,12 +51,12 @@ describe('reglas de los personajes', () => {
     it('la Banshee muerta con su habilidad vota con las dos manos y sin gastar su voto', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana', 'Bea');
       const { sala, partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(0).id, 'banshee');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'banshee');
       alDia(juego);
       expect(partida.puedeVotarDoble(ids[0])).toBe(false);
-      partida.grimorio.cambiarVida(asiento(0).id, true);
-      partida.grimorio.ponerRecordatorio(asiento(0).id, { personaje: 'banshee', indice: 0, texto: 'Has Ability' });
-      partida.grimorio.cambiarVoto(asiento(0).id, true);
+      partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
+      partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'banshee', indice: 0, texto: 'Has Ability' });
+      partida.grimorio.vidas.cambiarVoto(asiento(0).id, true);
       expect(partida.puedeVotarDoble(ids[0])).toBe(true);
       expect(partida.sinVoto(ids[0])).toBe(false);
       partida.nominar(asiento(1).id, asiento(1).id);
@@ -64,7 +64,7 @@ describe('reglas de los personajes', () => {
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(2);
       expect(asiento(0).votoGastado).toBe(true);
-      partida.grimorio.cambiarVoto(asiento(0).id, false);
+      partida.grimorio.vidas.cambiarVoto(asiento(0).id, false);
       partida.nominar(asiento(1).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
@@ -74,9 +74,9 @@ describe('reglas de los personajes', () => {
     it('con el Voudon vivo, los muertos votan sin gastar su voto', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana', 'Bea');
       const { sala, partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(2).id, 'voudon');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(2).id, 'voudon');
       alDia(juego);
-      partida.grimorio.cambiarVida(asiento(0).id, true);
+      partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
       partida.nominar(asiento(1).id, asiento(1).id);
       sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
@@ -87,9 +87,9 @@ describe('reglas de los personajes', () => {
     it('con el Voudon muerto se vota como siempre', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(2).id, 'voudon');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(2).id, 'voudon');
       alDia(juego);
-      partida.grimorio.cambiarVida(asiento(2).id, true);
+      partida.grimorio.vidas.cambiarVida(asiento(2).id, true);
       expect(partida.voudonVivo()).toBe(false);
       expect(partida.sinVoto(ids[1])).toBe(false);
       partida.nominar(asiento(0).id, asiento(1).id);
@@ -99,9 +99,9 @@ describe('reglas de los personajes', () => {
     it('el Voudon se reconoce también por quien es de verdad («Is The …»)', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(0).id, 'apprentice');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'apprentice');
       expect(partida.voudonVivo()).toBe(false);
-      partida.grimorio.ponerRecordatorio(asiento(0).id, { personaje: 'voudon', indice: 0, texto: 'Is The Voudon' });
+      partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'voudon', indice: 0, texto: 'Is The Voudon' });
       expect(partida.voudonVivo()).toBe(true);
     });
   });
@@ -111,8 +111,8 @@ describe('reglas de los personajes', () => {
     const nominaALaVirgen = (nominador: string, preparar?: (sala: SalaDeJuego, asiento: (i: number) => Jugador) => void) => {
       const { juego, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(0).id, nominador);
-      partida.grimorio.cambiarPersonaje(asiento(1).id, 'virgin');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, nominador);
+      partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'virgin');
       preparar?.(juego, asiento);
       alDia(juego);
       const ejecucion = partida.nominar(asiento(0).id, asiento(1).id);
@@ -130,7 +130,7 @@ describe('reglas de los personajes', () => {
     });
 
     it('si quien nomina no es aldeano de verdad (el Borracho), pierde la habilidad sin ejecutar', () => {
-      const { juego, asiento, ejecucion } = nominaALaVirgen('chef', (s, a) => s.partida.grimorio.ponerRecordatorio(a(0).id, { personaje: 'drunk', indice: 0, texto: 'Is The Drunk' }));
+      const { juego, asiento, ejecucion } = nominaALaVirgen('chef', (s, a) => s.partida.grimorio.recordatorios.ponerRecordatorio(a(0).id, { personaje: 'drunk', indice: 0, texto: 'Is The Drunk' }));
       const { partida } = juego;
       expect(ejecucion).toBeNull();
       expect(asiento(0).muerto).toBe(false);
@@ -149,10 +149,10 @@ describe('reglas de los personajes', () => {
     });
 
     it('envenenada o siendo el Borracho, la pierde sin ejecutar', () => {
-      const envenenada = nominaALaVirgen('chef', (s, a) => s.partida.grimorio.ponerRecordatorio(a(1).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' }));
+      const envenenada = nominaALaVirgen('chef', (s, a) => s.partida.grimorio.recordatorios.ponerRecordatorio(a(1).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' }));
       expect(envenenada.ejecucion).toBeNull();
       expect(textos(envenenada.juego, 1)).toEqual(['Poisoned', 'No Ability']);
-      const borracha = nominaALaVirgen('chef', (s, a) => s.partida.grimorio.ponerRecordatorio(a(1).id, { personaje: 'drunk', indice: 0, texto: 'Is The Drunk' }));
+      const borracha = nominaALaVirgen('chef', (s, a) => s.partida.grimorio.recordatorios.ponerRecordatorio(a(1).id, { personaje: 'drunk', indice: 0, texto: 'Is The Drunk' }));
       expect(borracha.ejecucion).toBeNull();
     });
 
@@ -173,7 +173,7 @@ describe('reglas de los personajes', () => {
       expect(partida.nominar(noRegistra.asiento(0).id, noRegistra.asiento(1).id, { comoAldeano: false })).toBeNull();
       expect(partida.nominaciones.nominacion()).not.toBeNull();
       expect(textos(noRegistra.juego, 1)).toEqual(['No Ability']);
-      const envenenado = nominaALaVirgen('spy', (s, a) => s.partida.grimorio.ponerRecordatorio(a(0).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' }));
+      const envenenado = nominaALaVirgen('spy', (s, a) => s.partida.grimorio.recordatorios.ponerRecordatorio(a(0).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' }));
       expect(envenenado.ejecucion).toBeNull();
     });
 
@@ -181,7 +181,7 @@ describe('reglas de los personajes', () => {
       const { juego, asiento } = nominaALaVirgen('poisoner');
       const { partida } = juego;
       partida.nominaciones.cerrarNominacion();
-      partida.grimorio.cambiarPersonaje(asiento(0).id, 'chef');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'chef');
       expect(partida.nominar(asiento(0).id, asiento(1).id)).toBeNull();
       expect(asiento(0).muerto).toBe(false);
     });
@@ -191,7 +191,7 @@ describe('reglas de los personajes', () => {
     it('con el Caníbal vivo, el ejecutado lleva su «Lunch»', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(1).id, 'cannibal');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'cannibal');
       alDia(juego);
       partida.ejecutar(asiento(0).id);
       expect(textos(juego, 0)).toEqual(['Lunch']);
@@ -200,7 +200,7 @@ describe('reglas de los personajes', () => {
     it('el ejecutado no se pone su propio recordatorio', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(0).id, 'undertaker');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'undertaker');
       alDia(juego);
       partida.ejecutar(asiento(0).id);
       expect(textos(juego, 0)).toEqual([]);
@@ -209,10 +209,10 @@ describe('reglas de los personajes', () => {
     it('con el Leviatán vivo, solo los buenos ejecutados llevan su recordatorio, y se acumulan', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(6).id, 'leviathan');
-      partida.grimorio.cambiarPersonaje(asiento(0).id, 'chef');
-      partida.grimorio.cambiarPersonaje(asiento(1).id, 'poisoner');
-      partida.grimorio.cambiarPersonaje(asiento(2).id, 'empath');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(6).id, 'leviathan');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'chef');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'poisoner');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(2).id, 'empath');
       alDia(juego);
       partida.ejecutar(asiento(0).id);
       partida.amanecer();
@@ -225,9 +225,9 @@ describe('reglas de los personajes', () => {
     it('con el Carnicero muerto, anochece', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
-      partida.grimorio.cambiarPersonaje(asiento(1).id, 'butcher');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'butcher');
       alDia(juego);
-      partida.grimorio.cambiarVida(asiento(1).id, true);
+      partida.grimorio.vidas.cambiarVida(asiento(1).id, true);
       expect(partida.ejecutar(asiento(0).id)?.anochece).toBe(true);
     });
   });
@@ -237,10 +237,10 @@ describe('reglas de los personajes', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { partida } = juego;
       expect(partida.institutrizViva()).toBe(false);
-      partida.grimorio.cambiarPersonaje(asiento(3).id, 'matron');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(3).id, 'matron');
       expect(partida.institutrizViva()).toBe(true);
       alDia(juego);
-      partida.grimorio.cambiarVida(asiento(3).id, true);
+      partida.grimorio.vidas.cambiarVida(asiento(3).id, true);
       expect(partida.institutrizViva()).toBe(false);
     });
   });
@@ -253,8 +253,8 @@ describe('reglas de los personajes', () => {
         const { juego, asiento } = salaConJugadores();
         const { partida } = juego;
         bolsa.forEach((id) => partida.bolsa.meterOSacar(id));
-        partida.grimorio.ponerRecordatorio(asiento(1).id, { personaje: 'revolutionary', indice: 0, texto: 'Used' });
-        partida.grimorio.ponerRecordatorio(asiento(4).id, { personaje: 'revolutionary', indice: 0, texto: 'Used' });
+        partida.grimorio.recordatorios.ponerRecordatorio(asiento(1).id, { personaje: 'revolutionary', indice: 0, texto: 'Used' });
+        partida.grimorio.recordatorios.ponerRecordatorio(asiento(4).id, { personaje: 'revolutionary', indice: 0, texto: 'Used' });
         partida.bolsa.repartir();
         expect(buenos.has(asiento(1).personaje!)).toBe(buenos.has(asiento(4).personaje!));
         expect(asiento(1).personaje).not.toBe(asiento(4).personaje);
@@ -267,8 +267,8 @@ describe('reglas de los personajes', () => {
     function partidaLilMonsta() {
       const p = salaConJugadores('Ana', 'Bea', 'Ceci');
       const { partida } = p.juego;
-      partida.grimorio.cambiarPersonaje(p.asiento(0).id, 'poisoner');
-      partida.grimorio.cambiarPersonaje(p.asiento(1).id, 'organgrinder');
+      partida.grimorio.fichas.cambiarPersonaje(p.asiento(0).id, 'poisoner');
+      partida.grimorio.fichas.cambiarPersonaje(p.asiento(1).id, 'organgrinder');
       return p;
     }
 
@@ -278,7 +278,7 @@ describe('reglas de los personajes', () => {
       expect(partida.esbirrosLilmonsta()).toBeNull();
       partida.irANoche();
       expect(partida.esbirrosLilmonsta()).toEqual([asiento(0).id, asiento(1).id]);
-      partida.grimorio.cambiarPersonaje(asiento(5).id, 'imp');
+      partida.grimorio.fichas.cambiarPersonaje(asiento(5).id, 'imp');
       expect(partida.esbirrosLilmonsta()).toBeNull();
     });
 
@@ -286,7 +286,7 @@ describe('reglas de los personajes', () => {
       const { juego, ids, asiento } = partidaLilMonsta();
       const { partida } = juego;
       partida.irANoche();
-      partida.grimorio.ponerRecordatorio(asiento(6).id, { personaje: 'lilmonsta', indice: 0, texto: 'Is The Demon' });
+      partida.grimorio.recordatorios.ponerRecordatorio(asiento(6).id, { personaje: 'lilmonsta', indice: 0, texto: 'Is The Demon' });
       partida.empezarSenalamiento({ tipo: 'lilmonsta', mensaje: '', segundos: null, senaladores: partida.esbirrosLilmonsta()!, objetivos: [] });
       expect(partida.senalar(ids[0], asiento(2).id)).toBeNull();
       expect(partida.senalamientos.senalamiento()?.congelado).toBe(false);
@@ -469,8 +469,8 @@ describe('al ejecutar, a quién le llega', () => {
   it('el Bufón no muere la primera vez (se le pone su «No Ability»); la segunda, sí. El Marinero, nunca', () => {
     const { juego, asiento } = salaConJugadores('Ana', 'Bea', 'Cris', 'Dani');
     const { partida } = juego;
-    partida.grimorio.cambiarPersonaje(asiento(0).id, 'fool');
-    partida.grimorio.cambiarPersonaje(asiento(1).id, 'sailor');
+    partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'fool');
+    partida.grimorio.fichas.cambiarPersonaje(asiento(1).id, 'sailor');
     alDia(juego);
     partida.ejecutar(asiento(0).id);
     expect(asiento(0).muerto).toBe(false);

@@ -41,7 +41,7 @@ export class Violinista implements Etapa {
     const { juego } = ctx;
     const { partida } = juego;
     const demonio = partida.plaza().find((a) => !a.muerto && esDemonio(juego, a)) ?? partida.plaza().find((a) => esDemonio(juego, a));
-    const buenos = partida.plaza().filter((a) => !esDemonio(juego, a) && partida.grimorio.alineamiento(a) !== 'malvado');
+    const buenos = partida.plaza().filter((a) => !esDemonio(juego, a) && partida.grimorio.fichas.alineamiento(a) !== 'malvado');
     if (!demonio || !buenos.length) return void ctx.pasarA(new Revelando(demonio ? 'malvado' : 'bueno'));
 
     const bueno =

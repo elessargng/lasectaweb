@@ -11,7 +11,7 @@ function es(juego: SalaDeJuego, jugador: Jugador, quien: QuienPregunta): boolean
   const { partida } = juego;
   if (quien.por === 'personaje') return identidadDe(jugador) === quien.personaje;
   if (quien.por === 'tipo') return quien.tipo === 'demon' ? esDemonio(juego, jugador) : tipoReal(juego, jugador) === quien.tipo;
-  return (partida.grimorio.alineamiento(jugador) ?? 'bueno') === quien.alineamiento;
+  return (partida.grimorio.fichas.alineamiento(jugador) ?? 'bueno') === quien.alineamiento;
 }
 
 /** Sin tildes ni mayúsculas: para comparar la inicial. */

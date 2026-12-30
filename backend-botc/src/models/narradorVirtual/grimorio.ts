@@ -86,7 +86,7 @@ export function instantaneaGrimorio(juego: SalaDeJuego): Grimorio {
     fase: { momento: partida.fases.actual().momento, numero: partida.fases.actual().numero },
     asientos: jugadores.map((a, i) => {
       const identidad = identidadDe(a) ?? null;
-      const alineamiento = partida.grimorio.alineamiento(a) ?? null;
+      const alineamiento = partida.grimorio.fichas.alineamiento(a) ?? null;
       const malvado = alineamiento === 'malvado';
       return {
         numero: i + 1,
@@ -115,7 +115,7 @@ export function describirAsiento(juego: SalaDeJuego, jugador: Jugador): string {
   const { partida } = juego;
   const i = partida.plaza().findIndex((a) => a.id === jugador.id);
   const quien = identidadDe(jugador);
-  const datos = [quien && (partida.guion.personaje(quien)?.nombre ?? quien), partida.grimorio.alineamiento(jugador), vivo(jugador) ? null : 'muerto'].filter(Boolean);
+  const datos = [quien && (partida.guion.personaje(quien)?.nombre ?? quien), partida.grimorio.fichas.alineamiento(jugador), vivo(jugador) ? null : 'muerto'].filter(Boolean);
   return `Asiento ${i + 1}: ${nombreDeAsiento(juego, jugador.id)}${datos.length ? ` (${datos.join(', ')})` : ''}`;
 }
 

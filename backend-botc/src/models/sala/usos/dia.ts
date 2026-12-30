@@ -28,7 +28,7 @@ export const conCalavera =
   (noPuede: string): Permiso =>
   ({ partida }, yo) => {
     if (yo.rol !== 'narrador') return noPuede;
-    return partida.grimorio.hayMarca() ? null : 'Nadie lleva la calavera.';
+    return partida.grimorio.marca.hayMarca() ? null : 'Nadie lleva la calavera.';
   };
 
 /** Quién puede hacer cada cosa de día y, si no, por qué. */

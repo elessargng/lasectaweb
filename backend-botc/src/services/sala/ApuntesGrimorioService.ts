@@ -25,29 +25,29 @@ export class ApuntesGrimorioService {
 
   /** Pone junto a una ficha uno de los recordatorios de un personaje del guion (cada uno, único). */
   recordatorio(yoId: string, jugadorId: string, personajeId: string, indice: number): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:recordatorio', () => this.grimorio().elegirRecordatorio(jugadorId, personajeId, indice));
+    return this.usos.hacer(yoId, 'grimorio:recordatorio', () => this.grimorio().recordatorios.elegirRecordatorio(jugadorId, personajeId, indice));
   }
 
   /** Pone un recordatorio con texto propio (y, si quiere, un icono del guion). */
   recordatorioTexto(yoId: string, jugadorId: string, texto: string, icono: unknown): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:recordatorioTexto', () => this.grimorio().escribirRecordatorio(jugadorId, texto, icono));
+    return this.usos.hacer(yoId, 'grimorio:recordatorioTexto', () => this.grimorio().recordatorios.escribirRecordatorio(jugadorId, texto, icono));
   }
 
   quitarRecordatorio(yoId: string, jugadorId: string, recordatorioId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'grimorio:quitarRecordatorio', () => {
-      this.grimorio().quitarRecordatorio(jugadorId, recordatorioId);
+      this.grimorio().recordatorios.quitarRecordatorio(jugadorId, recordatorioId);
       return null;
     });
   }
 
   /** Escribe la nota de un asiento (sustituye la que hubiera). */
   nota(yoId: string, jugadorId: string, texto: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'grimorio:nota', () => this.grimorio().escribirNota(jugadorId, texto));
+    return this.usos.hacer(yoId, 'grimorio:nota', () => this.grimorio().notas.escribir(jugadorId, texto));
   }
 
   borrarNota(yoId: string, jugadorId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'grimorio:borrarNota', () => {
-      this.grimorio().escribirNota(jugadorId, null);
+      this.grimorio().notas.escribir(jugadorId, null);
       return null;
     });
   }

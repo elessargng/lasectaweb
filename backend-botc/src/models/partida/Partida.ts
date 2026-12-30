@@ -115,7 +115,7 @@ export class Partida {
   private readonly contextoReglas: ContextoReglas = {
     plaza: () => this.plaza(),
     identidad: (jugador) => identidadDe(jugador),
-    alineamiento: (jugador) => this.grimorio.alineamiento(jugador),
+    alineamiento: (jugador) => this.grimorio.fichas.alineamiento(jugador),
     personaje: (id) => this.guion.personaje(id),
     personajesDelGuion: () => this.guion.actual()?.personajes ?? [],
     percepcion: (jugador) => this.reglas.percepcion(jugador),
@@ -136,13 +136,13 @@ export class Partida {
     },
     segundosPorFicha: () => this.configuracion.actual().segundosPorFicha,
     sinVoto: (id) => this.sinVoto(id),
-    cambiarVoto: (jugadorId, gastado) => this.grimorio.cambiarVoto(jugadorId, gastado),
+    cambiarVoto: (jugadorId, gastado) => this.grimorio.vidas.cambiarVoto(jugadorId, gastado),
     votaSinGastar: (jugador) => this.reglas.voto.votaSinGastar(jugador),
     mayoria: (vivos) => this.reglas.voto.mayoria(vivos),
     valorDelVoto: (jugador, ocupante) => this.reglas.voto.valorDelVoto(jugador, ocupante.dosManos),
     secreta: () => this.votacionSecreta(),
     diario: this.diario(),
-    alExpulsar: (jugadorId) => this.grimorio.cambiarVida(jugadorId, true, 'expulsion'),
+    alExpulsar: (jugadorId) => this.grimorio.vidas.cambiarVida(jugadorId, true, 'expulsion'),
     sola: (uso, hacer) => this.historia.hacer('sistema', uso, hacer),
     alCambiarSola: () => this.alCambiarSola(),
   });
@@ -164,9 +164,9 @@ export class Partida {
     mandar: (jugadorId, envio, eleccion, porOtros) => this.mandarDelNarrador(jugadorId, envio, { eleccion, guiado: true, porOtros }),
     porEntender: (jugadorId) => this.despertares.porEntender(jugadorId),
     ponerRecordatorio: (jugadorId, personaje, texto) => this.ponerRecordatorioDe(jugadorId, personaje, texto),
-    matarDeNoche: (jugadorId, personaje) => this.grimorio.cambiarVida(jugadorId, true, personaje),
+    matarDeNoche: (jugadorId, personaje) => this.grimorio.vidas.cambiarVida(jugadorId, true, personaje),
     enviarGrimorio: (jugadorId) => this.enviarGrimorioDeLaPlaza(jugadorId),
-    cambiarPersonaje: (jugadorId, personaje) => this.grimorio.cambiarPersonaje(jugadorId, personaje),
+    cambiarPersonaje: (jugadorId, personaje) => this.grimorio.fichas.cambiarPersonaje(jugadorId, personaje),
   });
   /** Los faroles para el demonio (del narrador y de cada asiento). */
   readonly faroles = new Faroles(() => this.sala.plaza.jugadores(), this.diario(), (id) => this.guion.personaje(id));
@@ -186,7 +186,7 @@ export class Partida {
     poderDe: (id) => PODERES_BOLSA.get(id),
     popeEnJuego: () => this.npcs.activo(NPC_POPE),
     reglas: (jugadores, personajes) => this.reglas.repartir(jugadores, personajes),
-    darPersonaje: (jugadorId, personaje) => this.grimorio.repartir(jugadorId, personaje),
+    darPersonaje: (jugadorId, personaje) => this.grimorio.fichas.repartir(jugadorId, personaje),
     azar: this.entorno.azar,
   });
   /** El señalamiento en curso. */
@@ -332,7 +332,7 @@ export class Partida {
         userId: this.cuentaDe(a.participanteId),
         personaje,
         ficha: a.personaje && a.personaje !== personaje ? a.personaje : null,
-        alineamiento: this.grimorio.alineamiento(a),
+        alineamiento: this.grimorio.fichas.alineamiento(a),
         muerto: a.muerto,
         droison: this.reglas.droison(a) ?? null,
       };
@@ -345,7 +345,7 @@ export class Partida {
    * de votos del día.
    */
   irANoche(): void {
-    const calavera = this.grimorio.calavera();
+    const calavera = this.grimorio.marca.calavera();
     const desdePreparacion = this.fases.actual().momento === 'preparacion';
     this.fases.anochecer();
     this.anotar({
@@ -360,7 +360,7 @@ export class Partida {
     this.senalamientos.terminar();
     this.reloj.quitarReloj();
     this.nominaciones.cerrarNominacion();
-    this.grimorio.desmarcar();
+    this.grimorio.marca.desmarcar();
     this.nominaciones.ponerRecordDelDia(null);
   }
 
@@ -527,9 +527,9 @@ export class Partida {
     const textos = this.guion.personaje(personajeId)?.recordatorios ?? [];
     const indice = textos.findIndex((t) => t.toLowerCase() === texto.toLowerCase());
     if (indice < 0) return;
-    const sobra = this.grimorio.recordatorioQueSobra(jugadorId, personajeId, indice);
-    if (sobra) this.grimorio.quitarRecordatorio(sobra.jugadorId, sobra.recordatorioId);
-    this.grimorio.ponerRecordatorio(jugadorId, { personaje: personajeId, indice, texto: textos[indice] });
+    const sobra = this.grimorio.recordatorios.recordatorioQueSobra(jugadorId, personajeId, indice);
+    if (sobra) this.grimorio.recordatorios.quitarRecordatorio(sobra.jugadorId, sobra.recordatorioId);
+    this.grimorio.recordatorios.ponerRecordatorio(jugadorId, { personaje: personajeId, indice, texto: textos[indice] });
   }
 
   /** Envía a quien se sienta en un asiento el grimorio tal como está, con los faroles del demonio (el Espía); a un asiento libre, nada. */
@@ -623,14 +623,14 @@ export class Partida {
     if (!this.sala.plaza.jugador(jugadorId)) return 'Ese asiento ya no existe.';
     const n = this.nominaciones.nominacion();
     const votos = n?.votacion?.terminada && n.hasta === jugadorId ? n.votacion.votos : null;
-    this.grimorio.marcar(jugadorId, marcado, votos);
+    this.grimorio.marca.marcar(jugadorId, marcado, votos);
     if (cerrarNominacion) this.nominaciones.cerrarNominacion();
     return null;
   }
 
   /** Quita la calavera a quien la lleve y, como marcar, cierra la nominación. */
   desmarcar(): void {
-    this.grimorio.desmarcar();
+    this.grimorio.marca.desmarcar();
     this.nominaciones.cerrarNominacion();
   }
 
@@ -697,8 +697,8 @@ export class Partida {
     // Su «Is The Demon» pasa al que lo cuida (solo hay uno)
     const r = recordatorioLilmonsta(this.contextoReglas);
     if (!r) return;
-    this.grimorio.quitarDeTodas(DEMONIO_LILMONSTA, r.indice);
-    this.grimorio.ponerRecordatorio(cuidador, { personaje: DEMONIO_LILMONSTA, indice: r.indice, texto: r.texto });
+    this.grimorio.recordatorios.quitarDeTodas(DEMONIO_LILMONSTA, r.indice);
+    this.grimorio.recordatorios.ponerRecordatorio(cuidador, { personaje: DEMONIO_LILMONSTA, indice: r.indice, texto: r.texto });
   }
 
   /** Se puede empezar Lil' Monsta: los asientos de los esbirros vivos, o null (ver personajes/lilMonsta.ts). */
@@ -741,7 +741,7 @@ export class Partida {
     const grimorio = componerGrimorio(fichas, faroles, {
       hayAsiento: (id) => this.plaza().some((a) => a.id === id),
       personaje: (id) => this.guion.personaje(id),
-      iconoDeRecordatorio: (icono) => this.grimorio.iconoDeRecordatorio(icono),
+      iconoDeRecordatorio: (icono) => this.grimorio.recordatorios.iconoDeRecordatorio(icono),
     });
     if ('error' in grimorio) return grimorio.error;
     this.entregas.enviarGrimorio(jugadorId, grimorio.fichas, grimorio.faroles);
@@ -854,13 +854,13 @@ export class Partida {
       const textos = this.guion.personaje(personaje)?.recordatorios;
       const indice = textos?.findIndex((t) => t.toLowerCase() === texto.toLowerCase()) ?? -1;
       if (indice < 0) continue;
-      if (unico) this.grimorio.quitarDeTodas(personaje, indice);
-      this.grimorio.ponerRecordatorio(jugador.id, { personaje, indice, texto: textos![indice] });
+      if (unico) this.grimorio.recordatorios.quitarDeTodas(personaje, indice);
+      this.grimorio.recordatorios.ponerRecordatorio(jugador.id, { personaje, indice, texto: textos![indice] });
     }
     // Ninguna regla deja elegir al ejecutar: el primer desenlace, el que toca
     const [{ a, gasta }] = this.reglas.objetivo(jugador).recibe({ origen: 'ejecucion', personaje: null, efecto: 'matar' });
     if (gasta) this.ponerRecordatorioDe(gasta.asiento, gasta.personaje, gasta.texto);
-    if (a) this.grimorio.cambiarVida(a.id, true, 'ejecucion');
+    if (a) this.grimorio.vidas.cambiarVida(a.id, true, 'ejecucion');
     // Los vivos que quedan: los asientos (también los libres, que cuentan como jugadores)
     // sin muerte, sin contar a los viajeros
     const vivos = this.plaza().filter((a) => !a.muerto && !a.muertePendiente && !this.bolsa.llevaViajero(a));
@@ -878,7 +878,7 @@ export class Partida {
   ejecutarConCalavera(jugadorId: string): { error: string } | { final: FinPropuesto | null } {
     const jugador = this.plaza().find((a) => a.id === jugadorId);
     if (!jugador) return { error: 'Ese asiento ya no existe.' };
-    if (this.grimorio.calavera()?.jugadorId !== jugador.id) return { error: 'Solo se ejecuta a quien lleva la calavera.' };
+    if (this.grimorio.marca.calavera()?.jugadorId !== jugador.id) return { error: 'Solo se ejecuta a quien lleva la calavera.' };
     const { final } = this.ejecutar(jugador.id) ?? { final: null };
     return { final };
   }

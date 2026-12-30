@@ -76,7 +76,7 @@ export async function contarPatoso(ctx: ContextoEtapa, patosoId: string, elegido
   ctx.decir(frase);
   await new Promise<void>((seguir) => ctx.temporizador.programar(duracionFrase(frase) + PAUSA_MS, seguir));
   const deVerdad = identidadDe(quien) === 'klutz' && !droison(contextoNoche(juego), quien);
-  if (deVerdad && partida.grimorio.alineamiento(elegido) === 'malvado') {
+  if (deVerdad && partida.grimorio.fichas.alineamiento(elegido) === 'malvado') {
     apuntarCausa(juego, 'klutz');
     return 'malvado';
   }
