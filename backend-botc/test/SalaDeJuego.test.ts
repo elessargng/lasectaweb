@@ -539,7 +539,7 @@ describe('SalaDeJuego', () => {
     /** Cuenta atrás y la aguja por todas las fichas. */
     const votar = (juego: SalaDeJuego) => {
       const { partida } = juego;
-      partida.nominaciones.iniciarCuentaAtras(Date.now());
+      partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
       vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS);
       vi.advanceTimersByTime(partida.configuracion.actual().segundosPorFicha * 1000 * partida.plaza().length);
     };
@@ -735,20 +735,20 @@ describe('SalaDeJuego', () => {
       partida.grimorio.cambiarVida(asiento(0).id, true);
       // Nominado el último asiento, la aguja empieza por Ana
       partida.nominar(asiento(1).id, asiento(6).id);
-      expect(partida.nominaciones.votacionEnMarcha()).toBe(false);
+      expect(partida.nominaciones.votacion.enMarcha()).toBe(false);
       sala.participantes.manos.levantar(ids[0], true);
       sala.participantes.manos.levantar(ids[1], true);
-      partida.nominaciones.iniciarCuentaAtras(Date.now());
-      expect(partida.nominaciones.votacionEnMarcha()).toBe(true);
+      partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
+      expect(partida.nominaciones.votacion.enMarcha()).toBe(true);
       vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS + partida.configuracion.actual().segundosPorFicha * 1000);
       // La aguja ha pasado por Ana (muerta): ha gastado su voto
       expect(asiento(0).votoGastado).toBe(true);
-      expect(partida.nominaciones.votacionEnMarcha()).toBe(true);
-      partida.nominaciones.reiniciarVotacion();
+      expect(partida.nominaciones.votacion.enMarcha()).toBe(true);
+      partida.nominaciones.votacion.reiniciar();
       expect(partida.nominaciones.nominacion()).toMatchObject({ cuentaAtrasFin: null, votacion: null });
       expect(asiento(0).votoGastado).toBe(false);
       expect(sala.participantes.buscar(ids[1])?.manoLevantada).toBe(false);
-      expect(partida.nominaciones.votacionEnMarcha()).toBe(false);
+      expect(partida.nominaciones.votacion.enMarcha()).toBe(false);
     });
   });
 

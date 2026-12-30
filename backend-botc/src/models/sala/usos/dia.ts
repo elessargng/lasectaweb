@@ -45,12 +45,12 @@ export const PERMISOS: Record<UsoDia, Permiso> = {
   // Una vez arrancada no se puede volver a pulsar (para eso está reiniciarVotacion)
   'dia:cuentaAtras': ({ partida }, yo) => {
     const { nominaciones } = partida;
-    if (nominaciones.hayVotacion()) return 'Esta nominación ya se ha votado.';
-    if (nominaciones.votacionEnMarcha()) return 'La cuenta atrás ya está en marcha.';
+    if (nominaciones.votacion.empezada()) return 'Esta nominación ya se ha votado.';
+    if (nominaciones.votacion.enMarcha()) return 'La cuenta atrás ya está en marcha.';
     return yo.rol === 'narrador' && nominaciones.nominacion()?.cuentaAtrasFin === null ? null : SIN_NOMINACION;
   },
   'dia:reiniciarVotacion': ({ partida }, yo) =>
-    yo.rol === 'narrador' && partida.nominaciones.votacionEnMarcha() ? null : 'No hay ninguna votación en marcha.',
+    yo.rol === 'narrador' && partida.nominaciones.votacion.enMarcha() ? null : 'No hay ninguna votación en marcha.',
   // De noche no se marca a nadie: la calavera es de las ejecuciones del día
   'dia:marcar': ({ partida }, yo) => {
     if (yo.rol !== 'narrador') return 'Solo un narrador puede marcar una ficha.';

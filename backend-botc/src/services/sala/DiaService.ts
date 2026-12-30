@@ -54,7 +54,7 @@ export class DiaService {
   /** Arranca la cuenta atrás de la nominación abierta; al acabar, empieza la votación. */
   cuentaAtras(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'dia:cuentaAtras', () => {
-      this.juego.partida.nominaciones.iniciarCuentaAtras(Date.now());
+      this.juego.partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
       return null;
     });
   }
@@ -62,7 +62,7 @@ export class DiaService {
   /** Para la cuenta atrás o la votación en marcha y deja la nominación como recién abierta. */
   reiniciarVotacion(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'dia:reiniciarVotacion', () => {
-      this.juego.partida.nominaciones.reiniciarVotacion();
+      this.juego.partida.nominaciones.votacion.reiniciar();
       return null;
     });
   }

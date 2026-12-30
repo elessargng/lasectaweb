@@ -36,9 +36,9 @@ describe('VistaPartida', () => {
     try {
       const { juego, narradora, ana, vista, asiento } = partida();
       juego.partida.nominaciones.nominar(asiento(0).id, asiento(1).id);
-      juego.partida.nominaciones.iniciarCuentaAtras(Date.now());
+      juego.partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
       vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS + 100);
-      expect(juego.partida.nominaciones.votacionEnMarcha()).toBe(true);
+      expect(juego.partida.nominaciones.votacion.enMarcha()).toBe(true);
       const campos = ['cuentaAtrasFin', 'desde', 'expulsion', 'hasta', 'privada', 'votacion', 'votosNecesarios', 'votosNecesariosPorDefecto'];
       for (const quien of [narradora, ana]) expect(Object.keys(vista(quien).nominacion!).sort()).toEqual(campos);
     } finally {

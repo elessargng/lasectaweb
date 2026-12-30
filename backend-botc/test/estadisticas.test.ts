@@ -39,7 +39,7 @@ describe('estadísticas de la partida', () => {
 
   const votar = (juego: SalaDeJuego) => {
     const { partida } = juego;
-    partida.nominaciones.iniciarCuentaAtras(Date.now());
+    partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
     vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS + partida.configuracion.actual().segundosPorFicha * 1000 * partida.plaza().length);
   };
 
@@ -105,9 +105,9 @@ describe('estadísticas de la partida', () => {
     juego.partida.amanecer();
     juego.partida.nominar(asiento(0), asiento(1));
     sala.participantes.manos.levantar(ids[0], true);
-    juego.partida.nominaciones.iniciarCuentaAtras(Date.now());
+    juego.partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
     vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS + juego.partida.configuracion.actual().segundosPorFicha * 1000 * 3);
-    juego.partida.nominaciones.reiniciarVotacion();
+    juego.partida.nominaciones.votacion.reiniciar();
     juego.partida.grimorio.cambiarPersonaje(asiento(2), 'butcher');
     juego.partida.nominar(asiento(1), asiento(2));
     juego.partida.empezarRevelacion('bueno');

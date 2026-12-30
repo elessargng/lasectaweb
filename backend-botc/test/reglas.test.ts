@@ -43,7 +43,7 @@ describe('reglas de los personajes', () => {
 
     const votar = (juego: SalaDeJuego) => {
       const { partida } = juego;
-      partida.nominaciones.iniciarCuentaAtras(Date.now());
+      partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
       vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS);
       vi.advanceTimersByTime(partida.configuracion.actual().segundosPorFicha * 1000 * partida.plaza().length);
     };

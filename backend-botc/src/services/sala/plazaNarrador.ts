@@ -64,7 +64,7 @@ const deNoche = ({ sala, partida }: SalaDeJuego, hacer: Hacer, yoId: string) => 
 const deDia = ({ partida }: SalaDeJuego, hacer: Hacer) => ({
   darPalabra: (participanteId) => hacer('dia:darPalabra', () => partida.darPalabra(participanteId)),
   nominar: (desde, hasta, comoAldeano) => hacer('dia:nominar', () => nominarEnLaPartida(partida, [desde, hasta], comoAldeano)),
-  cuentaAtras: () => hacer('dia:cuentaAtras', sinMas(() => partida.nominaciones.iniciarCuentaAtras(Date.now()))),
+  cuentaAtras: () => hacer('dia:cuentaAtras', sinMas(() => partida.nominaciones.votacion.iniciarCuentaAtras(Date.now()))),
   marcar: (jugadorId, marcado) => hacer('dia:marcar', () => partida.marcar(jugadorId, marcado, true)),
   desmarcar: () => hacer('dia:desmarcar', sinMas(() => partida.desmarcar())),
   cerrarNominacion: () => hacer('dia:cerrarNominacion', sinMas(() => partida.nominaciones.cerrarNominacion())),

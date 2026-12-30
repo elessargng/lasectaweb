@@ -230,7 +230,7 @@ export class VistaPartida {
     this.tor = partida.npcs.activo(NPC_TOR);
     this.retenidas = partida.entregas.fichasRetenidas();
     this.secreta = partida.votacionSecreta();
-    this.gastadosAlVotar = partida.nominaciones.gastadosAlVotar();
+    this.gastadosAlVotar = partida.nominaciones.votacion.gastadosAlVotar();
     this.comun = {
       configuracion: configuracionDto(partida.configuracion.actual()),
       fase: partida.fases.actual(),
