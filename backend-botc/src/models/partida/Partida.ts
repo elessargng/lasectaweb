@@ -73,7 +73,7 @@ export class Partida {
     private readonly entorno: EntornoPartida,
   ) {
     // Un asiento que se quita se lleva lo que su jugador tenía en el grimorio (y la nominación y lo que señalaba)
-    this.sala.alQuitar((jugador) => {
+    this.sala.plaza.alQuitar((jugador) => {
       this.grimorio.olvidar(jugador);
       this.nominaciones.alQuitarAsiento(jugador.id);
       this.senalamientos.alQuitarAsiento(jugador.id);
@@ -105,7 +105,7 @@ export class Partida {
   readonly acceso = new AccesoGrimorio((id) => this.sala.participantes.recuerdoDe(id));
   /** Lo que se hace con los jugadores de la plaza, los apuntes del narrador y la calavera (ver Grimorio). */
   readonly grimorio = new Grimorio({
-    jugadores: () => this.sala.jugadores(),
+    jugadores: () => this.sala.plaza.jugadores(),
     personaje: (id) => this.guion.personaje(id),
     noche: () => this.fases.actual().momento === 'noche',
     anotar: (hecho) => this.anotar(hecho),
@@ -169,7 +169,7 @@ export class Partida {
     cambiarPersonaje: (jugadorId, personaje) => this.grimorio.cambiarPersonaje(jugadorId, personaje),
   });
   /** Los faroles para el demonio (del narrador y de cada asiento). */
-  readonly faroles = new Faroles(() => this.sala.jugadores(), this.diario(), (id) => this.guion.personaje(id));
+  readonly faroles = new Faroles(() => this.sala.plaza.jugadores(), this.diario(), (id) => this.guion.personaje(id));
   /** El final de la partida: qué bando ha ganado y qué fichas se han revelado. */
   readonly revelacion = new Revelacion(() => this.plaza());
   /** Los NPCs en juego y lo que traen (Bootlegger, Storm Catcher, silencio). */
@@ -212,12 +212,12 @@ export class Partida {
    * this.grimorio, no a mano.
    */
   plaza(): readonly Jugador[] {
-    return this.sala.jugadores();
+    return this.sala.plaza.jugadores();
   }
 
   /** El jugador al que juega un participante, o null. */
   jugadorDe(participanteId: string): Jugador | null {
-    return this.sala.jugadorDe(participanteId);
+    return this.sala.plaza.jugadorDe(participanteId);
   }
 
   /**
@@ -352,7 +352,7 @@ export class Partida {
       tipo: 'anochece',
       desdePreparacion,
       plaza: this.fotoDeLaPlaza(),
-      calavera: calavera && this.sala.jugador(calavera.jugadorId) ? this.asientoDiario(calavera.jugadorId) : null,
+      calavera: calavera && this.sala.plaza.jugador(calavera.jugadorId) ? this.asientoDiario(calavera.jugadorId) : null,
     });
     // Otra noche: el despertar guiado empieza de cero
     this.guiado.olvidar();
@@ -450,7 +450,7 @@ export class Partida {
   ): string | null {
     const narra = 'narrador' in de;
     const jugadorIds = narra ? de.narrador : [this.despertares.asientoDespiertoDe(de.jugador)].filter((id): id is string => !!id);
-    if (!jugadorIds.length || jugadorIds.some((id) => !this.sala.jugador(id))) return 'Ese despertar ya no está abierto.';
+    if (!jugadorIds.length || jugadorIds.some((id) => !this.sala.plaza.jugador(id))) return 'Ese despertar ya no está abierto.';
     // A uno solo, en su despertar; a varios, también a los que aún no están despiertos (de noche)
     const despiertaMas = jugadorIds.length > 1 && this.fases.actual().momento === 'noche';
     if (!despiertaMas && jugadorIds.some((id) => !this.despertares.hayDespertar(id))) return 'Ese despertar ya no está abierto.';
@@ -496,12 +496,12 @@ export class Partida {
 
   /** El Imp se ha elegido a sí mismo: el nuevo es el de ese asiento. Devuelve el error, si lo hay. */
   elegirNuevoImp(jugadorId: string): string | null {
-    return this.sala.jugador(jugadorId) ? this.guiado.elegirNuevoImp(jugadorId) : 'Ese asiento ya no existe.';
+    return this.sala.plaza.jugador(jugadorId) ? this.guiado.elegirNuevoImp(jugadorId) : 'Ese asiento ya no existe.';
   }
 
   /** El mensaje de un despertar, limpio (ver componerMensaje); con tarjetas, si lo manda el narrador. */
   private componerMensaje(borrador: BorradorDespertarDto, conTarjetas: boolean) {
-    return componerMensaje(borrador, conTarjetas, { hayAsiento: (id) => !!this.sala.jugador(id), personaje: (id) => this.guion.personaje(id) });
+    return componerMensaje(borrador, conTarjetas, { hayAsiento: (id) => !!this.sala.plaza.jugador(id), personaje: (id) => this.guion.personaje(id) });
   }
 
   /**
@@ -620,7 +620,7 @@ export class Partida {
    * otra votación empata). Devuelve el error, si lo hay.
    */
   marcar(jugadorId: string, marcado: boolean, cerrarNominacion: boolean): string | null {
-    if (!this.sala.jugador(jugadorId)) return 'Ese asiento ya no existe.';
+    if (!this.sala.plaza.jugador(jugadorId)) return 'Ese asiento ya no existe.';
     const n = this.nominaciones.nominacion();
     const votos = n?.votacion?.terminada && n.hasta === jugadorId ? n.votacion.votos : null;
     this.grimorio.marcar(jugadorId, marcado, votos);

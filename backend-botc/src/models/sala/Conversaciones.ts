@@ -294,7 +294,7 @@ export class Conversaciones {
   private comprobarVecinos(quien: string, con: string[]): void {
     if (!this.partida.institutrizViva()) return;
     const jugadores = con.filter((id) => id !== quien && this.sala.participantes.buscar(id)?.rol === 'jugador');
-    if (jugadores.some((id) => !this.sala.sonVecinos(quien, id))) {
+    if (jugadores.some((id) => !this.sala.plaza.sonVecinos(quien, id))) {
       throw new ConversacionError('Con la Institutriz en juego, solo se puede conversar en privado con los vecinos de asiento.');
     }
   }

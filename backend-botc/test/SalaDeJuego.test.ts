@@ -242,7 +242,7 @@ describe('SalaDeJuego', () => {
       const { sala, partida } = juego;
       partida.grimorio.cambiarPersonaje(asiento(0).id, 'chef');
       partida.grimorio.cambiarVida(asiento(0).id, true);
-      expect(sala.moverOcupante(asiento(0).id, asiento(3).id)).toBeNull();
+      expect(sala.plaza.moverOcupante(asiento(0).id, asiento(3).id)).toBeNull();
       expect(asiento(3)).toMatchObject({ participanteId: ids[0], personaje: 'chef', muerto: true });
       expect(asiento(0)).toMatchObject({ participanteId: null, personaje: null, muerto: false });
     });
@@ -252,7 +252,7 @@ describe('SalaDeJuego', () => {
       const { sala, partida } = juego;
       const personajes = ['chef', 'empath', 'imp'];
       ids.forEach((_, i) => partida.grimorio.cambiarPersonaje(partida.plaza()[i].id, personajes[i]));
-      expect(sala.mezclar()).toBe(3);
+      expect(sala.plaza.mezclar()).toBe(3);
       ids.forEach((id, i) => expect(partida.jugadorDe(id)?.personaje).toBe(personajes[i]));
     });
 
@@ -263,9 +263,9 @@ describe('SalaDeJuego', () => {
       sala.sentar(a, partida.plaza()[0].id);
       sala.sentar(b, partida.plaza()[3].id);
       sala.sentar(c, partida.plaza()[5].id);
-      expect(sala.sonVecinos(a, b)).toBe(true);
-      expect(sala.sonVecinos(a, c)).toBe(true);
-      expect(sala.sonVecinos(b, c)).toBe(true);
+      expect(sala.plaza.sonVecinos(a, b)).toBe(true);
+      expect(sala.plaza.sonVecinos(a, c)).toBe(true);
+      expect(sala.plaza.sonVecinos(b, c)).toBe(true);
     });
   });
 

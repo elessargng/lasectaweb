@@ -71,7 +71,7 @@ describe('instantánea de la partida', () => {
     const { sala, partida } = juego;
     const foto = partida.instantanea();
     sala.levantarJugador(ids[0]);
-    expect(sala.anadirAsiento()).toBeNull();
+    expect(sala.plaza.anadirAsiento()).toBeNull();
     const nuevo = partida.plaza()[partida.plaza().length - 1].id;
     partida.grimorio.cambiarPersonaje(nuevo, 'chef');
     partida.restaurar(foto);

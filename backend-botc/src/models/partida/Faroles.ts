@@ -1,10 +1,10 @@
 import { NUM_FAROLES } from './alineamiento';
+import { FarolesDeJugadores, farolesVacios, type FarolesDeJugador } from './FarolesDeJugadores';
 import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
 import type { Jugador } from './Jugador';
 import type { Diario } from './eventos';
 
-/** Las casillas de farol, todas vacías. */
-export const farolesVacios = (): (string | null)[] => Array.from({ length: NUM_FAROLES }, () => null);
+export { farolesVacios };
 
 /** Las casillas con `personajeId` en `posicion` (fuera de cualquier otra en la que estuviera). */
 function ponerEnCasilla(casillas: (string | null)[], posicion: number, personajeId: string | null): (string | null)[] {
@@ -23,11 +23,8 @@ export class Faroles {
   /** Los faroles que el narrador prepara para el demonio (ver SalaDto.faroles). */
   private delNarrador: (string | null)[] = farolesVacios();
 
-  /**
-   * Los faroles de cada jugador (por su id; van con él si cambia de silla), con
-   * quién lo jugaba al ponerlos: si lo juega otro (o nadie), dejan de valer, como los despertares.
-   */
-  private deJugadores = new Map<string, { ocupante: string | null; faroles: (string | null)[]; enUso: string | null }>();
+  /** Los de cada jugador (los que se pone él o le copia el narrador). */
+  private readonly deJugadores = new FarolesDeJugadores();
 
   constructor(
     /** Los jugadores de la plaza, en orden. */
@@ -55,14 +52,12 @@ export class Faroles {
 
   /** Los faroles del jugador, si siguen siendo de quien lo juega. */
   deJugador(jugador: Jugador): (string | null)[] {
-    const f = this.deJugadores.get(jugador.id);
-    return f && f.ocupante === jugador.participanteId ? [...f.faroles] : farolesVacios();
+    return this.deJugadores.de(jugador);
   }
 
   /** El farol que dice usar el jugador, si sigue siendo de quien lo juega (y sigue entre sus faroles). */
   enUso(jugador: Jugador): string | null {
-    const f = this.deJugadores.get(jugador.id);
-    return f && f.ocupante === jugador.participanteId ? f.enUso : null;
+    return this.deJugadores.enUso(jugador);
   }
 
   /**
@@ -73,7 +68,7 @@ export class Faroles {
     const error = this.noVale(posicion, personajeId);
     if (error) return error;
     const jugador = this.plaza().find((j) => j.id === jugadorId);
-    if (jugador) this.guardar(jugador, ponerEnCasilla(this.deJugador(jugador), posicion, personajeId), this.enUso(jugador));
+    if (jugador) this.deJugadores.guardar(jugador, ponerEnCasilla(this.deJugador(jugador), posicion, personajeId), this.enUso(jugador));
     this.diario.anotar({ tipo: 'farol', asiento: this.diario.asiento(jugadorId), posicion, personaje: personajeId });
     return null;
   }
@@ -81,7 +76,7 @@ export class Faroles {
   /** Cambia de una vez los faroles de un asiento (los que le ha enseñado el narrador). */
   copiarFaroles(jugadorId: string, personajes: readonly string[]): void {
     const jugador = this.plaza().find((j) => j.id === jugadorId);
-    if (jugador) this.guardar(jugador, farolesVacios().map((_, i) => personajes[i] ?? null), this.enUso(jugador));
+    if (jugador) this.deJugadores.guardar(jugador, farolesVacios().map((_, i) => personajes[i] ?? null), this.enUso(jugador));
     this.diario.anotar({ tipo: 'copiaFaroles', asiento: this.diario.asiento(jugadorId), personajes: [...personajes] });
   }
 
@@ -91,7 +86,7 @@ export class Faroles {
     if (!jugador) return 'Ese asiento ya no existe.';
     const faroles = this.deJugador(jugador);
     if (personajeId !== null && !faroles.includes(personajeId)) return 'Ese personaje no está entre tus faroles.';
-    this.guardar(jugador, faroles, personajeId);
+    this.deJugadores.guardar(jugador, faroles, personajeId);
     this.diario.anotar({ tipo: 'usaFarol', asiento: this.diario.asiento(jugadorId), personaje: personajeId });
     return null;
   }
@@ -102,30 +97,26 @@ export class Faroles {
     return personajeId === null || this.personaje(personajeId) ? null : 'Ese personaje no está en el guion.';
   }
 
-  private guardar(jugador: Jugador, faroles: (string | null)[], enUso: string | null): void {
-    this.deJugadores.set(jugador.id, { ocupante: jugador.participanteId, faroles, enUso: enUso && faroles.includes(enUso) ? enUso : null });
-  }
-
   /** Otra partida (u otro guion): todos vacíos. */
   vaciar(): void {
     this.delNarrador = farolesVacios();
-    this.deJugadores.clear();
+    this.deJugadores.vaciar();
   }
 
   /** Una copia de los faroles, para volver a ellos (ver restaurar). */
   instantanea(): InstantaneaFaroles {
-    return structuredClone({ delNarrador: this.delNarrador, deJugadores: [...this.deJugadores] });
+    return structuredClone({ delNarrador: this.delNarrador, deJugadores: this.deJugadores.todos() });
   }
 
   restaurar(instantanea: InstantaneaFaroles): void {
     const { delNarrador, deJugadores } = structuredClone(instantanea);
     this.delNarrador = delNarrador;
-    this.deJugadores = new Map(deJugadores);
+    this.deJugadores.cargar(deJugadores);
   }
 }
 
 /** Los faroles en un momento (ver Faroles.instantanea). */
 export interface InstantaneaFaroles {
   delNarrador: (string | null)[];
-  deJugadores: [string, { ocupante: string | null; faroles: (string | null)[]; enUso: string | null }][];
+  deJugadores: [string, FarolesDeJugador][];
 }

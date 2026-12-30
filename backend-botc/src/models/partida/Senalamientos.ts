@@ -43,6 +43,45 @@ export interface EntornoSenalamiento {
 /** Ya no se puede señalar: lo ha congelado alguien (Lil' Monsta) o se ha acabado su cuenta atrás. */
 const congelado = (s: Senalamiento) => s.congelado || (s.fin !== null && Date.now() >= s.fin);
 
+/** Lo que se pide al empezar un señalamiento (sin `tipo`, uno normal; sin asientos, todos). */
+export interface DatosSenalamiento {
+  tipo?: Senalamiento['tipo'];
+  mensaje: string;
+  segundos: number | null;
+  senaladores: readonly string[];
+  objetivos: readonly string[];
+}
+
+/** Por qué no vale esa cuenta atrás (null: sin cuenta atrás), o null. */
+function cuentaAtrasNoVale(segundos: number | null): string | null {
+  const { minSegundos, maxSegundos } = SALA_SENALAMIENTO;
+  if (segundos === null) return null;
+  if (!Number.isInteger(segundos)) return 'Indica cuántos segundos dura la cuenta atrás.';
+  const dura = segundos >= minSegundos && segundos <= maxSegundos;
+  return dura ? null : `La cuenta atrás tiene que durar entre ${minSegundos} y ${maxSegundos} segundos.`;
+}
+
+/** Si alguno de los asientos que se piden ya no está en la plaza (`todos`), el error. */
+const asientosNoValen = ({ senaladores, objetivos }: DatosSenalamiento, todos: string[]): string | null =>
+  [...senaladores, ...objetivos].some((id) => !todos.includes(id)) ? 'Alguno de esos asientos ya no existe.' : null;
+
+/** El señalamiento que empieza con esos datos (ya comprobados), en el orden de la plaza. */
+function nuevoSenalamiento(datos: DatosSenalamiento, todos: string[], publico: boolean): Senalamiento {
+  const deLaPlaza = (ids: readonly string[]) => (ids.length ? todos.filter((id) => ids.includes(id)) : todos);
+  const inicio = Date.now();
+  const tiempos = { inicio, fin: datos.segundos === null ? null : inicio + datos.segundos * 1000, congelado: false };
+  const mensaje = datos.mensaje.replace(/\s+/g, ' ').trim().slice(0, SALA_SENALAMIENTO.mensajeMax);
+  const quienes = { senaladores: deLaPlaza(datos.senaladores), objetivos: deLaPlaza(datos.objetivos), senales: {} };
+  return { id: randomUUID(), tipo: datos.tipo ?? 'normal', mensaje, publico, ...quienes, ...tiempos };
+}
+
+/** Por qué ese jugador (el id de su asiento, si está sentado) no puede señalar a ese objetivo ahora, o null. */
+function noPuedeSenalar(s: Senalamiento, jugadorId: string | undefined, objetivo: string | null): string | null {
+  if (congelado(s)) return 'El señalamiento ya ha terminado.';
+  if (!jugadorId || !s.senaladores.includes(jugadorId)) return 'No te toca señalar.';
+  return objetivo === null || s.objetivos.includes(objetivo) ? null : 'Ese asiento no se puede señalar.';
+}
+
 /**
  * El señalamiento: el narrador pide que unos jugadores señalen a otros (con un
  * mensaje y una cuenta atrás o sin ella). De día lo ven todos; de noche, solo
@@ -90,52 +129,23 @@ export class Senalamientos {
    * los que señalan. `segundos` null: sin cuenta atrás. Si la cuenta atrás no
    * dura lo que puede durar o algún asiento ya no está, el error.
    */
-  empezar(datos: {
-    tipo?: Senalamiento['tipo'];
-    mensaje: string;
-    segundos: number | null;
-    senaladores: readonly string[];
-    objetivos: readonly string[];
-  }): string | null {
-    const { minSegundos, maxSegundos, mensajeMax } = SALA_SENALAMIENTO;
-    if (datos.segundos !== null && !Number.isInteger(datos.segundos)) return 'Indica cuántos segundos dura la cuenta atrás.';
-    if (datos.segundos !== null && (datos.segundos < minSegundos || datos.segundos > maxSegundos)) {
-      return `La cuenta atrás tiene que durar entre ${minSegundos} y ${maxSegundos} segundos.`;
-    }
+  empezar(datos: DatosSenalamiento): string | null {
     const todos = this.entorno.plaza().map((a) => a.id);
-    if ([...datos.senaladores, ...datos.objetivos].some((id) => !todos.includes(id))) return 'Alguno de esos asientos ya no existe.';
-    const deLaPlaza = (ids: readonly string[]) => (ids.length ? todos.filter((id) => ids.includes(id)) : todos);
-    const publico = this.entorno.fase().momento !== 'noche';
-    const inicio = Date.now();
-    this.actual = {
-      id: randomUUID(),
-      tipo: datos.tipo ?? 'normal',
-      mensaje: datos.mensaje.replace(/\s+/g, ' ').trim().slice(0, mensajeMax),
-      senaladores: deLaPlaza(datos.senaladores),
-      objetivos: deLaPlaza(datos.objetivos),
-      publico,
-      inicio,
-      fin: datos.segundos === null ? null : inicio + datos.segundos * 1000,
-      congelado: false,
-      senales: {},
-    };
-    if (!publico) for (const id of this.actual.senaladores) this.entorno.despertar(id);
+    const error = cuentaAtrasNoVale(datos.segundos) ?? asientosNoValen(datos, todos);
+    if (error) return error;
+    const nuevo = (this.actual = nuevoSenalamiento(datos, todos, this.entorno.fase().momento !== 'noche'));
+    if (!nuevo.publico) for (const id of nuevo.senaladores) this.entorno.despertar(id);
     return null;
   }
 
   /** El jugador de un asiento que señala, señala a otro (null: deja de señalar). Devuelve el error, si lo hay. */
   senalar(participanteId: string, objetivo: string | null): string | null {
     const s = this.actual;
-    if (!s) return 'No hay ningún señalamiento.';
-    if (congelado(s)) return 'El señalamiento ya ha terminado.';
     const jugador = this.entorno.jugadorDe(participanteId);
-    if (!jugador || !s.senaladores.includes(jugador.id)) return 'No te toca señalar.';
-    if (objetivo === null) {
-      delete s.senales[jugador.id];
-      return null;
-    }
-    if (!s.objetivos.includes(objetivo)) return 'Ese asiento no se puede señalar.';
-    s.senales[jugador.id] = objetivo;
+    const error = s ? noPuedeSenalar(s, jugador?.id, objetivo) : 'No hay ningún señalamiento.';
+    if (!s || !jugador || error) return error;
+    if (objetivo === null) delete s.senales[jugador.id];
+    else s.senales[jugador.id] = objetivo;
     return null;
   }
 

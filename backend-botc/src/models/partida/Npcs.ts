@@ -1,6 +1,10 @@
 import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import { NPC_SILENCIO, NPC_STORMCATCHER } from './personajesEspeciales';
 
+/** Las reglas del Bootlegger, limpias: sin espacios de más, hasta 600 letras cada una y 20 reglas; las vacías, fuera. */
+const reglasLimpias = (reglas: readonly string[]): string[] =>
+  reglas.map((r) => r.replace(/\s+/g, ' ').trim().slice(0, 600)).filter(Boolean).slice(0, 20);
+
 /**
  * Los NPCs de la partida (legendarios y lóricos que el narrador pone en juego) y
  * lo que traen algunos: las reglas del Bootlegger, el personaje del Storm
@@ -57,9 +61,8 @@ export class Npcs {
 
   /** Pone en juego un NPC, o lo quita si ya estaba. No comprueba que sea del guion. */
   alternar(personajeId: string): void {
-    this.actuales = this.actuales.includes(personajeId)
-      ? this.actuales.filter((id) => id !== personajeId)
-      : [...this.actuales, personajeId];
+    const sinEl = this.actuales.filter((id) => id !== personajeId);
+    this.actuales = this.activo(personajeId) ? sinEl : [...sinEl, personajeId];
   }
 
   activo(id: string): boolean {
@@ -71,19 +74,9 @@ export class Npcs {
     return [...(this.reglasBootlegger ?? this.guion()?.bootlegger ?? [])];
   }
 
-  /** Cambia las reglas del Bootlegger (null: vuelven las del guion). No las valida. */
-  /**
-   * Las reglas del Bootlegger: una por elemento, limpias (sin espacios de más,
-   * hasta 600 letras cada una y 20 reglas; las vacías, fuera). null vuelve a las del guion.
-   */
+  /** Escribe las reglas del Bootlegger, una por elemento (ver reglasLimpias); null vuelve a las del guion. */
   escribirBootlegger(reglas: readonly string[] | null): void {
-    this.reglasBootlegger =
-      reglas === null
-        ? null
-        : reglas
-            .map((r) => r.replace(/\s+/g, ' ').trim().slice(0, 600))
-            .filter(Boolean)
-            .slice(0, 20);
+    this.reglasBootlegger = reglas === null ? null : reglasLimpias(reglas);
   }
 
   rolStormcatcher(): string | null {
@@ -104,12 +97,8 @@ export class Npcs {
 
   /** Una copia de lo que hay en juego, para volver a ello (ver restaurar). */
   instantanea(): InstantaneaNpcs {
-    return structuredClone({
-      actuales: this.actuales,
-      reglasBootlegger: this.reglasBootlegger,
-      rolStormcatcher: this.rolStormcatcherActual,
-      silencio: this.silencioPedido,
-    });
+    const { actuales, reglasBootlegger, rolStormcatcherActual: rolStormcatcher, silencioPedido: silencio } = this;
+    return structuredClone({ actuales, reglasBootlegger, rolStormcatcher, silencio });
   }
 
   restaurar(instantanea: InstantaneaNpcs): void {

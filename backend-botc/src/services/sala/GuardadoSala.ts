@@ -75,7 +75,7 @@ export class GuardadoSala {
   /** La plaza, la partida con su diario y los ajustes, como estaban. */
   private restaurar(guardada: PartidaGuardada): void {
     const { sala, partida } = this.piezas.juego;
-    sala.rehacerPlaza(guardada.asientos.map((a) => a.id));
+    sala.plaza.rehacerPlaza(guardada.asientos.map((a) => a.id));
     // El diario antes que la partida: la partida recuerda cuánto había apuntado
     partida.registro.cargar(guardada.diario);
     partida.restaurar(guardada.partida);
@@ -128,7 +128,7 @@ export class GuardadoSala {
   private quienEstaba(): Pick<PartidaGuardada, 'asientos' | 'narradores'> {
     const { sala } = this.piezas.juego;
     const cuentaDe = (id: string | null) => sala.participantes.cuentaDe(id);
-    const asientos = sala.asientos().map((a) => ({ id: a.id, userId: cuentaDe(a.participanteId) ?? this.reservas.deAsiento(a.id) }));
+    const asientos = sala.plaza.asientos().map((a) => ({ id: a.id, userId: cuentaDe(a.participanteId) ?? this.reservas.deAsiento(a.id) }));
     const narran = sala.participantes.narradores().flatMap((p) => (p.persona.tipo === 'virtual' ? [] : (cuentaDe(p.id) ?? [])));
     return { asientos, narradores: [...new Set([...narran, ...this.reservas.narradores()])] };
   }

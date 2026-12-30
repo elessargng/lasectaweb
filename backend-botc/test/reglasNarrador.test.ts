@@ -105,8 +105,8 @@ describe('la calavera y los asientos', () => {
 
   it('la plaza no pasa del máximo de asientos ni baja del mínimo', () => {
     const { sala, partida } = partidaDePrueba();
-    while (partida.plaza().length < SALA_ASIENTOS.max) expect(sala.anadirAsiento()).toBeNull();
-    expect(sala.anadirAsiento()).toBe(`La plaza ya tiene el máximo de ${SALA_ASIENTOS.max} asientos.`);
+    while (partida.plaza().length < SALA_ASIENTOS.max) expect(sala.plaza.anadirAsiento()).toBeNull();
+    expect(sala.plaza.anadirAsiento()).toBe(`La plaza ya tiene el máximo de ${SALA_ASIENTOS.max} asientos.`);
     while (partida.plaza().length > SALA_ASIENTOS.min) expect(sala.quitarAsiento()).not.toBeNull();
     expect(sala.quitarAsiento()).toBeNull();
   });

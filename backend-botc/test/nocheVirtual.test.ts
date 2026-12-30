@@ -44,7 +44,7 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
   const { sala, partida, narrador } = juego;
   partida.cambiarGuion(guion());
   while (partida.plaza().length > personajes.length) sala.quitarAsiento();
-  while (partida.plaza().length < personajes.length) sala.anadirAsiento();
+  while (partida.plaza().length < personajes.length) sala.plaza.anadirAsiento();
   personajes.forEach((p, i) => partida.grimorio.cambiarPersonaje(partida.plaza()[i].id, p));
   const bot = narrador.anadir({ id: 'tontoYTu', creador: 'nadie', guion: 'troublebrewing', jugadores: personajes.length }, 'Tonto y tú', '/logo-2.png');
   const azar = conSemilla(semilla);

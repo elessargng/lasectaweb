@@ -41,7 +41,7 @@ export function puedeEscribirA(juego: SalaDeJuego, yo: Participante, otro: Parti
   if (yo.rol !== 'jugador' || otro.rol !== 'jugador') return false;
   const modo = modoMensajes(juego);
   if (modo === 'todos') return true;
-  if (modo === 'vecinos') return juego.sala.sonVecinos(yo.id, otro.id);
+  if (modo === 'vecinos') return juego.sala.plaza.sonVecinos(yo.id, otro.id);
   return false;
 }
 
