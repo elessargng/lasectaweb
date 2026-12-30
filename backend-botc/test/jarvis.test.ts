@@ -7,7 +7,7 @@ import { contextoPara } from '../src/models/narradorVirtual/contexto/extractores
 import type { AsientoGrimorio } from '../src/models/narradorVirtual/grimorio';
 import type { INarradorIARepository } from '../src/interfaces/repositories/narrador/INarradorIARepository';
 import { NarradorIAModel } from '../src/models/narradorVirtual/NarradorIAModel';
-import { NarradorIAService } from '../src/services/sala/NarradorIAService';
+import { NarradorIA } from '../src/services/sala/NarradorIA';
 import { Arnes, type Cliente } from './arnes';
 import { conSemilla, guionTroubleBrewing } from './guionDePrueba';
 
@@ -107,11 +107,11 @@ describe('Jarvis', () => {
     });
   });
 
-  it('por NarradorIAService queda en el log la petición, la respuesta del modelo y lo que elige', async () => {
+  it('por NarradorIA queda en el log la petición, la respuesta del modelo y lo que elige', async () => {
     const apuntes: string[] = [];
     const { repositorio } = modeloFalso({ elegir: () => 'a2' });
     const apuntar = (t: string) => apuntes.push(t);
-    await new Jarvis(new NarradorIAService(repositorio, apuntar), apuntar).elegir(DECISION, FOTO);
+    await new Jarvis(new NarradorIA(repositorio, apuntar), apuntar).elegir(DECISION, FOTO);
     expect(apuntes).toHaveLength(3);
     expect(apuntes[0]).toMatch(/^\[JARVIS\] Petición \(elegir\):\n/);
     expect(JSON.parse(apuntes[0].slice(apuntes[0].indexOf('\n') + 1))).toMatchObject({
@@ -137,14 +137,14 @@ describe('extractores', () => {
   });
 });
 
-describe('NarradorIAService', () => {
+describe('NarradorIA', () => {
   it('sin modelo, o si no responde, dice por qué; si responde, se usa', async () => {
-    expect(await NarradorIAService.para(null)).toBe('Jarvis no está disponible en este servidor.');
+    expect(await NarradorIA.para(null)).toBe('Jarvis no está disponible en este servidor.');
     const { repositorio } = modeloFalso();
-    expect(await NarradorIAService.para({ ...repositorio, comprobar: async () => 'La key no es válida.' })).toBe(
+    expect(await NarradorIA.para({ ...repositorio, comprobar: async () => 'La key no es válida.' })).toBe(
       'El modelo de Jarvis no responde: La key no es válida.',
     );
-    expect(await NarradorIAService.para(repositorio, () => undefined)).toBeInstanceOf(NarradorIAService);
+    expect(await NarradorIA.para(repositorio, () => undefined)).toBeInstanceOf(NarradorIA);
   });
 });
 

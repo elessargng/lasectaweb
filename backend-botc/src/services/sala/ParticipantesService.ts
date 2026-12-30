@@ -1,6 +1,7 @@
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
-import type { ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
+import { ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
+import type { SalaCompartida } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_PARTICIPANTES, type UsoParticipantes, PERMISOS } from '../../models/sala/usos/participantes';
 import type { CambioAsientosDto } from '../../dto/sala/CambioAsientosDto';
@@ -14,16 +15,18 @@ import type { CambioAsientosDto } from '../../dto/sala/CambioAsientosDto';
 export class ParticipantesService {
   private readonly usos: UsosSala<UsoParticipantes>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-    /** Las imágenes de la sala (los avatares). */
-    private readonly imagenes: ImagenesSalaModel,
-    /** Cierra la conexión de quien ha sido expulsado. */
-    private readonly cerrarConexion: (conexion: string) => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+  /** Las imágenes de la sala (los avatares). */
+  private readonly imagenes: ImagenesSalaModel;
+  /** Cierra la conexión de quien ha sido expulsado. */
+  private readonly cerrarConexion: (conexion: string) => void;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaCompartida) {
+    this.juego = sala.juego;
+    this.imagenes = new ImagenesSalaModel(sala.deps.imagenes);
+    this.cerrarConexion = (conexion) => sala.difusion.canal.expulsar(conexion, 'narrador');
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */

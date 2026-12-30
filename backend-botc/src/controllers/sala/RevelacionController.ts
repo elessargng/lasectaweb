@@ -1,4 +1,5 @@
-import type { RevelacionService } from '../../services/sala/RevelacionService';
+import { RevelacionService } from '../../services/sala/RevelacionService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
@@ -16,7 +17,11 @@ const deTextos = (valor: unknown): Record<string, string> | null =>
  * contesta. Lo que cambia le llega a cada uno con la sala, por el difusor.
  */
 export class RevelacionController {
-  constructor(private readonly revelacionService: RevelacionService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly revelacionService = new RevelacionService(sala),
+  ) {}
 
   /** Revela el grimorio: { ganador: 'bueno' | 'malvado', causas?: string[], esbirros?: { [causa]: jugadorId } }. */
   empezar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

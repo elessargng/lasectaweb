@@ -1,4 +1,5 @@
-import type { NocheService } from '../../services/sala/NocheService';
+import { NocheService } from '../../services/sala/NocheService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
@@ -33,7 +34,11 @@ function borrador(peticion: unknown): BorradorDespertarDto {
  * sala, por el difusor.
  */
 export class NocheController {
-  constructor(private readonly nocheService: NocheService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly nocheService = new NocheService(sala),
+  ) {}
 
   /** Abre el despertar de un asiento: { jugadorId }. */
   despertar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

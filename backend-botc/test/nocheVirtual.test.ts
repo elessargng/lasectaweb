@@ -53,9 +53,9 @@ function plazaVirtual(personajes: string[], { semilla = 1, fuera = [] as FueraDe
   let etapa: Etapa | null = null;
   let siguiente: Etapa | null = null;
   // La noche, con sus permisos de verdad (como el narrador virtual de la sala)
-  const deNoche = new NocheService(juego, () => {});
-  const deDia = new DiaService(juego, () => {});
-  const delGrimorio = new GrimorioService(juego, () => {});
+  const deNoche = new NocheService({ juego: juego, alCambiar: () => {} });
+  const deDia = new DiaService({ juego: juego, alCambiar: () => {} });
+  const delGrimorio = new GrimorioService({ juego: juego, alCambiar: () => {} });
   const hecha = (accion: string, datos: unknown, r: RespuestaAccion) => {
     if (r.ok) hechas.push({ accion, datos });
     void etapa?.alCambiar?.(ctx);
@@ -351,7 +351,7 @@ describe('la noche del narrador virtual', () => {
     // Un rato después, sigue sin pedirle que elija: espera a que lo entienda
     await new Promise((r) => setTimeout(r, 100));
     expect(mensajes().some((x) => x.eleccion)).toBe(false);
-    expect(new NocheService(m.juego, () => {}).enviar(id, [], { ficha: 'entendido' })).toMatchObject({ ok: true });
+    expect(new NocheService({ juego: m.juego, alCambiar: () => {} }).enviar(id, [], { ficha: 'entendido' })).toMatchObject({ ok: true });
     await noche.alCambiar!();
     await hasta(() => !!mensajes()[mensajes().length - 1]?.eleccion);
     // (Mientras esperaba, el recordatorio de «Entendido»: el reloj de la prueba no espera el minuto)
@@ -371,7 +371,7 @@ describe('la noche del narrador virtual', () => {
     const mensajes = () => partida.despertares.despertares().find((d) => d.jugador === asiento)?.mensajes ?? [];
     const ultimo = () => mensajes()[mensajes().length - 1];
     const entendido = async () => {
-      expect(new NocheService(m.juego, () => {}).enviar(id, [], { ficha: 'entendido' })).toMatchObject({ ok: true });
+      expect(new NocheService({ juego: m.juego, alCambiar: () => {} }).enviar(id, [], { ficha: 'entendido' })).toMatchObject({ ok: true });
       await noche.alCambiar!();
     };
     // Lo de los malvados, entendido, hasta que le llega el grimorio (después, el recordatorio

@@ -1,6 +1,5 @@
-import type { Responder, SalaService } from '../../services/sala/SalaService';
-import type { PaseVideo } from '../../services/sala/VideollamadaService';
-import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
+import { SalaService } from '../../services/sala/SalaService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import { usuarioDelToken } from '@lasecta/backend-comun/controllers/middlewares/auth';
 import type { SalaLlegadaDto } from '../../dto/sala/SalaLlegadaDto';
 
@@ -20,16 +19,17 @@ export interface Credenciales {
 const campos = (peticion: unknown): Record<string, unknown> =>
   typeof peticion === 'object' && peticion !== null ? (peticion as Record<string, unknown>) : {};
 
-const DESCONOCIDA: ResultadoAccionDto = { ok: false, error: 'Petición desconocida.' };
-const FUERA: ResultadoAccionDto = { ok: false, error: 'Ya no estás en la sala.' };
-
 /**
- * La sala de juego en tiempo real (hoy por WebSocket, ver controllers/rutas/salaPorSocket): cada
- * método lee una petición, se la pasa a SalaService y contesta. Lo que cambia le
- * llega a cada uno por el difusor, no por aquí.
+ * Quién entra y sale de la sala de juego en tiempo real (hoy por WebSocket, ver
+ * controllers/rutas/salaPorSocket): identifica a quien llega y se lo pasa a
+ * SalaService. Lo que cambia le llega a cada uno por el difusor, no por aquí.
  */
 export class SalaController {
-  constructor(private readonly salaService: SalaService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly salaService = new SalaService(sala),
+  ) {}
 
   /**
    * Quien llega trae su token de la web o, sin cuenta, el nombre con el que entra;
@@ -59,74 +59,4 @@ export class SalaController {
   salir = ({ clave, conexion }: Sesion, aProposito: boolean): void => {
     this.salaService.desconectar(clave, conexion, aProposito);
   };
-
-  /** Un mensaje de texto: { para: 'general' | 'visitantes' | id de participante, texto }. */
-  enviarMensaje = ({ clave }: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { para, texto } = campos(peticion);
-    const yo = this.salaService.participanteDe(clave);
-    if (!yo || typeof para !== 'string' || typeof texto !== 'string') return responder({ ok: false, error: 'Mensaje desconocido.' });
-    this.salaService.enviarMensaje(yo.id, para, texto, responder);
-  };
-
-  /** Al cambiar de papel cambia lo que se puede leer: el cliente pide su historial. */
-  historial = ({ clave, conexion }: Sesion): void => {
-    this.salaService.mandarHistorial(clave, conexion);
-  };
-
-  /** El pase a la videollamada: { sala: 'principal' (la plaza) | su conversación privada }. */
-  pase = async ({ clave }: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto & Partial<PaseVideo>>): Promise<void> => {
-    const { sala } = campos(peticion);
-    const yo = this.salaService.participanteDe(clave);
-    if (!yo || typeof sala !== 'string') return responder(DESCONOCIDA);
-    responder(await this.salaService.pase(yo.id, sala));
-  };
-
-  // Conversaciones privadas
-
-  invitar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
-    this.conversacion(sesion, peticion, 'con', responder, (yoId, con) => this.salaService.invitar(yoId, con, responder));
-
-  pedirUnirse = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
-    this.conversacion(sesion, peticion, 'con', responder, (yoId, con) => this.salaService.pedirUnirse(yoId, con, responder));
-
-  responderInvitacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
-    this.conversacion(sesion, peticion, 'invitacion', responder, (yoId, invitacion) =>
-      this.salaService.responderInvitacion(yoId, invitacion, campos(peticion).aceptar === true, responder),
-    );
-
-  cancelarInvitacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
-    this.conversacion(sesion, peticion, 'invitacion', responder, (yoId, invitacion) =>
-      this.salaService.cancelarInvitacion(yoId, invitacion, responder),
-    );
-
-  entrarEnConversacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
-    this.conversacion(sesion, peticion, 'conversacion', responder, (yoId, conversacion) =>
-      this.salaService.entrarEnConversacion(yoId, conversacion, responder),
-    );
-
-  escucharConversacion = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void =>
-    this.conversacion(sesion, peticion, 'conversacion', responder, (yoId, conversacion) =>
-      this.salaService.escucharConversacion(yoId, conversacion, responder),
-    );
-
-  salirDeConversacion = ({ clave }: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const yo = this.salaService.participanteDe(clave);
-    if (!yo) return responder(FUERA);
-    this.salaService.salirDeConversacion(yo.id, responder);
-  };
-
-  /** Una petición de conversación: hace falta seguir en la sala y traer ese campo (un texto). */
-  private conversacion(
-    { clave }: Sesion,
-    peticion: unknown,
-    campo: string,
-    responder: Responder<ResultadoAccionDto>,
-    hacer: (yoId: string, valor: string) => void,
-  ): void {
-    const yo = this.salaService.participanteDe(clave);
-    if (!yo) return responder(FUERA);
-    const valor = campos(peticion)[campo];
-    if (typeof valor !== 'string') return responder(DESCONOCIDA);
-    hacer(yo.id, valor);
-  }
 }

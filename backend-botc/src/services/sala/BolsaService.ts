@@ -1,6 +1,7 @@
 import type { Bolsa } from '../../models/partida/Bolsa';
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
+import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import type { ResultadoBolsaAlAzarDto } from '../../dto/sala/ResultadoBolsaAlAzarDto';
 import { USOS_BOLSA, type UsoBolsa, PERMISOS } from '../../models/sala/usos/bolsa';
@@ -13,12 +14,12 @@ import { USOS_BOLSA, type UsoBolsa, PERMISOS } from '../../models/sala/usos/bols
 export class BolsaService {
   private readonly usos: UsosSala<UsoBolsa>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaDeUsos) {
+    this.juego = sala.juego;
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */

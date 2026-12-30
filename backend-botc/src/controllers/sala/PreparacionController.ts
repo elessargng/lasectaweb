@@ -1,4 +1,5 @@
-import type { PreparacionService } from '../../services/sala/PreparacionService';
+import { PreparacionService } from '../../services/sala/PreparacionService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, comoAsincrono, type Fallo } from './peticion';
@@ -36,7 +37,11 @@ function ajustes(peticion: unknown): CambiosAjustesDto | null {
  * llega a cada uno con la sala, por el difusor.
  */
 export class PreparacionController {
-  constructor(private readonly preparacionService: PreparacionService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly preparacionService = new PreparacionService(sala),
+  ) {}
 
   /**
    * Ajustes de la partida: cualquiera de { grimorioJugadores: boolean, segundosPorFicha:

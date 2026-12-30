@@ -70,7 +70,7 @@ export interface ServicioSkins {
   deTemporada?(): Promise<{ id: string } | null>;
 }
 
-/** Lo que necesita la sala de juego (SalaService). */
+/** Lo que necesita la sala de juego (SalaCompartida). */
 export interface DependenciasSala {
   /** Los guiones (los de por defecto y los que se importan). */
   guiones: ServicioGuiones;
@@ -112,7 +112,7 @@ export const VERSION_PARTIDA_GUARDADA = 1;
 
 /**
  * La sala tal como se guarda para recuperarla tras un reinicio (ver
- * SalaService.recuperar): la partida y su diario, los asientos con la cuenta de quien
+ * GuardadoSala.recuperar): la partida y su diario, los asientos con la cuenta de quien
  * se sentaba, quién narraba, los ajustes y el narrador virtual. Quien no tiene
  * cuenta no se puede reconocer al volver: pierde su sitio.
  */

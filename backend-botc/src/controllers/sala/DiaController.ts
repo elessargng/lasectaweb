@@ -1,4 +1,5 @@
-import type { DiaService } from '../../services/sala/DiaService';
+import { DiaService } from '../../services/sala/DiaService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
@@ -12,7 +13,11 @@ const ASIENTO_DESCONOCIDO: Fallo = { ok: false, error: 'Ese asiento ya no existe
  * por el difusor.
  */
 export class DiaController {
-  constructor(private readonly diaService: DiaService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly diaService = new DiaService(sala),
+  ) {}
 
   /** Da la palabra: { participanteId | null }. */
   darPalabra = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

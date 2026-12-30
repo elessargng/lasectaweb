@@ -1,4 +1,5 @@
-import type { RelojService } from '../../services/sala/RelojService';
+import { RelojService } from '../../services/sala/RelojService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
@@ -10,7 +11,11 @@ import type { Sesion } from './SalaController';
  * llega a cada uno con la sala, por el difusor.
  */
 export class RelojController {
-  constructor(private readonly relojService: RelojService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly relojService = new RelojService(sala),
+  ) {}
 
   sonarGong = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.relojService.sonarGong(yoId));

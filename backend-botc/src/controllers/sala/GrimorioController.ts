@@ -1,4 +1,5 @@
-import type { GrimorioService } from '../../services/sala/GrimorioService';
+import { GrimorioService } from '../../services/sala/GrimorioService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
@@ -38,7 +39,11 @@ function ficha(valor: unknown): BorradorFichaDto {
  * cada uno con la sala, por el difusor.
  */
 export class GrimorioController {
-  constructor(private readonly grimorioService: GrimorioService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly grimorioService = new GrimorioService(sala),
+  ) {}
 
   /** El personaje de una ficha: { jugadorId, personajeId: string | null }. */
   personaje = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

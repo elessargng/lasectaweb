@@ -4,8 +4,9 @@ import { leerDataUrl } from '@lasecta/backend-comun/models/imagenes';
 import { FONDO_SALA } from '../../models/sala/imagenes';
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
-import type { Guardado, ImagenesSalaModel } from '../../models/sala/ImagenesSalaModel';
+import { ImagenesSalaModel, type Guardado } from '../../models/sala/ImagenesSalaModel';
 import type { ServicioGuiones, ServicioSkins } from './puertos';
+import type { SalaCompartida } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_PREPARACION, type UsoPreparacion, type PeticionFondo, PERMISOS } from '../../models/sala/usos/preparacion';
 import type { CambiosAjustesDto } from '../../dto/sala/CambiosAjustesDto';
@@ -31,13 +32,15 @@ export interface DependenciasPreparacion {
 export class PreparacionService {
   private readonly usos: UsosSala<UsoPreparacion>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-    private readonly deps: DependenciasPreparacion,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+  private readonly deps: DependenciasPreparacion;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaCompartida) {
+    this.juego = sala.juego;
+    const { guiones, imagenesBiblioteca, skins = null } = sala.deps;
+    this.deps = { guiones, imagenesBiblioteca, imagenes: new ImagenesSalaModel(sala.deps.imagenes), skins };
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */

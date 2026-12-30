@@ -1,5 +1,6 @@
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
+import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_SENALAMIENTO, type UsoSenalamiento, type PeticionSenalamiento, PERMISOS } from '../../models/sala/usos/senalamiento';
 
@@ -12,12 +13,12 @@ import { USOS_SENALAMIENTO, type UsoSenalamiento, type PeticionSenalamiento, PER
 export class SenalamientoService {
   private readonly usos: UsosSala<UsoSenalamiento>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaDeUsos) {
+    this.juego = sala.juego;
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */

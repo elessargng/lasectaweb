@@ -8,7 +8,6 @@ export const PENDIENTES = {
   clasesLargas: [
     'controllers/sala/GrimorioController.ts:GrimorioController',
     'controllers/sala/ParticipantesController.ts:ParticipantesController',
-    'controllers/sala/SalaController.ts:SalaController',
     'controllers/skins/SkinController.ts:SkinController',
     'models/narradorVirtual/etapas/Dia.ts:Nominaciones',
     'models/narradorVirtual/etapas/Noche.ts:Noche',
@@ -25,10 +24,9 @@ export const PENDIENTES = {
     'models/sala/Conversaciones.ts:Conversaciones',
     'models/sala/Participantes.ts:Participantes',
     'models/sala/Sala.ts:Sala',
-    'services/sala/NarradorVirtualService.ts:NarradorVirtualService',
+    'services/sala/MotorNarradorVirtual.ts:MotorNarradorVirtual',
     'services/sala/ParticipantesService.ts:ParticipantesService',
     'services/sala/PreparacionService.ts:PreparacionService',
-    'services/sala/SalaService.ts:SalaService',
     'services/sala/VistaPartida.ts:VistaPartida',
     'services/skins/SkinService.ts:SkinService',
   ],
@@ -48,13 +46,11 @@ export const PENDIENTES = {
   ],
   /** Funciones de más de 4 parámetros (archivo:nombre). */
   muchosParametros: [
-    'controllers/sala/SalaController.ts:SalaController.conversacion',
     'models/estadisticas/estadisticas.ts:resumenDe',
     'models/narradorVirtual/estrategias/ConRespaldo.ts:ConRespaldo.constructor',
     'models/narradorVirtual/noche/criterioDroison.ts:opcionesFalsas',
     'models/narradorVirtual/preparacion.ts:elegirBolsa',
     'models/partida/habilidades/HabilidadNocturna.ts:informar',
-    'services/sala/NarradorVirtualService.ts:NarradorVirtualService.constructor',
   ],
   /** Funciones de más de 10 líneas, por archivo (las justificadas van en JUSTIFICADAS). */
   funcionesLargas: {
@@ -64,7 +60,7 @@ export const PENDIENTES = {
     'controllers/sala/NocheController.ts': ['borrador'],
     'controllers/sala/PreparacionController.ts': ['ajustes'],
     'controllers/sala/SalaConfiguracionController.ts': ['SalaConfiguracionController.borrarPerfil'],
-    'controllers/sala/SalaController.ts': ['SalaController.conversacion', 'SalaController.identificar'],
+    'controllers/sala/SalaController.ts': ['SalaController.identificar'],
     'controllers/sala/SenalamientoController.ts': ['SenalamientoController.empezar'],
     'controllers/skins/SkinController.ts': ['SkinController.cambiar'],
     'database/sqlite/migraciones.ts': ['(anónima)', '(anónima)', '(anónima)', 'migracionesBotc', 'migrar'],
@@ -137,20 +133,17 @@ export const PENDIENTES = {
     'routes.ts': ['controladoresApi', 'rutasApi'],
     'services/estadisticas/EstadisticasService.ts': ['EstadisticasService.resumen'],
     'services/sala/ChatService.ts': ['ChatService.enviar'],
-    'services/sala/NarradorVirtualService.ts': ['NarradorVirtualService.(anónima)', 'NarradorVirtualService.constructor', 'NarradorVirtualService.contexto', 'NarradorVirtualService.empezar', 'NarradorVirtualService.etapaRetomada', 'NarradorVirtualService.guionesNarrables', 'NarradorVirtualService.hacerDeclaracion', 'NarradorVirtualService.quitar', 'NarradorVirtualService.retomar', 'NarradorVirtualService.revisar', 'NarradorVirtualService.vigilarAsientos'],
-    'services/sala/ParticipantesService.ts': ['ParticipantesService.constructor'],
+    'services/sala/MotorNarradorVirtual.ts': ['MotorNarradorVirtual.contexto', 'MotorNarradorVirtual.declarar', 'MotorNarradorVirtual.empezar', 'MotorNarradorVirtual.etapaRetomada', 'MotorNarradorVirtual.quitar', 'MotorNarradorVirtual.retomar', 'MotorNarradorVirtual.revisar', 'MotorNarradorVirtual.vigilarAsientos'],
     'services/sala/PreparacionService.ts': ['PreparacionService.(anónima)', 'PreparacionService.fondo'],
     'services/sala/SalaConfiguracionService.ts': ['SalaConfiguracionService.guardarPerfil'],
-    'services/sala/SalaService.ts': ['SalaService.(anónima)', 'SalaService.constructor', 'SalaService.enviarMensaje', 'SalaService.guardable', 'SalaService.llegada', 'SalaService.recuperar', 'SalaService.volverASuSitio'],
-    'services/sala/VideollamadaService.ts': ['VideollamadaService.pase', 'VideollamadaService.sincronizar'],
+    'services/sala/SalaService.ts': ['SalaService.llegada'],
+    'services/sala/VideoDeLaSala.ts': ['VideoDeLaSala.pase', 'VideoDeLaSala.sincronizar'],
     'services/sala/VistaPartida.ts': ['VistaPartida.(anónima)', 'VistaPartida.comoLaVeSuJugador', 'VistaPartida.constructor', 'VistaPartida.para', 'VistaPartida.sinGrimorio', 'narradorVirtualDto', 'nominacionDto', 'nominacionSecreta', 'participanteDto', 'senalamientoDto'],
     'services/sala/dependenciasSala.ts': ['dependenciasDeLaSala'],
     'services/skins/SkinService.ts': ['SkinService.cambiar', 'SkinService.clonar', 'SkinService.guardarArchivosDe', 'SkinService.paraElGestor'],
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
-  serviciosQueUsanServicios: [
-    'services/sala/SalaService.ts',
-  ],
+  serviciosQueUsanServicios: [] as string[],
   /** Modelos que leen el entorno (process.env) en lugar de recibirlo. */
   modelosQueLeenElEntorno: [] as string[],
   /** Archivos con SQL fuera de las clases XConsultas y de database/. */

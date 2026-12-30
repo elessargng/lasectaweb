@@ -1,5 +1,6 @@
 import type { Responder } from '../../services/sala/SalaService';
-import type { SenalamientoService } from '../../services/sala/SenalamientoService';
+import { SenalamientoService } from '../../services/sala/SenalamientoService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
@@ -16,7 +17,11 @@ const asientos = (valor: unknown): string[] | null =>
  * llega a cada uno con la sala, por el difusor.
  */
 export class SenalamientoController {
-  constructor(private readonly senalamientoService: SenalamientoService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly senalamientoService = new SenalamientoService(sala),
+  ) {}
 
   /** Empieza un señalamiento: { mensaje?, segundos: number | null, senaladores?: jugadorId[], objetivos?: jugadorId[] }. */
   empezar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

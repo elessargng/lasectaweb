@@ -2,6 +2,7 @@ import type { CausaMuerte } from '../../models/partida/diario';
 import type { Alineamiento } from '../../models/partida/alineamiento';
 import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
+import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import { USOS_GRIMORIO, type UsoGrimorio, PERMISOS } from '../../models/sala/usos/grimorio';
 import type { BorradorFichaDto } from '../../dto/sala/BorradorFichaDto';
@@ -15,12 +16,12 @@ import type { BorradorFichaDto } from '../../dto/sala/BorradorFichaDto';
 export class GrimorioService {
   private readonly usos: UsosSala<UsoGrimorio>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaDeUsos) {
+    this.juego = sala.juego;
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */

@@ -1,4 +1,5 @@
-import type { FaseService } from '../../services/sala/FaseService';
+import { FaseService } from '../../services/sala/FaseService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { como, type Fallo } from './peticion';
@@ -10,7 +11,11 @@ import type { Sesion } from './SalaController';
  * llega a cada uno con la sala, por el difusor.
  */
 export class FaseController {
-  constructor(private readonly faseService: FaseService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly faseService = new FaseService(sala),
+  ) {}
 
   irANoche = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     this.como(sesion, responder, (yoId) => this.faseService.irANoche(yoId));

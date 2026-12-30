@@ -1,4 +1,5 @@
-import type { ParticipantesService } from '../../services/sala/ParticipantesService';
+import { ParticipantesService } from '../../services/sala/ParticipantesService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
@@ -23,7 +24,11 @@ function cambioAsientos(peticion: unknown): CambioAsientosDto | null {
  * llega a cada uno con la sala, por el difusor.
  */
 export class ParticipantesController {
-  constructor(private readonly participantesService: ParticipantesService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly participantesService = new ParticipantesService(sala),
+  ) {}
 
   /** Su nombre: { nombre } (vacío: el de su cuenta). */
   cambiarNombre = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

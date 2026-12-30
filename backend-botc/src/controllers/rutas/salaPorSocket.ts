@@ -1,6 +1,9 @@
 import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
 import type { BolsaController } from '../sala/BolsaController';
+import type { ChatController } from '../sala/ChatController';
+import type { ConversacionesController } from '../sala/ConversacionesController';
+import type { VideollamadaController } from '../sala/VideollamadaController';
 import type { DiaController } from '../sala/DiaController';
 import type { FaseController } from '../sala/FaseController';
 import type { FarolController } from '../sala/FarolController';
@@ -13,30 +16,20 @@ import type { RelojController } from '../sala/RelojController';
 import type { RevelacionController } from '../sala/RevelacionController';
 import type { SenalamientoController } from '../sala/SenalamientoController';
 import type { Credenciales, SalaController, Sesion } from '../sala/SalaController';
-import type { SalaService } from '../../services/sala/SalaService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { SalasService } from '../../services/sala/SalasService';
 import { DifusorSocketIo } from './DifusorSocketIo';
 
 /** Bajo /api para que pase por el mismo proxy que el resto de la API. */
 export const SALA_SOCKET_PATH = '/api/socket.io';
 
-/** Los eventos que se contestan por ack, y el método de SalaController que los atiende. */
-const PETICIONES = {
-  'chat:enviar': 'enviarMensaje',
-  'video:pase': 'pase',
-  'conversacion:invitar': 'invitar',
-  'conversacion:pedirUnirse': 'pedirUnirse',
-  'conversacion:responder': 'responderInvitacion',
-  'conversacion:cancelar': 'cancelarInvitacion',
-  'conversacion:entrar': 'entrarEnConversacion',
-  'conversacion:escuchar': 'escucharConversacion',
-  'conversacion:salir': 'salirDeConversacion',
-} as const satisfies Record<string, keyof SalaController>;
-
 /** Los controladores de la sala: el general y el de cada parte. */
 export interface ControladoresSala {
   sala: SalaController;
   bolsa: BolsaController;
+  chat: ChatController;
+  conversaciones: ConversacionesController;
+  video: VideollamadaController;
   faroles: FarolController;
   dia: DiaController;
   fase: FaseController;
@@ -58,6 +51,21 @@ const PETICIONES_PARTES = {
     'bolsa:vaciar': 'vaciar',
     'bolsa:llenarAlAzar': 'llenarAlAzar',
     'bolsa:aceptarReparto': 'aceptarReparto',
+  },
+  chat: {
+    'chat:enviar': 'enviar',
+  },
+  conversaciones: {
+    'conversacion:invitar': 'invitar',
+    'conversacion:pedirUnirse': 'pedirUnirse',
+    'conversacion:responder': 'responder',
+    'conversacion:cancelar': 'cancelar',
+    'conversacion:entrar': 'entrar',
+    'conversacion:escuchar': 'escuchar',
+    'conversacion:salir': 'salir',
+  },
+  video: {
+    'video:pase': 'pase',
   },
   faroles: {
     'faroles:preparar': 'preparar',
@@ -186,12 +194,12 @@ export const SALA_NO_EXISTE = 'SALA_NO_EXISTE';
 
 /** Los controladores de cada sala abierta, montados la primera vez que alguien llega a ella. */
 class SalasMontadas {
-  private readonly montadas = new WeakMap<SalaService, ControladoresSala>();
+  private readonly montadas = new WeakMap<SalaCompartida, ControladoresSala>();
 
   constructor(
     private readonly io: Server,
-    private readonly salas: SalasService<SalaService>,
-    private readonly controladoresDe: (sala: SalaService) => ControladoresSala,
+    private readonly salas: SalasService<SalaCompartida>,
+    private readonly controladoresDe: (sala: SalaCompartida) => ControladoresSala,
   ) {}
 
   /** Los controladores de la sala con ese nombre (el que trae quien llega), o undefined si no está abierta. */
@@ -202,7 +210,7 @@ class SalasMontadas {
   }
 
   /** Lo que pasa en la sala se manda a los suyos por socket.io (ver DifusorSocketIo). */
-  private montar(sala: SalaService): void {
+  private montar(sala: SalaCompartida): void {
     sala.difundirCon(new DifusorSocketIo(this.io, sala.nombre));
     this.montadas.set(sala, this.controladoresDe(sala));
   }
@@ -215,8 +223,8 @@ class SalasMontadas {
  */
 export function abrirSalaPorSocket(
   httpServer: HttpServer,
-  salas: SalasService<SalaService>,
-  controladoresDe: (sala: SalaService) => ControladoresSala,
+  salas: SalasService<SalaCompartida>,
+  controladoresDe: (sala: SalaCompartida) => ControladoresSala,
 ): void {
   const io = new Server(httpServer, {
     path: SALA_SOCKET_PATH,
@@ -246,9 +254,8 @@ export function abrirSalaPorSocket(
     // En el grupo de su sala: lo que es para todos los de la sala les llega solo a ellos
     void socket.join(socket.data.sala as string);
     const sesion = salaController.entrar(socket.id, socket.data.credenciales as Credenciales);
-    for (const [evento, metodo] of Object.entries(PETICIONES)) {
-      socket.on(evento, (peticion: unknown, ack?: unknown) => void salaController[metodo](sesion, peticion, contestar(ack)));
-    }
+    // Lo que puede leer del chat, nada más entrar
+    controladores.chat.historial(sesion);
     for (const [parte, peticiones] of Object.entries(PETICIONES_PARTES)) {
       const controlador = controladores[parte as keyof typeof PETICIONES_PARTES];
       for (const [evento, metodo] of Object.entries(peticiones)) {
@@ -261,7 +268,7 @@ export function abrirSalaPorSocket(
       const atender = controladores.narradorVirtual.declarar(id) as Atender;
       socket.on(`declarar:${id}`, (peticion: unknown, ack?: unknown) => atender(sesion, peticion, contestar(ack)));
     }
-    socket.on('chat:historial', () => salaController.historial(sesion));
+    socket.on('chat:historial', () => controladores.chat.historial(sesion));
     // Lo que no se conoce también se contesta (si espera respuesta): no se queda esperando
     socket.onAny((evento: string, ...argumentos: unknown[]) => {
       if (socket.listeners(evento).length === 0) contestar(argumentos[argumentos.length - 1])(DESCONOCIDA);

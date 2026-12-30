@@ -11,6 +11,9 @@ import { EstadisticasController } from './controllers/estadisticas/EstadisticasC
 import { SalaConfiguracionController } from './controllers/sala/SalaConfiguracionController';
 import { SkinController } from './controllers/skins/SkinController';
 import { subidaBotc } from './controllers/middlewares/subida';
+import { ChatController } from './controllers/sala/ChatController';
+import { ConversacionesController } from './controllers/sala/ConversacionesController';
+import { VideollamadaController } from './controllers/sala/VideollamadaController';
 import { SalaController } from './controllers/sala/SalaController';
 import { BolsaController } from './controllers/sala/BolsaController';
 import { FarolController } from './controllers/sala/FarolController';
@@ -26,17 +29,17 @@ import { RevelacionController } from './controllers/sala/RevelacionController';
 import { SenalamientoController } from './controllers/sala/SenalamientoController';
 import { rolesBotc } from './controllers/middlewares/roles';
 import { SalasController } from './controllers/sala/SalasController';
-import { SalaService } from './services/sala/SalaService';
+import { SalaCompartida } from './services/sala/SalaCompartida';
 import { SalasService } from './services/sala/SalasService';
 import { abrirSalaPorSocket, type ControladoresSala } from './controllers/rutas/salaPorSocket';
 import esquemas from './controllers/rutas/esquemas.generated.json';
 
 /** Las salas de juego abiertas: las mismas para la API (la lista, crear una) y para el socket (jugar en ellas). */
-export type SalasDeJuego = SalasService<SalaService>;
+export type SalasDeJuego = SalasService<SalaCompartida>;
 
 /** Las salas de juego de verdad (cada una, con lo suyo: ver dependenciasSala). */
 export function salasDeJuego(): SalasDeJuego {
-  return new SalasService((nombre) => new SalaService(nombre));
+  return new SalasService((nombre) => new SalaCompartida(nombre));
 }
 
 /**
@@ -72,30 +75,37 @@ export function rutasApi(salas?: SalasDeJuego): Router {
     .use('/docs', swaggerUi.serve, swaggerUi.setup(undefined, { swaggerOptions: { url: '/api/openapi.json' } }));
 }
 
-/** Los controladores de la partida de una sala: cada uno recibe su parte de ella. */
-const controladoresDeLaPartida = (sala: SalaService) => ({
-  bolsa: new BolsaController(sala.bolsa),
-  faroles: new FarolController(sala.faroles),
-  dia: new DiaController(sala.dia),
-  fase: new FaseController(sala.fase),
-  grimorio: new GrimorioController(sala.grimorio),
-  noche: new NocheController(sala.noche),
-  preparacion: new PreparacionController(sala.preparacion),
+/** Los controladores de la partida de una sala: cada uno crea su servicio con ella. */
+const controladoresDeLaPartida = (sala: SalaCompartida) => ({
+  bolsa: new BolsaController(sala),
+  faroles: new FarolController(sala),
+  dia: new DiaController(sala),
+  fase: new FaseController(sala),
+  grimorio: new GrimorioController(sala),
+  noche: new NocheController(sala),
+  preparacion: new PreparacionController(sala),
 });
 
 /** Los controladores de lo demás de una sala: quién está, el narrador virtual, el reloj y lo que se enseña a todos. */
-const controladoresDeLaPlaza = (sala: SalaService) => ({
+const controladoresDeLaPlaza = (sala: SalaCompartida) => ({
   sala: new SalaController(sala),
-  narradorVirtual: new NarradorVirtualController(sala.narradorVirtual),
-  participantes: new ParticipantesController(sala.participantes),
-  reloj: new RelojController(sala.reloj),
-  revelacion: new RevelacionController(sala.revelacion),
-  senalamiento: new SenalamientoController(sala.senalamiento),
+  narradorVirtual: new NarradorVirtualController(sala),
+  participantes: new ParticipantesController(sala),
+  reloj: new RelojController(sala),
+  revelacion: new RevelacionController(sala),
+  senalamiento: new SenalamientoController(sala),
+});
+
+/** Los controladores de cómo se habla en una sala: por escrito, en privado y con cámara y micrófono. */
+const controladoresDeHablar = (sala: SalaCompartida) => ({
+  chat: new ChatController(sala),
+  conversaciones: new ConversacionesController(sala),
+  video: new VideollamadaController(sala),
 });
 
 /** Los controladores de una sala (los eventos bolsa:*, dia:*… van cada uno al suyo). */
-export function controladoresDeSala(sala: SalaService): ControladoresSala {
-  return { ...controladoresDeLaPartida(sala), ...controladoresDeLaPlaza(sala) };
+export function controladoresDeSala(sala: SalaCompartida): ControladoresSala {
+  return { ...controladoresDeLaPartida(sala), ...controladoresDeLaPlaza(sala), ...controladoresDeHablar(sala) };
 }
 
 /**
