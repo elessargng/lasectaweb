@@ -1,5 +1,6 @@
 import { azarSeguro } from './azarSeguro';
 import { VideollamadaRepository } from '../../repositories/api/sala/VideollamadaRepository';
+import { leerConfigHistoria } from '../../config/historia';
 import { leerConfigJev } from '../../config/jev';
 import { leerConfigVideollamada } from '../../config/videollamada';
 import { CuentaRepository } from '../../repositories/api/cuentas/CuentaRepository';
@@ -32,6 +33,7 @@ export function dependenciasDeLaSala(): DependenciasSala {
     skins: new SkinService(),
     // El azar de verdad (crypto): el reparto, la bolsa al azar, el narrador virtual…
     azar: azarSeguro,
+    cambioSinHecho: leerConfigHistoria().cambioSinHecho,
     avatarDe: async (id) => (await cuentas.una(id))?.profilePicture || null,
     // Los avatares y fondos que se suben a la sala, en disco (UPLOAD_DIR/sala)
     imagenes: new ImagenDiscoRepository(),

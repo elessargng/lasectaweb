@@ -120,7 +120,7 @@ export class SalaService {
     readonly nombre: string,
     private readonly deps: DependenciasSala = dependenciasDeLaSala(),
   ) {
-    this.juego = new SalaDeJuego(deps.azar);
+    this.juego = new SalaDeJuego(deps.azar, deps.cambioSinHecho);
     const { sala, partida } = this.juego;
     // Al revelar el grimorio, la partida se guarda para las estadísticas (sacada de su diario)
     if (deps.guardarPartida) {

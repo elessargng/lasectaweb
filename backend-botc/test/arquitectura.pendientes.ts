@@ -17,7 +17,6 @@ export const PENDIENTES = {
     'models/partida/Despertares.ts:Despertares',
     'models/partida/Faroles.ts:Faroles',
     'models/partida/Grimorio.ts:Grimorio',
-    'models/partida/Historia.ts:Historia',
     'models/partida/Nominaciones.ts:Nominaciones',
     'models/partida/Npcs.ts:Npcs',
     'models/partida/Partida.ts:Partida',
@@ -104,7 +103,6 @@ export const PENDIENTES = {
     'models/partida/DespertarGuiado.ts': ['DespertarGuiado.alElegir', 'DespertarGuiado.aplicar', 'DespertarGuiado.despertar', 'DespertarGuiado.elegirNuevoImp', 'DespertarGuiado.entregar', 'DespertarGuiado.habilidadesNoche', 'DespertarGuiado.resolver'],
     'models/partida/Despertares.ts': ['Despertares.enviar'],
     'models/partida/Grimorio.ts': ['Grimorio.cambiarVida', 'Grimorio.elegirRecordatorio', 'Grimorio.escribirNota', 'Grimorio.escribirRecordatorio', 'Grimorio.intercambiarFichas', 'Grimorio.recordatorioQueSobra'],
-    'models/partida/Historia.ts': ['Historia.guardar'],
     'models/partida/Jugador.ts': ['Jugador.morir'],
     'models/partida/Nominaciones.ts': ['Nominaciones.avanzarVotacion', 'Nominaciones.empezarVotacion', 'Nominaciones.nominacion', 'Nominaciones.reiniciarVotacion', 'Nominaciones.restaurar'],
     'models/partida/Partida.ts': ['Partida.(anónima)', 'Partida.asientoDiario', 'Partida.cambiarGuion', 'Partida.constructor', 'Partida.copiarFaroles', 'Partida.ejecutar', 'Partida.empezarLilmonsta', 'Partida.empezarRevelacion', 'Partida.empezarSenalamiento', 'Partida.enviarAlDespertar', 'Partida.enviarGrimorio', 'Partida.enviarGrimorioDeLaPlaza', 'Partida.fotoDeLaPlaza', 'Partida.instantanea', 'Partida.irANoche', 'Partida.limpiarGrimorio', 'Partida.mandarDelNarrador', 'Partida.nominar', 'Partida.resolverLilmonsta', 'Partida.restaurar', 'Partida.revelarGrimorio', 'cambioSinHecho'],
@@ -164,9 +162,7 @@ export const PENDIENTES = {
     'services/sala/puertos.ts',
   ],
   /** Modelos que leen el entorno (process.env) en lugar de recibirlo. */
-  modelosQueLeenElEntorno: [
-    'models/partida/Historia.ts',
-  ],
+  modelosQueLeenElEntorno: [] as string[],
   /** Archivos con SQL fuera de las clases XConsultas y de database/. */
   sqlFueraDeConsultas: [] as string[],
 };

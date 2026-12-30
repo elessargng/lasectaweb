@@ -13,6 +13,7 @@ import type { SusurroDto } from '../../dto/chat/SusurroDto';
 import type { SalaDto } from '../../dto/sala/SalaDto';
 import type { RegistroPartida } from '../../models/partida/proyecciones/resumenPartida';
 import type { Azar } from '../../models/partida/azar';
+import type { CambioSinHecho } from '../../models/partida/Historia';
 import type { Ajustes } from '../../models/partida/Configuracion';
 import type { InstantaneaPartida } from '../../models/partida/Partida';
 import type { RegistroGuardado } from '../../models/partida/Registro';
@@ -91,6 +92,8 @@ export interface DependenciasSala {
   contarPartidas?: (userId: string) => Promise<number>;
   /** El azar de la sala (services/sala/azarSeguro; en los tests, con semilla): el reparto, la bolsa, el narrador virtual… */
   azar: Azar;
+  /** El guardarraíl del diario (config/historia): qué pasa si algo cambia la partida sin apuntarlo. Si no se dice, falla. */
+  cambioSinHecho?: CambioSinHecho;
   /** El reloj del narrador virtual (en los tests, uno que no espera); si no, el de verdad. */
   relojNarradorVirtual?: Temporizador;
   /**

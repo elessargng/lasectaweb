@@ -26,7 +26,7 @@ import { Faroles } from './Faroles';
 import { Fases } from './Fases';
 import { Grimorio, identidadDe } from './Grimorio';
 import { Guion } from './Guion';
-import { Historia } from './Historia';
+import { Historia, type CambioSinHecho } from './Historia';
 import { habilidadesDelGuion } from './habilidades';
 import type { ContextoNoche } from './habilidades/HabilidadNocturna';
 import { Nominaciones } from './Nominaciones';
@@ -55,6 +55,8 @@ export interface EntornoPartida {
   hayNarradorVirtual(): boolean;
   /** El azar de la partida: el reparto, la bolsa al azar y las reglas que sortean. */
   azar: Azar;
+  /** El guardarraíl del diario (ver Historia); si no se dice, un cambio sin apuntar falla. */
+  cambioSinHecho?: CambioSinHecho;
 }
 
 /**
@@ -90,7 +92,7 @@ export class Partida {
   }
 
   /** Por dónde entra todo lo que cambia la partida (ver Historia). */
-  readonly historia = new Historia();
+  readonly historia = new Historia(this.entorno.cambioSinHecho);
   /** Todo lo que pasa en la partida, en orden (el diario, ver Registro y partida/diario). */
   readonly registro = new Registro();
   /** El guion de la partida y sus personajes. */

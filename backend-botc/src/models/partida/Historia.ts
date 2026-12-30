@@ -1,39 +1,19 @@
-/** Quién hace algo en la partida: un participante (su id) o la propia sala (los temporizadores). */
-export type Quien = string | 'sistema';
+import { PartesHistoria, type Foto, type Restaurable } from './PartesHistoria';
+import { PasosHistoria, type Paso, type Quien } from './PasosHistoria';
 
-/** Algo que se puede copiar y a lo que se puede volver (la partida, las estadísticas…). */
-export interface Restaurable<I = unknown> {
-  instantanea(): I;
-  restaurar(instantanea: I): void;
-  /** Lo que se compara para saber si ha cambiado (por defecto, la instantánea en JSON). */
-  huella?(instantanea: I): string;
-  /**
-   * El guardarraíl (ver Historia.guardar): si en un paso ha cambiado algo de lo que
-   * tiene que quedar en el diario sin que se apunte nada, qué ha cambiado; si no, null.
-   */
-  cambioSinHecho?(antes: I, despues: I): string | null;
-}
+/**
+ * Qué se hace si un paso cambia algo de lo que tiene que quedar en el diario sin
+ * apuntarlo: no pasa (falla), se avisa en la consola o se deja estar.
+ */
+export type CambioSinHecho = 'falla' | 'avisa' | 'calla';
 
-/** Fuera de producción, un cambio sin su hecho en el diario no pasa: en los tests falla, en desarrollo se avisa. */
-function sinHecho(uso: string, que: string): void {
-  if (process.env.NODE_ENV === 'production') return;
-  const aviso = `[Historia] «${uso}» ha cambiado ${que} sin apuntarlo en el diario.`;
-  if (process.env.NODE_ENV === 'test') throw new Error(aviso);
-  console.error(aviso);
-}
-
-/** Cómo estaba todo antes de un paso, y qué paso fue. */
-export interface Paso {
-  quien: Quien;
-  uso: string;
-  /** Cada parte (ver Historia.registrar), como estaba antes del paso. */
-  antes: Record<string, unknown>;
-  /** El paso cambió de fase (anocheció, amaneció, o se limpió el grimorio). */
-  cambiaFase: boolean;
-}
-
-/** Cuántos pasos se pueden deshacer, como mucho (los más antiguos se olvidan). */
-export const PASOS_MAX = 300;
+const SI_CAMBIA_SIN_HECHO: Record<CambioSinHecho, (aviso: string) => void> = {
+  falla: (aviso) => {
+    throw new Error(aviso);
+  },
+  avisa: (aviso) => console.error(aviso),
+  calla: () => undefined,
+};
 
 /**
  * Por dónde entra todo lo que cambia la partida: lo que piden los participantes
@@ -45,20 +25,23 @@ export const PASOS_MAX = 300;
  * anterior (la votación, con su nominación). No comprueba permisos.
  */
 export class Historia {
-  private readonly partes = new Map<string, Restaurable>();
-  private pasos: Paso[] = [];
+  private readonly partes = new PartesHistoria();
+  private readonly pasos = new PasosHistoria();
   /** Cuántos pasos hay abiertos ahora (uno dentro de otro). */
   private abiertos = 0;
   /** Se ha deshecho algo en el paso abierto: ese paso no se guarda. */
   private deshecho = false;
   private oyentes: ((paso: Paso | null) => void)[] = [];
 
+  /** `cambioSinHecho`: el guardarraíl del diario (ver guardar). Si no se dice otra cosa, falla. */
+  constructor(private readonly cambioSinHecho: CambioSinHecho = 'falla') {}
+
   /**
    * Una parte de lo que se guarda en cada paso: la partida ('partida', de la que se
    * lee la fase) y lo que haya que deshacer con ella.
    */
   registrar<I>(nombre: string, parte: Restaurable<I>): void {
-    this.partes.set(nombre, parte as Restaurable);
+    this.partes.registrar(nombre, parte);
   }
 
   /** Para enterarse de cada paso que se guarda (null: se ha deshecho, ver deshacer). */
@@ -83,20 +66,17 @@ export class Historia {
 
   /** El último paso que se puede deshacer, o null. */
   ultimo(): Paso | null {
-    return this.pasos[this.pasos.length - 1] ?? null;
+    return this.pasos.ultimo();
   }
 
   /** Se puede volver a antes del último cambio de fase. */
   puedeVolverDeFase(): boolean {
-    return this.pasos.some((p) => p.cambiaFase);
+    return this.pasos.hayCambioDeFase();
   }
 
   /** Deshace el último paso: todo vuelve a como estaba antes. Devuelve el paso deshecho, o null. */
   deshacer(): Paso | null {
-    const paso = this.pasos.pop();
-    if (!paso) return null;
-    this.volverA(paso);
-    return paso;
+    return this.volverA(this.pasos.quitarUltimo());
   }
 
   /**
@@ -104,23 +84,20 @@ export class Historia {
    * después se deshace. Devuelve ese paso, o null si no hay.
    */
   volverDeFase(): Paso | null {
-    const i = this.pasos.map((p) => p.cambiaFase).lastIndexOf(true);
-    if (i < 0) return null;
-    const paso = this.pasos[i];
-    this.pasos = this.pasos.slice(0, i);
-    this.volverA(paso);
-    return paso;
+    return this.volverA(this.pasos.quitarDesdeLaFase());
   }
 
   /** Cómo está ahora cada parte. */
-  instantanea(): Record<string, unknown> {
-    return Object.fromEntries([...this.partes].map(([nombre, parte]) => [nombre, parte.instantanea()]));
+  instantanea(): Foto {
+    return this.partes.instantanea();
   }
 
-  private volverA(paso: Paso): void {
-    for (const [nombre, parte] of this.partes) if (nombre in paso.antes) parte.restaurar(paso.antes[nombre]);
+  private volverA(paso: Paso | null): Paso | null {
+    if (!paso) return null;
+    this.partes.restaurar(paso.antes);
     this.deshecho = true;
-    for (const oyente of this.oyentes) oyente(null);
+    this.avisar(null);
+    return paso;
   }
 
   private dentro<T>(hacer: () => T): T {
@@ -132,29 +109,18 @@ export class Historia {
     }
   }
 
-  /** Guarda el paso si ha cambiado algo; lo que pasa solo, con el anterior. */
-  private guardar(quien: Quien, uso: string, antes: Record<string, unknown>): void {
+  /** Guarda el paso si ha cambiado algo; lo que pasa solo, con el anterior. Antes, el guardarraíl del diario. */
+  private guardar(quien: Quien, uso: string, antes: Foto): void {
     const despues = this.instantanea();
-    if (this.huella(antes) === this.huella(despues)) return;
-    for (const [nombre, parte] of this.partes) {
-      const que = parte.cambioSinHecho?.(antes[nombre], despues[nombre]);
-      if (que) sinHecho(uso, que);
-    }
-    const ultimo = this.ultimo();
-    if (quien === 'sistema' && ultimo) return;
-    const paso: Paso = { quien, uso, antes, cambiaFase: this.fase(antes) !== this.fase(despues) };
-    this.pasos.push(paso);
-    if (this.pasos.length > PASOS_MAX) this.pasos.shift();
+    if (this.partes.huella(antes) === this.partes.huella(despues)) return;
+    for (const que of this.partes.cambiosSinHecho(antes, despues)) SI_CAMBIA_SIN_HECHO[this.cambioSinHecho](`[Historia] «${uso}» ha cambiado ${que} sin apuntarlo en el diario.`);
+    if (quien === 'sistema' && this.pasos.ultimo()) return;
+    const paso: Paso = { quien, uso, antes, cambiaFase: this.partes.fase(antes) !== this.partes.fase(despues) };
+    this.pasos.anadir(paso);
+    this.avisar(paso);
+  }
+
+  private avisar(paso: Paso | null): void {
     for (const oyente of this.oyentes) oyente(paso);
-  }
-
-  private huella(todo: Record<string, unknown>): string {
-    return [...this.partes].map(([nombre, parte]) => (parte.huella ? parte.huella(todo[nombre]) : JSON.stringify(todo[nombre]))).join('\n');
-  }
-
-  /** En qué fase estaba la partida (su momento, número y reinicios), si la hay. */
-  private fase(todo: Record<string, unknown>): string {
-    const partida = todo.partida as { fase?: unknown } | undefined;
-    return JSON.stringify(partida?.fase ?? null);
   }
 }
