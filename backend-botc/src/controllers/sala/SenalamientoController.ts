@@ -29,8 +29,7 @@ export class SenalamientoController {
     this.como(sesion, responder, (yoId) => {
       if (segundos !== null && typeof segundos !== 'number') return { ok: false, error: 'Indica cuántos segundos dura la cuenta atrás.' };
       if (mensaje !== undefined && typeof mensaje !== 'string') return { ok: false, error: 'Mensaje no válido.' };
-      const quienes = asientos(senaladores);
-      const a = asientos(objetivos);
+      const [quienes, a] = [asientos(senaladores), asientos(objetivos)];
       if (!quienes || !a) return ASIENTO_DESCONOCIDO;
       return this.senalamientoService.empezar(yoId, { mensaje: mensaje ?? '', segundos, senaladores: quienes, objetivos: a });
     });

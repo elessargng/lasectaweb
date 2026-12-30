@@ -17,15 +17,9 @@ const textos = (valor: unknown): string[] | undefined =>
 
 /** Lo que se quiere mandar a un despertar: lo que no es del tipo que toca, como si no estuviera (el dominio dice qué falta). */
 function borrador(peticion: unknown): BorradorDespertarDto {
-  const { ficha, tarjeta, jugadores, personajes, texto: escrito, alineamiento } = campos(peticion);
-  return {
-    ficha: texto(ficha),
-    tarjeta: texto(tarjeta),
-    jugadores: textos(jugadores),
-    personajes: textos(personajes),
-    texto: texto(escrito),
-    alineamiento: texto(alineamiento),
-  };
+  const c = campos(peticion);
+  const escrito = { ficha: texto(c.ficha), tarjeta: texto(c.tarjeta), texto: texto(c.texto), alineamiento: texto(c.alineamiento) };
+  return { ficha: escrito.ficha, tarjeta: escrito.tarjeta, jugadores: textos(c.jugadores), personajes: textos(c.personajes), texto: escrito.texto, alineamiento: escrito.alineamiento };
 }
 
 /**

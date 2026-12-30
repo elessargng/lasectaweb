@@ -8,27 +8,15 @@ import type { CambiosAjustesDto } from '../../dto/sala/CambiosAjustesDto';
 
 const AJUSTE_DESCONOCIDO: Fallo = { ok: false, error: 'Ajuste desconocido.' };
 
+/** De qué tipo es cada ajuste. */
+const TIPO_DE_AJUSTE: Record<keyof CambiosAjustesDto, string> = { grimorioJugadores: 'boolean', segundosPorFicha: 'number', mensajes: 'string', ocultarCamarasConversacion: 'boolean' };
+
 /** Los ajustes que llegan, si son del tipo que toca (lo que no viene, no se cambia); si no, null. */
 function ajustes(peticion: unknown): CambiosAjustesDto | null {
-  const { grimorioJugadores, segundosPorFicha, mensajes, ocultarCamarasConversacion } = campos(peticion);
-  const cambios: CambiosAjustesDto = {};
-  if (grimorioJugadores !== undefined) {
-    if (typeof grimorioJugadores !== 'boolean') return null;
-    cambios.grimorioJugadores = grimorioJugadores;
-  }
-  if (segundosPorFicha !== undefined) {
-    if (typeof segundosPorFicha !== 'number') return null;
-    cambios.segundosPorFicha = segundosPorFicha;
-  }
-  if (mensajes !== undefined) {
-    if (typeof mensajes !== 'string') return null;
-    cambios.mensajes = mensajes as CambiosAjustesDto['mensajes'];
-  }
-  if (ocultarCamarasConversacion !== undefined) {
-    if (typeof ocultarCamarasConversacion !== 'boolean') return null;
-    cambios.ocultarCamarasConversacion = ocultarCamarasConversacion;
-  }
-  return cambios;
+  const c = campos(peticion);
+  const llegan = Object.entries(TIPO_DE_AJUSTE).filter(([ajuste]) => c[ajuste] !== undefined);
+  if (llegan.some(([ajuste, tipo]) => typeof c[ajuste] !== tipo)) return null;
+  return Object.fromEntries(llegan.map(([ajuste]) => [ajuste, c[ajuste]])) as CambiosAjustesDto;
 }
 
 /**

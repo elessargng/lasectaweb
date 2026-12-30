@@ -25,13 +25,9 @@ export class TraduccionController {
   traducciones = async (req: Request, res: Response): Promise<void> => {
     try {
       const resultado = await this.traduccionService.deIdioma(String(req.params.id), req.query.genero);
-      if (!resultado) {
-        res.status(404).json({ error: 'Idioma no encontrado' });
-        return;
-      }
       // Cambian como mucho una vez por semana
-      res.set('Cache-Control', 'public, max-age=3600');
-      res.status(200).json(resultado);
+      if (resultado) res.set('Cache-Control', 'public, max-age=3600').status(200).json(resultado);
+      else res.status(404).json({ error: 'Idioma no encontrado' });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

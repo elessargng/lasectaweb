@@ -9,7 +9,6 @@ export const PENDIENTES = {
   ],
   /** Archivos con más de 100 líneas de código fuera de las clases: agruparlo mejor. */
   codigoSuelto: [
-    'controllers/rutas/salaPorSocket.ts',
     'database/sqlite/migraciones.ts',
   ],
   /** Funciones de más de 4 parámetros (archivo:nombre). */
@@ -17,17 +16,7 @@ export const PENDIENTES = {
   ],
   /** Funciones de más de 10 líneas, por archivo (las justificadas van en JUSTIFICADAS). */
   funcionesLargas: {
-    'config/personajes.ts': ['leerConfigPersonajes'],
-    'controllers/catalogo/TraduccionController.ts': ['TraduccionController.traducciones'],
-    'controllers/rutas/salaPorSocket.ts': ['(anónima)', 'abrirSalaPorSocket'],
-    'controllers/sala/NocheController.ts': ['borrador'],
-    'controllers/sala/PreparacionController.ts': ['ajustes'],
-    'controllers/sala/SalaConfiguracionController.ts': ['SalaConfiguracionController.borrarPerfil'],
-    'controllers/sala/SalaController.ts': ['SalaController.identificar'],
-    'controllers/sala/SenalamientoController.ts': ['SenalamientoController.empezar'],
     'database/sqlite/migraciones.ts': ['(anónima)', '(anónima)', '(anónima)', 'migracionesBotc', 'migrar'],
-    'index.ts': ['(anónima)'],
-    'routes.ts': ['controladoresApi', 'rutasApi'],
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
   serviciosQueUsanServicios: [] as string[],

@@ -35,19 +35,16 @@ export class SalaController {
    * Quien llega trae su token de la web o, sin cuenta, el nombre con el que entra;
    * el nombre y el avatar que prefiere mostrar, si los cambió; y su id de cliente
    * para recuperar el sitio si se reconecta. Aún no entra (ver entrar).
+   * Con un token que ya no vale, SESION_CADUCADA: el cliente reconoce este error y da la sesión por cerrada.
    */
   identificar = async (datos: unknown): Promise<Credenciales | { error: string }> => {
     const { token, nombre, alias, avatar, clienteId } = campos(datos);
-    let usuario = null;
-    if (typeof token === 'string' && token) {
-      usuario = usuarioDelToken(token);
-      // El cliente reconoce este error y da la sesión por cerrada.
-      if (!usuario) return { error: 'SESION_CADUCADA' };
-    }
+    const conToken = typeof token === 'string' && !!token;
+    const usuario = conToken ? usuarioDelToken(token) : null;
+    if (conToken && !usuario) return { error: 'SESION_CADUCADA' };
     const cliente = typeof clienteId === 'string' && clienteId ? clienteId.slice(0, 64) : null;
     const llegada = await this.salaService.llegada({ usuario, nombre, alias, avatar, clienteId: cliente });
-    if ('error' in llegada) return llegada;
-    return { llegada, clienteId: cliente };
+    return 'error' in llegada ? llegada : { llegada, clienteId: cliente };
   };
 
   entrar = (conexion: string, { llegada, clienteId }: Credenciales): Sesion => ({

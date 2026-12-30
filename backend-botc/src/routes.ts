@@ -51,16 +51,8 @@ export function salasDeJuego(): SalasDeJuego {
  * rutas con decoradores (@Controlador('/personajes'), @Get('/')…) y crea lo que necesita.
  */
 export function controladoresApi(salas: SalasDeJuego = salasDeJuego()): object[] {
-  return [
-    new SalasController(salas),
-    new PersonajeController(),
-    new GuionController(),
-    new TraduccionController(),
-    new SincronizacionController(),
-    new EstadisticasController(),
-    new SalaConfiguracionController(),
-    new SkinController(),
-  ];
+  const catalogo = [new PersonajeController(), new GuionController(), new TraduccionController(), new SincronizacionController()];
+  return [new SalasController(salas), ...catalogo, new EstadisticasController(), new SalaConfiguracionController(), new SkinController()];
 }
 
 /** Todas las rutas de la API, para montarlas en /api; su documentación, en /api/docs. */
@@ -68,13 +60,9 @@ export function rutasApi(salas?: SalasDeJuego): Router {
   const controladores = controladoresApi(salas);
   const openApi = documentoOpenApi(controladores, esquemas);
   return Router()
-    .get('/health', (_req, res) => {
-      res.json({ status: 'ok', api: 'Clocktower online' });
-    })
+    .get('/health', (_req, res) => void res.json({ status: 'ok', api: 'Clocktower online' }))
     .use(montar(controladores, { buscarRoles: rolesBotc(), subir: subidaBotc }))
-    .get('/openapi.json', (_req, res) => {
-      res.json(openApi);
-    })
+    .get('/openapi.json', (_req, res) => void res.json(openApi))
     .use('/docs', swaggerUi.serve, swaggerUi.setup(undefined, { swaggerOptions: { url: '/api/openapi.json' } }));
 }
 
