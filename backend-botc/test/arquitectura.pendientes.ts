@@ -13,8 +13,6 @@ export const PENDIENTES = {
     'database/sqlite/migraciones.ts',
     'models/catalogo/guiones.ts',
     'models/estadisticas/estadisticas.ts',
-    'models/skins/skins.ts',
-    'models/skins/ventanas.ts',
   ],
   /** Funciones de más de 4 parámetros (archivo:nombre). */
   muchosParametros: [
@@ -35,8 +33,6 @@ export const PENDIENTES = {
     'models/catalogo/guiones.ts': ['deCatalogo', 'propio', 'resolverGuion'],
     'models/catalogo/lectorGuionJson.ts': ['leerGuionJson', 'personajePropio'],
     'models/estadisticas/estadisticas.ts': ['jugadoresPublicos', 'resumenDe', 'verPartida'],
-    'models/skins/skins.ts': ['(anónima)', 'cadenaDe', 'comprobarContraste', 'escribirRuta', 'idDeNombre', 'leerDefinicion', 'leerEfectos', 'leerFondo', 'leerPropio', 'mapearArchivos', 'prepararDefinicion', 'procedencias', 'validarSkin'],
-    'models/skins/ventanas.ts': ['comprobarContrastes'],
     'routes.ts': ['controladoresApi', 'rutasApi'],
     'services/estadisticas/EstadisticasService.ts': ['EstadisticasService.resumen'],
     'services/sala/ChatService.ts': ['ChatService.enviar'],
