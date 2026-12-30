@@ -62,7 +62,7 @@ export class PreparacionService {
     });
   }
 
-  /** Carga un guion en la sala: uno por defecto o uno importado de un JSON (lo interpreta y resuelve GuionService). */
+  /** Carga un guion en la sala: uno por defecto o uno importado de un JSON (lo interpreta y resuelve ResolutorGuiones). */
   async guion(yoId: string, peticion: { predeterminado: string } | { json: unknown; archivo?: string }): Promise<ResultadoUso> {
     return this.usos.hacerAsincrono(yoId, 'preparacion:guion', async () => {
       try {

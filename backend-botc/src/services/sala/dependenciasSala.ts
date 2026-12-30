@@ -12,8 +12,8 @@ import { MemoriaChatRepository } from '../../repositories/memoria/sala/ChatRepos
 import { EstadisticasRepository } from '../../repositories/sqlite/estadisticas/EstadisticasRepository';
 import { EstadisticasModel } from '../../models/estadisticas/EstadisticasModel';
 import { PartidaEnCursoRepository } from '../../repositories/sqlite/sala/PartidaEnCursoRepository';
-import { GuionService } from '../catalogo/GuionService';
-import { SkinService } from '../skins/SkinService';
+import { ResolutorGuiones } from '../catalogo/ResolutorGuiones';
+import { CatalogoSkins } from '../skins/CatalogoSkins';
 import { ImagenBibliotecaRepository } from '../../repositories/api/sala/ImagenBibliotecaRepository';
 import type { DependenciasSala } from './puertos';
 
@@ -28,9 +28,9 @@ export function dependenciasDeLaSala(): DependenciasSala {
     console.log('[Videollamada] Sin LIVEKIT_URL/LIVEKIT_API_KEY/LIVEKIT_API_SECRET: la sala no tendrá cámaras ni micrófonos.');
   }
   return {
-    guiones: new GuionService(),
+    guiones: new ResolutorGuiones(),
     // Las skins (la que pone el narrador tiene que estar publicada)
-    skins: new SkinService(),
+    skins: new CatalogoSkins(),
     // El azar de verdad (crypto): el reparto, la bolsa al azar, el narrador virtual…
     azar: azarSeguro,
     cambioSinHecho: leerConfigHistoria().cambioSinHecho,

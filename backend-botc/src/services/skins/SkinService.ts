@@ -13,11 +13,10 @@ import {
   procedencias,
   REGLA_RECURSO_SKIN,
   SKIN_DE_SERIE,
-  skinDeTemporada,
-  validarSkin,
   type CabeceraSkin,
-  type SkinLeida,
 } from '../../models/skins/skins';
+import { CatalogoSkins } from './CatalogoSkins';
+import { SkinsLeidas, type Leida } from './SkinsLeidas';
 import { SkinModel } from '../../models/skins/SkinModel';
 import { SkinCarpetaRepository } from '../../repositories/disco/skins/SkinCarpetaRepository';
 import type { ISkinRepository } from '../../interfaces/repositories/skins/ISkinRepository';
@@ -33,12 +32,6 @@ import type { SkinGuardadaDto } from '../../dto/skins/SkinGuardadaDto';
 /** Lo que se pide no vale (el mensaje es para el usuario). */
 export class SkinError extends Error {}
 
-/** Una skin como está guardada y comprobada. */
-interface Leida {
-  carpeta: SkinGuardadaDto;
-  leida: SkinLeida;
-}
-
 /**
  * Las skins de la sala de juego: las del repositorio (la de serie y las que vienen con el código, que solo se
  * clonan o se versionan) y las del gestor. Cada una hereda de otra (al final, de la de
@@ -48,46 +41,40 @@ interface Leida {
  */
 export class SkinService {
   private readonly skins: SkinModel;
+  /** Las skins leídas y comprobadas, y cómo se monta cada una. */
+  private readonly lectura: SkinsLeidas;
+  /** Lo que se publica (también lo usa la sala de juego). */
+  private readonly publicadas: CatalogoSkins;
 
   constructor(
     repositorio: ISkinRepository = new SkinCarpetaRepository(),
     archivos: IArchivoSkinRepository = new ArchivoSkinCarpetaRepository(),
-    private readonly hoy: () => Date = () => new Date(),
+    hoy: () => Date = () => new Date(),
     private readonly rutaPublica: string = leerConfigSkins().rutaPublica,
   ) {
     this.skins = new SkinModel(repositorio, archivos);
+    this.lectura = new SkinsLeidas(repositorio, archivos, rutaPublica);
+    this.publicadas = new CatalogoSkins(this.lectura, hoy);
   }
 
   /** Las publicadas (para elegir) y la de temporada que toca hoy, entera. */
-  async catalogo(): Promise<CatalogoSkinsDto> {
-    const todas = await this.leidas();
-    const publicadas = [...todas.keys()]
-      .map((id) => this.paraLaSala(id, todas))
-      .filter((s): s is SkinDto => s !== null && s.publicada)
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-    const serie = todas.get(SKIN_DE_SERIE);
-    return {
-      skins: publicadas.map((s) => ({ id: s.id, nombre: s.nombre, ...(s.definicion.descripcion ? { descripcion: s.definicion.descripcion } : {}) })),
-      temporada: skinDeTemporada(publicadas, this.hoy()),
-      deSerie: serie ? this.conRutas(serie) : {},
-    };
+  catalogo(): Promise<CatalogoSkinsDto> {
+    return this.publicadas.catalogo();
   }
 
   /** Una publicada, como la ve la sala (null si no existe, no está publicada o no vale). */
-  async publicada(id: string): Promise<SkinDto | null> {
-    if (!esIdSkin(id)) return null;
-    const skin = this.paraLaSala(id, await this.leidas());
-    return skin?.publicada ? skin : null;
+  publicada(id: string): Promise<SkinDto | null> {
+    return this.publicadas.publicada(id);
   }
 
   /** La de temporada que toca hoy (con ella se estrena cada sala), o null si no hay. */
-  async deTemporada(): Promise<SkinDto | null> {
-    return (await this.catalogo()).temporada;
+  deTemporada(): Promise<SkinDto | null> {
+    return this.publicadas.deTemporada();
   }
 
   /** Todas, para el gestor (también las que no están publicadas o no valen). */
   async todas(): Promise<SkinGestionDto[]> {
-    const todas = await this.leidas();
+    const todas = await this.lectura.leidas();
     return [...todas.keys()]
       .map((id) => this.paraElGestor(id, todas))
       .sort((a, b) => Number(b.id === SKIN_DE_SERIE) - Number(a.id === SKIN_DE_SERIE) || a.nombre.localeCompare(b.nombre, 'es'));
@@ -95,13 +82,13 @@ export class SkinService {
 
   /** Una para el gestor (null si no existe). */
   async una(id: string): Promise<SkinGestionDto | null> {
-    const todas = await this.leidas();
+    const todas = await this.lectura.leidas();
     return todas.has(id) ? this.paraElGestor(id, todas) : null;
   }
 
   /** Una nueva, sin publicar, que hereda de `hereda` (por defecto, de la de serie) y cambia lo que diga `definicion`. */
   async crear(nombre: unknown, definicion: unknown = {}, hereda: unknown = SKIN_DE_SERIE): Promise<SkinGestionDto> {
-    const todas = await this.leidas();
+    const todas = await this.lectura.leidas();
     const limpio = this.nombreLibre(nombre, todas);
     if (!esIdSkin(hereda) || !todas.has(hereda)) throw new SkinError('Esa skin no existe.');
     const id = this.idLibre(limpio, todas);
@@ -117,7 +104,7 @@ export class SkinService {
 
   /** Una copia entera de esa (sus archivos y lo que guarda), sin publicar: ya no sigue lo que cambie la otra. */
   async clonar(id: string, nombre: unknown): Promise<SkinGestionDto | null> {
-    const todas = await this.leidas();
+    const todas = await this.lectura.leidas();
     const origen = todas.get(id);
     if (!origen) return null;
     if ('error' in origen.leida) throw new SkinError(`No se puede clonar: ${origen.leida.error}`);
@@ -134,7 +121,7 @@ export class SkinService {
    * archivos; los recién subidos toman el nombre de su pieza y los que ya no usa se borran.
    */
   async cambiar(id: string, cambios: { nombre?: unknown; hereda?: unknown; definicion?: unknown; publicada?: unknown }): Promise<SkinGestionDto | null> {
-    const todas = await this.leidas();
+    const todas = await this.lectura.leidas();
     const actual = todas.get(id);
     if (!actual) return null;
     this.editable(actual.carpeta);
@@ -162,7 +149,7 @@ export class SkinService {
 
   /** false si no existía. No se borra una del repositorio ni una de la que heredan otras. */
   async borrar(id: string): Promise<boolean> {
-    const todas = await this.leidas();
+    const todas = await this.lectura.leidas();
     const skin = todas.get(id);
     if (!skin) return false;
     this.editable(skin.carpeta);
@@ -184,64 +171,15 @@ export class SkinService {
     const comprobado = comprobarArchivo(datos, REGLA_RECURSO_SKIN);
     if ('error' in comprobado) throw new SkinError(comprobado.error);
     const ruta = await this.skins.subir(id, datos, comprobado.formato);
-    return { url: this.ruta(id, ruta, Date.now()), tipo: TIPO_DE_FORMATO[comprobado.formato] };
+    return { url: this.lectura.ruta(id, ruta, Date.now()), tipo: TIPO_DE_FORMATO[comprobado.formato] };
   }
 
   // --- Lo de dentro ---
-
-  /** Todas, comprobadas (el contraste de cada una, sobre la paleta de la de serie). */
-  private async leidas(): Promise<Map<string, Leida>> {
-    const carpetas = await this.skins.todas();
-    const serie = carpetas.find((c) => c.id === SKIN_DE_SERIE);
-    const leidaSerie = serie ? validarSkin(serie) : null;
-    const base = leidaSerie && 'propia' in leidaSerie ? (leidaSerie.propia.paleta ?? {}) : {};
-    return new Map(carpetas.map((c) => [c.id, { carpeta: c, leida: c === serie && leidaSerie ? leidaSerie : validarSkin(c, base) }]));
-  }
 
   /** La paleta de la de serie (sobre ella se mide el contraste de las demás). */
   private paletaDeSerie(todas: Map<string, Leida>): Record<string, string> {
     const serie = todas.get(SKIN_DE_SERIE)?.leida;
     return serie && 'propia' in serie ? (serie.propia.paleta ?? {}) : {};
-  }
-
-  /** La ruta pública de un archivo (con su fecha: si cambia, se vuelve a pedir). */
-  private ruta(id: string, archivo: string, ms: number): string {
-    return `${this.rutaPublica}/${id}/${archivo}?v=${Math.round(ms).toString(36)}`;
-  }
-
-  /** Lo suyo, con las rutas públicas de sus archivos. */
-  private conRutas(l: Leida): DefinicionSkinDto {
-    if ('error' in l.leida) return {};
-    return mapearArchivos(l.leida.propia, (v) => this.ruta(l.carpeta.id, v, l.carpeta.archivos[v] ?? 0));
-  }
-
-  /** De la de serie hasta ella (sus ids), o por qué no vale. */
-  private cadena(id: string, todas: Map<string, Leida>): string[] | { error: string } {
-    return cadenaDe(id, (x) => (todas.has(x) ? todas.get(x)!.leida.cabecera.hereda : undefined));
-  }
-
-  /** Las capas que se funden para esa cadena (y la primera skin que no vale, si alguna). */
-  private capas(cadena: string[], todas: Map<string, Leida>): { id: string; definicion: DefinicionSkinDto }[] | { error: string } {
-    const mala = cadena.map((x) => todas.get(x)!).find((l) => 'error' in l.leida);
-    if (mala && 'error' in mala.leida) return { error: mala.carpeta.id === cadena[cadena.length - 1] ? mala.leida.error : `Hereda de «${mala.leida.cabecera.nombre}», que no vale: ${mala.leida.error}` };
-    return cadena.map((x) => ({ id: x, definicion: this.conRutas(todas.get(x)!) }));
-  }
-
-  /** Como la ve la sala: lo suyo encima de lo heredado, sin lo de serie (la sala ya lo tiene). null si no vale o es la de serie. */
-  private paraLaSala(id: string, todas: Map<string, Leida>): SkinDto | null {
-    if (id === SKIN_DE_SERIE) return null;
-    const cadena = this.cadena(id, todas);
-    if ('error' in cadena) return null;
-    const capas = this.capas(cadena.filter((x) => x !== SKIN_DE_SERIE), todas);
-    if ('error' in capas) return null;
-    const l = todas.get(id)!;
-    return {
-      id,
-      nombre: l.leida.cabecera.nombre,
-      publicada: l.leida.cabecera.publicada,
-      actualizadaEn: l.carpeta.actualizadaEn,
-      definicion: capas.reduce<DefinicionSkinDto>((d, c) => fusionar(d, c.definicion), {}),
-    };
   }
 
   private paraElGestor(id: string, todas: Map<string, Leida>): SkinGestionDto {
@@ -251,15 +189,15 @@ export class SkinService {
     let heredada: DefinicionSkinDto = {};
     let procedencia: Record<string, string> = {};
     if (cabecera.hereda !== null) {
-      const cadena = this.cadena(cabecera.hereda, todas);
-      const capas = 'error' in cadena ? cadena : this.capas(cadena, todas);
+      const cadena = this.lectura.cadena(cabecera.hereda, todas);
+      const capas = 'error' in cadena ? cadena : this.lectura.capas(cadena, todas);
       if ('error' in capas) error ??= capas.error;
       else {
         heredada = capas.reduce<DefinicionSkinDto>((d, c) => fusionar(d, c.definicion), {});
         procedencia = procedencias(capas);
       }
       // Que no herede de sí misma dando la vuelta
-      const propia = this.cadena(id, todas);
+      const propia = this.lectura.cadena(id, todas);
       if ('error' in propia) error ??= propia.error;
     }
     return {
@@ -271,7 +209,7 @@ export class SkinService {
       editable: l.carpeta.origen === 'local',
       hereda: cabecera.hereda,
       hijas: this.hijasDe(id, todas),
-      propia: this.conRutas(l),
+      propia: this.lectura.conRutas(l),
       heredada,
       procedencia,
       ...(error ? { error } : {}),

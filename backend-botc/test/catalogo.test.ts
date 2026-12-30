@@ -7,7 +7,7 @@ import { copiaVigente } from '../src/models/catalogo/sincronizaciones';
 import { archivoDeIcono, sinDatosDeSincronizacion } from '../src/models/catalogo/iconos';
 import { SincronizacionCatalogoService } from '../src/services/catalogo/SincronizacionCatalogoService';
 import { TraduccionService } from '../src/services/catalogo/TraduccionService';
-import { GuionService } from '../src/services/catalogo/GuionService';
+import { ResolutorGuiones } from '../src/services/catalogo/ResolutorGuiones';
 import type { IFuentePersonajesRepository } from '../src/interfaces/repositories/catalogo/IFuentePersonajesRepository';
 import type { IPersonajeRepository } from '../src/interfaces/repositories/catalogo/IPersonajeRepository';
 import type { IIconoPersonajeRepository } from '../src/interfaces/repositories/catalogo/IIconoPersonajeRepository';
@@ -145,7 +145,7 @@ describe('SincronizacionCatalogoService', () => {
   });
 });
 
-describe('TraduccionService y GuionService', () => {
+describe('TraduccionService y ResolutorGuiones', () => {
   it('el original va primero y no tiene traducciones; un idioma que no existe da null', async () => {
     const servicio = new TraduccionService(
       falso<IIdiomaRepository>({ listar: async () => [{ id: 'ca', nombre: 'Català', codigo: 'ca', tieneGeneros: false }], buscar: async () => undefined }),
@@ -162,7 +162,7 @@ describe('TraduccionService y GuionService', () => {
     });
     const catalogo = [guardado('imp', 2), guardado('poisoner', 1)];
     const pares: string[][] = [];
-    const servicio = new GuionService(
+    const servicio = new ResolutorGuiones(
       falso<IPersonajeRepository>({ buscarPorIds: async (ids) => catalogo.filter((p) => ids.includes(p.id)), listar: async () => catalogo }),
       falso<IDjinnRepository>({ entrePersonajes: async (ids) => (pares.push(ids), []) }),
     );

@@ -25,7 +25,7 @@ import type { IVideollamadaRepository } from '../../interfaces/repositories/sala
 import type { IImagenBibliotecaRepository } from '../../interfaces/repositories/sala/IImagenBibliotecaRepository';
 
 /**
- * Los guiones de la sala (lo implementa GuionService). Si el guion no vale,
+ * Los guiones de la sala (lo implementa ResolutorGuiones). Si el guion no vale,
  * rechaza con un GuionInvalidoError.
  */
 export interface ServicioGuiones {
@@ -63,7 +63,7 @@ export interface DifusorSala {
   sigueAbierta(conexion: string): boolean;
 }
 
-/** Las skins de la sala de juego (SkinService): si una está publicada y la de temporada de hoy. */
+/** Las skins de la sala de juego (CatalogoSkins): si una está publicada y la de temporada de hoy. */
 export interface ServicioSkins {
   publicada(id: string): Promise<{ id: string } | null>;
   /** La de temporada que toca hoy, si hay: con ella se estrena cada sala. Sin esto, ninguna. */

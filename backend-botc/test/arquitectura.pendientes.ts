@@ -145,12 +145,11 @@ export const PENDIENTES = {
     'services/sala/VideollamadaService.ts': ['VideollamadaService.pase', 'VideollamadaService.sincronizar'],
     'services/sala/VistaPartida.ts': ['VistaPartida.(anónima)', 'VistaPartida.comoLaVeSuJugador', 'VistaPartida.constructor', 'VistaPartida.para', 'VistaPartida.sinGrimorio', 'narradorVirtualDto', 'nominacionDto', 'nominacionSecreta', 'participanteDto', 'senalamientoDto'],
     'services/sala/dependenciasSala.ts': ['dependenciasDeLaSala'],
-    'services/skins/SkinService.ts': ['SkinService.cambiar', 'SkinService.catalogo', 'SkinService.clonar', 'SkinService.guardarArchivosDe', 'SkinService.paraElGestor', 'SkinService.paraLaSala'],
+    'services/skins/SkinService.ts': ['SkinService.cambiar', 'SkinService.clonar', 'SkinService.guardarArchivosDe', 'SkinService.paraElGestor'],
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
   serviciosQueUsanServicios: [
     'services/sala/SalaService.ts',
-    'services/sala/dependenciasSala.ts',
   ],
   /** Modelos que leen el entorno (process.env) en lugar de recibirlo. */
   modelosQueLeenElEntorno: [] as string[],
