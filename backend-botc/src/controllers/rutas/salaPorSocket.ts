@@ -1,5 +1,6 @@
 import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
+import type { AspectoSalaController } from '../sala/AspectoSalaController';
 import type { BolsaController } from '../sala/BolsaController';
 import type { ChatController } from '../sala/ChatController';
 import type { ConversacionesController } from '../sala/ConversacionesController';
@@ -11,6 +12,7 @@ import type { GrimorioController } from '../sala/GrimorioController';
 import type { NarradorVirtualController } from '../sala/NarradorVirtualController';
 import type { NocheController } from '../sala/NocheController';
 import type { ParticipantesController } from '../sala/ParticipantesController';
+import type { PerfilSalaController } from '../sala/PerfilSalaController';
 import type { PreparacionController } from '../sala/PreparacionController';
 import type { RelojController } from '../sala/RelojController';
 import type { RevelacionController } from '../sala/RevelacionController';
@@ -26,6 +28,7 @@ export const SALA_SOCKET_PATH = '/api/socket.io';
 /** Los controladores de la sala: el general y el de cada parte. */
 export interface ControladoresSala {
   sala: SalaController;
+  aspecto: AspectoSalaController;
   bolsa: BolsaController;
   chat: ChatController;
   conversaciones: ConversacionesController;
@@ -37,6 +40,7 @@ export interface ControladoresSala {
   narradorVirtual: NarradorVirtualController;
   noche: NocheController;
   participantes: ParticipantesController;
+  perfil: PerfilSalaController;
   preparacion: PreparacionController;
   reloj: RelojController;
   revelacion: RevelacionController;
@@ -125,7 +129,7 @@ const PETICIONES_PARTES = {
     'noche:nuevoImp': 'nuevoImp',
     'noche:recordatorio': 'recordatorio',
   },
-  participantes: {
+  perfil: {
     'sala:cambiarNombre': 'cambiarNombre',
     'sala:cambiarAvatar': 'cambiarAvatar',
     'sala:subirAvatar': 'subirAvatar',
@@ -134,6 +138,8 @@ const PETICIONES_PARTES = {
     'sala:elegirMano': 'elegirMano',
     'sala:levantarMano': 'levantarMano',
     'sala:levantarDosManos': 'levantarDosManos',
+  },
+  participantes: {
     'sala:sentarse': 'sentarse',
     'sala:levantarse': 'levantarse',
     'sala:solicitarGrimorio': 'solicitarGrimorio',
@@ -146,12 +152,14 @@ const PETICIONES_PARTES = {
     'sala:expulsar': 'expulsar',
     'sala:asientos': 'asientos',
   },
+  aspecto: {
+    'preparacion:fondo': 'fondo',
+    'preparacion:skin': 'skin',
+  },
   preparacion: {
     'preparacion:configurar': 'configurar',
     'preparacion:privados': 'privados',
     'preparacion:guion': 'guion',
-    'preparacion:fondo': 'fondo',
-    'preparacion:skin': 'skin',
     'preparacion:npc': 'npc',
     'preparacion:bootlegger': 'bootlegger',
     'preparacion:stormcatcher': 'stormcatcher',

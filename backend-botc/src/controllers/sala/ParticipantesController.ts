@@ -6,7 +6,6 @@ import { campos, como, type Fallo } from './peticion';
 import type { Sesion } from './SalaController';
 import type { CambioAsientosDto } from '../../dto/sala/CambioAsientosDto';
 
-const ESTADO_DESCONOCIDO: Fallo = { ok: false, error: 'Estado desconocido.' };
 const FUERA_DE_LA_SALA: Fallo = { ok: false, error: 'Esa persona ya no está en la sala.' };
 
 /** El cambio de asientos que se pide, o null si no se entiende. */
@@ -18,8 +17,8 @@ function cambioAsientos(peticion: unknown): CambioAsientosDto | null {
 }
 
 /**
- * Quién está en la sala y dónde (hoy por WebSocket, ver controllers/rutas/salaPorSocket): el nombre,
- * el avatar, la mano, los asientos, los papeles y quién ve el grimorio. Cada método
+ * Dónde está cada uno en la sala y con qué papel (hoy por WebSocket, ver controllers/rutas/salaPorSocket):
+ * los asientos, los papeles, quién ve el grimorio y a quién se saca. Cada método
  * lee una petición, se la pasa a ParticipantesService y contesta. Lo que cambia le
  * llega a cada uno con la sala, por el difusor.
  */
@@ -29,56 +28,6 @@ export class ParticipantesController {
     sala: SalaCompartida,
     private readonly participantesService = new ParticipantesService(sala),
   ) {}
-
-  /** Su nombre: { nombre } (vacío: el de su cuenta). */
-  cambiarNombre = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { nombre } = campos(peticion);
-    this.como(sesion, responder, (yoId) => this.participantesService.cambiarNombre(yoId, typeof nombre === 'string' ? nombre : ''));
-  };
-
-  /** Su avatar: { avatar } (uno de la sala, una imagen ya subida o null). */
-  cambiarAvatar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { avatar = null } = campos(peticion);
-    this.como(sesion, responder, (yoId) => this.participantesService.cambiarAvatar(yoId, avatar));
-  };
-
-  /** Sube un avatar: { imagen } (data URL). */
-  subirAvatar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { imagen } = campos(peticion);
-    this.como(sesion, responder, (yoId) => this.participantesService.subirAvatar(yoId, imagen));
-  };
-
-  /** { sinSonido: boolean }. */
-  sonido = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { sinSonido } = campos(peticion);
-    this.como(sesion, responder, (yoId) => (typeof sinSonido === 'boolean' ? this.participantesService.sonido(yoId, sinSonido) : ESTADO_DESCONOCIDO));
-  };
-
-  /** { estilo }. */
-  estiloMano = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { estilo } = campos(peticion);
-    this.como(sesion, responder, (yoId) =>
-      typeof estilo === 'string' ? this.participantesService.estiloMano(yoId, estilo) : { ok: false, error: 'Estilo de mano desconocido.' },
-    );
-  };
-
-  /** { forma }. */
-  elegirMano = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { forma } = campos(peticion);
-    this.como(sesion, responder, (yoId) =>
-      typeof forma === 'string' ? this.participantesService.elegirMano(yoId, forma) : { ok: false, error: 'Forma de mano desconocida.' },
-    );
-  };
-
-  /** { levantada: boolean }. */
-  levantarMano = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { levantada } = campos(peticion);
-    this.como(sesion, responder, (yoId) => (typeof levantada === 'boolean' ? this.participantesService.levantarMano(yoId, levantada) : ESTADO_DESCONOCIDO));
-  };
-
-  levantarDosManos = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    this.como(sesion, responder, (yoId) => this.participantesService.levantarDosManos(yoId));
-  };
 
   /** Se sienta en un asiento libre: { jugadorId }. */
   sentarse = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

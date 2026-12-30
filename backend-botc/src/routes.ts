@@ -14,6 +14,7 @@ import { subidaBotc } from './controllers/middlewares/subida';
 import { ChatController } from './controllers/sala/ChatController';
 import { ConversacionesController } from './controllers/sala/ConversacionesController';
 import { VideollamadaController } from './controllers/sala/VideollamadaController';
+import { AspectoSalaController } from './controllers/sala/AspectoSalaController';
 import { SalaController } from './controllers/sala/SalaController';
 import { BolsaController } from './controllers/sala/BolsaController';
 import { FarolController } from './controllers/sala/FarolController';
@@ -23,6 +24,7 @@ import { GrimorioController } from './controllers/sala/GrimorioController';
 import { NarradorVirtualController } from './controllers/sala/NarradorVirtualController';
 import { NocheController } from './controllers/sala/NocheController';
 import { ParticipantesController } from './controllers/sala/ParticipantesController';
+import { PerfilSalaController } from './controllers/sala/PerfilSalaController';
 import { PreparacionController } from './controllers/sala/PreparacionController';
 import { RelojController } from './controllers/sala/RelojController';
 import { RevelacionController } from './controllers/sala/RevelacionController';
@@ -84,6 +86,7 @@ const controladoresDeLaPartida = (sala: SalaCompartida) => ({
   grimorio: new GrimorioController(sala),
   noche: new NocheController(sala),
   preparacion: new PreparacionController(sala),
+  aspecto: new AspectoSalaController(sala),
 });
 
 /** Los controladores de lo demás de una sala: quién está, el narrador virtual, el reloj y lo que se enseña a todos. */
@@ -91,6 +94,7 @@ const controladoresDeLaPlaza = (sala: SalaCompartida) => ({
   sala: new SalaController(sala),
   narradorVirtual: new NarradorVirtualController(sala),
   participantes: new ParticipantesController(sala),
+  perfil: new PerfilSalaController(sala),
   reloj: new RelojController(sala),
   revelacion: new RevelacionController(sala),
   senalamiento: new SenalamientoController(sala),

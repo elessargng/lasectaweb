@@ -1,8 +1,7 @@
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_FAROLES, type UsoFaroles, sentado, PERMISOS } from '../../models/sala/usos/faroles';
+import { type UsoFaroles, sentado, PERMISOS } from '../../models/sala/usos/faroles';
 
 /**
  * Los casos de uso de los faroles: los que el narrador prepara para el demonio y
@@ -24,11 +23,6 @@ export class FarolService {
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora con los faroles (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_FAROLES);
   }
 
   /** El narrador pone un personaje del guion en una casilla de los faroles del demonio (null: la vacía). */

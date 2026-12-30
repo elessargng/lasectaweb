@@ -67,27 +67,6 @@ export class PreparacionController {
     comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, (yoId) => this.preparacionService.guion(yoId, pedido));
   };
 
-  /** Cambia el fondo: { predeterminado: true }, { imagen: data URL } o { biblioteca: id de la versión }. */
-  fondo = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { predeterminado, imagen, biblioteca } = campos(peticion);
-    comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, async (yoId) => {
-      if (predeterminado === true) return this.preparacionService.fondo(yoId, { predeterminado: true });
-      if (imagen !== undefined) return this.preparacionService.fondo(yoId, { imagen });
-      if (typeof biblioteca === 'string') return this.preparacionService.fondo(yoId, { biblioteca });
-      return { ok: false, error: 'Fondo desconocido.' };
-    });
-  };
-
-  /** Pone la skin de la sala: { skin: id de una publicada, o null para quitarla }. */
-  skin = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { skin } = campos(peticion);
-    comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, async (yoId) =>
-      skin === null || typeof skin === 'string'
-        ? this.preparacionService.skin(yoId, skin)
-        : { ok: false, error: 'Esa skin no existe o no está publicada.' },
-    );
-  };
-
   /** Pone o quita un NPC: { personajeId }. */
   npc = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
     const { personajeId } = campos(peticion);

@@ -1,8 +1,7 @@
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_DIA, type UsoDia, ejecutarEnLaPartida, nominarEnLaPartida, PERMISOS } from '../../models/sala/usos/dia';
+import { type UsoDia, ejecutarEnLaPartida, nominarEnLaPartida, PERMISOS } from '../../models/sala/usos/dia';
 
 /**
  * Los casos de uso del día: las nominaciones, la votación, la calavera y la
@@ -23,11 +22,6 @@ export class DiaService {
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora de día (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_DIA);
   }
 
   /** En la nominación, da la palabra a un participante (los demás jugadores callan) o, con null, a todos. */

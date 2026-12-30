@@ -7,7 +7,6 @@ export const PENDIENTES = {
   /** Clases de más de 100 líneas (archivo:Clase): partirlas por responsabilidad única. */
   clasesLargas: [
     'controllers/sala/GrimorioController.ts:GrimorioController',
-    'controllers/sala/ParticipantesController.ts:ParticipantesController',
     'controllers/skins/SkinController.ts:SkinController',
     'models/narradorVirtual/etapas/Dia.ts:Nominaciones',
     'models/narradorVirtual/etapas/Noche.ts:Noche',
@@ -24,8 +23,6 @@ export const PENDIENTES = {
     'models/sala/Conversaciones.ts:Conversaciones',
     'models/sala/Participantes.ts:Participantes',
     'models/sala/Sala.ts:Sala',
-    'services/sala/ParticipantesService.ts:ParticipantesService',
-    'services/sala/PreparacionService.ts:PreparacionService',
     'services/sala/VistaPartida.ts:VistaPartida',
     'services/skins/SkinService.ts:SkinService',
   ],
@@ -132,7 +129,6 @@ export const PENDIENTES = {
     'routes.ts': ['controladoresApi', 'rutasApi'],
     'services/estadisticas/EstadisticasService.ts': ['EstadisticasService.resumen'],
     'services/sala/ChatService.ts': ['ChatService.enviar'],
-    'services/sala/PreparacionService.ts': ['PreparacionService.(anónima)', 'PreparacionService.fondo'],
     'services/sala/SalaConfiguracionService.ts': ['SalaConfiguracionService.guardarPerfil'],
     'services/sala/SalaService.ts': ['SalaService.llegada'],
     'services/sala/VideoDeLaSala.ts': ['VideoDeLaSala.pase', 'VideoDeLaSala.sincronizar'],

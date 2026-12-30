@@ -1,8 +1,7 @@
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_FASE, type UsoFase, PERMISOS } from '../../models/sala/usos/fase';
+import { type UsoFase, PERMISOS } from '../../models/sala/usos/fase';
 
 /**
  * Los casos de uso del paso de las fases: anochecer, amanecer, limpiar el
@@ -24,11 +23,6 @@ export class FaseService {
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora con las fases (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_FASE);
   }
 
   /**

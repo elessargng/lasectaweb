@@ -1,9 +1,8 @@
 import type { Alineamiento } from '../../models/partida/alineamiento';
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_REVELACION, type UsoRevelacion, PERMISOS } from '../../models/sala/usos/revelacion';
+import { type UsoRevelacion, PERMISOS } from '../../models/sala/usos/revelacion';
 
 /**
  * Los casos de uso del final de la partida: el narrador revela el grimorio (quién
@@ -25,11 +24,6 @@ export class RevelacionService {
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora al revelar el grimorio (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_REVELACION);
   }
 
   /**

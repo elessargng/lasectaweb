@@ -1,56 +1,34 @@
 import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import { cargarGuion, type PeticionGuion } from './cargaGuion';
-import { leerDataUrl } from '@lasecta/backend-comun/models/imagenes';
-import { FONDO_SALA } from '../../models/sala/imagenes';
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
-import { ImagenesSalaModel, type Guardado } from '../../models/sala/ImagenesSalaModel';
-import type { ServicioGuiones, ServicioSkins } from './puertos';
+import type { ServicioGuiones } from './puertos';
 import type { SalaCompartida } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_PREPARACION, type UsoPreparacion, type PeticionFondo, PERMISOS } from '../../models/sala/usos/preparacion';
+import { type UsoPreparacion, PERMISOS } from '../../models/sala/usos/preparacion';
 import type { CambiosAjustesDto } from '../../dto/sala/CambiosAjustesDto';
-import type { IImagenBibliotecaRepository } from '../../interfaces/repositories/sala/IImagenBibliotecaRepository';
-
-/** Lo que usa la preparación de fuera: los guiones y las imágenes. */
-export interface DependenciasPreparacion {
-  guiones: ServicioGuiones;
-  /** Las imágenes de la Biblioteca (para elegir un fondo de la sala). */
-  imagenesBiblioteca: IImagenBibliotecaRepository;
-  imagenes: ImagenesSalaModel;
-  /** Las skins publicadas; null: no se puede poner ninguna. */
-  skins: ServicioSkins | null;
-}
 
 /**
- * Los casos de uso de la preparación de la partida: los ajustes, el guion, el fondo,
- * los NPCs (y lo suyo: el Bootlegger, el Storm Catcher, el silencio), los privados
- * y repartir y entregar los personajes (la bolsa: ver BolsaService). Las reglas están
- * en la partida (models/partida/Partida, Configuracion, Npcs). Si cambia, avisa para
- * que la sala se mande a todos.
+ * Los casos de uso de la preparación de la partida: los ajustes, el guion, los NPCs
+ * (y lo suyo: el Bootlegger, el Storm Catcher, el silencio), los privados y repartir
+ * y entregar los personajes (la bolsa: ver BolsaService; el fondo y la skin: ver
+ * AspectoSalaService). Las reglas están en la partida (models/partida/Partida,
+ * Configuracion, Npcs). Si cambia, avisa para que la sala se mande a todos.
  */
 export class PreparacionService {
   private readonly usos: UsosSala<UsoPreparacion>;
-
   private readonly juego: SalaDeJuego;
-  private readonly deps: DependenciasPreparacion;
+  private readonly guiones: ServicioGuiones;
 
   /** Con la sala de juego que comparte con los demás servicios de su sala. */
   constructor(sala: SalaCompartida) {
     this.juego = sala.juego;
-    const { guiones, imagenesBiblioteca, skins = null } = sala.deps;
-    this.deps = { guiones, imagenesBiblioteca, imagenes: new ImagenesSalaModel(sala.deps.imagenes), skins };
+    this.guiones = sala.deps.guiones;
     this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora al preparar la partida (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_PREPARACION);
   }
 
   /** Los ajustes de la partida (Preferencias > Partida). La cuenta atrás no se configura: siempre es de 3 a 0. */
@@ -69,50 +47,7 @@ export class PreparacionService {
   /** Carga un guion en la sala: uno por defecto o uno importado de un JSON (lo interpreta y resuelve ResolutorGuiones). */
   async guion(yoId: string, peticion: PeticionGuion): Promise<ResultadoUso> {
     const poner = (guion: GuionResueltoDto) => this.usos.paso(yoId, 'preparacion:guion', () => this.juego.partida.cambiarGuion(guion));
-    return this.usos.hacerAsincrono(yoId, 'preparacion:guion', () => cargarGuion(this.deps.guiones, peticion, poner));
-  }
-
-  /**
-   * Cambia el fondo de la sala (para todos); contesta (valor) dónde ha quedado. Se sube
-   * una imagen; de la Biblioteca vale una imagen o un vídeo, y solo lo público, aunque el narrador tenga cuenta: lo que pide
-   * registro no se puede poner a la vista de toda la partida (se copia).
-   */
-  async fondo(yoId: string, peticion: PeticionFondo): Promise<ResultadoUso> {
-    return this.usos.hacerAsincrono(yoId, 'preparacion:fondo', async () => {
-      const { configuracion } = this.juego.partida;
-      if ('predeterminado' in peticion) {
-        configuracion.cambiar({ fondo: null });
-        return null;
-      }
-      const guardado = 'imagen' in peticion ? this.fondoSubido(peticion.imagen) : await this.fondoDeBiblioteca(peticion.biblioteca);
-      if ('error' in guardado) return guardado.error;
-      configuracion.cambiar({ fondo: guardado.ruta });
-      return { valor: guardado.ruta };
-    });
-  }
-
-  /** La imagen que sube el narrador (data URL), guardada. */
-  private fondoSubido(imagen: unknown): Guardado {
-    const leido = leerDataUrl(imagen);
-    return leido ? this.deps.imagenes.guardarFondo(leido.datos) : { error: FONDO_SALA.noValida };
-  }
-
-  /** La imagen o el vídeo público de la Biblioteca, guardado (una copia). */
-  private async fondoDeBiblioteca(versionId: string): Promise<Guardado> {
-    try {
-      return this.deps.imagenes.guardarFondoDeBiblioteca(await this.deps.imagenesBiblioteca.leerPublica(versionId));
-    } catch (e) {
-      return { error: e instanceof Error ? e.message : 'No se ha podido leer el documento.' };
-    }
-  }
-
-  /** Pone la skin de la sala (la ven todos), que tiene que estar publicada; null la quita. */
-  async skin(yoId: string, id: string | null): Promise<ResultadoUso> {
-    return this.usos.hacerAsincrono(yoId, 'preparacion:skin', async () => {
-      if (id !== null && !(await this.deps.skins?.publicada(id))) return 'Esa skin no existe o no está publicada.';
-      this.juego.partida.configuracion.cambiar({ skin: id });
-      return null;
-    });
+    return this.usos.hacerAsincrono(yoId, 'preparacion:guion', () => cargarGuion(this.guiones, peticion, poner));
   }
 
   /** Pone en juego un NPC (un legendario o un lórico), o lo quita si ya estaba. Lo ven todos. */
