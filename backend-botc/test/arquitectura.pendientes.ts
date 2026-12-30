@@ -54,8 +54,6 @@ export const PENDIENTES = {
     'models/narradorVirtual/noche/criterioDroison.ts:opcionesFalsas',
     'models/narradorVirtual/preparacion.ts:elegirBolsa',
     'models/partida/habilidades/HabilidadNocturna.ts:informar',
-    'services/catalogo/SincronizacionCatalogoService.ts:SincronizacionCatalogoService.constructor',
-    'services/catalogo/SincronizacionPersonajesService.ts:SincronizacionPersonajesService.copiarIcono',
     'services/sala/NarradorVirtualService.ts:NarradorVirtualService.constructor',
   ],
   /** Funciones de más de 10 líneas, por archivo (las justificadas van en JUSTIFICADAS). */
@@ -137,11 +135,6 @@ export const PENDIENTES = {
     'models/skins/skins.ts': ['(anónima)', 'cadenaDe', 'comprobarContraste', 'escribirRuta', 'idDeNombre', 'leerDefinicion', 'leerEfectos', 'leerFondo', 'leerPropio', 'mapearArchivos', 'prepararDefinicion', 'procedencias', 'validarSkin'],
     'models/skins/ventanas.ts': ['comprobarContrastes'],
     'routes.ts': ['controladoresApi', 'rutasApi'],
-    'services/catalogo/RegistroSincronizacionesService.ts': ['RegistroSincronizacionesService.registrar'],
-    'services/catalogo/SincronizacionCatalogoService.ts': ['SincronizacionCatalogoService.sincronizarTraducciones'],
-    'services/catalogo/SincronizacionDjinnService.ts': ['SincronizacionDjinnService.sincronizar'],
-    'services/catalogo/SincronizacionPersonajesService.ts': ['SincronizacionPersonajesService.aGuardar', 'SincronizacionPersonajesService.copiarIcono', 'SincronizacionPersonajesService.sincronizar'],
-    'services/catalogo/SincronizacionTraduccionesService.ts': ['SincronizacionTraduccionesService.sincronizar', 'SincronizacionTraduccionesService.variantes'],
     'services/estadisticas/EstadisticasService.ts': ['EstadisticasService.resumen'],
     'services/sala/ChatService.ts': ['ChatService.enviar'],
     'services/sala/NarradorVirtualService.ts': ['NarradorVirtualService.(anónima)', 'NarradorVirtualService.constructor', 'NarradorVirtualService.contexto', 'NarradorVirtualService.empezar', 'NarradorVirtualService.etapaRetomada', 'NarradorVirtualService.guionesNarrables', 'NarradorVirtualService.hacerDeclaracion', 'NarradorVirtualService.quitar', 'NarradorVirtualService.retomar', 'NarradorVirtualService.revisar', 'NarradorVirtualService.vigilarAsientos'],
@@ -156,7 +149,6 @@ export const PENDIENTES = {
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
   serviciosQueUsanServicios: [
-    'services/catalogo/SincronizacionCatalogoService.ts',
     'services/sala/SalaService.ts',
     'services/sala/dependenciasSala.ts',
     'services/sala/puertos.ts',

@@ -5,8 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { falso } from '@lasecta/backend-comun/pruebas/falso';
 import { copiaVigente } from '../src/models/catalogo/sincronizaciones';
 import { archivoDeIcono, sinDatosDeSincronizacion } from '../src/models/catalogo/iconos';
-import { SincronizacionPersonajesService } from '../src/services/catalogo/SincronizacionPersonajesService';
-import { RegistroSincronizacionesService } from '../src/services/catalogo/RegistroSincronizacionesService';
+import { SincronizacionCatalogoService } from '../src/services/catalogo/SincronizacionCatalogoService';
 import { TraduccionService } from '../src/services/catalogo/TraduccionService';
 import { GuionService } from '../src/services/catalogo/GuionService';
 import type { IFuentePersonajesRepository } from '../src/interfaces/repositories/catalogo/IFuentePersonajesRepository';
@@ -71,13 +70,14 @@ describe('lo que llega de Villacuervos, en nuestro formato (repositories/api/cat
   });
 });
 
-describe('SincronizacionPersonajesService', () => {
-  /** Un catálogo y una carpeta de iconos en memoria. */
+describe('SincronizacionCatalogoService', () => {
+  /** Un catálogo, una carpeta de iconos y un registro de sincronizaciones en memoria. */
   function montar(personajes: PersonajeDeFuenteDto[], ultima: Date | null = null) {
     const guardados = new Map<string, PersonajeGuardadoDto>();
     const archivos = new Set<string>();
     const descargas: string[] = [];
-    const fuente = falso<IFuentePersonajesRepository>({
+    const apuntes: string[] = [];
+    const fuentePersonajes = falso<IFuentePersonajesRepository>({
       obtenerPersonajes: async () => personajes,
       descargarIcono: async (url) => (descargas.push(url), Buffer.from('png')),
     });
@@ -90,41 +90,57 @@ describe('SincronizacionPersonajesService', () => {
       existe: (a) => archivos.has(a),
       guardar: (a) => (archivos.add(a), `/uploads/personajes/${a}`),
     });
-    return { servicio: new SincronizacionPersonajesService(fuente, repositorio, iconos), guardados, descargas };
+    const registro = falso<ISincronizacionRepository>({
+      registrarExito: async (id) => void apuntes.push(`${id}: bien`),
+      registrarFallo: async (id, _fecha, error) => void apuntes.push(`${id}: ${error}`),
+      listar: async () => [{ id: 'djinn', ultimoIntento: 'hoy', ultimoExito: 'ayer', error: null }],
+    });
+    const servicio = new SincronizacionCatalogoService({ fuentePersonajes, personajes: repositorio, iconos, registro, ...sinLoDemas });
+    return { servicio, guardados, descargas, apuntes };
   }
+  /** Lo que estas pruebas no usan: si se llama, el falso lo dice. */
+  const sinLoDemas = { fuenteTraducciones: falso({}), fuenteDjinn: falso({}), idiomas: falso({}), traducciones: falso({}), djinn: falso({}), pausaEntrePeticionesMs: 0 };
 
   it('copia los iconos una vez: el bueno, si es el mismo que el de por defecto, usa esa copia; y no los repite', async () => {
-    const { servicio, guardados, descargas } = montar([deFuente('imp')]);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { servicio, guardados, descargas, apuntes } = montar([deFuente('imp')]);
 
-    expect(await servicio.sincronizar()).toEqual({ personajes: 1, iconosDescargados: 1 });
+    await servicio.sincronizar(false, ['personajes']);
     expect(guardados.get('imp')).toMatchObject({ icono: '/uploads/personajes/imp.webp', iconoBueno: '/uploads/personajes/imp.webp', iconoMalvado: null });
-    expect(await servicio.sincronizar()).toEqual({ personajes: 1, iconosDescargados: 0 });
+    await servicio.sincronizar(false, ['personajes']);
     expect(descargas).toEqual(['https://fuente/iconos/imp.webp']);
+    expect(apuntes).toEqual(['personajes: bien', 'personajes: bien']);
+    vi.restoreAllMocks();
   });
 
-  it('si la copia está vigente no hace nada; si la fuente no devuelve nada, falla sin tocar el catálogo', async () => {
+  it('si la copia está vigente no hace nada; si la fuente no devuelve nada, apunta el fallo sin tocar el catálogo', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const vigente = montar([deFuente('imp')], new Date());
-    expect(await vigente.servicio.sincronizarSiCaducada(60_000)).toBeNull();
+    await vigente.servicio.sincronizar(true, ['personajes']);
+    expect([vigente.guardados.size, vigente.apuntes]).toEqual([0, []]);
 
     const vacia = montar([]);
-    await expect(vacia.servicio.sincronizar()).rejects.toThrow('la fuente no ha devuelto personajes');
+    await vacia.servicio.sincronizar(false, ['personajes']);
+    expect(vacia.apuntes).toEqual(['personajes: la fuente no ha devuelto personajes']);
     expect(vacia.guardados.size).toBe(0);
+    vi.restoreAllMocks();
   });
-});
 
-describe('RegistroSincronizacionesService', () => {
-  it('apunta los fallos con su causa y vuelve a lanzarlos; el estado enseña todas, también las que nunca se han hecho', async () => {
+  it('un fallo se apunta con su causa y no para las demás; el estado enseña todas, también las que nunca se han hecho', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const fallos: string[] = [];
-    const registro = new RegistroSincronizacionesService(falso<ISincronizacionRepository>({
-      registrarFallo: async (id, _fecha, error) => void fallos.push(`${id}: ${error}`),
-      listar: async () => [{ id: 'djinn', ultimoIntento: 'hoy', ultimoExito: 'ayer', error: null }],
-    }));
+    const { servicio, apuntes } = montar([]);
     const error = Object.assign(new Error('fetch failed'), { cause: { code: 'ENOTFOUND' } });
+    const sinRed = new SincronizacionCatalogoService({
+      ...sinLoDemas,
+      fuentePersonajes: falso<IFuentePersonajesRepository>({ obtenerPersonajes: async () => { throw error; } }),
+      personajes: falso({}),
+      iconos: falso({}),
+      registro: falso<ISincronizacionRepository>({ registrarFallo: async (id, _fecha, e) => void apuntes.push(`${id}: ${e}`) }),
+    });
 
-    await expect(registro.registrar('personajes', async () => { throw error; })).rejects.toBe(error);
-    expect(fallos).toEqual(['personajes: fetch failed (ENOTFOUND)']);
-    expect((await registro.estado()).map((e) => [e.id, e.ultimoExito])).toEqual([['personajes', null], ['traducciones', null], ['djinn', 'ayer']]);
+    await sinRed.sincronizar(false, ['personajes', 'djinn']);
+    expect(apuntes).toEqual(['personajes: fetch failed (ENOTFOUND)', 'djinn: El falso no tiene obtenerReglas']);
+    expect((await servicio.estado()).map((e) => [e.id, e.ultimoExito])).toEqual([['personajes', null], ['traducciones', null], ['djinn', 'ayer']]);
     vi.restoreAllMocks();
   });
 });
