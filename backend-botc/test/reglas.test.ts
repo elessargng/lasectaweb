@@ -20,7 +20,7 @@ function salaConJugadores(...nombres: string[]) {
   const { sala, partida } = juego;
   partida.cambiarGuion(guionDePrueba());
   const ids = nombres.map((nombre, i) => {
-    const { id } = sala.participantes.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true);
+    const { id } = sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true);
     sala.sentar(id, partida.plaza()[i].id);
     return id;
   });
@@ -60,13 +60,13 @@ describe('reglas de los personajes', () => {
       expect(partida.puedeVotarDoble(ids[0])).toBe(true);
       expect(partida.sinVoto(ids[0])).toBe(false);
       partida.nominar(asiento(1).id, asiento(1).id);
-      sala.participantes.levantarMano(ids[0], true, true);
+      sala.participantes.manos.levantar(ids[0], true, true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(2);
       expect(asiento(0).votoGastado).toBe(true);
       partida.grimorio.cambiarVoto(asiento(0).id, false);
       partida.nominar(asiento(1).id, asiento(1).id);
-      sala.participantes.levantarMano(ids[0], true);
+      sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
       expect(asiento(0).votoGastado).toBe(false);
     });
@@ -78,7 +78,7 @@ describe('reglas de los personajes', () => {
       alDia(juego);
       partida.grimorio.cambiarVida(asiento(0).id, true);
       partida.nominar(asiento(1).id, asiento(1).id);
-      sala.participantes.levantarMano(ids[0], true);
+      sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(1);
       expect(asiento(0).votoGastado).toBe(false);

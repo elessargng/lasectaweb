@@ -13,7 +13,6 @@ export const PENDIENTES = {
     'models/partida/Grimorio.ts:Grimorio',
     'models/partida/Nominaciones.ts:Nominaciones',
     'models/partida/Partida.ts:Partida',
-    'models/sala/Participantes.ts:Participantes',
     'services/sala/VistaPartida.ts:VistaPartida',
   ],
   /** Archivos con más de 100 líneas de código fuera de las clases: agruparlo mejor. */
@@ -104,7 +103,6 @@ export const PENDIENTES = {
     'models/personajes/relojero.ts': ['Relojero.(anónima)', 'Relojero.informacion'],
     'models/personajes/revolucionario.ts': ['mismoAlineamiento'],
     'models/personajes/sabio.ts': ['Sabio.informacion'],
-    'models/sala/Participantes.ts': ['Participantes.anadirVirtual', 'Participantes.cambiarRol', 'Participantes.conectar'],
     'models/sala/configuracion.ts': ['prepararConfiguracion'],
     'models/sala/usos/narradorVirtual.ts': ["'narradorVirtual:seguirNominando'"],
     'models/sala/video.ts': ['permisosEnMesa'],

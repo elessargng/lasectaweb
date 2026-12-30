@@ -12,7 +12,7 @@ function montar() {
   const { sala, partida } = juego;
   partida.cambiarGuion(guionDePrueba());
   ['Ana', 'Bea', 'Ceci'].forEach((nombre, i) => {
-    const { id } = sala.participantes.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true);
+    const { id } = sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true);
     sala.sentar(id, partida.plaza()[i].id);
   });
   ['imp', 'empath', 'chef'].forEach((p, i) => partida.grimorio.cambiarPersonaje(partida.plaza()[i].id, p));

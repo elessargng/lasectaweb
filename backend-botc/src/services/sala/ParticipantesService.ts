@@ -57,26 +57,26 @@ export class ParticipantesService {
 
   hacerseNarrador(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'sala:hacerseNarrador', () => {
-      this.participantes().cambiarRol(yoId, 'narrador');
+      this.participantes().papeles.cambiarRol(yoId, 'narrador');
       return null;
     });
   }
 
   dejarDeNarrar(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'sala:dejarDeNarrar', () => {
-      this.participantes().cambiarRol(yoId, 'visitante');
+      this.participantes().papeles.cambiarRol(yoId, 'visitante');
       return null;
     });
   }
 
   /** Un narrador hace narrador a otro (visitante o jugador). */
   nombrarNarrador(yoId: string, participanteId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:nombrarNarrador', () => this.participantes().nombrarNarrador(participanteId));
+    return this.usos.hacer(yoId, 'sala:nombrarNarrador', () => this.participantes().papeles.nombrarNarrador(participanteId));
   }
 
   /** Un narrador quita el papel a otro narrador (pasa a visitante). */
   quitarNarrador(yoId: string, participanteId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:quitarNarrador', () => this.participantes().quitarNarrador(yoId, participanteId));
+    return this.usos.hacer(yoId, 'sala:quitarNarrador', () => this.participantes().papeles.quitarNarrador(yoId, participanteId));
   }
 
   /** Un narrador levanta a un jugador de su asiento: vuelve a visitante. */
@@ -87,7 +87,7 @@ export class ParticipantesService {
   /** Un narrador saca de la sala a un jugador o visitante (y se cierra su conexión). */
   expulsar(yoId: string, participanteId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'sala:expulsar', () => {
-      const r = this.participantes().expulsarDeLaSala(participanteId);
+      const r = this.participantes().salidas.expulsarDeLaSala(participanteId);
       if ('error' in r) return r.error;
       if (r.conexion) this.cerrarConexion(r.conexion);
       return null;

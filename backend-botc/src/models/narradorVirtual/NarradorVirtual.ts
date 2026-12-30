@@ -67,7 +67,7 @@ export class NarradorVirtual {
 
   /** Entra un narrador virtual y se guarda quién lo añadió. Devuelve su participante. */
   anadir(datos: Pick<EstadoNarradorVirtual, 'id' | 'creador' | 'guion' | 'jugadores'>, nombre: string, avatar: string): string {
-    const participante = this.sala.participantes.anadirVirtual(nombre, avatar, datos.id);
+    const participante = this.sala.participantes.llegadas.anadirVirtual(nombre, avatar, datos.id);
     this.estado = {
       ...datos,
       participante,
@@ -89,7 +89,7 @@ export class NarradorVirtual {
     const narrador = this.estado;
     if (!narrador) return;
     this.estado = { ...narrador, id };
-    this.sala.participantes.relevarVirtual(narrador.participante, nombre, avatar, id);
+    this.sala.participantes.llegadas.relevarVirtual(narrador.participante, nombre, avatar, id);
   }
 
   /** Quien lo añadió es ahora este participante (vuelve a la sala tras un reinicio con la misma cuenta). */
@@ -108,7 +108,7 @@ export class NarradorVirtual {
   /** Se va (su participante sale de la sala): la palabra y los privados vuelven a ser de todos. */
   quitar(): void {
     const narrador = this.estado;
-    if (narrador) this.sala.participantes.expulsar(narrador.participante);
+    if (narrador) this.sala.participantes.salidas.expulsar(narrador.participante);
     this.paso('narradorVirtual:quitar', () => {
       this.partida.nominaciones.darPalabra(null);
       this.partida.configuracion.permitirPrivados(true);

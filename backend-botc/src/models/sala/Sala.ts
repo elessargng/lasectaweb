@@ -24,7 +24,7 @@ export class Sala {
    */
   quitarAsiento(): string | null {
     const quitado = this.plaza.sacarUltimo();
-    if (quitado?.participanteId) this.participantes.cambiarRol(quitado.participanteId, 'visitante');
+    if (quitado?.participanteId) this.participantes.papeles.cambiarRol(quitado.participanteId, 'visitante');
     if (quitado) this.plaza.quitado(quitado);
     return quitado?.id ?? null;
   }
@@ -35,14 +35,14 @@ export class Sala {
     if (!jugador) return 'Ese asiento ya no existe.';
     if (jugador.participanteId) return 'Ese asiento ya está ocupado.';
     jugador.sentar(participanteId);
-    this.participantes.cambiarRol(participanteId, 'jugador');
+    this.participantes.papeles.cambiarRol(participanteId, 'jugador');
     return null;
   }
 
   /** Se levanta de su asiento (su jugador se queda, sin nadie) y vuelve a visitante. */
   levantar(participanteId: string): void {
     this.plaza.levantar(participanteId);
-    this.participantes.cambiarRol(participanteId, 'visitante');
+    this.participantes.papeles.cambiarRol(participanteId, 'visitante');
   }
 
   /** Un narrador levanta a un jugador de su asiento: vuelve a visitante. Devuelve el error, si lo hay. */

@@ -129,7 +129,7 @@ export class GuardadoSala {
     const { sala } = this.piezas.juego;
     const cuentaDe = (id: string | null) => sala.participantes.cuentaDe(id);
     const asientos = sala.plaza.asientos().map((a) => ({ id: a.id, userId: cuentaDe(a.participanteId) ?? this.reservas.deAsiento(a.id) }));
-    const narran = sala.participantes.narradores().flatMap((p) => (p.persona.tipo === 'virtual' ? [] : (cuentaDe(p.id) ?? [])));
+    const narran = sala.participantes.papeles.narradores().flatMap((p) => (p.persona.tipo === 'virtual' ? [] : (cuentaDe(p.id) ?? [])));
     return { asientos, narradores: [...new Set([...narran, ...this.reservas.narradores()])] };
   }
 }

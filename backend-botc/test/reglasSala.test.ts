@@ -12,12 +12,12 @@ function sala(...nombres: string[]) {
   const { sala, partida } = juego;
   partida.cambiarGuion(guionDePrueba());
   const ids = nombres.map((nombre, i) => {
-    const { id } = sala.participantes.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
+    const { id } = sala.participantes.llegadas.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
     expect(sala.sentar(id, partida.plaza()[i].id)).toBeNull();
     return id;
   });
-  const { id: nora } = sala.participantes.conectar('socket-nora', 'cliente-nora', invitado('Nora'), siempreViva);
-  sala.participantes.cambiarRol(nora, 'narrador');
+  const { id: nora } = sala.participantes.llegadas.conectar('socket-nora', 'cliente-nora', invitado('Nora'), siempreViva);
+  sala.participantes.papeles.cambiarRol(nora, 'narrador');
   const p = (id: string) => sala.participantes.buscar(id)!;
   return { juego, ids, nora, p };
 }

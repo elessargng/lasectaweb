@@ -62,10 +62,10 @@ export const PERMISOS: Record<UsoParticipantes, Permiso> = {
     const acceso = partida.acceso.de(yo.id);
     if (acceso === 'concedido') return 'Ya ves el grimorio.';
     if (acceso === 'solicitado') return 'Ya lo has pedido.';
-    return sala.participantes.hayNarrador() ? null : 'La sala no tiene narrador.';
+    return sala.participantes.papeles.hayNarrador() ? null : 'La sala no tiene narrador.';
   },
   'sala:accesoGrimorio': soloNarrador('Solo un narrador decide quién ve el grimorio.'),
-  'sala:hacerseNarrador': ({ sala }) => (sala.participantes.hayNarrador() ? 'La sala ya tiene narrador.' : null),
+  'sala:hacerseNarrador': ({ sala }) => (sala.participantes.papeles.hayNarrador() ? 'La sala ya tiene narrador.' : null),
   'sala:dejarDeNarrar': soloNarrador('No eres narrador.'),
   'sala:nombrarNarrador': soloNarrador('Solo un narrador puede nombrar a otro.'),
   // Solo si hay a quién: otro narrador además de uno mismo

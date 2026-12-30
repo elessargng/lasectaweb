@@ -8,7 +8,7 @@ const siempreViva = () => true;
 function salaConJugadores(...nombres: string[]) {
   const sala = new Sala(conSemilla(1));
   const ids = nombres.map((nombre, i) => {
-    const { id } = sala.participantes.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
+    const { id } = sala.participantes.llegadas.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
     expect(sala.sentar(id, sala.plaza.jugadores()[i].id)).toBeNull();
     return id;
   });
@@ -36,14 +36,14 @@ describe('Sala', () => {
 
   it('no sienta en un asiento ocupado ni en uno que no existe', () => {
     const { sala } = salaConJugadores('Ana');
-    const { id } = sala.participantes.conectar('socket-Bea', 'cliente-Bea', invitado('Bea'), siempreViva);
+    const { id } = sala.participantes.llegadas.conectar('socket-Bea', 'cliente-Bea', invitado('Bea'), siempreViva);
     expect(sala.sentar(id, sala.plaza.jugadores()[0].id)).toBe('Ese asiento ya está ocupado.');
     expect(sala.sentar(id, 'no-existe')).toBe('Ese asiento ya no existe.');
   });
 
   it('el asiento se libera solo cuando su jugador deja de serlo', () => {
     const { sala, ids } = salaConJugadores('Ana');
-    sala.participantes.cambiarRol(ids[0], 'narrador');
+    sala.participantes.papeles.cambiarRol(ids[0], 'narrador');
     expect(sala.plaza.jugadores()[0].participanteId).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe('Sala', () => {
     sala.levantar(ids[0]);
     expect(sala.plaza.jugadores()[0]).toBe(jugador);
     expect(jugador.ocupante).toEqual({ tipo: 'vacio' });
-    const bea = sala.participantes.conectar('s-bea', 'c-bea', invitado('Bea'), siempreViva).id;
+    const bea = sala.participantes.llegadas.conectar('s-bea', 'c-bea', invitado('Bea'), siempreViva).id;
     expect(sala.sentar(bea, jugador.id)).toBeNull();
     expect(jugador.ocupante).toEqual({ tipo: 'humano', participanteId: bea });
     expect(jugador.muerto).toBe(true);

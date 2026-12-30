@@ -66,7 +66,7 @@ export class SalaService {
       avatarElegido: imagenes.avatarValido(avatar),
     };
     const nombreFinal = llegada.alias || llegada.nombreBase;
-    if (!this.sala.juego.sala.participantes.nombreLibreParaInvitado(nombreFinal, clienteId, (c) => this.sala.difusion.canal.sigueAbierta(c))) {
+    if (!this.sala.juego.sala.participantes.llegadas.nombreLibreParaInvitado(nombreFinal, clienteId, (c) => this.sala.difusion.canal.sigueAbierta(c))) {
       return { error: 'NOMBRE_OCUPADO' };
     }
     return llegada;
@@ -80,7 +80,7 @@ export class SalaService {
   conectar(conexion: string, clienteId: string | null, llegada: SalaLlegadaDto): string {
     const { juego, difusion, guardado } = this.sala;
     difusion.canal.guion(juego.partida.guion.actual(), conexion);
-    const { clave, expulsar } = juego.sala.participantes.conectar(conexion, clienteId, llegada, (c) => difusion.canal.sigueAbierta(c));
+    const { clave, expulsar } = juego.sala.participantes.llegadas.conectar(conexion, clienteId, llegada, (c) => difusion.canal.sigueAbierta(c));
     if (expulsar) difusion.canal.expulsar(expulsar, 'otraConexion');
     const yo = this.participanteDe(clave);
     if (yo) guardado.volverASuSitio(yo.id);
@@ -96,8 +96,8 @@ export class SalaService {
   desconectar(clave: string, conexion: string, aProposito: boolean): void {
     const { difundir } = this.sala.difusion;
     const { participantes } = this.sala.juego.sala;
-    if (aProposito) participantes.salir(clave, conexion);
-    else participantes.desconectar(clave, conexion, difundir);
+    if (aProposito) participantes.salidas.salir(clave, conexion);
+    else participantes.salidas.desconectar(clave, conexion, difundir);
     difundir();
   }
 }

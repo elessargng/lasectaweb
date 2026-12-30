@@ -9,7 +9,7 @@ type Deps = Pick<DependenciasSala, 'guardarPartida' | 'contarPartidas'>;
 async function recontar(juego: SalaDeJuego, contarPartidas: Deps['contarPartidas'], registro: RegistroPartida): Promise<boolean> {
   if (!contarPartidas) return false;
   const { participantes } = juego.sala;
-  for (const { userId } of registro.jugadores) participantes.cambiarPartidasJugadas(userId, await contarPartidas(userId));
+  for (const { userId } of registro.jugadores) participantes.perfiles.cambiarPartidasJugadas(userId, await contarPartidas(userId));
   return true;
 }
 

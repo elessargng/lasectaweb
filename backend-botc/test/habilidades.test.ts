@@ -15,7 +15,7 @@ function plaza(...personajes: string[]) {
   partida.cambiarGuion(guionTroubleBrewing());
   while (partida.plaza().length > personajes.length) sala.quitarAsiento();
   const ids = personajes.map((p, i) => {
-    const { id } = sala.participantes.conectar(`s-${i}`, `c-${i}`, invitado(`J${i}`), () => true);
+    const { id } = sala.participantes.llegadas.conectar(`s-${i}`, `c-${i}`, invitado(`J${i}`), () => true);
     sala.sentar(id, partida.plaza()[i].id);
     partida.grimorio.cambiarPersonaje(partida.plaza()[i].id, p);
     return id;

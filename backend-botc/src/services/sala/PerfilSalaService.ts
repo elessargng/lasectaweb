@@ -30,7 +30,7 @@ export class PerfilSalaService {
 
   /** Su nombre en la sala; vacío, vuelve al de su cuenta (solo con cuenta). */
   cambiarNombre(yoId: string, nombre: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:cambiarNombre', () => this.participantes().elegirNombre(yoId, nombre));
+    return this.usos.hacer(yoId, 'sala:cambiarNombre', () => this.participantes().perfiles.elegirNombre(yoId, nombre));
   }
 
   /** Uno de los avatares de la sala o una imagen ya subida a ella, o null: el de por defecto (el de su cuenta, o el logo). */
@@ -38,7 +38,7 @@ export class PerfilSalaService {
     return this.usos.hacer(yoId, 'sala:cambiarAvatar', () => {
       const valido = this.imagenes.avatarValido(avatar);
       if (avatar !== null && !valido) return 'Ese avatar no está disponible.';
-      this.participantes().cambiarAvatar(yoId, valido);
+      this.participantes().perfiles.cambiarAvatar(yoId, valido);
       return null;
     });
   }
@@ -48,7 +48,7 @@ export class PerfilSalaService {
     return this.usos.hacer(yoId, 'sala:subirAvatar', () => {
       const guardado = this.imagenes.guardarAvatar(imagen);
       if ('error' in guardado) return guardado.error;
-      this.participantes().cambiarAvatar(yoId, guardado.ruta);
+      this.participantes().perfiles.cambiarAvatar(yoId, guardado.ruta);
       return { valor: guardado.ruta };
     });
   }
@@ -56,14 +56,14 @@ export class PerfilSalaService {
   /** Dice si ha quitado el sonido (no oye a los demás). */
   sonido(yoId: string, sinSonido: boolean): ResultadoUso {
     return this.usos.hacer(yoId, 'sala:sonido', () => {
-      this.participantes().cambiarSonido(yoId, sinSonido);
+      this.participantes().perfiles.cambiarSonido(yoId, sinSonido);
       return null;
     });
   }
 
   /** Cómo ven todos su mano (su «skin»). */
   estiloMano(yoId: string, estilo: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:estiloMano', () => this.participantes().elegirEstiloMano(yoId, estilo));
+    return this.usos.hacer(yoId, 'sala:estiloMano', () => this.participantes().manos.elegirEstilo(yoId, estilo));
   }
 
   /** La forma de su mano (una de las de la sala o el icono de un personaje del guion). */

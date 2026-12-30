@@ -35,7 +35,7 @@ export class ReservasSala {
     const reserva = cuenta ? this.reservas.get(cuenta) : undefined;
     if (!cuenta || !reserva) return false;
     this.reservas.delete(cuenta);
-    if (reserva.narrador) this.juego.sala.participantes.cambiarRol(participanteId, 'narrador');
+    if (reserva.narrador) this.juego.sala.participantes.papeles.cambiarRol(participanteId, 'narrador');
     else if (reserva.asiento) this.juego.sala.sentar(participanteId, reserva.asiento);
     return ![...this.reservas.values()].some((r) => r.asiento);
   }

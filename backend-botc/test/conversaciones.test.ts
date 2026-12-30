@@ -10,10 +10,10 @@ function montar(...nombres: string[]) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida } = juego;
   partida.cambiarGuion(guionDePrueba());
-  const narradora = sala.participantes.conectar('socket-n', 'cliente-n', invitado('Narradora'), siempreViva).id;
-  sala.participantes.cambiarRol(narradora, 'narrador');
+  const narradora = sala.participantes.llegadas.conectar('socket-n', 'cliente-n', invitado('Narradora'), siempreViva).id;
+  sala.participantes.papeles.cambiarRol(narradora, 'narrador');
   const ids = nombres.map((nombre, i) => {
-    const { id } = sala.participantes.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
+    const { id } = sala.participantes.llegadas.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
     expect(sala.sentar(id, partida.plaza()[i].id)).toBeNull();
     return id;
   });

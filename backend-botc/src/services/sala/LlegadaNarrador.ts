@@ -38,7 +38,7 @@ export class LlegadaNarrador {
   /** Por qué no cabe un narrador virtual con esos jugadores (ya hay narrador, o más sentados), o null. */
   private ocupada(jugadores: number): string | null {
     const { sala, partida } = this.piezas.juego;
-    if (sala.participantes.hayNarrador()) return 'La sala ya tiene narrador.';
+    if (sala.participantes.papeles.hayNarrador()) return 'La sala ya tiene narrador.';
     const sentados = partida.plaza().filter((a) => a.participanteId).length;
     return sentados > jugadores ? `Ya hay ${sentados} jugadores sentados: elige al menos ${sentados}.` : null;
   }

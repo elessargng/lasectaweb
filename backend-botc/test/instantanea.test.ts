@@ -15,7 +15,7 @@ function partidaRepartida() {
   const { sala, partida } = juego;
   partida.cambiarGuion(guionDePrueba());
   const ids = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fran', 'Gema'].map((nombre, i) => {
-    const { id } = sala.participantes.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), siempreViva);
+    const { id } = sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), siempreViva);
     expect(sala.sentar(id, partida.plaza()[i].id)).toBeNull();
     return id;
   });

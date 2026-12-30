@@ -20,7 +20,7 @@ function salaConJugadores(...nombres: string[]) {
   const { sala, partida } = juego;
   partida.cambiarGuion(guionDePrueba());
   const ids = nombres.map((nombre, i) => {
-    const { id } = sala.participantes.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
+    const { id } = sala.participantes.llegadas.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
     expect(sala.sentar(id, partida.plaza()[i].id)).toBeNull();
     return id;
   });
@@ -44,7 +44,7 @@ describe('SalaDeJuego', () => {
       expect(partida.plaza()).toHaveLength(7);
       expect(partida.plaza().every((a) => a.participanteId === null && !a.muerto && a.personaje === null)).toBe(true);
       expect(sala.participantes.participantes()).toEqual([]);
-      expect(sala.participantes.hayNarrador()).toBe(false);
+      expect(sala.participantes.papeles.hayNarrador()).toBe(false);
       expect(partida.guion.actual()).toBeNull();
     });
   });
@@ -53,16 +53,16 @@ describe('SalaDeJuego', () => {
     it('quien entra es visitante', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala } = juego;
-      const { id } = sala.participantes.conectar('s1', 'c1', invitado('Ana'), siempreViva);
+      const { id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Ana'), siempreViva);
       expect(sala.participantes.buscar(id)).toMatchObject({ nombre: 'Ana', rol: 'visitante', persona: { tipo: 'invitado' }, conectado: true });
     });
 
     it('una cuenta que entra otra vez retoma su sitio y echa a la conexión anterior', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const primera = sala.participantes.conectar('s1', 'c1', conCuenta('42', 'ana'), siempreViva);
+      const primera = sala.participantes.llegadas.conectar('s1', 'c1', conCuenta('42', 'ana'), siempreViva);
       sala.sentar(primera.id, partida.plaza()[0].id);
-      const segunda = sala.participantes.conectar('s2', 'c2', conCuenta('42', 'ana'), siempreViva);
+      const segunda = sala.participantes.llegadas.conectar('s2', 'c2', conCuenta('42', 'ana'), siempreViva);
       expect(segunda.id).toBe(primera.id);
       expect(segunda.expulsar).toBe('s1');
       expect(sala.participantes.buscar(primera.id)?.rol).toBe('jugador');
@@ -72,16 +72,16 @@ describe('SalaDeJuego', () => {
     it('un invitado que vuelve con su id de cliente tras perder la conexión retoma su sitio', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala } = juego;
-      const antes = sala.participantes.conectar('s1', 'c1', invitado('Ana'), siempreViva);
-      const despues = sala.participantes.conectar('s2', 'c1', invitado('Ana'), () => false);
+      const antes = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Ana'), siempreViva);
+      const despues = sala.participantes.llegadas.conectar('s2', 'c1', invitado('Ana'), () => false);
       expect(despues.id).toBe(antes.id);
     });
 
     it('un invitado con otro id de cliente entra como uno nuevo', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala } = juego;
-      const a = sala.participantes.conectar('s1', 'c1', invitado('Ana'), siempreViva);
-      const b = sala.participantes.conectar('s2', 'c2', invitado('Bea'), siempreViva);
+      const a = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Ana'), siempreViva);
+      const b = sala.participantes.llegadas.conectar('s2', 'c2', invitado('Bea'), siempreViva);
       expect(b.id).not.toBe(a.id);
       expect(sala.participantes.participantes()).toHaveLength(2);
     });
@@ -93,9 +93,9 @@ describe('SalaDeJuego', () => {
       it('al perder la conexión se le guarda el sitio un rato y después sale', () => {
         const juego = new SalaDeJuego(conSemilla(1));
         const { sala } = juego;
-        const { clave, id } = sala.participantes.conectar('s1', 'c1', invitado('Ana'), siempreViva);
+        const { clave, id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Ana'), siempreViva);
         const alExpulsar = vi.fn();
-        sala.participantes.desconectar(clave, 's1', alExpulsar);
+        sala.participantes.salidas.desconectar(clave, 's1', alExpulsar);
         expect(sala.participantes.participantes()[0]).toMatchObject({ id, conectado: false });
         vi.advanceTimersByTime(SALA_GRACIA_MS - 1);
         expect(sala.participantes.buscar(id)).toBeDefined();
@@ -108,25 +108,25 @@ describe('SalaDeJuego', () => {
     it('quien sale a propósito se va enseguida', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala } = juego;
-      const { clave, id } = sala.participantes.conectar('s1', 'c1', invitado('Ana'), siempreViva);
-      sala.participantes.salir(clave, 's1');
+      const { clave, id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Ana'), siempreViva);
+      sala.participantes.salidas.salir(clave, 's1');
       expect(sala.participantes.buscar(id)).toBeUndefined();
     });
 
     it('un invitado no puede usar un nombre que ya tiene otro (sin distinguir mayúsculas)', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala } = juego;
-      sala.participantes.conectar('s1', 'c1', invitado('Ana'), siempreViva);
-      expect(sala.participantes.nombreLibreParaInvitado('ANA', 'c2', siempreViva)).toBe(false);
-      expect(sala.participantes.nombreLibreParaInvitado('Bea', 'c2', siempreViva)).toBe(true);
+      sala.participantes.llegadas.conectar('s1', 'c1', invitado('Ana'), siempreViva);
+      expect(sala.participantes.llegadas.nombreLibreParaInvitado('ANA', 'c2', siempreViva)).toBe(false);
+      expect(sala.participantes.llegadas.nombreLibreParaInvitado('Bea', 'c2', siempreViva)).toBe(true);
     });
 
     it('con cuenta y menos de 10 partidas es novato', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala } = juego;
-      const { id } = sala.participantes.conectar('s1', 'c1', conCuenta('7', 'nuevo', 3), siempreViva);
+      const { id } = sala.participantes.llegadas.conectar('s1', 'c1', conCuenta('7', 'nuevo', 3), siempreViva);
       expect(sala.participantes.buscar(id)?.persona).toEqual({ tipo: 'usuario', usuarioId: '7', novato: true });
-      sala.participantes.cambiarPartidasJugadas('7', 10);
+      sala.participantes.perfiles.cambiarPartidasJugadas('7', 10);
       expect(sala.participantes.buscar(id)?.persona).toEqual({ tipo: 'usuario', usuarioId: '7', novato: false });
     });
   });
@@ -137,10 +137,10 @@ describe('SalaDeJuego', () => {
     it('concedido, se recupera al salir y volver (invitado, con el mismo navegador)', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const { clave, id } = sala.participantes.conectar('s1', 'c1', invitado('Vera'), siempreViva);
+      const { clave, id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Vera'), siempreViva);
       partida.acceso.cambiar(id, 'concedido');
-      sala.participantes.salir(clave, 's1');
-      const vuelta = sala.participantes.conectar('s2', 'c1', invitado('Vera'), siempreViva);
+      sala.participantes.salidas.salir(clave, 's1');
+      const vuelta = sala.participantes.llegadas.conectar('s2', 'c1', invitado('Vera'), siempreViva);
       expect(vuelta.id).not.toBe(id);
       expect(acceso(juego, vuelta.id)).toBe('concedido');
     });
@@ -148,26 +148,26 @@ describe('SalaDeJuego', () => {
     it('concedido, se recupera al volver con la misma cuenta', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const { clave, id } = sala.participantes.conectar('s1', 'c1', conCuenta('9', 'vera'), siempreViva);
+      const { clave, id } = sala.participantes.llegadas.conectar('s1', 'c1', conCuenta('9', 'vera'), siempreViva);
       partida.acceso.cambiar(id, 'concedido');
-      sala.participantes.salir(clave, 's1');
-      expect(acceso(juego, sala.participantes.conectar('s2', 'c2', conCuenta('9', 'vera'), siempreViva).id)).toBe('concedido');
+      sala.participantes.salidas.salir(clave, 's1');
+      expect(acceso(juego, sala.participantes.llegadas.conectar('s2', 'c2', conCuenta('9', 'vera'), siempreViva).id)).toBe('concedido');
     });
 
     it('solicitado, se pierde al salir', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const { clave, id } = sala.participantes.conectar('s1', 'c1', invitado('Vera'), siempreViva);
+      const { clave, id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Vera'), siempreViva);
       partida.acceso.cambiar(id, 'solicitado');
       expect(acceso(juego, id)).toBe('solicitado');
-      sala.participantes.salir(clave, 's1');
-      expect(acceso(juego, sala.participantes.conectar('s2', 'c1', invitado('Vera'), siempreViva).id)).toBe('ninguno');
+      sala.participantes.salidas.salir(clave, 's1');
+      expect(acceso(juego, sala.participantes.llegadas.conectar('s2', 'c1', invitado('Vera'), siempreViva).id)).toBe('ninguno');
     });
 
     it('se pierde al cambiar de papel (al sentarse) y no vuelve al levantarse', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const { id } = sala.participantes.conectar('s1', 'c1', invitado('Vera'), siempreViva);
+      const { id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Vera'), siempreViva);
       partida.acceso.cambiar(id, 'concedido');
       sala.sentar(id, partida.plaza()[0].id);
       expect(acceso(juego, id)).toBe('ninguno');
@@ -178,26 +178,26 @@ describe('SalaDeJuego', () => {
     it('expulsado por un narrador, al volver no lo recupera', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const { id } = sala.participantes.conectar('s1', 'c1', invitado('Vera'), siempreViva);
+      const { id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Vera'), siempreViva);
       partida.acceso.cambiar(id, 'concedido');
-      sala.participantes.expulsar(id);
-      expect(acceso(juego, sala.participantes.conectar('s2', 'c1', invitado('Vera'), siempreViva).id)).toBe('ninguno');
+      sala.participantes.salidas.expulsar(id);
+      expect(acceso(juego, sala.participantes.llegadas.conectar('s2', 'c1', invitado('Vera'), siempreViva).id)).toBe('ninguno');
     });
 
     it('otra partida: lo pierde quien lo tenía (también quien había salido); lo solicitado sigue', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const vera = sala.participantes.conectar('s1', 'c1', invitado('Vera'), siempreViva);
-      const { id: luis } = sala.participantes.conectar('s2', 'c2', invitado('Luis'), siempreViva);
-      const { id: eva } = sala.participantes.conectar('s3', 'c3', invitado('Eva'), siempreViva);
+      const vera = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Vera'), siempreViva);
+      const { id: luis } = sala.participantes.llegadas.conectar('s2', 'c2', invitado('Luis'), siempreViva);
+      const { id: eva } = sala.participantes.llegadas.conectar('s3', 'c3', invitado('Eva'), siempreViva);
       partida.acceso.cambiar(vera.id, 'concedido');
       partida.acceso.cambiar(luis, 'concedido');
       partida.acceso.cambiar(eva, 'solicitado');
-      sala.participantes.salir(vera.clave, 's1');
+      sala.participantes.salidas.salir(vera.clave, 's1');
       partida.limpiarGrimorio();
       expect(acceso(juego, luis)).toBe('ninguno');
       expect(acceso(juego, eva)).toBe('solicitado');
-      expect(acceso(juego, sala.participantes.conectar('s4', 'c1', invitado('Vera'), siempreViva).id)).toBe('ninguno');
+      expect(acceso(juego, sala.participantes.llegadas.conectar('s4', 'c1', invitado('Vera'), siempreViva).id)).toBe('ninguno');
     });
   });
 
@@ -215,7 +215,7 @@ describe('SalaDeJuego', () => {
     it('no se puede sentar en un asiento ocupado ni en uno que no existe', () => {
       const { juego, asiento } = salaConJugadores('Ana');
       const { sala } = juego;
-      const { id } = sala.participantes.conectar('s2', 'c2', invitado('Bea'), siempreViva);
+      const { id } = sala.participantes.llegadas.conectar('s2', 'c2', invitado('Bea'), siempreViva);
       expect(sala.sentar(id, asiento(0).id)).toBe('Ese asiento ya está ocupado.');
       expect(sala.sentar(id, 'no-existe')).toBe('Ese asiento ya no existe.');
     });
@@ -223,14 +223,14 @@ describe('SalaDeJuego', () => {
     it('quien deja de ser jugador libera su asiento', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana');
       const { sala } = juego;
-      sala.participantes.cambiarRol(ids[0], 'narrador');
+      sala.participantes.papeles.cambiarRol(ids[0], 'narrador');
       expect(asiento(0).participanteId).toBeNull();
     });
 
     it('al quitar el último asiento, quien estaba sentado vuelve a visitante', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const { id } = sala.participantes.conectar('s1', 'c1', invitado('Ana'), siempreViva);
+      const { id } = sala.participantes.llegadas.conectar('s1', 'c1', invitado('Ana'), siempreViva);
       sala.sentar(id, partida.plaza()[6].id);
       sala.quitarAsiento();
       expect(partida.plaza()).toHaveLength(6);
@@ -259,7 +259,7 @@ describe('SalaDeJuego', () => {
     it('dos jugadores son vecinos si no hay nadie sentado entre ellos (los libres se saltan)', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
-      const [a, b, c] = ['Ana', 'Bea', 'Ceci'].map((n) => sala.participantes.conectar(`s-${n}`, `c-${n}`, invitado(n), siempreViva).id);
+      const [a, b, c] = ['Ana', 'Bea', 'Ceci'].map((n) => sala.participantes.llegadas.conectar(`s-${n}`, `c-${n}`, invitado(n), siempreViva).id);
       sala.sentar(a, partida.plaza()[0].id);
       sala.sentar(b, partida.plaza()[3].id);
       sala.sentar(c, partida.plaza()[5].id);
@@ -591,8 +591,8 @@ describe('SalaDeJuego', () => {
       const { sala, partida } = juego;
       alDia(juego);
       partida.nominar(asiento(2).id, asiento(1).id);
-      sala.participantes.levantarMano(ids[0], true);
-      sala.participantes.levantarMano(ids[2], true);
+      sala.participantes.manos.levantar(ids[0], true);
+      sala.participantes.manos.levantar(ids[2], true);
       votar(juego);
       const v = partida.nominaciones.nominacion()?.votacion;
       expect(v).toMatchObject({ terminada: true, votos: 2 });
@@ -611,7 +611,7 @@ describe('SalaDeJuego', () => {
       alDia(juego);
       partida.grimorio.cambiarVida(asiento(0).id, true);
       partida.nominar(asiento(1).id, asiento(1).id);
-      sala.participantes.levantarMano(ids[0], true);
+      sala.participantes.manos.levantar(ids[0], true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(1);
       expect(asiento(0).votoGastado).toBe(true);
@@ -625,8 +625,8 @@ describe('SalaDeJuego', () => {
       alDia(juego);
       partida.nominar(asiento(0).id, asiento(1).id);
       expect(partida.nominaciones.nominacion()?.votosNecesarios).toBe(2);
-      sala.participantes.levantarMano(ids[0], true);
-      sala.participantes.levantarMano(ids[1], true);
+      sala.participantes.manos.levantar(ids[0], true);
+      sala.participantes.manos.levantar(ids[1], true);
       votar(juego);
       partida.nominar(asiento(1).id, asiento(2).id);
       expect(partida.nominaciones.nominacion()?.votosNecesarios).toBe(3);
@@ -662,7 +662,7 @@ describe('SalaDeJuego', () => {
       alDia(juego);
       partida.grimorio.cambiarVida(asiento(0).id, true);
       partida.grimorio.cambiarVoto(asiento(0).id, true);
-      sala.participantes.levantarMano(ids[0], true);
+      sala.participantes.manos.levantar(ids[0], true);
       partida.nominar(asiento(1).id, asiento(1).id);
       expect(sala.participantes.buscar(ids[0])?.manoLevantada).toBe(false);
     });
@@ -674,8 +674,8 @@ describe('SalaDeJuego', () => {
       partida.grimorio.ponerRecordatorio(asiento(0).id, { personaje: 'bureaucrat', indice: 0, texto: '3 Votes' });
       partida.grimorio.ponerRecordatorio(asiento(1).id, { personaje: 'thief', indice: 0, texto: 'Negative Vote' });
       partida.nominar(asiento(0).id, asiento(1).id);
-      sala.participantes.levantarMano(ids[0], true);
-      sala.participantes.levantarMano(ids[1], true);
+      sala.participantes.manos.levantar(ids[0], true);
+      sala.participantes.manos.levantar(ids[1], true);
       votar(juego);
       const v = partida.nominaciones.nominacion()?.votacion;
       expect(v?.votos).toBe(2);
@@ -708,7 +708,7 @@ describe('SalaDeJuego', () => {
       expect(partida.nominaciones.nominacion()).toMatchObject({ expulsion: true, votosNecesarios: 4, privada: false });
       // Los muertos votan sin gastar su voto
       expect(partida.sinVoto(ids[0])).toBe(false);
-      for (const id of ids) sala.participantes.levantarMano(id, true);
+      for (const id of ids) sala.participantes.manos.levantar(id, true);
       votar(juego);
       expect(partida.nominaciones.nominacion()?.votacion?.votos).toBe(4);
       expect(asiento(0).votoGastado).toBe(false);
@@ -723,7 +723,7 @@ describe('SalaDeJuego', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana', 'Bea');
       const { sala, partida } = juego;
       alDia(juego);
-      sala.participantes.levantarMano(ids[0], true);
+      sala.participantes.manos.levantar(ids[0], true);
       partida.nominar(asiento(0).id, asiento(1).id);
       expect(sala.participantes.buscar(ids[0])?.manoLevantada).toBe(false);
     });
@@ -736,8 +736,8 @@ describe('SalaDeJuego', () => {
       // Nominado el último asiento, la aguja empieza por Ana
       partida.nominar(asiento(1).id, asiento(6).id);
       expect(partida.nominaciones.votacionEnMarcha()).toBe(false);
-      sala.participantes.levantarMano(ids[0], true);
-      sala.participantes.levantarMano(ids[1], true);
+      sala.participantes.manos.levantar(ids[0], true);
+      sala.participantes.manos.levantar(ids[1], true);
       partida.nominaciones.iniciarCuentaAtras(Date.now());
       expect(partida.nominaciones.votacionEnMarcha()).toBe(true);
       vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS + partida.configuracion.actual().segundosPorFicha * 1000);
@@ -835,8 +835,8 @@ describe('SalaDeJuego', () => {
     it('de noche, el señalamiento solo lo ven el narrador y quien señala (al que se despierta)', () => {
       const { juego, ids, asiento } = salaConJugadores('Ana', 'Bea');
       const { sala, partida } = juego;
-      const { id: narrador } = sala.participantes.conectar('s-n', 'c-n', invitado('Nora'), siempreViva);
-      sala.participantes.cambiarRol(narrador, 'narrador');
+      const { id: narrador } = sala.participantes.llegadas.conectar('s-n', 'c-n', invitado('Nora'), siempreViva);
+      sala.participantes.papeles.cambiarRol(narrador, 'narrador');
       partida.irANoche();
       partida.empezarSenalamiento({ mensaje: '', segundos: null, senaladores: [asiento(0).id], objetivos: [] });
       expect(partida.senalamientos.senalamiento()?.publico).toBe(false);
@@ -878,7 +878,7 @@ describe('SalaDeJuego', () => {
       const juego = new SalaDeJuego(conSemilla(1));
       const { sala, partida } = juego;
       partida.cambiarGuion(guionDePrueba());
-      const { id } = sala.participantes.conectar('s1', 'c1', conCuenta('42', 'ana'), siempreViva);
+      const { id } = sala.participantes.llegadas.conectar('s1', 'c1', conCuenta('42', 'ana'), siempreViva);
       sala.sentar(id, partida.plaza()[0].id);
       partida.grimorio.cambiarPersonaje(partida.plaza()[0].id, 'chef');
       const alTerminar = vi.fn();

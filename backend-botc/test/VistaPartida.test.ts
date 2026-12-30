@@ -17,9 +17,9 @@ function partida() {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala } = juego;
   juego.partida.cambiarGuion(guionDePrueba());
-  const entra = (nombre: string) => sala.participantes.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true).id;
+  const entra = (nombre: string) => sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true).id;
   const narradora = entra('Nora');
-  sala.participantes.cambiarRol(narradora, 'narrador');
+  sala.participantes.papeles.cambiarRol(narradora, 'narrador');
   const ana = entra('Ana');
   const bea = entra('Bea');
   const vera = entra('Vera');

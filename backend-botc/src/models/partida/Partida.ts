@@ -79,8 +79,8 @@ export class Partida {
       this.senalamientos.alQuitarAsiento(jugador.id);
     });
     // El acceso al grimorio es de los visitantes: al cambiar de papel se pierde (y se vuelve a pedir)
-    this.sala.participantes.alCambiarRol((id) => this.acceso.cambiar(id, 'ninguno'));
-    this.sala.participantes.alExpulsar((id, recuerdo) => this.acceso.alExpulsar(id, recuerdo));
+    this.sala.participantes.papeles.alCambiarRol((id) => this.acceso.cambiar(id, 'ninguno'));
+    this.sala.participantes.salidas.alExpulsar((id, recuerdo) => this.acceso.alExpulsar(id, recuerdo));
     // Lo que se deshace con la historia: la partida
     this.historia.registrar<InstantaneaPartida>('partida', {
       instantanea: () => this.instantanea(),
@@ -129,7 +129,7 @@ export class Partida {
   readonly nominaciones = new Nominaciones({
     plaza: () => this.plaza(),
     buscar: (id) => this.sala.participantes.buscar(id),
-    bajarManos: () => this.sala.participantes.bajarManos(),
+    bajarManos: () => this.sala.participantes.manos.bajarTodas(),
     llevaViajero: (jugador) => {
       const id = identidadDe(jugador);
       return !!id && this.guion.esViajero(id);
@@ -650,7 +650,7 @@ export class Partida {
     // Quien lo ve baja la mano (no se puede levantar mientras dure)
     for (const participante of this.sala.participantes.participantes()) {
       if (participante.manoLevantada && this.senalamientos.veSenalamiento(participante)) {
-        this.sala.participantes.levantarMano(participante.id, false);
+        this.sala.participantes.manos.levantar(participante.id, false);
       }
     }
     return null;
@@ -754,7 +754,7 @@ export class Partida {
    */
   elegirMano(participanteId: string, forma: string): string | null {
     if (!SALA_FORMAS_MANO.includes(forma) && !this.guion.personaje(forma)) return 'Forma de mano desconocida.';
-    this.sala.participantes.elegirFormaMano(participanteId, forma as FormaMano);
+    this.sala.participantes.manos.elegirForma(participanteId, forma as FormaMano);
     return null;
   }
 
@@ -771,7 +771,7 @@ export class Partida {
     if (levantada && yo.rol === 'jugador' && this.sinVoto(yo.id)) {
       return this.voudonVivo() ? 'Con el Voudon vivo, solo votan él y los muertos.' : 'Ya has gastado tu voto: no puedes levantar la mano.';
     }
-    this.sala.participantes.levantarMano(yo.id, levantada, levantada && dos);
+    this.sala.participantes.manos.levantar(yo.id, levantada, levantada && dos);
     return null;
   }
 
@@ -828,7 +828,7 @@ export class Partida {
         return { id, userId: this.cuentaDelAsiento(asiento) };
       }),
       plaza: this.fotoDeLaPlaza(),
-      narradores: this.sala.participantes.narradores().map((p) => ({ userId: this.cuentaDe(p.id), nombre: p.nombre })),
+      narradores: this.sala.participantes.papeles.narradores().map((p) => ({ userId: this.cuentaDe(p.id), nombre: p.nombre })),
       npcs: this.npcs.npcs(),
       guion: this.guion.actual()?.nombre ?? null,
       edicion: this.guion.actual()?.edicion ?? null,

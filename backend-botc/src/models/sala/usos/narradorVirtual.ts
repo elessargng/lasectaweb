@@ -35,7 +35,7 @@ export const enSuTurno = (juego: SalaDeJuego, yo: Participante, turno: 'acusacio
 export const PERMISOS: Record<string, Permiso> = {
   // En lugar de hacerse narrador; solo con cuenta: los invitados, no
   'narradorVirtual:anadir': ({ sala }, yo) => {
-    if (sala.participantes.hayNarrador() || yo.rol === 'narrador') return 'La sala ya tiene narrador.';
+    if (sala.participantes.papeles.hayNarrador() || yo.rol === 'narrador') return 'La sala ya tiene narrador.';
     return yo.persona.tipo === 'usuario' ? null : 'Para añadir un narrador virtual necesitas una cuenta.';
   },
   // Solo quien lo añadió, con el reloj de los privados o de la puesta en común en marcha

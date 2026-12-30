@@ -24,10 +24,10 @@ function partida() {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala } = juego;
   juego.partida.cambiarGuion(guionDePrueba());
-  const entra = (userId: string, nombre: string) => sala.participantes.conectar(`s-${nombre}`, `c-${nombre}`, conCuenta(userId, nombre), () => true).id;
+  const entra = (userId: string, nombre: string) => sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, conCuenta(userId, nombre), () => true).id;
   const ids = [entra('1', 'ana'), entra('2', 'bea'), entra('3', 'ceci')];
   ids.forEach((id, i) => sala.sentar(id, juego.partida.plaza()[i].id));
-  sala.participantes.cambiarRol(entra('9', 'nora'), 'narrador');
+  sala.participantes.papeles.cambiarRol(entra('9', 'nora'), 'narrador');
   ['chef', 'imp', 'empath'].forEach((p, i) => juego.partida.grimorio.cambiarPersonaje(juego.partida.plaza()[i].id, p));
   const asiento = (i: number) => juego.partida.plaza()[i].id;
   return { juego, ids, asiento, registros: guardadas(juego) };
@@ -52,8 +52,8 @@ describe('estadísticas de la partida', () => {
     juego.partida.amanecer();
     // Día 1: Ana nomina a Bea, votan Ana y Ceci; Bea se lleva la calavera y anochece
     juego.partida.nominar(asiento(0), asiento(1));
-    sala.participantes.levantarMano(ids[0], true);
-    sala.participantes.levantarMano(ids[2], true);
+    sala.participantes.manos.levantar(ids[0], true);
+    sala.participantes.manos.levantar(ids[2], true);
     votar(juego);
     juego.partida.grimorio.marcar(asiento(1), true, 2);
     juego.partida.irANoche();
@@ -104,7 +104,7 @@ describe('estadísticas de la partida', () => {
     juego.partida.irANoche();
     juego.partida.amanecer();
     juego.partida.nominar(asiento(0), asiento(1));
-    sala.participantes.levantarMano(ids[0], true);
+    sala.participantes.manos.levantar(ids[0], true);
     juego.partida.nominaciones.iniciarCuentaAtras(Date.now());
     vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS + juego.partida.configuracion.actual().segundosPorFicha * 1000 * 3);
     juego.partida.nominaciones.reiniciarVotacion();
@@ -274,7 +274,7 @@ describe('estadísticas de la partida', () => {
     juego.partida.irANoche();
     juego.partida.amanecer();
     juego.partida.nominar(asiento(0), asiento(1));
-    for (const id of [ids[0], ids[1]]) juego.sala.participantes.levantarMano(id, true);
+    for (const id of [ids[0], ids[1]]) juego.sala.participantes.manos.levantar(id, true);
     votar(juego);
     juego.partida.empezarRevelacion('bueno');
     expect(registros[0].votaciones).toEqual([

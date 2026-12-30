@@ -335,7 +335,7 @@ describe('la noche del narrador virtual', () => {
   it('el Envenenador con jugador: primero ve a su demonio y, cuando dice «Entendido», elige', async () => {
     const m = plazaVirtual(['poisoner', 'imp', 'washerwoman', 'librarian', 'investigator', 'fortuneteller', 'chef']);
     const { sala, partida } = m.juego;
-    const { id } = sala.participantes.conectar('s-ana', 'c-ana', invitado('Ana'), () => true);
+    const { id } = sala.participantes.llegadas.conectar('s-ana', 'c-ana', invitado('Ana'), () => true);
     const asiento = m.asiento('poisoner').id;
     expect(sala.sentar(id, asiento)).toBeNull();
     partida.irANoche();
@@ -364,7 +364,7 @@ describe('la noche del narrador virtual', () => {
   it('el Espía con jugador: no amanece hasta que dice «Entendido» al grimorio', async () => {
     const m = plazaVirtual(['poisoner', 'imp', 'washerwoman', 'librarian', 'investigator', 'fortuneteller', 'spy']);
     const { sala, partida } = m.juego;
-    const { id } = sala.participantes.conectar('s-ana', 'c-ana', invitado('Ana'), () => true);
+    const { id } = sala.participantes.llegadas.conectar('s-ana', 'c-ana', invitado('Ana'), () => true);
     const asiento = m.asiento('spy').id;
     expect(sala.sentar(id, asiento)).toBeNull();
     partida.irANoche();
@@ -475,7 +475,7 @@ describe('la noche del narrador virtual', () => {
       const dispara = async (tirador: string, objetivo: string, semilla = 1) => {
         const m = plazaVirtual(['slayer', 'imp', 'saint', 'recluse', 'chef', 'empath', 'poisoner'], { semilla });
         const { sala, partida } = m.juego;
-        const { id } = sala.participantes.conectar('s-t', 'c-t', invitado('Tiradora'), () => true);
+        const { id } = sala.participantes.llegadas.conectar('s-t', 'c-t', invitado('Tiradora'), () => true);
         sala.sentar(id, m.asiento(tirador).id);
         partida.irANoche();
         partida.amanecer();
@@ -502,7 +502,7 @@ describe('la noche del narrador virtual', () => {
     it('el disparo se cuenta con pausas: «… y…», «X muere.» y si sigue la partida o se revela', async () => {
       const m = plazaVirtual(['slayer', 'imp', 'scarletwoman', 'chef', 'empath', 'monk', 'mayor']);
       const { sala, partida } = m.juego;
-      const { id } = sala.participantes.conectar('s-t', 'c-t', invitado('Tiradora'), () => true);
+      const { id } = sala.participantes.llegadas.conectar('s-t', 'c-t', invitado('Tiradora'), () => true);
       sala.sentar(id, m.asiento('slayer').id);
       partida.irANoche();
       partida.amanecer();
@@ -579,7 +579,7 @@ describe('la noche del narrador virtual', () => {
       const { partida } = m.juego;
       partida.irANoche();
       partida.amanecer();
-      const tiradora = m.juego.sala.participantes.conectar('s-t', 'c-t', invitado('Tiradora'), () => true).id;
+      const tiradora = m.juego.sala.participantes.llegadas.conectar('s-t', 'c-t', invitado('Tiradora'), () => true).id;
       m.juego.sala.sentar(tiradora, m.asiento('slayer').id);
       const imp = m.asiento('imp').id;
       const ganador = await contarDisparo(m.ctx, tiradora, imp, await exterminar(m.ctx, tiradora, imp));
