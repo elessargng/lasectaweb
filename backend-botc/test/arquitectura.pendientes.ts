@@ -6,7 +6,6 @@
 export const PENDIENTES = {
   /** Clases de más de 100 líneas (archivo:Clase): partirlas por responsabilidad única. */
   clasesLargas: [
-    'models/narradorVirtual/etapas/Noche.ts:Noche',
     'models/partida/Partida.ts:Partida',
   ],
   /** Archivos con más de 100 líneas de código fuera de las clases: agruparlo mejor. */
@@ -54,7 +53,6 @@ export const PENDIENTES = {
     'models/narradorVirtual/estrategias/EstrategiaNarrador.ts': ['elegirVarios'],
     'models/narradorVirtual/estrategias/Jarvis.ts': ['Jarvis.contexto', 'Jarvis.elegir'],
     'models/narradorVirtual/etapas/EsperandoJugadores.ts': ['EsperandoJugadores.alCambiar'],
-    'models/narradorVirtual/etapas/Noche.ts': ['Noche.amanecer', 'Noche.correr', 'Noche.elegirNuevoImp', 'Noche.esperarEleccion', 'Noche.hastaComoMucho', 'Noche.ponerQuienCreeSerOtro', 'Noche.resolverFila'],
     'models/narradorVirtual/etapas/Revelando.ts': ['Revelando.alEntrar', 'Revelando.revelar'],
     'models/narradorVirtual/etapas/Violinista.ts': ['Violinista.correr', 'Violinista.eligeElDemonio'],
     'models/narradorVirtual/final/comprobarFinal.ts': ['comprobarFinal', 'heredadosADemonio'],
