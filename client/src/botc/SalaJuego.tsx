@@ -71,7 +71,8 @@ import {
 import RepartoPartida from './RepartoPartida';
 import { duracionReloj, RELOJ_TRAS_FIN_MS } from './reloj';
 import { ESTILOS_CALAVERA, ESTILOS_MANO, ESTILOS_SILLA, estiloDePartida, MarcasContexto } from './marcas';
-import { FichasContexto, identidadDe, TIPOS_EN_FICHA, type ContenidoFicha, type ContextoFichas } from './fichas';
+import { useAnotacionesDeEstaPartida, useAnotacionesGrimorio } from './useAnotacionesGrimorio';
+import { FichasContexto, identidadDe, TIPOS_EN_FICHA, type ContextoFichas } from './fichas';
 import { actuaAlMorir, mostrarPersonajes, tituloDeGuion, useTraducciones, type PersonajeMostrado } from './guiones';
 import ZonaNarradores from './ZonaNarradores';
 import { useVozNarrador } from './voz/useVozNarrador';
@@ -113,7 +114,6 @@ import {
   type EstadoSala,
   type HabilidadNoche,
   type Participante,
-  type Recordatorio,
   type AccionesBolsa,
   type AccionesReloj,
   type AccionesRevelacion,
@@ -326,9 +326,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     // Al revelar el grimorio (se acaba la partida) y al limpiarlo, se borra el grimorio
     // propio: los personajes, recordatorios y notas que anotó el jugador.
     if ((nuevo.revelacion && !anterior.revelacion) || nuevo.fase.reinicios !== anterior.fase.reinicios) {
-      setNotasGrimorio({});
-      setNotasRecordatorios({});
-      setNotasEscritas({});
+      borrarAnotaciones();
     }
 
     // Mi personaje: al repartir la bolsa (lo único que me llega de mi ficha), se me dice.
@@ -463,10 +461,16 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
   const [alias, setAlias] = useState(() => getPerfil('alias', cuentaId));
   const [avatarElegido, setAvatarElegido] = useState(() => getPerfil('avatar', cuentaId));
   // Los personajes que pueden ir en las fichas (los del guion, en el idioma elegido) y
-  // el grimorio propio del jugador (sus notas: solo en este navegador, mientras está en la sala).
-  const [notasGrimorio, setNotasGrimorio] = useState<Record<string, ContenidoFicha>>({});
-  const [notasRecordatorios, setNotasRecordatorios] = useState<Record<string, Recordatorio[]>>({});
-  const [notasEscritas, setNotasEscritas] = useState<Record<string, string>>({});
+  // el grimorio propio del jugador (sus notas: solo en esta pestaña; se conservan al recargarla).
+  const {
+    fichas: notasGrimorio,
+    setFichas: setNotasGrimorio,
+    recordatorios: notasRecordatorios,
+    setRecordatorios: setNotasRecordatorios,
+    escritas: notasEscritas,
+    setEscritas: setNotasEscritas,
+    borrar: borrarAnotaciones,
+  } = useAnotacionesGrimorio(sala);
   const nombresPersonajesRef = useRef<Map<string, PersonajeMostrado>>(new Map());
   const [wakesAbiertos, setWakesAbiertos] = useState<string[]>([]);
   const [wakeActivo, setWakeActivo] = useState<string | null>(null);
@@ -678,6 +682,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     },
   );
   const yo = estado?.participantes.find((p) => p.id === estado.yo);
+  useAnotacionesDeEstaPartida(sala, estado ? String(estado.fase.reinicios) : null, !!estado?.revelacion, borrarAnotaciones);
 
   // La conversación que se ve: la elegida si sigue disponible; si no, la primera
   const privadosChat = yo ? privadosPropios(mensajes, privadosAbiertos, yo.id) : [];

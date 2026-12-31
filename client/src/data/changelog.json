@@ -6,6 +6,12 @@
     "description": "Correcciones y mejoras pendientes de las últimas partidas.",
     "changes": [
       {
+        "category": "Sala de Juego",
+        "items": [
+          "Corregida la pérdida de las anotaciones del grimorio propio al recargar."
+        ]
+      },
+      {
         "category": "Narrador",
         "items": [
           "Cambiado el sudario de noche: quita la marca de muerte en vez de anunciarla."
