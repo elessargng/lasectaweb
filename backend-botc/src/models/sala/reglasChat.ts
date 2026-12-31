@@ -31,7 +31,7 @@ export function puedeLeer({ sala, partida }: SalaDeJuego, yo: Participante, cana
 /** Los privados entre jugadores, como están: con la Institutriz viva, «todos» se queda en los vecinos. */
 function modoMensajes({ partida }: SalaDeJuego) {
   const modo = partida.configuracion.actual().mensajes;
-  return modo === 'todos' && partida.institutrizViva() ? 'vecinos' : modo;
+  return modo === 'todos' && partida.reglas.voto.soloVecinos() ? 'vecinos' : modo;
 }
 
 /** Si `yo` puede escribir en privado a `otro`. */
@@ -41,7 +41,7 @@ export function puedeEscribirA(juego: SalaDeJuego, yo: Participante, otro: Parti
   if (yo.rol !== 'jugador' || otro.rol !== 'jugador') return false;
   const modo = modoMensajes(juego);
   if (modo === 'todos') return true;
-  if (modo === 'vecinos') return juego.sala.sonVecinos(yo.id, otro.id);
+  if (modo === 'vecinos') return juego.sala.plaza.sonVecinos(yo.id, otro.id);
   return false;
 }
 
@@ -49,7 +49,7 @@ export function puedeEscribirA(juego: SalaDeJuego, yo: Participante, otro: Parti
 export function porQueNoPuedeEscribir(juego: SalaDeJuego, yo: Participante, otro: Participante): string {
   if (yo.id === otro.id) return 'No puedes escribirte a ti mismo.';
   if (yo.rol !== 'jugador' || otro.rol !== 'jugador') return 'Solo puedes escribir en privado a los narradores.';
-  if (juego.partida.configuracion.actual().mensajes === 'todos' && juego.partida.institutrizViva()) {
+  if (juego.partida.configuracion.actual().mensajes === 'todos' && juego.partida.reglas.voto.soloVecinos()) {
     return 'Con la Institutriz en juego, solo se escribe en privado con los vecinos.';
   }
   return modoMensajes(juego) === 'vecinos'

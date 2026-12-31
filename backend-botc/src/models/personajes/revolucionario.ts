@@ -4,6 +4,21 @@ import type { DefinicionPersonaje } from './DefinicionPersonaje';
 
 export const NPC_REVOLUTIONARY = 'revolutionary';
 
+/** Cuántos pares distintos salen de n. */
+const pares = (n: number) => (n * (n - 1)) / 2;
+
+/** Dos personajes distintos del mismo alineamiento, al azar entre todos los pares posibles; null si no hay ninguno. */
+function parAlAzar(ctx: ContextoReglas, personajes: string[]): [string, string] | null {
+  const tipo = (id: string) => ctx.personaje(id)?.tipo;
+  const buenos = personajes.filter((id) => tipo(id) === 'townsfolk' || tipo(id) === 'outsider');
+  const malvados = personajes.filter((id) => tipo(id) === 'minion' || tipo(id) === 'demon');
+  const total = pares(buenos.length) + pares(malvados.length);
+  if (total === 0) return null;
+  const grupo = enteroAlAzar(total, ctx.azar) < pares(buenos.length) ? buenos : malvados;
+  const [primero, segundo] = barajar(grupo.map((_, i) => i), ctx.azar).slice(0, 2);
+  return [grupo[primero], grupo[segundo]];
+}
+
 /**
  * Los personajes ya barajados, con dos del mismo alineamiento por su tipo en
  * las posiciones x e y (aldeanos y forasteros, buenos; esbirros y demonios,
@@ -12,16 +27,8 @@ export const NPC_REVOLUTIONARY = 'revolutionary';
  * demás siguen en su orden barajado. Sin ningún par posible, los deja igual.
  */
 function mismoAlineamiento(ctx: ContextoReglas, personajes: string[], x: number, y: number): string[] {
-  const tipo = (id: string) => ctx.personaje(id)?.tipo;
-  const buenos = personajes.filter((id) => tipo(id) === 'townsfolk' || tipo(id) === 'outsider');
-  const malvados = personajes.filter((id) => tipo(id) === 'minion' || tipo(id) === 'demon');
-  const pares = (n: number) => (n * (n - 1)) / 2;
-  const total = pares(buenos.length) + pares(malvados.length);
-  if (total === 0) return personajes;
-  const grupo = enteroAlAzar(total, ctx.azar) < pares(buenos.length) ? buenos : malvados;
-  // Dos distintos del grupo, cada uno a una de las dos posiciones
-  const [primero, segundo] = barajar(grupo.map((_, i) => i), ctx.azar).slice(0, 2);
-  const elegidos = [grupo[primero], grupo[segundo]];
+  const elegidos = parAlAzar(ctx, personajes);
+  if (!elegidos) return personajes;
   const resto = [...personajes];
   for (const id of elegidos) resto.splice(resto.indexOf(id), 1);
   return personajes.map((_, i) => (i === x ? elegidos[0] : i === y ? elegidos[1] : resto.shift()!));

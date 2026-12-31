@@ -20,7 +20,7 @@ export const PERMISOS: Record<UsoSenalamiento, Permiso> = {
   },
   'senalamiento:lilmonsta': ({ partida }, yo) => {
     if (yo.rol !== 'narrador') return "Solo un narrador puede empezar Lil' Monsta.";
-    return partida.esbirrosLilmonsta() ? null : "Lil' Monsta se empieza de noche, sin demonio en la plaza y con un esbirro de más.";
+    return partida.lilMonsta.esbirros() ? null : "Lil' Monsta se empieza de noche, sin demonio en la plaza y con un esbirro de más.";
   },
   'senalamiento:terminar': ({ partida }, yo) => {
     if (yo.rol !== 'narrador') return 'Solo un narrador puede terminar el señalamiento.';

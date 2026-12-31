@@ -7,7 +7,7 @@ import type { INarradorIARepository } from '../../interfaces/repositories/narrad
  * (ver INarradorIARepository): cada pregunta y lo que contesta quedan en el log
  * del servidor. Antes de usarlo, se comprueba que responde (ver `para`).
  */
-export class NarradorIAService implements ModeloNarrador {
+export class NarradorIA implements ModeloNarrador {
   private readonly modelo: NarradorIAModel;
 
   constructor(
@@ -19,9 +19,9 @@ export class NarradorIAService implements ModeloNarrador {
   }
 
   /** El servicio con ese modelo, si responde; o por qué no se puede usar. */
-  static async para(repositorio: INarradorIARepository | null, apuntar?: (texto: string) => void): Promise<NarradorIAService | string> {
+  static async para(repositorio: INarradorIARepository | null, apuntar?: (texto: string) => void): Promise<NarradorIA | string> {
     if (!repositorio) return 'Jarvis no está disponible en este servidor.';
-    const servicio = new NarradorIAService(repositorio, apuntar);
+    const servicio = new NarradorIA(repositorio, apuntar);
     const error = await servicio.modelo.comprobar();
     return error ? `El modelo de Jarvis no responde: ${error}` : servicio;
   }

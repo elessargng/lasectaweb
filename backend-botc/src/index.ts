@@ -46,24 +46,20 @@ app.use(
 const salas = salasDeJuego();
 app.use('/api', rutasApi(salas));
 
-// Primero la base de datos; después las tareas, las salas y el servidor
-conexionBD().abrir()
-  .then(async () => {
-    console.log('Database initialized successfully');
-    await arrancarTareas(salas);
+/**
+ * Las tareas, las salas y el servidor: las salas que había antes de reiniciar, cada una
+ * con su partida, antes de que entre nadie; y al apagar, lo último que haya cambiado
+ * (se guarda al rato de cada cambio) no se pierde.
+ */
+async function arrancar(): Promise<void> {
+  console.log('Database initialized successfully');
+  await arrancarTareas(salas);
+  const httpServer = http.createServer(app);
+  rutasSala(httpServer, salas);
+  await salas.recuperarTodas();
+  for (const senal of ['SIGINT', 'SIGTERM'] as const) process.once(senal, () => void salas.guardarTodas().finally(() => process.exit(0)));
+  httpServer.listen(PORT, () => console.log(`Clocktower online running on port ${PORT}`));
+}
 
-    const httpServer = http.createServer(app);
-    rutasSala(httpServer, salas);
-    // Las salas que había antes de reiniciar, cada una con su partida, antes de que entre nadie
-    await salas.recuperarTodas();
-    // Al apagar, lo último que haya cambiado (se guarda al rato de cada cambio) no se pierde
-    for (const senal of ['SIGINT', 'SIGTERM'] as const) {
-      process.once(senal, () => void salas.guardarTodas().finally(() => process.exit(0)));
-    }
-    httpServer.listen(PORT, () => {
-      console.log(`Clocktower online running on port ${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error('Failed to initialize database', err);
-  });
+// Primero la base de datos; después, lo demás
+conexionBD().abrir().then(arrancar).catch((err) => console.error('Failed to initialize database', err));

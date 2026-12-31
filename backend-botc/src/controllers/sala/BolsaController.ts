@@ -1,4 +1,5 @@
-import type { BolsaService } from '../../services/sala/BolsaService';
+import { BolsaService } from '../../services/sala/BolsaService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import type { ResultadoBolsaAlAzarDto } from '../../dto/sala/ResultadoBolsaAlAzarDto';
@@ -13,7 +14,11 @@ const PERSONAJE_DESCONOCIDO: Fallo = { ok: false, error: 'Ese personaje no va en
  * con la sala, por el difusor.
  */
 export class BolsaController {
-  constructor(private readonly bolsaService: BolsaService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly bolsaService = new BolsaService(sala),
+  ) {}
 
   /** Mete un personaje en la bolsa o lo saca: { personajeId }. */
   meter = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

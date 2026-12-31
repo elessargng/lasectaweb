@@ -16,7 +16,7 @@ export class SalasError extends Error {
   }
 }
 
-/** Lo que hace falta de una sala de juego para tenerla abierta (lo cumple SalaService). */
+/** Lo que hace falta de una sala de juego para tenerla abierta (lo cumple SalaCompartida). */
 export interface SalaAbierta {
   /** Recién creada: lo que trae de entrada (la skin de temporada, si toca). */
   estrenar(): Promise<void>;

@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import type { IConexionBD } from '../../interfaces/database/IConexionBD';
 import type { ResultadoEjecucionDto } from '../../dto/database/ResultadoEjecucionDto';
+import { enTransaccion } from './transaccion';
 
 /**
  * La base de datos en un archivo SQLite. Al abrirla (una sola vez) hace una copia
@@ -40,16 +41,7 @@ export class SqliteConexionBD implements IConexionBD {
   }
 
   async transaccion<T>(trabajo: (bd: IConexionBD) => Promise<T>): Promise<T> {
-    const db = await this.db();
-    await db.exec('BEGIN TRANSACTION');
-    try {
-      const resultado = await trabajo(this);
-      await db.exec('COMMIT');
-      return resultado;
-    } catch (err) {
-      await db.exec('ROLLBACK');
-      throw err;
-    }
+    return enTransaccion(await this.db(), () => trabajo(this));
   }
 
   private db(): Promise<Database> {
@@ -69,16 +61,20 @@ export class SqliteConexionBD implements IConexionBD {
   /** Antes de las migraciones, una copia del archivo en backups/ (database.sqlite: backups/database_<fecha>.sqlite). */
   private copiaDeSeguridad(): void {
     try {
-      if (fs.existsSync(this.archivo)) {
-        const carpeta = path.resolve(process.cwd(), 'backups');
-        if (!fs.existsSync(carpeta)) fs.mkdirSync(carpeta, { recursive: true });
-        const marca = new Date().toISOString().replace(/[:.]/g, '-');
-        const copia = path.join(carpeta, `${path.basename(this.archivo, '.sqlite')}_${marca}.sqlite`);
-        fs.copyFileSync(this.archivo, copia);
-        console.log(`[BBDD BACKUP] Copia de seguridad guardada con éxito en: ${copia}`);
-      }
+      if (!fs.existsSync(this.archivo)) return;
+      const copia = this.archivoDeCopia();
+      fs.copyFileSync(this.archivo, copia);
+      console.log(`[BBDD BACKUP] Copia de seguridad guardada con éxito en: ${copia}`);
     } catch (error) {
       console.error('[BBDD BACKUP WARNING] No se pudo crear la copia de seguridad:', error);
     }
+  }
+
+  /** Dónde va la copia de ahora (crea la carpeta backups/ si no está). */
+  private archivoDeCopia(): string {
+    const carpeta = path.resolve(process.cwd(), 'backups');
+    fs.mkdirSync(carpeta, { recursive: true });
+    const marca = new Date().toISOString().replace(/[:.]/g, '-');
+    return path.join(carpeta, `${path.basename(this.archivo, '.sqlite')}_${marca}.sqlite`);
   }
 }

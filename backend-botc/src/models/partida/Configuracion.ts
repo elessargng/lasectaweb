@@ -28,15 +28,17 @@ export interface Ajustes {
 export function cambiosNoValen(cambios: CambiosAjustesDto): string | null {
   if (Object.keys(cambios).length === 0) return 'Ajuste desconocido.';
   const { segundosPorFicha: segundos, mensajes } = cambios;
-  if (segundos !== undefined) {
-    const { min, max, paso } = SALA_SEGUNDOS_POR_FICHA;
-    if (segundos < min || segundos > max || !Number.isInteger(segundos / paso)) {
-      const es = (n: number) => n.toLocaleString('es');
-      return `La velocidad de las agujas tiene que ser de ${es(min)} a ${es(max)} segundos, de ${es(paso)} en ${es(paso)}.`;
-    }
-  }
-  if (mensajes !== undefined && !MENSAJES_PRIVADOS.includes(mensajes)) return 'Ajuste desconocido.';
-  return null;
+  const error = segundos === undefined ? null : velocidadNoVale(segundos);
+  if (error) return error;
+  return mensajes !== undefined && !MENSAJES_PRIVADOS.includes(mensajes) ? 'Ajuste desconocido.' : null;
+}
+
+/** La velocidad de las agujas, de `paso` en `paso` entre `min` y `max`; si no, por qué. */
+function velocidadNoVale(segundos: number): string | null {
+  const { min, max, paso } = SALA_SEGUNDOS_POR_FICHA;
+  if (segundos >= min && segundos <= max && Number.isInteger(segundos / paso)) return null;
+  const es = (n: number) => n.toLocaleString('es');
+  return `La velocidad de las agujas tiene que ser de ${es(min)} a ${es(max)} segundos, de ${es(paso)} en ${es(paso)}.`;
 }
 
 /** Los ajustes de la partida y si se puede conversar en privado. No comprueba permisos. */

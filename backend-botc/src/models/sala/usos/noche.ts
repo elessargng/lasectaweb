@@ -1,3 +1,4 @@
+import type { Participante } from '../Participantes';
 import type { Permiso } from './permiso';
 
 /** Lo que se puede hacer de noche (son también los nombres que recibe el cliente para pintar sus botones). */
@@ -38,3 +39,11 @@ export const PERMISOS: Record<UsoNoche, Permiso> = {
     return partida.guion.actual() ? null : 'Aún no hay guion.';
   },
 };
+
+/**
+ * De parte de quién va un mensaje en un despertar (ver MensajesAlDespertar.enviar): el
+ * narrador, a los de esos asientos; el jugador, al narrador en el suyo (los asientos no cuentan).
+ */
+export function remitenteDelDespertar(yo: Participante, jugadorIds: readonly string[]): { narrador: string[]; virtual: boolean } | { jugador: string } {
+  return yo.rol === 'narrador' ? { narrador: [...jugadorIds], virtual: yo.persona.tipo === 'virtual' } : { jugador: yo.id };
+}

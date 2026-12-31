@@ -1,4 +1,4 @@
-import { muertes, nochesPorAsiento, personajesPorAsiento } from '../../partida/proyecciones/historiaAsientos';
+import { muertes, nochesPorAsiento, personajesPorAsiento, type NocheDeAsiento } from '../../partida/proyecciones/historiaAsientos';
 import type { SalaDeJuego } from '../../SalaDeJuego';
 import { describirEnvio, instantaneaGrimorio, type Grimorio } from '../grimorio';
 import { ventajaDelMal } from '../noche/criterioDroison';
@@ -33,28 +33,25 @@ export interface NocheFoto {
   droison: 'envenenado' | 'borracho' | null;
 }
 
+type Numeros = Record<string, number>;
+
+/** Lo de cada asiento que sigue en la plaza, por su número. */
+function porNumero<A, B>(numeros: Numeros, mapa: Map<string, A>, f: (a: A) => B): Record<number, B> {
+  return Object.fromEntries([...mapa].filter(([id]) => numeros[id]).map(([id, a]) => [numeros[id], f(a)]));
+}
+
+function nocheFoto(juego: SalaDeJuego, n: NocheDeAsiento, numeros: Numeros): NocheFoto {
+  const recibio = n.infos.map((i) => ({ que: describirEnvio(juego, i.envio), falsa: i.falsa }));
+  return { noche: n.noche, eligio: n.eligio.map((ids) => ids.map((id) => numeros[id] ?? 0)), recibio, droison: n.droison };
+}
+
 /** La foto de la partida de ahora (ver FotoPartida). */
 export function fotoPartida(juego: SalaDeJuego): FotoPartida {
-  const { partida } = juego;
-  const diario = partida.registro.hechos();
-  const numeros = Object.fromEntries(partida.plaza().map((a, i) => [a.id, i + 1]));
-  const numero = (id: string) => numeros[id] ?? 0;
-  const porNumero = <A, B>(mapa: Map<string, A>, f: (a: A) => B) =>
-    Object.fromEntries([...mapa].filter(([id]) => numeros[id]).map(([id, a]) => [numero(id), f(a)]));
+  const diario = juego.partida.registro.hechos();
+  const numeros = Object.fromEntries(juego.partida.plaza().map((a, i) => [a.id, i + 1]));
   const cambiaron = new Map([...personajesPorAsiento(diario)].filter(([, personajes]) => personajes.length > 1));
-  return {
-    grimorio: instantaneaGrimorio(juego),
-    noches: porNumero(nochesPorAsiento(diario), (noches) =>
-      noches.map((n) => ({
-        noche: n.noche,
-        eligio: n.eligio.map((ids) => ids.map(numero)),
-        recibio: n.infos.map((i) => ({ que: describirEnvio(juego, i.envio), falsa: i.falsa })),
-        droison: n.droison,
-      })),
-    ),
-    muertes: [...muertes(diario)].filter(([id]) => numeros[id]).map(([id, m]) => ({ asiento: numero(id), ...m })),
-    personajesAntes: porNumero(cambiaron, (personajes) => personajes),
-    ventajaDelMal: Math.round(ventajaDelMal(juego) * 100) / 100,
-    numeros,
-  };
+  const muertos = [...muertes(diario)].filter(([id]) => numeros[id]).map(([id, m]) => ({ asiento: numeros[id], ...m }));
+  const noches = porNumero(numeros, nochesPorAsiento(diario), (lista) => lista.map((n) => nocheFoto(juego, n, numeros)));
+  const personajesAntes = porNumero(numeros, cambiaron, (personajes) => personajes);
+  return { grimorio: instantaneaGrimorio(juego), noches, muertes: muertos, personajesAntes, ventajaDelMal: Math.round(ventajaDelMal(juego) * 100) / 100, numeros };
 }

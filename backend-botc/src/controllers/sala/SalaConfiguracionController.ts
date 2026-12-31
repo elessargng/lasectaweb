@@ -47,11 +47,8 @@ export class SalaConfiguracionController {
   borrarPerfil = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const perfiles = await this.salaConfiguracionService.borrarPerfil(req.user!.id, Number(req.params.id));
-      if (!perfiles) {
-        res.status(404).json({ error: 'Ese perfil no existe.' });
-        return;
-      }
-      res.json({ perfiles });
+      if (perfiles) res.json({ perfiles });
+      else res.status(404).json({ error: 'Ese perfil no existe.' });
     } catch (error) {
       responderError(res, error, 'No se pudo borrar el perfil.');
     }

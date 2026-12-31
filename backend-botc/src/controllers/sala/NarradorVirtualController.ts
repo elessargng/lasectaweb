@@ -1,4 +1,5 @@
-import type { NarradorVirtualService } from '../../services/sala/NarradorVirtualService';
+import { NarradorVirtualService } from '../../services/sala/NarradorVirtualService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import type { ResultadoGuionesNarrablesDto } from '../../dto/sala/ResultadoGuionesNarrablesDto';
@@ -14,7 +15,11 @@ type Atender = (sesion: Sesion, peticion: unknown, responder: Responder<Resultad
  * por el difusor.
  */
 export class NarradorVirtualController {
-  constructor(private readonly narradorVirtualService: NarradorVirtualService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly narradorVirtualService = new NarradorVirtualService(sala),
+  ) {}
 
   /** Los guiones que puede llevar, con cuántos jugadores (ver NarradorVirtualService.guionesNarrables). */
   guiones = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoGuionesNarrablesDto>): void => {

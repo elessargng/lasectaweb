@@ -21,16 +21,21 @@ function ficheroDeHoy(): fs.WriteStream | null {
   if (hoy !== dia) {
     fichero?.end();
     dia = hoy;
-    try {
-      fs.mkdirSync(CARPETA, { recursive: true });
-      fichero = fs.createWriteStream(path.join(CARPETA, `server-${hoy}.log`), { flags: 'a' });
-      // Si no se puede escribir, se sigue solo por consola
-      fichero.on('error', () => (fichero = null));
-    } catch {
-      fichero = null;
-    }
+    fichero = abrir(hoy);
   }
   return fichero;
+}
+
+/** El fichero de ese día, o null si no se puede (entonces se sigue solo por consola). */
+function abrir(hoy: string): fs.WriteStream | null {
+  try {
+    fs.mkdirSync(CARPETA, { recursive: true });
+    const abierto = fs.createWriteStream(path.join(CARPETA, `server-${hoy}.log`), { flags: 'a' });
+    abierto.on('error', () => (fichero = null));
+    return abierto;
+  } catch {
+    return null;
+  }
 }
 
 const NIVELES = ['log', 'info', 'warn', 'error', 'debug'] as const;

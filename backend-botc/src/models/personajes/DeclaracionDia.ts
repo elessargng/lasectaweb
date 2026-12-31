@@ -43,7 +43,7 @@ export function noPuedeDeclarar(declaracion: DeclaracionDia, juego: SalaDeJuego,
  */
 export function otroJugador(juego: SalaDeJuego, yo: string, datos: unknown, aSiMismo: string): { error: string } | { jugadorId: string } {
   const jugadorId = (datos as { jugadorId?: unknown } | null)?.jugadorId;
-  if (typeof jugadorId !== 'string' || !juego.sala.jugador(jugadorId)) return { error: 'Ese asiento ya no existe.' };
+  if (typeof jugadorId !== 'string' || !juego.sala.plaza.jugador(jugadorId)) return { error: 'Ese asiento ya no existe.' };
   if (juego.partida.jugadorDe(yo)?.id === jugadorId) return { error: aSiMismo };
   return { jugadorId };
 }

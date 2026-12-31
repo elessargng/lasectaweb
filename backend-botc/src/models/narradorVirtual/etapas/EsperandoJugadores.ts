@@ -11,16 +11,15 @@ export class EsperandoJugadores implements Etapa {
   readonly id = 'esperandoJugadores' as const;
 
   async alCambiar(ctx: ContextoEtapa): Promise<void> {
-    const { partida } = ctx.juego;
-    const jugadores = partida.plaza();
+    const jugadores = ctx.juego.partida.plaza();
     if (jugadores.length === 0 || jugadores.some((a) => !a.participanteId)) return;
-    const mezcla = await ctx.plaza.asientos({ cambio: 'mezclar' });
-    if (!mezcla.ok) return;
-    const reparto = await ctx.plaza.asignarPersonajes();
-    if (!reparto.ok) return;
-    const noche = await ctx.plaza.irANoche();
-    if (!noche.ok) return;
+    if (!(await this.empezar(ctx))) return;
     ctx.decir(FRASES.primeraNoche());
     await ctx.pasarA(new Noche());
+  }
+
+  /** Mezcla los asientos, reparte y pasa a la noche: se para en lo primero que falle. */
+  private async empezar({ plaza }: ContextoEtapa): Promise<boolean> {
+    return (await plaza.asientos({ cambio: 'mezclar' })).ok && (await plaza.asignarPersonajes()).ok && (await plaza.irANoche()).ok;
   }
 }

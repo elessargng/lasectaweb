@@ -16,17 +16,16 @@ export class TareaProgramada {
   ) {}
 
   iniciar(): void {
-    if (this.programada) return;
-    if (!this.expresion) {
-      console.log(`[${this.nombre}] Deshabilitada por configuración.`);
-      return;
-    }
-    if (!cron.validate(this.expresion)) {
-      console.error(`[${this.nombre}] Expresión cron no válida: "${this.expresion}". No se programa.`);
-      return;
-    }
-    this.programada = cron.schedule(this.expresion, () => void this.ejecutar());
+    if (this.programada || !this.sePuedeProgramar()) return;
+    this.programada = cron.schedule(this.expresion as string, () => void this.ejecutar());
     console.log(`[${this.nombre}] Programada (${this.expresion}).`);
+  }
+
+  /** Si tiene una expresión cron válida; si no, dice por qué no se programa. */
+  private sePuedeProgramar(): boolean {
+    if (!this.expresion) console.log(`[${this.nombre}] Deshabilitada por configuración.`);
+    else if (!cron.validate(this.expresion)) console.error(`[${this.nombre}] Expresión cron no válida: "${this.expresion}". No se programa.`);
+    return !!this.expresion && cron.validate(this.expresion);
   }
 
   detener(): void {

@@ -1,7 +1,7 @@
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
+import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_FAROLES, type UsoFaroles, sentado, PERMISOS } from '../../models/sala/usos/faroles';
+import { type UsoFaroles, PERMISOS } from '../../models/sala/usos/faroles';
 
 /**
  * Los casos de uso de los faroles: los que el narrador prepara para el demonio y
@@ -12,22 +12,17 @@ import { USOS_FAROLES, type UsoFaroles, sentado, PERMISOS } from '../../models/s
 export class FarolService {
   private readonly usos: UsosSala<UsoFaroles>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaDeUsos) {
+    this.juego = sala.juego;
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora con los faroles (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_FAROLES);
   }
 
   /** El narrador pone un personaje del guion en una casilla de los faroles del demonio (null: la vacía). */
@@ -51,7 +46,7 @@ export class FarolService {
 
   /** El jugador despierto copia en sus faroles los personajes que el narrador le ha enseñado. */
   copiar(yoId: string, personajes: readonly string[]): ResultadoUso {
-    return this.usos.hacer(yoId, 'faroles:copiar', () => this.juego.partida.copiarFaroles(yoId, personajes));
+    return this.usos.hacer(yoId, 'faroles:copiar', () => this.juego.partida.grimorios.copiarFaroles(yoId, personajes));
   }
 
   /** Con el asiento en el que se sienta. */

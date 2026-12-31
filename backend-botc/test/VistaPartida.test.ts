@@ -16,10 +16,10 @@ const contexto: ContextoVista = {
 function partida() {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala } = juego;
-  juego.partida.cambiarGuion(guionDePrueba());
-  const entra = (nombre: string) => sala.participantes.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true).id;
+  juego.partida.preparativos.cambiarGuion(guionDePrueba());
+  const entra = (nombre: string) => sala.participantes.llegadas.conectar(`s-${nombre}`, `c-${nombre}`, invitado(nombre), () => true).id;
   const narradora = entra('Nora');
-  sala.participantes.cambiarRol(narradora, 'narrador');
+  sala.participantes.papeles.cambiarRol(narradora, 'narrador');
   const ana = entra('Ana');
   const bea = entra('Bea');
   const vera = entra('Vera');
@@ -36,9 +36,9 @@ describe('VistaPartida', () => {
     try {
       const { juego, narradora, ana, vista, asiento } = partida();
       juego.partida.nominaciones.nominar(asiento(0).id, asiento(1).id);
-      juego.partida.nominaciones.iniciarCuentaAtras(Date.now());
+      juego.partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
       vi.advanceTimersByTime(SALA_CUENTA_ATRAS_MS + 100);
-      expect(juego.partida.nominaciones.votacionEnMarcha()).toBe(true);
+      expect(juego.partida.nominaciones.votacion.enMarcha()).toBe(true);
       const campos = ['cuentaAtrasFin', 'desde', 'expulsion', 'hasta', 'privada', 'votacion', 'votosNecesarios', 'votosNecesariosPorDefecto'];
       for (const quien of [narradora, ana]) expect(Object.keys(vista(quien).nominacion!).sort()).toEqual(campos);
     } finally {
@@ -48,8 +48,8 @@ describe('VistaPartida', () => {
 
   it('un viajero ve su alineamiento como se le dijo, no el que se le pone en el grimorio', () => {
     const { juego, ana, vista, asiento } = partida();
-    juego.partida.grimorio.cambiarPersonaje(asiento(0).id, 'voudon');
-    juego.partida.grimorio.cambiarAlineamiento(asiento(0).id, 'malvado');
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'voudon');
+    juego.partida.grimorio.fichas.cambiarAlineamiento(asiento(0).id, 'malvado');
     expect(vista(ana).plaza[0]).toMatchObject({ personaje: 'voudon', alineamiento: null });
     juego.partida.entregas.comunicarFicha(asiento(0).id, [], 'malvado');
     expect(vista(ana).plaza[0]).toMatchObject({ personaje: 'voudon', alineamiento: 'malvado' });
@@ -57,15 +57,15 @@ describe('VistaPartida', () => {
 
   it('se ve quién es de verdad un viajero aunque lleve otra ficha (el Aprendiz)', () => {
     const { juego, bea, vista, asiento } = partida();
-    juego.partida.grimorio.cambiarPersonaje(asiento(0).id, 'apprentice');
-    juego.partida.grimorio.cambiarPersonaje(asiento(0).id, 'chef');
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'apprentice');
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(0).id, 'chef');
     expect(vista(bea).plaza[0].personaje).toBe('apprentice');
   });
 
   it('el visitante con el grimorio ve todos los despertares', () => {
     const { juego, vera, vista, asiento } = partida();
     juego.partida.acceso.cambiar(vera, 'concedido');
-    juego.partida.irANoche();
+    juego.partida.ciclo.irANoche();
     juego.partida.despertares.despertar(asiento(0).id);
     juego.partida.despertares.despertar(asiento(1).id);
     expect(vista(vera).despertares).toHaveLength(2);
@@ -80,8 +80,8 @@ describe('VistaPartida', () => {
 
   it('en una votación secreta no se sabe con cuántos votos se puso la calavera', () => {
     const { juego, narradora, ana, vista, asiento } = partida();
-    juego.partida.grimorio.cambiarPersonaje(asiento(4).id, 'organgrinder');
-    juego.partida.grimorio.marcar(asiento(1).id, true, 4);
+    juego.partida.grimorio.fichas.cambiarPersonaje(asiento(4).id, 'organgrinder');
+    juego.partida.grimorio.marca.marcar(asiento(1).id, true, 4);
     expect(vista(narradora).calavera).toEqual({ jugadorId: asiento(1).id, votos: 4 });
     expect(vista(ana).calavera).toEqual({ jugadorId: asiento(1).id, votos: null });
   });
@@ -96,7 +96,7 @@ describe('VistaPartida', () => {
     const de = (id: string) => new VistaPartida(juego, { ...contexto, conversaciones }).para(sala.participantes.buscar(id)!);
     expect(de(ana).conversaciones).toHaveLength(2);
     expect(de(ana).conversaciones[0].oyentes).toEqual([]);
-    juego.partida.irANoche();
+    juego.partida.ciclo.irANoche();
     expect(de(ana).conversaciones.map((c) => c.id)).toEqual(['c1']);
   });
 

@@ -11,5 +11,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',
+    // Las sesiones se firman con JWT_SECRET (sin él no hay sesiones): el de las pruebas
+    env: { JWT_SECRET: 'secreto-de-las-pruebas' },
   },
 });

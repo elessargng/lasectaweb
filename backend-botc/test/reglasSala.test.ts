@@ -10,14 +10,14 @@ const siempreViva = () => true;
 function sala(...nombres: string[]) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida } = juego;
-  partida.cambiarGuion(guionDePrueba());
+  partida.preparativos.cambiarGuion(guionDePrueba());
   const ids = nombres.map((nombre, i) => {
-    const { id } = sala.participantes.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
+    const { id } = sala.participantes.llegadas.conectar(`socket-${nombre}`, `cliente-${nombre}`, invitado(nombre), siempreViva);
     expect(sala.sentar(id, partida.plaza()[i].id)).toBeNull();
     return id;
   });
-  const { id: nora } = sala.participantes.conectar('socket-nora', 'cliente-nora', invitado('Nora'), siempreViva);
-  sala.participantes.cambiarRol(nora, 'narrador');
+  const { id: nora } = sala.participantes.llegadas.conectar('socket-nora', 'cliente-nora', invitado('Nora'), siempreViva);
+  sala.participantes.papeles.cambiarRol(nora, 'narrador');
   const p = (id: string) => sala.participantes.buscar(id)!;
   return { juego, ids, nora, p };
 }
@@ -58,13 +58,13 @@ describe('los permisos de vídeo', () => {
     const { juego, ids: [ana], nora } = sala('Ana');
     expect(permisosEnMesa(juego, ana, undefined)).toEqual({ publicar: true, camara: true, microfono: true });
     expect(permisosEnMesa(juego, nora, undefined)).toEqual({ publicar: true, camara: true, microfono: true });
-    juego.partida.irANoche();
+    juego.partida.ciclo.irANoche();
     expect(permisosEnMesa(juego, ana, undefined)).toEqual({ publicar: true, camara: false, microfono: true });
   });
 
   it('con el silencio pedido callan los jugadores, no los narradores', () => {
     const { juego, ids: [ana], nora } = sala('Ana');
-    juego.partida.alternarNpc('hellslibrarian');
+    juego.partida.preparativos.alternarNpc('hellslibrarian');
     juego.partida.npcs.pedirSilencio(true);
     expect(permisosEnMesa(juego, ana, undefined).microfono).toBe(false);
     expect(permisosEnMesa(juego, nora, undefined).microfono).toBe(true);

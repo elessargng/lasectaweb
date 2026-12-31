@@ -1,8 +1,10 @@
 import { BaseBDRepository } from '../../BaseBDRepository';
-import { Genero } from '../../../models/catalogo/Genero';
+import type { Genero } from '../../../models/catalogo/Genero';
 import type { ITraduccionRepository } from '../../../interfaces/repositories/catalogo/ITraduccionRepository';
 import type { TraduccionPersonajeDto } from '../../../dto/catalogo/TraduccionPersonajeDto';
 import type { VarianteTraduccionesDto } from '../../../dto/catalogo/VarianteTraduccionesDto';
+import { TraduccionConsultas } from './TraduccionConsultas';
+import { TraduccionFilas, type FilaTraduccion } from './TraduccionFilas';
 
 /**
  * Las traducciones de los personajes, por idioma y género (tabla
@@ -10,21 +12,12 @@ import type { VarianteTraduccionesDto } from '../../../dto/catalogo/VarianteTrad
  * Solo guarda y lee.
  */
 export class TraduccionRepository extends BaseBDRepository implements ITraduccionRepository {
+  private readonly consultas = new TraduccionConsultas();
+  private readonly filas = new TraduccionFilas();
+
   /** Las de ese género o, si el idioma no distingue géneros, las únicas que tiene. */
   async deIdioma(idiomaId: string, genero: Genero): Promise<TraduccionPersonajeDto[]> {
-    const filas = await this.bd.todas<any>(
-      `SELECT * FROM traducciones_personajes WHERE idiomaId = ? AND genero IN ('', ?) ORDER BY personajeId`,
-      [idiomaId, genero],
-    );
-    return filas.map((f) => ({
-      personajeId: f.personajeId,
-      nombre: f.nombre,
-      habilidad: f.habilidad,
-      recordatorios: f.recordatorios,
-      recordatoriosGlobales: f.recordatoriosGlobales,
-      recordatorioPrimeraNoche: f.primeraNocheRecordatorio,
-      recordatorioOtrasNoches: f.otrasNochesRecordatorio,
-    }));
+    return (await this.todasDe<FilaTraduccion>(this.consultas.deIdioma(idiomaId, genero))).map((f) => this.filas.aDto(f));
   }
 
   /**
@@ -32,29 +25,7 @@ export class TraduccionRepository extends BaseBDRepository implements ITraduccio
    * vez (si algo falla a medias, se quedan las anteriores).
    */
   async reemplazarDeIdioma(idiomaId: string, variantes: VarianteTraduccionesDto[]): Promise<void> {
-    await this.bd.transaccion(async (bd) => {
-      await bd.ejecutar('DELETE FROM traducciones_personajes WHERE idiomaId = ?', [idiomaId]);
-      for (const { genero, traducciones } of variantes) {
-        for (const t of traducciones) {
-          await bd.ejecutar(
-            `INSERT INTO traducciones_personajes (idiomaId, genero, personajeId, nombre, habilidad, recordatorios,
-               recordatoriosGlobales, primeraNocheRecordatorio, otrasNochesRecordatorio)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(idiomaId, genero, personajeId) DO NOTHING`,
-            [
-              idiomaId,
-              genero ?? '',
-              t.personajeId,
-              t.nombre,
-              t.habilidad,
-              t.recordatorios,
-              t.recordatoriosGlobales,
-              t.recordatorioPrimeraNoche,
-              t.recordatorioOtrasNoches,
-            ],
-          );
-        }
-      }
-    });
+    const crear = variantes.flatMap(({ genero, traducciones }) => traducciones.map((t) => this.consultas.crear(idiomaId, genero, this.filas.aFila(t))));
+    await this.enTransaccion([this.consultas.borrarDeIdioma(idiomaId), ...crear]);
   }
 }

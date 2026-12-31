@@ -68,6 +68,32 @@ function leerQuien(x: unknown, personajes: readonly string[]): QuienPregunta | n
   return null;
 }
 
+/** Lo que se lee de una pregunta: lo que manda el cliente, de quién se pregunta y los jugadores de la plaza. */
+interface PorLeer {
+  p: Record<string, unknown>;
+  quien: QuienPregunta;
+  jugadores: readonly string[];
+}
+
+const esJugador = (id: unknown, jugadores: readonly string[]): id is string => esTexto(id) && jugadores.includes(id);
+
+function leerEs({ p, quien, jugadores }: PorLeer): PreguntaPartida | null {
+  const lista: unknown[] = Array.isArray(p.jugadores) ? [...new Set(p.jugadores)] : [];
+  if (!lista.length || lista.length > jugadores.length || !lista.every((id) => esJugador(id, jugadores))) return null;
+  return { tipo: 'es', jugadores: lista as string[], todos: p.todos === true, quien };
+}
+
+/** Cómo se lee cada clase de pregunta; null si no vale. */
+const LECTORES: Record<TipoPreguntaPartida, (x: PorLeer) => PreguntaPartida | null> = {
+  enJuego: ({ quien }) => ({ tipo: 'enJuego', quien }),
+  es: leerEs,
+  inicial: ({ p, quien }) => (esTexto(p.letra) && /^\p{L}$/u.test(p.letra) ? { tipo: 'inicial', quien, letra: p.letra.toUpperCase() } : null),
+  silla: ({ p, quien }) => (typeof p.par === 'boolean' ? { tipo: 'silla', quien, par: p.par } : null),
+  entre: ({ p, quien, jugadores: j }) => (esJugador(p.desde, j) && esJugador(p.hasta, j) ? { tipo: 'entre', quien, desde: p.desde, hasta: p.hasta } : null),
+  eligio: ({ p, quien, jugadores: j }) =>
+    esJugador(p.a, j) && (p.cuando === 'anoche' || p.cuando === 'algunaNoche') ? { tipo: 'eligio', quien, a: p.a, cuando: p.cuando } : null,
+};
+
 /**
  * Lee una pregunta montada (de lo que manda el cliente), con los jugadores de la
  * plaza y los personajes del guion; null si no vale.
@@ -76,27 +102,8 @@ export function leerPreguntaPartida(x: unknown, jugadores: readonly string[], pe
   const p = x as Record<string, unknown> | null;
   if (!p || typeof p !== 'object') return null;
   const quien = leerQuien(p.quien, personajes);
-  if (!quien) return null;
-  const esJugador = (id: unknown): id is string => esTexto(id) && jugadores.includes(id);
-  switch (p.tipo) {
-    case 'enJuego':
-      return { tipo: 'enJuego', quien };
-    case 'es': {
-      const lista = Array.isArray(p.jugadores) ? [...new Set(p.jugadores)] : [];
-      if (!lista.length || lista.length > jugadores.length || !lista.every(esJugador)) return null;
-      return { tipo: 'es', jugadores: lista, todos: p.todos === true, quien };
-    }
-    case 'inicial':
-      return esTexto(p.letra) && /^\p{L}$/u.test(p.letra) ? { tipo: 'inicial', quien, letra: p.letra.toUpperCase() } : null;
-    case 'silla':
-      return typeof p.par === 'boolean' ? { tipo: 'silla', quien, par: p.par } : null;
-    case 'entre':
-      return esJugador(p.desde) && esJugador(p.hasta) ? { tipo: 'entre', quien, desde: p.desde, hasta: p.hasta } : null;
-    case 'eligio':
-      return esJugador(p.a) && (p.cuando === 'anoche' || p.cuando === 'algunaNoche') ? { tipo: 'eligio', quien, a: p.a, cuando: p.cuando } : null;
-    default:
-      return null;
-  }
+  const lector = Object.prototype.hasOwnProperty.call(LECTORES, String(p.tipo)) ? LECTORES[p.tipo as TipoPreguntaPartida] : null;
+  return quien && lector ? lector({ p, quien, jugadores }) : null;
 }
 
 const TIPO_SINGULAR: Record<TipoPreguntable, string> = { townsfolk: 'aldeano', outsider: 'forastero', minion: 'esbirro', demon: 'demonio' };
@@ -129,31 +136,36 @@ function lista(nombres: string[], y: 'y' | 'o'): string {
   return nombres.length < 2 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} ${y} ${nombres[nombres.length - 1]}`;
 }
 
+type De<T extends TipoPreguntaPartida> = Extract<PreguntaPartida, { tipo: T }>;
+/** Cómo se dice una clase de pregunta; `nombre`: el de un jugador («tú», si es quien pregunta). */
+type Descripcion<T extends TipoPreguntaPartida> = (p: De<T>, n: NombresPregunta, nombre: (id: string) => string) => string;
+
+const describirEs: Descripcion<'es'> = (p, n, nombre) => {
+  const quienes = p.jugadores.map(nombre);
+  const uno = atributo(p.quien, n, false);
+  if (quienes.length === 1) return quienes[0] === 'tú' ? `¿Eres ${uno}?` : `¿Es ${quienes[0]} ${uno}?`;
+  return p.todos ? `¿Son ${lista(quienes, 'y')} ${atributo(p.quien, n, true)}?` : `¿Es alguno de ${lista(quienes, 'o')} ${uno}?`;
+};
+
+const describirEligio: Descripcion<'eligio'> = (p, n, nombre) => {
+  const cuando = p.cuando === 'anoche' ? 'anoche' : 'alguna noche';
+  const quien = sujeto(p.quien, n);
+  return p.a === n.yo ? `¿Te eligió ${quien} ${cuando}?` : `¿Eligió ${quien} a ${nombre(p.a)} ${cuando}?`;
+};
+
+const DESCRIPCIONES: { [T in TipoPreguntaPartida]: Descripcion<T> } = {
+  enJuego: (p, n) => (p.quien.por === 'personaje' ? `¿Está el ${n.personaje(p.quien.personaje)} en juego?` : `¿Hay ${sujeto(p.quien, n).replace(/^el /, 'algún ')} en juego?`),
+  es: describirEs,
+  inicial: (p, n) => `¿Empieza por «${p.letra}» el nombre ${sujeto(p.quien, n).replace(/^el /, 'del ').replace(/^algún /, 'de algún ')}?`,
+  silla: (p, n) => `¿Se sienta ${sujeto(p.quien, n)} en una silla ${p.par ? 'par' : 'impar'}?`,
+  entre: (p, n, nombre) => `¿Se sienta ${sujeto(p.quien, n)} entre ${nombre(p.desde)} y ${nombre(p.hasta)}, ambos incluidos, en el sentido de las agujas del reloj?`,
+  eligio: describirEligio,
+};
+
 /** La pregunta en palabras: «¿Es Paco o Marta el demonio?». */
 export function describirPreguntaPartida(p: PreguntaPartida, n: NombresPregunta): string {
   const nombre = (id: string) => (id === n.yo ? 'tú' : n.jugador(id));
-  switch (p.tipo) {
-    case 'enJuego':
-      return p.quien.por === 'personaje' ? `¿Está el ${n.personaje(p.quien.personaje)} en juego?` : `¿Hay ${sujeto(p.quien, n).replace(/^el /, 'algún ')} en juego?`;
-    case 'es': {
-      const quienes = p.jugadores.map(nombre);
-      if (quienes.length === 1) return quienes[0] === 'tú' ? `¿Eres ${atributo(p.quien, n, false)}?` : `¿Es ${quienes[0]} ${atributo(p.quien, n, false)}?`;
-      return p.todos
-        ? `¿Son ${lista(quienes, 'y')} ${atributo(p.quien, n, true)}?`
-        : `¿Es alguno de ${lista(quienes, 'o')} ${atributo(p.quien, n, false)}?`;
-    }
-    case 'inicial':
-      return `¿Empieza por «${p.letra}» el nombre ${sujeto(p.quien, n).replace(/^el /, 'del ').replace(/^algún /, 'de algún ')}?`;
-    case 'silla':
-      return `¿Se sienta ${sujeto(p.quien, n)} en una silla ${p.par ? 'par' : 'impar'}?`;
-    case 'entre':
-      return `¿Se sienta ${sujeto(p.quien, n)} entre ${nombre(p.desde)} y ${nombre(p.hasta)}, ambos incluidos, en el sentido de las agujas del reloj?`;
-    case 'eligio': {
-      const cuando = p.cuando === 'anoche' ? 'anoche' : 'alguna noche';
-      const quien = sujeto(p.quien, n);
-      return p.a === n.yo ? `¿Te eligió ${quien} ${cuando}?` : `¿Eligió ${quien} a ${nombre(p.a)} ${cuando}?`;
-    }
-  }
+  return (DESCRIPCIONES[p.tipo] as Descripcion<TipoPreguntaPartida>)(p as never, n, nombre);
 }
 
 /** La respuesta en palabras. */

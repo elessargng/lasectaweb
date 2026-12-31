@@ -48,6 +48,51 @@ const forma = (e: EnvioDespertar) => JSON.stringify([e.ficha, e.tarjeta, e.jugad
 /** Si dos envíos dicen lo mismo. */
 export const mismoEnvio = (a: EnvioDespertar, b: EnvioDespertar) => forma(a) === forma(b);
 
+/** Lee el diario entrada a entrada y va apuntando las noches de cada asiento. */
+class LectorDeNoches {
+  readonly porAsiento = new Map<string, NocheDeAsiento[]>();
+  /** Lo que pidió elegir el narrador, por asiento, hasta que contesta. */
+  private readonly pidiendo = new Set<string>();
+  /** Las mentiras de esta noche: a qué asiento y lo que se le dio. */
+  private readonly falsas: { asiento: string; dada: EnvioDespertar }[] = [];
+
+  leer(e: EntradaDiario): void {
+    if (e.tipo === 'informacion' && e.asiento.id && !mismoEnvio(e.verdadera, e.dada)) this.falsas.push({ asiento: e.asiento.id, dada: e.dada });
+    if (e.tipo === 'amanece') this.amanece(e);
+    if (e.tipo === 'despertar' && e.fase.momento === 'noche' && e.asiento.id) this.despertar(e, e.asiento.id);
+  }
+
+  private noche(asiento: string, numero: number): NocheDeAsiento {
+    const lista = this.porAsiento.get(asiento) ?? [];
+    this.porAsiento.set(asiento, lista);
+    const n = lista.find((x) => x.noche === numero) ?? { noche: numero, eligio: [], infos: [], droison: null };
+    if (!lista.includes(n)) lista.push(n);
+    return n;
+  }
+
+  /** Cómo estaba cada uno, como amaneció (solo quien tiene esa noche). */
+  private amanece(e: Extract<EntradaDiario, { tipo: 'amanece' }>): void {
+    const numero = e.fase.numero;
+    const conNoche = e.plaza.filter((a) => a.id && this.porAsiento.get(a.id)?.some((n) => n.noche === numero));
+    for (const a of conNoche) this.noche(a.id!, numero).droison = a.droison ?? null;
+    this.falsas.length = 0;
+  }
+
+  private despertar(e: Despertar & EntradaDiario, asiento: string): void {
+    if (e.delNarrador && e.eleccion !== null) this.pidiendo.add(asiento);
+    else if (e.delNarrador) this.informacion(e, asiento);
+    else if (this.pidiendo.has(asiento) && e.ficha === 'jugador' && e.jugadores.length) {
+      this.pidiendo.delete(asiento);
+      this.noche(asiento, e.fase.numero).eligio.push(envioDe(e).jugadores);
+    }
+  }
+
+  private informacion(e: Despertar & EntradaDiario, asiento: string): void {
+    const envio = envioDe(e);
+    this.noche(asiento, e.fase.numero).infos.push({ envio, falsa: this.falsas.some((f) => f.asiento === asiento && mismoEnvio(f.dada, envio)) });
+  }
+}
+
 /**
  * Por asiento, sus noches (solo las que eligió o recibió algo): cada elección es lo
  * primero con jugadores que contesta tras pedírsela el narrador; lo que le dice el
@@ -55,39 +100,9 @@ export const mismoEnvio = (a: EnvioDespertar, b: EnvioDespertar) => forma(a) ===
  * ver «informacion»). Cómo estaba, como amaneció.
  */
 export function nochesPorAsiento(diario: readonly EntradaDiario[]): Map<string, NocheDeAsiento[]> {
-  const porAsiento = new Map<string, NocheDeAsiento[]>();
-  const noche = (asiento: string, numero: number) => {
-    const lista = porAsiento.get(asiento) ?? [];
-    let n = lista.find((x) => x.noche === numero);
-    if (!n) {
-      lista.push((n = { noche: numero, eligio: [], infos: [], droison: null }));
-      porAsiento.set(asiento, lista);
-    }
-    return n;
-  };
-  // Lo que pidió elegir el narrador, por asiento, hasta que contesta
-  const pidiendo = new Set<string>();
-  // Las mentiras de esta noche: a qué asiento y lo que se le dio
-  const falsas: { asiento: string; dada: EnvioDespertar }[] = [];
-  for (const e of diario) {
-    if (e.tipo === 'informacion' && e.asiento.id && !mismoEnvio(e.verdadera, e.dada)) falsas.push({ asiento: e.asiento.id, dada: e.dada });
-    if (e.tipo === 'amanece') {
-      for (const a of e.plaza) if (a.id && porAsiento.get(a.id)?.some((n) => n.noche === e.fase.numero)) noche(a.id, e.fase.numero).droison = a.droison ?? null;
-      falsas.length = 0;
-    }
-    if (e.tipo !== 'despertar' || e.fase.momento !== 'noche' || !e.asiento.id) continue;
-    const asiento = e.asiento.id;
-    if (e.delNarrador && e.eleccion !== null) {
-      pidiendo.add(asiento);
-    } else if (e.delNarrador) {
-      const envio = envioDe(e);
-      noche(asiento, e.fase.numero).infos.push({ envio, falsa: falsas.some((f) => f.asiento === asiento && mismoEnvio(f.dada, envio)) });
-    } else if (pidiendo.has(asiento) && e.ficha === 'jugador' && e.jugadores.length) {
-      pidiendo.delete(asiento);
-      noche(asiento, e.fase.numero).eligio.push(envioDe(e).jugadores);
-    }
-  }
-  return porAsiento;
+  const lector = new LectorDeNoches();
+  for (const e of diario) lector.leer(e);
+  return lector.porAsiento;
 }
 
 /** Por asiento, su muerte (la última, si no ha revivido): cuándo y por qué. */
@@ -125,18 +140,18 @@ export const ultimaNoche = (diario: readonly EntradaDiario[]): number =>
  */
 export function personajesPorAsiento(diario: readonly EntradaDiario[]): Map<string, string[]> {
   const porAsiento = new Map<string, string[]>();
-  const poner = (asiento: string, personaje: string | null) => {
-    if (!personaje) return;
-    const lista = porAsiento.get(asiento) ?? [];
-    if (lista[lista.length - 1] !== personaje) lista.push(personaje);
-    porAsiento.set(asiento, lista);
-  };
-  let empezada = false;
-  for (const e of diario) {
-    if (e.tipo === 'anochece' && !empezada) {
-      empezada = true;
-      for (const a of e.plaza) if (a.id) poner(a.id, a.personaje);
-    } else if (empezada && e.tipo === 'personaje' && e.asiento.id) poner(e.asiento.id, e.personaje);
-  }
+  const empieza = diario.findIndex((e) => e.tipo === 'anochece');
+  const primera = diario[empieza];
+  if (primera?.tipo !== 'anochece') return porAsiento;
+  for (const a of primera.plaza) if (a.id) llevar(porAsiento, a.id, a.personaje);
+  for (const e of diario.slice(empieza + 1)) if (e.tipo === 'personaje' && e.asiento.id) llevar(porAsiento, e.asiento.id, e.personaje);
   return porAsiento;
+}
+
+/** Ese asiento lleva ahora ese personaje (sin repetir el que ya llevaba). */
+function llevar(porAsiento: Map<string, string[]>, asiento: string, personaje: string | null): void {
+  if (!personaje) return;
+  const lista = porAsiento.get(asiento) ?? [];
+  if (lista[lista.length - 1] !== personaje) lista.push(personaje);
+  porAsiento.set(asiento, lista);
 }

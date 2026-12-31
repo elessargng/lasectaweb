@@ -1,4 +1,5 @@
-import type { NocheService } from '../../services/sala/NocheService';
+import { NocheService } from '../../services/sala/NocheService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, type Fallo } from './peticion';
@@ -16,15 +17,9 @@ const textos = (valor: unknown): string[] | undefined =>
 
 /** Lo que se quiere mandar a un despertar: lo que no es del tipo que toca, como si no estuviera (el dominio dice qué falta). */
 function borrador(peticion: unknown): BorradorDespertarDto {
-  const { ficha, tarjeta, jugadores, personajes, texto: escrito, alineamiento } = campos(peticion);
-  return {
-    ficha: texto(ficha),
-    tarjeta: texto(tarjeta),
-    jugadores: textos(jugadores),
-    personajes: textos(personajes),
-    texto: texto(escrito),
-    alineamiento: texto(alineamiento),
-  };
+  const c = campos(peticion);
+  const escrito = { ficha: texto(c.ficha), tarjeta: texto(c.tarjeta), texto: texto(c.texto), alineamiento: texto(c.alineamiento) };
+  return { ficha: escrito.ficha, tarjeta: escrito.tarjeta, jugadores: textos(c.jugadores), personajes: textos(c.personajes), texto: escrito.texto, alineamiento: escrito.alineamiento };
 }
 
 /**
@@ -33,7 +28,11 @@ function borrador(peticion: unknown): BorradorDespertarDto {
  * sala, por el difusor.
  */
 export class NocheController {
-  constructor(private readonly nocheService: NocheService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly nocheService = new NocheService(sala),
+  ) {}
 
   /** Abre el despertar de un asiento: { jugadorId }. */
   despertar = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

@@ -12,20 +12,20 @@ import { MIRA_EL_GRIMORIO } from '../src/models/personajes/espia';
 function plaza(...personajes: string[]) {
   const juego = new SalaDeJuego(conSemilla(1));
   const { sala, partida } = juego;
-  partida.cambiarGuion(guionTroubleBrewing());
+  partida.preparativos.cambiarGuion(guionTroubleBrewing());
   while (partida.plaza().length > personajes.length) sala.quitarAsiento();
   const ids = personajes.map((p, i) => {
-    const { id } = sala.participantes.conectar(`s-${i}`, `c-${i}`, invitado(`J${i}`), () => true);
+    const { id } = sala.participantes.llegadas.conectar(`s-${i}`, `c-${i}`, invitado(`J${i}`), () => true);
     sala.sentar(id, partida.plaza()[i].id);
-    partida.grimorio.cambiarPersonaje(partida.plaza()[i].id, p);
+    partida.grimorio.fichas.cambiarPersonaje(partida.plaza()[i].id, p);
     return id;
   });
-  partida.irANoche();
+  partida.ciclo.irANoche();
   const asiento = (i: number) => partida.plaza()[i];
   const fila = (personaje: string): HabilidadNocheDto | undefined => partida.guiado.habilidadesNoche().find((h) => h.personaje === personaje);
   const recordatorio = (i: number, personaje: string, texto: string) => {
     const indice = partida.guion.personaje(personaje)!.recordatorios.indexOf(texto);
-    partida.grimorio.ponerRecordatorio(asiento(i).id, { personaje, indice, texto });
+    partida.grimorio.recordatorios.ponerRecordatorio(asiento(i).id, { personaje, indice, texto });
   };
   const textos = (i: number) => asiento(i).recordatorios.map((r) => r.texto);
   /** Lo último que le ha mandado el narrador al de un asiento. */
@@ -44,10 +44,10 @@ describe('despertar guiado', () => {
     const m = plaza('poisoner', 'chef', 'imp');
     const { partida } = m.juego;
     expect(partida.guiado.habilidadesNoche().map((h) => h.personaje).sort()).toEqual(['chef', 'demonios', 'esbirros', 'imp', 'poisoner']);
-    partida.amanecer();
+    partida.ciclo.amanecer();
     expect(partida.guiado.habilidadesNoche()).toEqual([]);
-    partida.cambiarGuion(guionDePrueba());
-    partida.irANoche();
+    partida.preparativos.cambiarGuion(guionDePrueba());
+    partida.ciclo.irANoche();
     expect(partida.guiado.habilidadesNoche()).toEqual([]);
   });
 
@@ -72,8 +72,8 @@ describe('despertar guiado', () => {
       const { partida } = m.juego;
       partida.guiado.despertar('poisoner');
       m.elegir(0, 1);
-      partida.amanecer();
-      partida.irANoche();
+      partida.ciclo.amanecer();
+      partida.ciclo.irANoche();
       expect(m.fila('poisoner')?.estado).toBe('listo');
       partida.guiado.despertar('poisoner');
       m.elegir(0, 2);
@@ -116,8 +116,8 @@ describe('despertar guiado', () => {
       m.elegir(0, 1);
       expect(m.asiento(1).muertePendiente).toBe(false);
       expect(m.fila('imp')?.avisos).toContainEqual({ tipo: 'protegido', jugador: m.asiento(1).id });
-      partida.amanecer();
-      partida.irANoche();
+      partida.ciclo.amanecer();
+      partida.ciclo.irANoche();
       partida.guiado.despertar('imp');
       m.elegir(0, 2);
       expect(m.asiento(2).muertePendiente).toBe(false);
@@ -190,7 +190,7 @@ describe('despertar guiado', () => {
       const m = plaza('ravenkeeper', 'chef', 'imp');
       const { partida } = m.juego;
       expect(m.fila('ravenkeeper')?.estado).toBe('falta');
-      partida.grimorio.cambiarVida(m.asiento(0).id, true);
+      partida.grimorio.vidas.cambiarVida(m.asiento(0).id, true);
       expect(m.fila('ravenkeeper')?.estado).toBe('listo');
       partida.guiado.despertar('ravenkeeper');
       m.elegir(0, 2);
@@ -259,7 +259,7 @@ describe('despertar guiado', () => {
       const m = plaza('empath', 'chef', 'imp', 'poisoner');
       const { partida } = m.juego;
       expect(m.fila('empath')?.opciones[0].envio.ficha).toBe('uno');
-      partida.grimorio.cambiarVida(m.asiento(1).id, true);
+      partida.grimorio.vidas.cambiarVida(m.asiento(1).id, true);
       expect(m.fila('empath')?.opciones[0].envio.ficha).toBe('dos');
     });
 

@@ -1,4 +1,5 @@
-import type { PreparacionService } from '../../services/sala/PreparacionService';
+import { PreparacionService } from '../../services/sala/PreparacionService';
+import type { SalaCompartida } from '../../services/sala/SalaCompartida';
 import type { Responder } from '../../services/sala/SalaService';
 import type { ResultadoAccionDto } from '../../dto/sala/ResultadoAccionDto';
 import { campos, como, comoAsincrono, type Fallo } from './peticion';
@@ -7,27 +8,15 @@ import type { CambiosAjustesDto } from '../../dto/sala/CambiosAjustesDto';
 
 const AJUSTE_DESCONOCIDO: Fallo = { ok: false, error: 'Ajuste desconocido.' };
 
+/** De qué tipo es cada ajuste. */
+const TIPO_DE_AJUSTE: Record<keyof CambiosAjustesDto, string> = { grimorioJugadores: 'boolean', segundosPorFicha: 'number', mensajes: 'string', ocultarCamarasConversacion: 'boolean' };
+
 /** Los ajustes que llegan, si son del tipo que toca (lo que no viene, no se cambia); si no, null. */
 function ajustes(peticion: unknown): CambiosAjustesDto | null {
-  const { grimorioJugadores, segundosPorFicha, mensajes, ocultarCamarasConversacion } = campos(peticion);
-  const cambios: CambiosAjustesDto = {};
-  if (grimorioJugadores !== undefined) {
-    if (typeof grimorioJugadores !== 'boolean') return null;
-    cambios.grimorioJugadores = grimorioJugadores;
-  }
-  if (segundosPorFicha !== undefined) {
-    if (typeof segundosPorFicha !== 'number') return null;
-    cambios.segundosPorFicha = segundosPorFicha;
-  }
-  if (mensajes !== undefined) {
-    if (typeof mensajes !== 'string') return null;
-    cambios.mensajes = mensajes as CambiosAjustesDto['mensajes'];
-  }
-  if (ocultarCamarasConversacion !== undefined) {
-    if (typeof ocultarCamarasConversacion !== 'boolean') return null;
-    cambios.ocultarCamarasConversacion = ocultarCamarasConversacion;
-  }
-  return cambios;
+  const c = campos(peticion);
+  const llegan = Object.entries(TIPO_DE_AJUSTE).filter(([ajuste]) => c[ajuste] !== undefined);
+  if (llegan.some(([ajuste, tipo]) => typeof c[ajuste] !== tipo)) return null;
+  return Object.fromEntries(llegan.map(([ajuste]) => [ajuste, c[ajuste]])) as CambiosAjustesDto;
 }
 
 /**
@@ -36,7 +25,11 @@ function ajustes(peticion: unknown): CambiosAjustesDto | null {
  * llega a cada uno con la sala, por el difusor.
  */
 export class PreparacionController {
-  constructor(private readonly preparacionService: PreparacionService) {}
+  /** Con la sala de juego: crea su servicio, que la comparte con los de las demás partes. */
+  constructor(
+    sala: SalaCompartida,
+    private readonly preparacionService = new PreparacionService(sala),
+  ) {}
 
   /**
    * Ajustes de la partida: cualquiera de { grimorioJugadores: boolean, segundosPorFicha:
@@ -60,27 +53,6 @@ export class PreparacionController {
     const { predeterminado, json, archivo } = campos(peticion);
     const pedido = typeof predeterminado === 'string' ? { predeterminado } : { json, archivo: typeof archivo === 'string' ? archivo : undefined };
     comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, (yoId) => this.preparacionService.guion(yoId, pedido));
-  };
-
-  /** Cambia el fondo: { predeterminado: true }, { imagen: data URL } o { biblioteca: id de la versión }. */
-  fondo = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { predeterminado, imagen, biblioteca } = campos(peticion);
-    comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, async (yoId) => {
-      if (predeterminado === true) return this.preparacionService.fondo(yoId, { predeterminado: true });
-      if (imagen !== undefined) return this.preparacionService.fondo(yoId, { imagen });
-      if (typeof biblioteca === 'string') return this.preparacionService.fondo(yoId, { biblioteca });
-      return { ok: false, error: 'Fondo desconocido.' };
-    });
-  };
-
-  /** Pone la skin de la sala: { skin: id de una publicada, o null para quitarla }. */
-  skin = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    const { skin } = campos(peticion);
-    comoAsincrono((clave) => this.preparacionService.quienEs(clave), sesion, responder, async (yoId) =>
-      skin === null || typeof skin === 'string'
-        ? this.preparacionService.skin(yoId, skin)
-        : { ok: false, error: 'Esa skin no existe o no está publicada.' },
-    );
   };
 
   /** Pone o quita un NPC: { personajeId }. */

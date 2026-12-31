@@ -18,17 +18,19 @@ const CLAVES_EXCLUIDAS_PERFIL = [...CLAVES_EXCLUIDAS, 'avatar'];
  */
 export function prepararConfiguracion(datos: unknown, { perfil = false } = {}): { json: string } | { error: string } {
   if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return { error: 'La configuración no es válida.' };
-  const excluidas = perfil ? CLAVES_EXCLUIDAS_PERFIL : CLAVES_EXCLUIDAS;
+  const json = JSON.stringify(sinLoQueNoSeGuarda(datos, perfil ? CLAVES_EXCLUIDAS_PERFIL : CLAVES_EXCLUIDAS));
+  if (Buffer.byteLength(json) > CONFIGURACION_MAX_BYTES) return { error: 'La configuración es demasiado grande.' };
+  return { json };
+}
+
+/** Una copia de los datos sin las claves excluidas (tampoco en sus preferencias) ni un avatar que no sea un texto. */
+function sinLoQueNoSeGuarda(datos: object, excluidas: string[]): Record<string, unknown> {
   const limpios = JSON.parse(JSON.stringify(datos)) as Record<string, unknown>;
   for (const clave of excluidas) delete limpios[clave];
   if ('avatar' in limpios && typeof limpios.avatar !== 'string') delete limpios.avatar;
   const preferencias = limpios.preferencias as Record<string, unknown> | undefined;
-  if (preferencias && typeof preferencias === 'object') {
-    for (const clave of excluidas) delete preferencias[clave];
-  }
-  const json = JSON.stringify(limpios);
-  if (Buffer.byteLength(json) > CONFIGURACION_MAX_BYTES) return { error: 'La configuración es demasiado grande.' };
-  return { json };
+  if (preferencias && typeof preferencias === 'object') for (const clave of excluidas) delete preferencias[clave];
+  return limpios;
 }
 
 /** El nombre de un perfil sin espacios de más, o un error si no vale. */

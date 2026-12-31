@@ -1,12 +1,15 @@
 import { randomUUID } from 'crypto';
 import type { Participante } from '../../models/sala/Participantes';
-import type { IChatRepository } from '../../interfaces/repositories/sala/IChatRepository';
 import { MensajesSalaModel } from '../../models/sala/MensajesSalaModel';
 import { CANAL_GENERAL, CANAL_VISITANTES, canalPrivado, LARGO_MAXIMO_MENSAJE } from '../../models/canalesChat';
 import { porQueNoPuedeEscribir, puedeEscribirA, puedeLeer, susurroEntre } from '../../models/sala/reglasChat';
 import type { MensajeChat, Susurro } from '../../models/chat';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { Sala } from '../../models/sala/Sala';
+import type { DifusionSala } from './DifusionSala';
+import type { SalaCompartida } from './SalaCompartida';
+import type { ResultadoUso } from './UsosSala';
+import { mensajeChatDto, susurroDto } from './VistaChat';
 
 /** Un mensaje que no se puede mandar (el mensaje de error es para quien escribe). */
 export class ChatError extends Error {
@@ -24,6 +27,14 @@ export interface EnvioMensaje {
   susurro: Susurro | null;
 }
 
+/** El texto sin espacios de más: ni vacío ni demasiado largo. */
+function textoLimpio(texto: string): string {
+  const limpio = texto.trim();
+  if (!limpio) throw new ChatError('El mensaje está vacío.');
+  if (limpio.length > LARGO_MAXIMO_MENSAJE) throw new ChatError(`El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE}).`);
+  return limpio;
+}
+
 /**
  * Los mensajes de la sala: comprueba con sus reglas (models/sala/reglasChat)
  * quién puede leer y escribir, y los guarda en MensajesSalaModel.
@@ -33,14 +44,44 @@ export class ChatService {
   private readonly sala: Sala;
   private readonly mensajes: MensajesSalaModel;
 
+  private readonly difusion: DifusionSala;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
   constructor(
-    repositorio: IChatRepository,
-    juego: SalaDeJuego,
+    sala: Pick<SalaCompartida, 'juego' | 'deps' | 'difusion'>,
     private readonly ahora: () => number = () => Date.now(),
   ) {
-    this.juego = juego;
-    this.sala = juego.sala;
-    this.mensajes = new MensajesSalaModel(repositorio);
+    this.juego = sala.juego;
+    this.sala = sala.juego.sala;
+    this.difusion = sala.difusion;
+    this.mensajes = new MensajesSalaModel(sala.deps.mensajes);
+  }
+
+  /** El participante de una sesión (su id), o null si ya no está en la sala. */
+  quienEs(clave: string): string | null {
+    return this.sala.participantes.participanteDe(clave)?.id ?? null;
+  }
+
+  /** Manda un mensaje y lo reparte: a quien puede leerlo; si es un susurro entre jugadores, las ondas a todos. */
+  enviarYRepartir(autorId: string, para: string, texto: string): ResultadoUso {
+    try {
+      this.repartir(this.enviar(autorId, para, texto));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof ChatError ? e.message : 'No se ha podido mandar el mensaje.' };
+    }
+  }
+
+  private repartir({ mensaje, lectores, susurro }: EnvioMensaje): void {
+    const conexiones = this.sala.participantes.conexiones().filter(({ id }) => lectores.includes(id));
+    this.difusion.canal.mensaje(mensajeChatDto(mensaje), conexiones.map((c) => c.socketId));
+    if (susurro) this.difusion.canal.susurro(susurroDto(susurro));
+  }
+
+  /** Le manda a esa conexión los mensajes que puede leer (cambian con su papel). */
+  mandarHistorial(clave: string, conexion: string): void {
+    const yo = this.sala.participantes.participanteDe(clave);
+    if (yo) this.difusion.canal.historial(conexion, this.historial(yo).map(mensajeChatDto));
   }
 
   /** Si alguien puede leer (y escribir en) un canal. */
@@ -65,27 +106,23 @@ export class ChatService {
   enviar(yoId: string, para: string, texto: string): EnvioMensaje {
     const yo = this.sala.participantes.buscar(yoId);
     if (!yo) throw new ChatError('Ya no estás en la sala.');
-    const limpio = texto.trim();
-    if (!limpio) throw new ChatError('El mensaje está vacío.');
-    if (limpio.length > LARGO_MAXIMO_MENSAJE) throw new ChatError(`El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE}).`);
-
-    let canal: string;
-    let otro: Participante | undefined;
-    if (para === CANAL_GENERAL || para === CANAL_VISITANTES) {
-      if (!this.puedeLeer(yo, para)) throw new ChatError('No puedes escribir en ese chat.');
-      canal = para;
-    } else {
-      otro = this.sala.participantes.buscar(para);
-      if (!otro) throw new ChatError('Esa persona ya no está en la sala.');
-      if (!this.puedeEscribirA(yo, otro)) throw new ChatError(porQueNoPuedeEscribir(this.juego, yo, otro));
-      canal = canalPrivado(yo.id, otro.id);
-    }
-
-    const mensaje: MensajeChat = { id: randomUUID(), canal, autor: yo.id, autorNombre: yo.nombre, texto: limpio, hora: this.ahora() };
+    const limpio = textoLimpio(texto);
+    const otro = this.destinatario(yo, para);
+    const mensaje: MensajeChat = { id: randomUUID(), canal: otro ? canalPrivado(yo.id, otro.id) : para, autor: yo.id, autorNombre: yo.nombre, texto: limpio, hora: this.ahora() };
     this.mensajes.guardar(mensaje);
-    // En privado, los dos y, si son jugadores, los narradores
-    const lectores = this.sala.participantes.participantes().filter((p) => this.puedeLeer(p, canal)).map((p) => p.id);
+    const lectores = this.sala.participantes.participantes().filter((p) => this.puedeLeer(p, mensaje.canal)).map((p) => p.id);
     return { mensaje, lectores, susurro: otro ? susurroEntre(this.juego, yo, otro, limpio) : null };
   }
 
+  /** A quién se escribe en privado (lo leen los dos y, si son jugadores, los narradores), o undefined si es a un canal de todos. */
+  private destinatario(yo: Participante, para: string): Participante | undefined {
+    if (para === CANAL_GENERAL || para === CANAL_VISITANTES) {
+      if (!this.puedeLeer(yo, para)) throw new ChatError('No puedes escribir en ese chat.');
+      return undefined;
+    }
+    const otro = this.sala.participantes.buscar(para);
+    if (!otro) throw new ChatError('Esa persona ya no está en la sala.');
+    if (!this.puedeEscribirA(yo, otro)) throw new ChatError(porQueNoPuedeEscribir(this.juego, yo, otro));
+    return otro;
+  }
 }

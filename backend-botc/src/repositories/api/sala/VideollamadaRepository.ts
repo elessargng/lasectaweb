@@ -1,6 +1,6 @@
 import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
 import { ConfigVideollamada } from '../../../config/videollamada';
-import type { PermisosVideo } from '../../../models/sala/video';
+import type { PermisosVideoDto } from '../../../dto/sala/PermisosVideoDto';
 import type { PeticionPaseVideoDto } from '../../../dto/sala/PeticionPaseVideoDto';
 import type { IVideollamadaRepository } from '../../../interfaces/repositories/sala/IVideollamadaRepository';
 
@@ -23,7 +23,7 @@ export class VideollamadaRepository implements IVideollamadaRepository {
     return pase.toJwt();
   }
 
-  async cambiarPermisos(sala: string, identidad: string, permisos: PermisosVideo): Promise<void> {
+  async cambiarPermisos(sala: string, identidad: string, permisos: PermisosVideoDto): Promise<void> {
     await this.ignorarSiNoEsta(() =>
       this.api.updateParticipant(sala, identidad, { permission: { canSubscribe: true, canPublishData: false, ...this.permisos(permisos) } }),
     );
@@ -38,7 +38,7 @@ export class VideollamadaRepository implements IVideollamadaRepository {
   }
 
   /** Emitir: el micrófono y, si se puede, la cámara (nada de compartir pantalla). */
-  private permisos({ publicar, camara, microfono = true }: PermisosVideo) {
+  private permisos({ publicar, camara, microfono = true }: PermisosVideoDto) {
     const fuentes = [...(microfono ? [TrackSource.MICROPHONE] : []), ...(camara ? [TrackSource.CAMERA] : [])];
     return {
       canPublish: publicar && fuentes.length > 0,

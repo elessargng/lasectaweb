@@ -1,22 +1,22 @@
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
+import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_DIA, type UsoDia, valorFinal, PERMISOS } from '../../models/sala/usos/dia';
+import { type UsoDia, ejecutarEnLaPartida, nominarEnLaPartida, PERMISOS } from '../../models/sala/usos/dia';
 
 /**
  * Los casos de uso del día: las nominaciones, la votación, la calavera y la
- * ejecución. Las reglas están en la partida (Partida.nominar, marcar, ejecutarConCalavera…)
+ * ejecución. Las reglas están en la partida (Juicio.nominar, marcar, Ejecuciones.conCalavera…)
  * y en models/partida/Nominaciones. Si cambia, avisa para que la sala se mande a todos.
  */
 export class DiaService {
   private readonly usos: UsosSala<UsoDia>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaDeUsos) {
+    this.juego = sala.juego;
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
@@ -24,14 +24,9 @@ export class DiaService {
     return this.usos.quienEs(clave);
   }
 
-  /** Lo que puede hacer ahora de día (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_DIA);
-  }
-
   /** En la nominación, da la palabra a un participante (los demás jugadores callan) o, con null, a todos. */
   darPalabra(yoId: string, participanteId: string | null): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:darPalabra', () => this.juego.partida.darPalabra(participanteId));
+    return this.usos.hacer(yoId, 'dia:darPalabra', () => this.juego.partida.juicio.darPalabra(participanteId));
   }
 
   /**
@@ -41,13 +36,7 @@ export class DiaService {
    * pedirlo con la respuesta); con la Virgen, «ejecutado» o, si la partida parece acabada, su final (ver valorFinal).
    */
   nominar(yoId: string, desde: string, hasta: string, comoAldeano?: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:nominar', () => {
-      const r = this.juego.partida.nominar(desde, hasta, comoAldeano === undefined ? {} : { comoAldeano });
-      if (!r) return null;
-      if ('error' in r) return r.error;
-      if ('pregunta' in r) return { valor: r.pregunta };
-      return { valor: r.final ? valorFinal(r.final) : 'ejecutado' };
-    });
+    return this.usos.hacer(yoId, 'dia:nominar', () => nominarEnLaPartida(this.juego.partida, [desde, hasta], comoAldeano));
   }
 
   cerrarNominacion(yoId: string): ResultadoUso {
@@ -65,7 +54,7 @@ export class DiaService {
   /** Arranca la cuenta atrás de la nominación abierta; al acabar, empieza la votación. */
   cuentaAtras(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'dia:cuentaAtras', () => {
-      this.juego.partida.nominaciones.iniciarCuentaAtras(Date.now());
+      this.juego.partida.nominaciones.votacion.iniciarCuentaAtras(Date.now());
       return null;
     });
   }
@@ -73,34 +62,30 @@ export class DiaService {
   /** Para la cuenta atrás o la votación en marcha y deja la nominación como recién abierta. */
   reiniciarVotacion(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'dia:reiniciarVotacion', () => {
-      this.juego.partida.nominaciones.reiniciarVotacion();
+      this.juego.partida.nominaciones.votacion.reiniciar();
       return null;
     });
   }
 
   /** Pone o quita la calavera a la ficha de un asiento; desde la nominación, además la cierra. */
   marcar(yoId: string, jugadorId: string, marcado: boolean, cerrarNominacion: boolean): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:marcar', () => this.juego.partida.marcar(jugadorId, marcado, cerrarNominacion));
+    return this.usos.hacer(yoId, 'dia:marcar', () => this.juego.partida.juicio.marcar(jugadorId, marcado, cerrarNominacion));
   }
 
   /** Quita la calavera a quien la lleve y cierra la nominación. */
   desmarcar(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'dia:desmarcar', () => {
-      this.juego.partida.desmarcar();
+      this.juego.partida.juicio.desmarcar();
       return null;
     });
   }
 
   /**
-   * Ejecuta al que lleva la calavera (ver Partida.ejecutar). Si la partida parece
+   * Ejecuta al que lleva la calavera (ver Ejecuciones.ejecutar). Si la partida parece
    * acabada, no anochece: contesta su final (ver valorFinal; el narrador elige entre
    * la noche y revelar el grimorio).
    */
   ejecutar(yoId: string, jugadorId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'dia:ejecutar', () => {
-      const r = this.juego.partida.ejecutarConCalavera(jugadorId);
-      if ('error' in r) return r.error;
-      return r.final ? { valor: valorFinal(r.final) } : null;
-    });
+    return this.usos.hacer(yoId, 'dia:ejecutar', () => ejecutarEnLaPartida(this.juego.partida, jugadorId));
   }
 }

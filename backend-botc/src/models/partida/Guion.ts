@@ -1,7 +1,7 @@
 import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
 import type { PersonajeDeGuion } from '../catalogo/PersonajeDeGuion';
 
-/** El guion de la partida (ya resuelto por GuionService) y sus personajes. */
+/** El guion de la partida (ya resuelto por ResolutorGuiones) y sus personajes. */
 export class Guion {
   private guion: GuionResueltoDto | null = null;
   /** Sube cada vez que cambia el guion, para mandarlo solo entonces. */

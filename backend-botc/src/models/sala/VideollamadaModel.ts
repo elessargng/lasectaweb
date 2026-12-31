@@ -2,7 +2,7 @@ import type { PermisosVideo } from './video';
 import type { PeticionPaseVideoDto } from '../../dto/sala/PeticionPaseVideoDto';
 import type { IVideollamadaRepository } from '../../interfaces/repositories/sala/IVideollamadaRepository';
 
-/** El servidor de vídeo de la sala (quién se ve y se oye, en video.ts y en VideollamadaService). */
+/** El servidor de vídeo de la sala (quién se ve y se oye, en video.ts y en VideoDeLaSala). */
 export class VideollamadaModel {
   constructor(private readonly video: IVideollamadaRepository) {}
 

@@ -1,20 +1,25 @@
 import { BaseBDRepository } from '../../BaseBDRepository';
 import type { IIdiomaRepository } from '../../../interfaces/repositories/catalogo/IIdiomaRepository';
 import type { IdiomaDto } from '../../../dto/catalogo/IdiomaDto';
+import { IdiomaConsultas } from './IdiomaConsultas';
+import { SincronizadoFilas, type FilaUltima } from './SincronizadoFilas';
 
-const COLUMNAS = 'id, nombre, codigo, tieneGeneros';
-const aModelo = (f: any): IdiomaDto => ({ id: f.id, nombre: f.nombre, codigo: f.codigo, tieneGeneros: !!f.tieneGeneros });
+/** Una fila de idiomas: tieneGeneros, en 0 o 1. */
+type FilaIdioma = Omit<IdiomaDto, 'tieneGeneros'> & { tieneGeneros: number };
+const aDto = (f: FilaIdioma): IdiomaDto => ({ ...f, tieneGeneros: !!f.tieneGeneros });
 
 /** Los idiomas (paquetes de traducción) de los personajes (tabla idiomas). Solo guarda y lee. */
 export class IdiomaRepository extends BaseBDRepository implements IIdiomaRepository {
+  private readonly consultas = new IdiomaConsultas();
+  private readonly sincronizado = new SincronizadoFilas();
+
   async listar(): Promise<IdiomaDto[]> {
-    const filas = await this.bd.todas<any>(`SELECT ${COLUMNAS} FROM idiomas ORDER BY nombre COLLATE NOCASE`);
-    return filas.map(aModelo);
+    return (await this.todasDe<FilaIdioma>(this.consultas.todos())).map(aDto);
   }
 
   async buscar(id: string): Promise<IdiomaDto | undefined> {
-    const fila = await this.bd.una<any>(`SELECT ${COLUMNAS} FROM idiomas WHERE id = ?`, [id]);
-    return fila ? aModelo(fila) : undefined;
+    const fila = await this.unaDe<FilaIdioma>(this.consultas.uno(id));
+    return fila ? aDto(fila) : undefined;
   }
 
   /**
@@ -22,16 +27,10 @@ export class IdiomaRepository extends BaseBDRepository implements IIdiomaReposit
    * ninguno. Para forzar que se vuelva a sincronizar, se marcan todos como caducados.
    */
   async ultimaSincronizacion(): Promise<Date | null> {
-    const fila = await this.bd.una<{ ultima: string | null }>('SELECT MAX(sincronizadoEn) AS ultima FROM idiomas');
-    return fila?.ultima ? new Date(fila.ultima) : null;
+    return this.sincronizado.fecha(await this.unaDe<FilaUltima>(this.consultas.ultimaSincronizacion()));
   }
 
   async guardar(idioma: IdiomaDto, sincronizadoEn: string): Promise<void> {
-    await this.bd.ejecutar(
-      `INSERT INTO idiomas (id, nombre, codigo, tieneGeneros, sincronizadoEn) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, codigo = excluded.codigo,
-         tieneGeneros = excluded.tieneGeneros, sincronizadoEn = excluded.sincronizadoEn`,
-      [idioma.id, idioma.nombre, idioma.codigo, idioma.tieneGeneros ? 1 : 0, sincronizadoEn],
-    );
+    await this.ejecutar(this.consultas.guardar(idioma, sincronizadoEn));
   }
 }

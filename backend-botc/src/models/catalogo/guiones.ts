@@ -3,9 +3,8 @@ import type { ReglaDjinnDto } from '../../dto/catalogo/ReglaDjinnDto';
 import type { GuionImportado } from './GuionImportado';
 import type { GuionPredeterminado } from './GuionPredeterminado';
 import type { GuionResueltoDto } from '../../dto/catalogo/GuionResueltoDto';
-import { ESPECIAL_REPETIBLE } from './Personaje';
 import type { PersonajeDeGuion } from './PersonajeDeGuion';
-import type { PersonajePropio } from './PersonajePropio';
+import { deCatalogo, propio, type ConOrden } from './personajesDeGuion';
 import { TIPOS_NPC } from './TipoPersonaje';
 
 /**
@@ -26,6 +25,7 @@ export const PREDETERMINADOS: (GuionPredeterminado & { personajes?: readonly str
 ];
 export const TIPOS_BASE = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
 
+export { listaRecordatorios } from './personajesDeGuion';
 
 /** Los guiones por defecto, sin su lista de personajes. */
 export function guionesPredeterminados(): GuionPredeterminado[] {
@@ -39,122 +39,42 @@ export function entradasDelPredeterminado(guion: (typeof PREDETERMINADOS)[number
   return entradas;
 }
 
+/** Lo que hay en el catálogo para resolver un guion: sus personajes por id, todos, y las reglas del Djinn de sus pares. */
+interface DatosDelCatalogo {
+  delCatalogo: Map<string, PersonajeDto>;
+  catalogo: PersonajeDto[];
+  djinn: ReglaDjinnDto[];
+}
+
+/** Quiénes despiertan esa noche, en su orden. */
+const ordenDeNoche = (conOrden: ConOrden[], cual: 'primera' | 'otras'): string[] =>
+  conOrden
+    .filter((p) => p.orden[cual] !== null)
+    .sort((a, b) => a.orden[cual]! - b.orden[cual]!)
+    .map((p) => p.personaje.id);
+
+/** Los legendarios y lóricos del catálogo que no trae el guion (por tipo y nombre). */
+const npcsDe = (resto: PersonajeDto[]): PersonajeDeGuion[] =>
+  resto
+    .filter((p) => TIPOS_NPC.includes(p.tipo))
+    .sort((a, b) => TIPOS_NPC.indexOf(a.tipo) - TIPOS_NPC.indexOf(b.tipo) || a.nombre.localeCompare(b.nombre))
+    .map((p) => deCatalogo(p.id, p).personaje);
+
+/** Los viajeros que no trae (por nombre). */
+const viajerosDe = (resto: PersonajeDto[]): PersonajeDeGuion[] =>
+  resto.filter((p) => p.tipo === 'traveller').sort((a, b) => a.nombre.localeCompare(b.nombre)).map((p) => deCatalogo(p.id, p).personaje);
+
 /**
  * Un guion resuelto: sus personajes con sus datos (del catálogo o propios), el orden
  * de cada noche, los legendarios, lóricos y viajeros del catálogo que no trae, y las
  * reglas del Djinn de sus pares.
  */
-export function resolverGuion(
-  guion: GuionImportado,
-  edicion: string | null,
-  datos: { delCatalogo: Map<string, PersonajeDto>; catalogo: PersonajeDto[]; djinn: ReglaDjinnDto[] }
-): GuionResueltoDto {
-  const { delCatalogo } = datos;
-  const conOrden = guion.entradas.map((e) =>
-    typeof e === 'string' ? deCatalogo(e, delCatalogo.get(e)) : propio(e),
-  );
-  const noche = (cual: 'primera' | 'otras') =>
-    conOrden
-      .filter((p) => p.orden[cual] !== null)
-      .sort((a, b) => a.orden[cual]! - b.orden[cual]!)
-      .map((p) => p.personaje.id);
+export function resolverGuion(guion: GuionImportado, edicion: string | null, datos: DatosDelCatalogo): GuionResueltoDto {
+  const conOrden = guion.entradas.map((e) => (typeof e === 'string' ? deCatalogo(e, datos.delCatalogo.get(e)) : propio(e)));
   const personajes = conOrden.map((p) => p.personaje);
-  // Los legendarios y lóricos del catálogo que no trae el guion (por tipo y nombre)
   const enGuion = new Set(personajes.map((p) => p.id));
-  const catalogo = datos.catalogo.filter((p) => !enGuion.has(p.id));
-  const npcs = catalogo
-    .filter((p) => TIPOS_NPC.includes(p.tipo))
-    .sort((a, b) => TIPOS_NPC.indexOf(a.tipo) - TIPOS_NPC.indexOf(b.tipo) || a.nombre.localeCompare(b.nombre))
-    .map((p) => deCatalogo(p.id, p).personaje);
-  // Y los viajeros que no trae (por nombre)
-  const viajeros = catalogo
-    .filter((p) => p.tipo === 'traveller')
-    .sort((a, b) => a.nombre.localeCompare(b.nombre))
-    .map((p) => deCatalogo(p.id, p).personaje);
-  return {
-    nombre: guion.nombre,
-    autor: guion.autor,
-    edicion,
-    personajes,
-    primeraNoche: noche('primera'),
-    otrasNoches: noche('otras'),
-    npcs,
-    viajeros,
-    bootlegger: guion.bootlegger,
-    fondo: guion.fondo,
-    // Las del Djinn: las de los pares de personajes que trae el guion
-    djinn: datos.djinn,
-  };
-}
-
-type ConOrden = { personaje: PersonajeDeGuion; orden: { primera: number | null; otras: number | null } };
-
-/** El catálogo guarda los recordatorios separados por comas («Townsfolk,Wrong»). */
-export const listaRecordatorios = (texto: string | null): string[] =>
-  (texto ?? '')
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean);
-
-function deCatalogo(id: string, p: PersonajeDto | undefined): ConOrden {
-  if (!p) {
-    return {
-      personaje: {
-        id,
-        nombre: id,
-        tipo: 'desconocido',
-        habilidad: 'No se ha encontrado este personaje.',
-        icono: null,
-        iconoBueno: null,
-        iconoMalvado: null,
-        recordatorioPrimeraNoche: null,
-        recordatorioOtrasNoches: null,
-        recordatorios: [],
-        preparacion: false,
-        repetible: false,
-        conocido: false,
-      },
-      orden: { primera: null, otras: null },
-    };
-  }
-  return {
-    personaje: {
-      id: p.id,
-      nombre: p.nombre,
-      tipo: p.tipo,
-      habilidad: p.habilidad,
-      icono: p.icono,
-      iconoBueno: p.iconoBueno,
-      iconoMalvado: p.iconoMalvado,
-      recordatorioPrimeraNoche: p.primeraNoche.recordatorio,
-      recordatorioOtrasNoches: p.otrasNoches.recordatorio,
-      recordatorios: [...listaRecordatorios(p.recordatorios), ...listaRecordatorios(p.recordatoriosGlobales)],
-      preparacion: p.preparacion,
-      // `especial` va separado por comas, como los recordatorios
-      repetible: listaRecordatorios(p.especial).includes(ESPECIAL_REPETIBLE),
-      conocido: true,
-    },
-    orden: { primera: p.primeraNoche.orden, otras: p.otrasNoches.orden },
-  };
-}
-
-function propio(p: PersonajePropio): ConOrden {
-  return {
-    personaje: {
-      id: p.id,
-      nombre: p.nombre,
-      tipo: p.tipo,
-      habilidad: p.habilidad,
-      icono: p.icono,
-      iconoBueno: p.iconoBueno,
-      iconoMalvado: p.iconoMalvado,
-      recordatorioPrimeraNoche: p.primeraNoche.recordatorio,
-      recordatorioOtrasNoches: p.otrasNoches.recordatorio,
-      recordatorios: p.recordatorios,
-      preparacion: p.preparacion,
-      repetible: p.repetible,
-      conocido: true,
-    },
-    orden: { primera: p.primeraNoche.orden, otras: p.otrasNoches.orden },
-  };
+  const resto = datos.catalogo.filter((p) => !enGuion.has(p.id));
+  const noches = { primeraNoche: ordenDeNoche(conOrden, 'primera'), otrasNoches: ordenDeNoche(conOrden, 'otras') };
+  const delGuion = { nombre: guion.nombre, autor: guion.autor, edicion, personajes, ...noches };
+  return { ...delGuion, npcs: npcsDe(resto), viajeros: viajerosDe(resto), bootlegger: guion.bootlegger, fondo: guion.fondo, djinn: datos.djinn };
 }

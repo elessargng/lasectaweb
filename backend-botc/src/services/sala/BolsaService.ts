@@ -1,9 +1,9 @@
 import type { Bolsa } from '../../models/partida/Bolsa';
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
+import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
 import type { ResultadoBolsaAlAzarDto } from '../../dto/sala/ResultadoBolsaAlAzarDto';
-import { USOS_BOLSA, type UsoBolsa, PERMISOS } from '../../models/sala/usos/bolsa';
+import { type UsoBolsa, PERMISOS } from '../../models/sala/usos/bolsa';
 
 /**
  * Los casos de uso de la bolsa de la sala: quién puede hacer qué, se lo pide a la
@@ -13,22 +13,17 @@ import { USOS_BOLSA, type UsoBolsa, PERMISOS } from '../../models/sala/usos/bols
 export class BolsaService {
   private readonly usos: UsosSala<UsoBolsa>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaDeUsos) {
+    this.juego = sala.juego;
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora con la bolsa (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_BOLSA);
   }
 
   /** Mete en la bolsa un personaje del guion, o lo saca si ya estaba. */
@@ -69,7 +64,7 @@ export class BolsaService {
   /** Da por bueno el reparto aunque no cuadre (su firma), o deja de darlo (null). */
   aceptarReparto(yoId: string, firma: string | null): ResultadoUso {
     return this.hacer(yoId, 'bolsa:aceptarReparto', (bolsa) => {
-      bolsa.aceptarSetup(firma);
+      bolsa.cuenta.aceptarSetup(firma);
       return null;
     });
   }

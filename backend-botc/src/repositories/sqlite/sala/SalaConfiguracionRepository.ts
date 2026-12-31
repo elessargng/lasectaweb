@@ -1,61 +1,44 @@
 import { BaseBDRepository } from '../../BaseBDRepository';
 import type { ISalaConfiguracionRepository } from '../../../interfaces/repositories/sala/ISalaConfiguracionRepository';
 import type { PerfilSalaDto } from '../../../dto/sala/PerfilSalaDto';
+import { SalaConfiguracionConsultas } from './SalaConfiguracionConsultas';
+import { SalaConfiguracionFilas, type FilaPerfil } from './SalaConfiguracionFilas';
 
-const leerJson = (texto: string): unknown => {
-  try {
-    return JSON.parse(texto);
-  } catch {
-    return null;
-  }
-};
-
+/** La configuración de la sala de cada usuario: la que tiene puesta y sus perfiles con nombre. */
 export class SalaConfiguracionRepository extends BaseBDRepository implements ISalaConfiguracionRepository {
+  private readonly consultas = new SalaConfiguracionConsultas();
+  private readonly filas = new SalaConfiguracionFilas();
+
   /** La configuración que tiene puesta el usuario, o null si nunca ha guardado. */
   async getActual(userId: string): Promise<unknown> {
-    const row = await this.bd.una<{ datos: string }>('SELECT datos FROM sala_configuracion WHERE userId = ?', [userId]);
-    return row ? leerJson(row.datos) : null;
+    const fila = await this.unaDe<{ datos: string }>(this.consultas.actual(userId));
+    return fila ? this.filas.datos(fila.datos) : null;
   }
 
   async setActual(userId: string, datos: string): Promise<void> {
-    await this.bd.ejecutar(
-      `INSERT INTO sala_configuracion (userId, datos, actualizadoEn) VALUES (?, ?, ?)
-       ON CONFLICT(userId) DO UPDATE SET datos = excluded.datos, actualizadoEn = excluded.actualizadoEn`,
-      [userId, datos, new Date().toISOString()]
-    );
+    await this.ejecutar(this.consultas.guardarActual(userId, datos));
   }
 
   /** Sus perfiles, por nombre. */
   async listPerfiles(userId: string): Promise<PerfilSalaDto[]> {
-    const rows = await this.bd.todas<{ id: number; nombre: string; datos: string; actualizadoEn: string }>(
-      'SELECT id, nombre, datos, actualizadoEn FROM sala_perfiles WHERE userId = ? ORDER BY nombre COLLATE NOCASE',
-      [userId]
-    );
-    return rows.map((r) => ({ ...r, datos: leerJson(r.datos) }));
+    return (await this.todasDe<FilaPerfil>(this.consultas.perfiles(userId))).map((f) => this.filas.perfil(f));
   }
 
   async contarPerfiles(userId: string): Promise<number> {
-    const row = await this.bd.una<{ n: number }>('SELECT COUNT(*) AS n FROM sala_perfiles WHERE userId = ?', [userId]);
-    return row?.n ?? 0;
+    return (await this.unaDe<{ n: number }>(this.consultas.contarPerfiles(userId)))?.n ?? 0;
   }
 
   async existePerfil(userId: string, nombre: string): Promise<boolean> {
-    return !!(await this.bd.una('SELECT 1 FROM sala_perfiles WHERE userId = ? AND nombre = ?', [userId, nombre]));
+    return !!(await this.unaDe(this.consultas.perfil(userId, nombre)));
   }
 
   /** Guarda un perfil; si ya tiene uno con ese nombre (sin distinguir mayúsculas), lo sustituye. */
   async guardarPerfil(userId: string, nombre: string, datos: string): Promise<void> {
-    await this.bd.ejecutar(
-      `INSERT INTO sala_perfiles (userId, nombre, datos, actualizadoEn) VALUES (?, ?, ?, ?)
-       ON CONFLICT(userId, nombre) DO UPDATE SET nombre = excluded.nombre, datos = excluded.datos,
-         actualizadoEn = excluded.actualizadoEn`,
-      [userId, nombre, datos, new Date().toISOString()]
-    );
+    await this.ejecutar(this.consultas.guardarPerfil(userId, nombre, datos));
   }
 
   /** Borra uno de sus perfiles. Devuelve false si no era suyo o no existía. */
   async borrarPerfil(userId: string, id: number): Promise<boolean> {
-    const result = await this.bd.ejecutar('DELETE FROM sala_perfiles WHERE id = ? AND userId = ?', [id, userId]);
-    return result.cambios > 0;
+    return (await this.ejecutar(this.consultas.borrarPerfil(userId, id))).cambios > 0;
   }
 }

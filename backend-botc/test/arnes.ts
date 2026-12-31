@@ -1,11 +1,12 @@
 import jwt from 'jsonwebtoken';
+import { leerConfigAuth } from '@lasecta/backend-comun/config/auth';
 import { createServer, type Server as HttpServer } from 'http';
 import type { AddressInfo } from 'net';
 import { io as conectar, type Socket } from 'socket.io-client';
 import type { SalaDeJuego } from '../src/models/SalaDeJuego';
 import { MemoriaChatRepository } from '../src/repositories/memoria/sala/ChatRepository';
 import { abrirSalaPorSocket, SALA_SOCKET_PATH } from '../src/controllers/rutas/salaPorSocket';
-import { SalaService } from '../src/services/sala/SalaService';
+import { SalaCompartida } from '../src/services/sala/SalaCompartida';
 import { SalasService } from '../src/services/sala/SalasService';
 import { MemoriaSalaRepository } from '../src/repositories/memoria/sala/MemoriaSalaRepository';
 import { controladoresDeSala } from '../src/routes';
@@ -100,11 +101,11 @@ export class Arnes {
     private readonly http: HttpServer,
     private readonly url: string,
     /** Las salas abiertas del servidor (al arrancar, solo SALA_DE_PRUEBA). */
-    readonly salas: SalasService<SalaService>,
+    readonly salas: SalasService<SalaCompartida>,
   ) {}
 
-  /** El servicio de la sala de prueba (para recuperarla o guardarla, como al reiniciar el servidor). */
-  get servicio(): SalaService {
+  /** La sala de prueba (para recuperarla o guardarla, como al reiniciar el servidor). */
+  get servicio(): SalaCompartida {
     return this.salas.buscar(SALA_DE_PRUEBA)!;
   }
 
@@ -132,7 +133,7 @@ export class Arnes {
       // El azar, con semilla: la misma sala sale siempre igual
       azar: cambios.azar ?? conSemilla(1),
     });
-    const salas = new SalasService((nombre) => new SalaService(nombre, deps()), new MemoriaSalaRepository(), {
+    const salas = new SalasService((nombre) => new SalaCompartida(nombre, deps()), new MemoriaSalaRepository(), {
       maximo: maximoSalas,
       vaciaMs: 2 * 60 * 60 * 1000,
       cronLimpieza: '',
@@ -155,7 +156,7 @@ export class Arnes {
    */
   async entrar(nombre: string, { cuenta, sala = SALA_DE_PRUEBA }: { cuenta?: string; sala?: string } = {}): Promise<Cliente> {
     const antes = this.recuento(sala);
-    const token = cuenta ? jwt.sign({ id: cuenta, username: nombre }, process.env.JWT_SECRET || 'secret') : undefined;
+    const token = cuenta ? jwt.sign({ id: cuenta, username: nombre }, leerConfigAuth().secreto) : undefined;
     const socket = this.conectar({ nombre, clienteId: `cliente-${nombre}`, ...(token ? { token } : {}) }, sala);
     const cliente = new Cliente(nombre, socket, sala);
     await cliente.esperarMasDe(0);

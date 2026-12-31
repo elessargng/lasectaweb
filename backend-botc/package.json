@@ -11,6 +11,7 @@
     "start": "node dist/index.js",
     "test": "npm run comun && tsc -p tsconfig.test.json && vitest run",
     "test:watch": "vitest",
+    "lint": "eslint .",
     "docs:esquemas": "npm run comun && ts-node scripts/esquemas.ts",
     "skins:volcar": "npm run comun && ts-node scripts/volcarSkins.ts",
     "livekit": "tools\\livekit\\livekit-server.exe --dev"
@@ -30,16 +31,19 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^25.6.0",
     "@types/swagger-ui-express": "4.1.8",
+    "eslint": "^9.39.5",
     "nodemon": "^3.1.14",
     "socket.io-client": "^4.8.4",
     "ts-json-schema-generator": "2.10.0",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.2",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^5.0.5"
   }
 }

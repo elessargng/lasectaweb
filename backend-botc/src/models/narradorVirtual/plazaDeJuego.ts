@@ -38,15 +38,11 @@ export const contextoNoche = ({ partida }: SalaDeJuego): ContextoNoche => partid
  * tiene que contestarle a eso.
  */
 export function sinEntender(juego: SalaDeJuego): string[] {
-  const { partida } = juego;
-  const jugadores = partida.plaza();
-  return partida.despertares.despertares()
-    .filter((d) => {
-      if (!jugadores.find((a) => a.id === d.jugador)?.participanteId) return false;
-      const ultimo = d.mensajes[d.mensajes.length - 1];
-      return !!ultimo && ultimo.ficha !== 'entendido';
-    })
-    .map((d) => d.jugador);
+  const jugadores = juego.partida.plaza();
+  const ocupado = (id: string) => !!jugadores.find((a) => a.id === id)?.participanteId;
+  const pendiente = (fichas: (string | null)[]) => fichas.length > 0 && fichas[fichas.length - 1] !== 'entendido';
+  const hilos = juego.partida.despertares.despertares();
+  return hilos.filter((d) => ocupado(d.jugador) && pendiente(d.mensajes.map((m) => m.ficha))).map((d) => d.jugador);
 }
 
 /** Si todos los despertados de esta noche han contestado «Entendido». */

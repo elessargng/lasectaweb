@@ -36,12 +36,16 @@ export class SalaConfiguracionService {
     if ('error' in limpio) throw new ConfiguracionError(limpio.error);
     const preparada = prepararConfiguracion(datos, { perfil: true });
     if ('error' in preparada) throw new ConfiguracionError(preparada.error);
-    const nuevo = !(await this.configuracion.tienePerfil(userId, limpio.nombre));
-    if (nuevo && (await this.configuracion.cuantosPerfiles(userId)) >= MAX_PERFILES) {
-      throw new ConfiguracionError(`Puedes tener como mucho ${MAX_PERFILES} perfiles. Borra alguno antes.`);
-    }
+    await this.exigirHueco(userId, limpio.nombre);
     await this.configuracion.guardarPerfil(userId, limpio.nombre, preparada.json);
     return this.configuracion.perfiles(userId);
+  }
+
+  /** Un perfil nuevo no cabe si ya tiene todos los que puede tener. */
+  private async exigirHueco(userId: string, nombre: string): Promise<void> {
+    const nuevo = !(await this.configuracion.tienePerfil(userId, nombre));
+    const lleno = nuevo && (await this.configuracion.cuantosPerfiles(userId)) >= MAX_PERFILES;
+    if (lleno) throw new ConfiguracionError(`Puedes tener como mucho ${MAX_PERFILES} perfiles. Borra alguno antes.`);
   }
 
   /** Borra uno de sus perfiles: sus perfiles, o null si no existe (o no es suyo). */

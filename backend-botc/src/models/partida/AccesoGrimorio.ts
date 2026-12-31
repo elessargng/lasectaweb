@@ -16,6 +16,7 @@ export class AccesoGrimorio {
   constructor(
     /** Por lo que se reconoce a un participante si sale y vuelve; null si no está. */
     private readonly recuerdoDe: (participanteId: string) => string | null,
+    private readonly esVisitante: (participanteId: string) => boolean,
   ) {}
 
   de(participanteId: string): EstadoAccesoGrimorio {
@@ -31,6 +32,17 @@ export class AccesoGrimorio {
     this.concedidos.delete(recuerdo);
     if (acceso === 'solicitado') this.solicitados.add(participanteId);
     if (acceso === 'concedido') this.concedidos.add(recuerdo);
+  }
+
+  /**
+   * El narrador responde a un visitante que pide ver el grimorio: se lo concede (y ya
+   * no lo pierde mientras sea visitante: lo ha visto) o no. Devuelve el error, si lo hay.
+   */
+  responder(participanteId: string, conceder: boolean): string | null {
+    if (!this.esVisitante(participanteId)) return 'Esa persona ya no es visitante de la sala.';
+    if (this.de(participanteId) !== 'solicitado') return 'Esa persona ya no lo está pidiendo.';
+    this.cambiar(participanteId, conceder ? 'concedido' : 'ninguno');
+    return null;
   }
 
   /** Lo ha expulsado un narrador: si vuelve, no lo recupera. */

@@ -25,20 +25,24 @@ export class Jarvis implements EstrategiaNarrador {
   ) {}
 
   async elegir<T>(decision: Decision<T>, foto: FotoPartida): Promise<T> {
-    const { motivo, pregunta, opciones, instrucciones, sujeto, datos } = decision;
-    if (opciones.length === 1) {
-      this.apuntar(`[JARVIS] «${motivo}»: solo hay una opción, ${opciones[0].clave} (${opciones[0].descripcion}); no se pregunta.`);
-      return opciones[0].valor;
-    }
-    const clave = await this.modelo.elegir(
-      this.contexto(motivo, pregunta, foto, { sujeto, datos }),
-      instruccionesPara(motivo, pregunta, instrucciones),
-      Object.fromEntries(opciones.map((o) => [o.clave, describirParaJarvis(o.descripcion, o.rasgos)])),
-    );
+    const { motivo, opciones } = decision;
+    if (opciones.length === 1) return this.laUnica(motivo, opciones[0]);
+    const clave = await this.preguntar(decision, foto);
     const elegida = opciones.find((o) => o.clave === clave);
     if (!elegida) throw new RespuestaInvalida(`Ha contestado una opción que no existe (${motivo}).`);
     this.apuntar(`[JARVIS] Elige «${motivo}»: ${elegida.clave} (${elegida.descripcion}).`);
     return elegida.valor;
+  }
+
+  private laUnica<T>(motivo: MotivoDecision, opcion: Decision<T>['opciones'][number]): T {
+    this.apuntar(`[JARVIS] «${motivo}»: solo hay una opción, ${opcion.clave} (${opcion.descripcion}); no se pregunta.`);
+    return opcion.valor;
+  }
+
+  /** Pregunta al modelo: la clave de la opción que elige. */
+  private preguntar<T>({ motivo, pregunta, opciones, instrucciones, sujeto, datos }: Decision<T>, foto: FotoPartida): Promise<string> {
+    const claves = Object.fromEntries(opciones.map((o) => [o.clave, describirParaJarvis(o.descripcion, o.rasgos)]));
+    return this.modelo.elegir(this.contexto(motivo, pregunta, foto, { sujeto, datos }), instruccionesPara(motivo, pregunta, instrucciones), claves);
   }
 
   async siONo({ motivo, pregunta, si, no, probabilidad, sujeto }: PreguntaSiONo, foto: FotoPartida): Promise<boolean> {
@@ -49,16 +53,8 @@ export class Jarvis implements EstrategiaNarrador {
   }
 
   /** Quién es, qué se decide (con el consejo, si lo hay) y lo de la partida que sirve para decidirlo. */
-  private contexto(
-    motivo: MotivoDecision,
-    pregunta: string,
-    foto: FotoPartida,
-    { sujeto, datos, probabilidad }: { sujeto?: string; datos?: Record<string, unknown>; probabilidad?: number },
-  ) {
-    return {
-      narrador: INSTRUCCIONES_NARRADOR,
-      decision: { motivo, pregunta, ...(probabilidad !== undefined ? { consejo: { probabilidadSi: probabilidad } } : {}) },
-      ...contextoPara(motivo, foto, { sujeto, datos }),
-    };
+  private contexto(motivo: MotivoDecision, pregunta: string, foto: FotoPartida, { sujeto, datos, probabilidad }: { sujeto?: string; datos?: Record<string, unknown>; probabilidad?: number }) {
+    const consejo = probabilidad !== undefined ? { consejo: { probabilidadSi: probabilidad } } : {};
+    return { narrador: INSTRUCCIONES_NARRADOR, decision: { motivo, pregunta, ...consejo }, ...contextoPara(motivo, foto, { sujeto, datos }) };
   }
 }

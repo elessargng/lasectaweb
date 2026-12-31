@@ -2,6 +2,7 @@ import {
   ADJUNTOS_DESPERTAR,
   FICHAS_DESPERTAR,
   TARJETAS_DESPERTAR,
+  type AdjuntoDespertar,
   type EnvioDespertar,
   type FichaDespertar,
   type TarjetaDespertar,
@@ -26,35 +27,31 @@ export interface EntornoMensaje {
  * existe, al menos un personaje del guion, un texto no vacío (recortado). Si no
  * cuadra, el error.
  */
-export function componerMensaje(
-  borrador: BorradorDespertarDto,
-  conTarjetas: boolean,
-  entorno: EntornoMensaje,
-): { error: string } | EnvioDespertar {
-  const { ficha, tarjeta, jugadores, personajes, texto, alineamiento } = borrador;
+export function componerMensaje(borrador: BorradorDespertarDto, conTarjetas: boolean, entorno: EntornoMensaje): { error: string } | EnvioDespertar {
+  const { ficha, tarjeta } = borrador;
   const esFicha = !!ficha && (FICHAS_DESPERTAR as readonly string[]).includes(ficha);
   const esTarjeta = conTarjetas && !!tarjeta && (TARJETAS_DESPERTAR as readonly string[]).includes(tarjeta);
   if (esFicha === esTarjeta) return { error: 'Mensaje desconocido.' };
-  const clave = (esFicha ? ficha : tarjeta) as FichaDespertar | TarjetaDespertar;
-  const adjunto = ADJUNTOS_DESPERTAR[clave] ?? {};
+  const adjunto = ADJUNTOS_DESPERTAR[(esFicha ? ficha : tarjeta) as FichaDespertar | TarjetaDespertar] ?? {};
+  const adjuntos = adjuntosLimpios(borrador, adjunto, entorno);
+  if ('error' in adjuntos) return adjuntos;
+  return { ficha: esFicha ? (ficha as FichaDespertar) : null, tarjeta: esTarjeta ? (tarjeta as TarjetaDespertar) : null, ...adjuntos };
+}
 
-  const asientos = adjunto.jugadores ? [...new Set(jugadores ?? [])] : [];
-  if (adjunto.jugadores && (!asientos.length || asientos.some((a) => !entorno.hayAsiento(a)))) {
-    return { error: 'Elige al menos un jugador.' };
-  }
-  const elegidos = adjunto.personajes ? [...new Set(personajes ?? [])] : [];
-  if (adjunto.personajes && (!elegidos.length || elegidos.some((id) => !entorno.personaje(id)))) {
-    return { error: 'Elige al menos un personaje del guion.' };
-  }
-  const limpio = adjunto.texto && texto ? texto.replace(/\s+/g, ' ').trim().slice(0, SALA_TEXTO_DESPERTAR_MAX) : '';
+/** Los de la lista sin repetir, si el mensaje la lleva; null si la lleva y está vacía o alguno no existe. */
+function listaLimpia(lleva: boolean | undefined, ids: readonly string[] | undefined, existe: (id: string) => boolean): string[] | null {
+  const lista = lleva ? [...new Set(ids ?? [])] : [];
+  return lleva && (!lista.length || lista.some((id) => !existe(id))) ? null : lista;
+}
+
+/** Justo lo que lleva el mensaje (ver ADJUNTOS_DESPERTAR), limpio; o el error. */
+function adjuntosLimpios(borrador: BorradorDespertarDto, adjunto: AdjuntoDespertar, entorno: EntornoMensaje): { error: string } | Pick<EnvioDespertar, 'jugadores' | 'personajes' | 'texto' | 'alineamiento'> {
+  const jugadores = listaLimpia(adjunto.jugadores, borrador.jugadores, (id) => entorno.hayAsiento(id));
+  if (!jugadores) return { error: 'Elige al menos un jugador.' };
+  const personajes = listaLimpia(adjunto.personajes, borrador.personajes, (id) => !!entorno.personaje(id));
+  if (!personajes) return { error: 'Elige al menos un personaje del guion.' };
+  const limpio = adjunto.texto && borrador.texto ? borrador.texto.replace(/\s+/g, ' ').trim().slice(0, SALA_TEXTO_DESPERTAR_MAX) : '';
   if (adjunto.texto && !limpio) return { error: 'Escribe el mensaje.' };
-  const bando = adjunto.alineamiento && (alineamiento === 'bueno' || alineamiento === 'malvado') ? alineamiento : null;
-  return {
-    ficha: esFicha ? (ficha as FichaDespertar) : null,
-    tarjeta: esTarjeta ? (tarjeta as TarjetaDespertar) : null,
-    jugadores: asientos,
-    personajes: elegidos,
-    texto: adjunto.texto ? limpio : null,
-    alineamiento: bando,
-  };
+  const bando = adjunto.alineamiento && (borrador.alineamiento === 'bueno' || borrador.alineamiento === 'malvado') ? borrador.alineamiento : null;
+  return { jugadores, personajes, texto: adjunto.texto ? limpio : null, alineamiento: bando };
 }

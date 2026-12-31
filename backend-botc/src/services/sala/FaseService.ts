@@ -1,7 +1,7 @@
-import type { Participante } from '../../models/sala/Participantes';
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
+import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { USOS_FASE, type UsoFase, PERMISOS } from '../../models/sala/usos/fase';
+import { type UsoFase, PERMISOS } from '../../models/sala/usos/fase';
 
 /**
  * Los casos de uso del paso de las fases: anochecer, amanecer, limpiar el
@@ -12,22 +12,17 @@ import { USOS_FASE, type UsoFase, PERMISOS } from '../../models/sala/usos/fase';
 export class FaseService {
   private readonly usos: UsosSala<UsoFase>;
 
-  constructor(
-    private readonly juego: SalaDeJuego,
-    /** La sala ha cambiado: se manda a todos. */
-    alCambiar: () => void,
-  ) {
-    this.usos = new UsosSala(juego, PERMISOS, alCambiar);
+  private readonly juego: SalaDeJuego;
+
+  /** Con la sala de juego que comparte con los demás servicios de su sala. */
+  constructor(sala: SalaDeUsos) {
+    this.juego = sala.juego;
+    this.usos = new UsosSala(sala.juego, PERMISOS, sala.alCambiar);
   }
 
   /** El participante de una sesión (su id), o null si ya no está en la sala. */
   quienEs(clave: string): string | null {
     return this.usos.quienEs(clave);
-  }
-
-  /** Lo que puede hacer ahora con las fases (para que el cliente pinte sus botones). */
-  permitidas(yo: Participante): string[] {
-    return this.usos.permitidos(yo, USOS_FASE);
   }
 
   /**
@@ -36,7 +31,7 @@ export class FaseService {
    */
   irANoche(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'fase:noche', () => {
-      this.juego.partida.irANoche();
+      this.juego.partida.ciclo.irANoche();
       return null;
     });
   }
@@ -44,7 +39,7 @@ export class FaseService {
   /** Amanece: de la noche N al día N. */
   amanecer(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'fase:amanecer', () => {
-      this.juego.partida.amanecer();
+      this.juego.partida.ciclo.amanecer();
       return null;
     });
   }
@@ -68,7 +63,7 @@ export class FaseService {
   /** Borra el registro de votaciones, deja las fichas como al principio y vuelve a la preparación. */
   limpiarGrimorio(yoId: string): ResultadoUso {
     return this.usos.hacer(yoId, 'fase:limpiarGrimorio', () => {
-      this.juego.partida.limpiarGrimorio();
+      this.juego.partida.reinicio.limpiarGrimorio();
       return null;
     });
   }

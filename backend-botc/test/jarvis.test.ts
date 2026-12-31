@@ -7,7 +7,7 @@ import { contextoPara } from '../src/models/narradorVirtual/contexto/extractores
 import type { AsientoGrimorio } from '../src/models/narradorVirtual/grimorio';
 import type { INarradorIARepository } from '../src/interfaces/repositories/narrador/INarradorIARepository';
 import { NarradorIAModel } from '../src/models/narradorVirtual/NarradorIAModel';
-import { NarradorIAService } from '../src/services/sala/NarradorIAService';
+import { NarradorIA } from '../src/services/sala/NarradorIA';
 import { Arnes, type Cliente } from './arnes';
 import { conSemilla, guionTroubleBrewing } from './guionDePrueba';
 
@@ -107,11 +107,11 @@ describe('Jarvis', () => {
     });
   });
 
-  it('por NarradorIAService queda en el log la petición, la respuesta del modelo y lo que elige', async () => {
+  it('por NarradorIA queda en el log la petición, la respuesta del modelo y lo que elige', async () => {
     const apuntes: string[] = [];
     const { repositorio } = modeloFalso({ elegir: () => 'a2' });
     const apuntar = (t: string) => apuntes.push(t);
-    await new Jarvis(new NarradorIAService(repositorio, apuntar), apuntar).elegir(DECISION, FOTO);
+    await new Jarvis(new NarradorIA(repositorio, apuntar), apuntar).elegir(DECISION, FOTO);
     expect(apuntes).toHaveLength(3);
     expect(apuntes[0]).toMatch(/^\[JARVIS\] Petición \(elegir\):\n/);
     expect(JSON.parse(apuntes[0].slice(apuntes[0].indexOf('\n') + 1))).toMatchObject({
@@ -137,14 +137,14 @@ describe('extractores', () => {
   });
 });
 
-describe('NarradorIAService', () => {
+describe('NarradorIA', () => {
   it('sin modelo, o si no responde, dice por qué; si responde, se usa', async () => {
-    expect(await NarradorIAService.para(null)).toBe('Jarvis no está disponible en este servidor.');
+    expect(await NarradorIA.para(null)).toBe('Jarvis no está disponible en este servidor.');
     const { repositorio } = modeloFalso();
-    expect(await NarradorIAService.para({ ...repositorio, comprobar: async () => 'La key no es válida.' })).toBe(
+    expect(await NarradorIA.para({ ...repositorio, comprobar: async () => 'La key no es válida.' })).toBe(
       'El modelo de Jarvis no responde: La key no es válida.',
     );
-    expect(await NarradorIAService.para(repositorio, () => undefined)).toBeInstanceOf(NarradorIAService);
+    expect(await NarradorIA.para(repositorio, () => undefined)).toBeInstanceOf(NarradorIA);
   });
 });
 
@@ -177,7 +177,7 @@ describe('Jarvis con respaldo', () => {
   it('si falla, lo reintenta; si el reintento sale bien, decide ella', async () => {
     const respaldo = fija('respaldo');
     const apuntes: string[] = [];
-    const conRespaldo = new ConRespaldo(fallaPrimero(1), respaldo, sinEsperas, () => undefined, (t) => apuntes.push(t));
+    const conRespaldo = new ConRespaldo({ principal: fallaPrimero(1), respaldo, temporizador: sinEsperas, alRendirse: () => undefined, apuntar: (t) => apuntes.push(t) });
     expect(await conRespaldo.elegir(DECISION, FOTO)).toBe('principal');
     expect(respaldo.veces).toBe(0);
     expect(apuntes).toHaveLength(1);
@@ -187,7 +187,7 @@ describe('Jarvis con respaldo', () => {
     const respaldo = fija('respaldo');
     const principal = fallaPrimero(1000);
     let rendida = 0;
-    const conRespaldo = new ConRespaldo(principal, respaldo, sinEsperas, () => rendida++, () => undefined);
+    const conRespaldo = new ConRespaldo({ principal, respaldo, temporizador: sinEsperas, alRendirse: () => rendida++, apuntar: () => undefined });
     for (let i = 0; i < FALLOS_PARA_RENDIRSE - 1; i++) expect(await conRespaldo.elegir(DECISION, FOTO)).toBe('respaldo');
     expect(rendida).toBe(0);
     expect(await conRespaldo.elegir(DECISION, FOTO)).toBe('respaldo');
@@ -206,7 +206,7 @@ describe('Jarvis con respaldo', () => {
       return elegir(d, g) as Promise<T>;
     };
     let rendida = 0;
-    const conRespaldo = new ConRespaldo(principal, fija('respaldo'), sinEsperas, () => rendida++, () => undefined);
+    const conRespaldo = new ConRespaldo({ principal, respaldo: fija('respaldo'), temporizador: sinEsperas, alRendirse: () => rendida++, apuntar: () => undefined });
     for (let i = 0; i < FALLOS_PARA_RENDIRSE - 1; i++) await conRespaldo.elegir(DECISION, FOTO);
     falla = false;
     await conRespaldo.elegir(DECISION, FOTO);

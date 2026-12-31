@@ -24,24 +24,22 @@ export function urlVarianteIcono(url: string, carpeta: 'alt' | 'third'): string 
  * - Viajeros: el normal es neutral; «alt», el bueno, y «third», el malvado.
  * - Legendarios y lóricos: solo el normal.
  */
-export function iconosPorAlineamiento(
-  tipo: TipoPersonaje,
-  imagen: string | null,
-): { bueno: string | null; malvado: string | null } {
-  if (!imagen) return { bueno: null, malvado: null };
-  switch (tipo) {
-    case 'townsfolk':
-    case 'outsider':
-      return { bueno: imagen, malvado: urlVarianteIcono(imagen, 'alt') };
-    case 'minion':
-    case 'demon':
-      return { bueno: urlVarianteIcono(imagen, 'alt'), malvado: imagen };
-    case 'traveller':
-      return { bueno: urlVarianteIcono(imagen, 'alt'), malvado: urlVarianteIcono(imagen, 'third') };
-    default:
-      return { bueno: null, malvado: null };
-  }
+export function iconosPorAlineamiento(tipo: TipoPersonaje, imagen: string | null): { bueno: string | null; malvado: string | null } {
+  const variantes = VARIANTES[tipo];
+  if (!imagen || !variantes) return { bueno: null, malvado: null };
+  const icono = (carpeta: Variante) => (carpeta === 'normal' ? imagen : urlVarianteIcono(imagen, carpeta));
+  return { bueno: icono(variantes[0]), malvado: icono(variantes[1]) };
 }
+
+type Variante = 'normal' | 'alt' | 'third';
+/** El icono bueno y el malvado de cada tipo (los que no están, no tienen). */
+const VARIANTES: Partial<Record<TipoPersonaje, [Variante, Variante]>> = {
+  townsfolk: ['normal', 'alt'],
+  outsider: ['normal', 'alt'],
+  minion: ['alt', 'normal'],
+  demon: ['alt', 'normal'],
+  traveller: ['alt', 'third'],
+};
 
 /**
  * Traduce un rol de la API de Villacuervos a nuestro modelo. Es el único sitio
@@ -51,23 +49,25 @@ export function personajeDesdeVillacuervos(rol: RolVillacuervosDto): PersonajeDe
   if (!rol?.key || !rol.name || !TIPOS_PERSONAJE.includes(rol.type as TipoPersonaje)) return null;
   const tipo = rol.type as TipoPersonaje;
   const { bueno, malvado } = iconosPorAlineamiento(tipo, rol.image);
-  return {
-    id: normalizarIdPersonaje(rol.key),
-    nombre: rol.name,
-    tipo,
-    edicion: rol.edition,
-    habilidad: rol.ability ?? '',
-    recordatorios: rol.reminders,
-    recordatoriosGlobales: rol.global_reminders,
-    primeraNoche: { orden: rol.first_night_order, recordatorio: rol.first_night },
-    otrasNoches: { orden: rol.other_nights_order, recordatorio: rol.other_nights },
-    preparacion: !!rol.setup,
-    especial: rol.special,
-    iconoOrigen: rol.image,
-    iconoBuenoOrigen: bueno,
-    iconoMalvadoOrigen: malvado,
-  };
+  const iconos = { iconoOrigen: rol.image, iconoBuenoOrigen: bueno, iconoMalvadoOrigen: malvado };
+  return { id: normalizarIdPersonaje(rol.key), tipo, edicion: rol.edition, ...textosDe(rol), ...nochesDe(rol), ...iconos };
 }
+
+/** Lo que dice el rol (en inglés: las traducciones van aparte). */
+const textosDe = (rol: RolVillacuervosDto) => ({
+  nombre: rol.name,
+  habilidad: rol.ability ?? '',
+  recordatorios: rol.reminders,
+  recordatoriosGlobales: rol.global_reminders,
+  especial: rol.special,
+});
+
+/** Cuándo se despierta y si cambia la preparación. */
+const nochesDe = (rol: RolVillacuervosDto) => ({
+  primeraNoche: { orden: rol.first_night_order, recordatorio: rol.first_night },
+  otrasNoches: { orden: rol.other_nights_order, recordatorio: rol.other_nights },
+  preparacion: !!rol.setup,
+});
 
 /** Villacuervos como fuente de personajes: pide sus roles (sin caché) y los traduce a nuestro modelo. */
 export class VillacuervosPersonajesRepository extends BaseVillacuervosRepository implements IFuentePersonajesRepository {

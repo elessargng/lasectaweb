@@ -1,4 +1,5 @@
 import type { DesenlaceDespertar } from '../partida/despertar';
+import type { SalaDeJuego } from '../SalaDeJuego';
 import type { ContextoEtapa } from './etapas/Etapa';
 import { describirAsiento } from './grimorio';
 
@@ -9,19 +10,12 @@ import { describirAsiento } from './grimorio';
  */
 export async function elegirDesenlace(ctx: ContextoEtapa, pregunta: string, desenlaces: readonly DesenlaceDespertar[]): Promise<DesenlaceDespertar> {
   if (desenlaces.length === 1) return desenlaces[0];
-  const { juego } = ctx;
-  const asiento = (id: string) => juego.partida.plaza().find((a) => a.id === id);
-  return ctx.decidir({
-    motivo: 'desenlace',
-    pregunta,
-    opciones: desenlaces.map((d, i) => {
-      const quien = d.muere ? asiento(d.muere) : undefined;
-      return {
-        clave: `d${i + 1}`,
-        descripcion: quien ? `Muere ${describirAsiento(juego, quien)}.` : 'No muere nadie.',
-        valor: d,
-        ...(i === 0 ? { rasgos: ['verdad' as const] } : {}),
-      };
-    }),
-  });
+  return ctx.decidir({ motivo: 'desenlace', pregunta, opciones: desenlaces.map((d, i) => opcionDe(ctx.juego, d, i)) });
+}
+
+/** Un desenlace como opción: quién muere (el primero, el que toca sin el narrador). */
+function opcionDe(juego: SalaDeJuego, d: DesenlaceDespertar, i: number) {
+  const quien = d.muere ? juego.partida.plaza().find((a) => a.id === d.muere) : undefined;
+  const descripcion = quien ? `Muere ${describirAsiento(juego, quien)}.` : 'No muere nadie.';
+  return { clave: `d${i + 1}`, descripcion, valor: d, ...(i === 0 ? { rasgos: ['verdad' as const] } : {}) };
 }

@@ -64,50 +64,38 @@ export interface Grimorio {
 const numeros = (jugadores: readonly Jugador[]) => new Map(jugadores.map((a, i) => [a.id, i + 1]));
 
 function mensaje(m: MensajeDespertar, numero: Map<string, number>): MensajeGrimorio {
-  return {
-    de: m.autor === 'narrador' ? 'narrador' : 'jugador',
-    fase: `${m.fase.momento} ${m.fase.numero}`,
-    ficha: m.ficha,
-    tarjeta: m.tarjeta,
-    jugadores: m.jugadores.flatMap((id) => numero.get(id) ?? []),
-    personajes: m.personajes,
-    texto: m.texto,
-  };
+  const { ficha, tarjeta, personajes, texto } = m;
+  const jugadores = m.jugadores.flatMap((id) => numero.get(id) ?? []);
+  return { de: m.autor === 'narrador' ? 'narrador' : 'jugador', fase: `${m.fase.momento} ${m.fase.numero}`, ficha, tarjeta, jugadores, personajes, texto };
+}
+
+function quienEs(juego: SalaDeJuego, a: Jugador, numero: number) {
+  const identidad = identidadDe(a) ?? null;
+  const ficha = a.personaje && a.personaje !== identidad ? { ficha: a.personaje } : {};
+  return { numero, nombre: nombreDeAsiento(juego, a.id), ocupado: !!a.participanteId, personaje: identidad, tipo: tipoReal(juego, a) ?? null, ...ficha };
+}
+
+function comoEsta(juego: SalaDeJuego, a: Jugador) {
+  const { partida } = juego;
+  const alineamiento = partida.grimorio.fichas.alineamiento(a) ?? null;
+  const faroles = alineamiento === 'malvado' ? { faroles: partida.faroles.deJugador(a).filter((f): f is string => !!f), farolEnUso: partida.faroles.enUso(a) } : {};
+  const recordatorios = a.recordatorios.map((r) => ({ personaje: r.personaje, texto: r.texto }));
+  return { alineamiento, vivo: vivo(a), droison: droison(contextoNoche(juego), a), votoGastado: a.votoGastado, recordatorios, ...faroles };
+}
+
+function asientoGrimorio(juego: SalaDeJuego, a: Jugador, numero: number): AsientoGrimorio {
+  const hilo = juego.partida.despertares.despertares().find((d) => d.jugador === a.id)?.mensajes ?? [];
+  const numeroDe = numeros(juego.partida.plaza());
+  return { ...quienEs(juego, a, numero), ...comoEsta(juego, a), despertar: hilo.map((m) => mensaje(m, numeroDe)) };
 }
 
 export function instantaneaGrimorio(juego: SalaDeJuego): Grimorio {
   const { partida } = juego;
-  const jugadores = partida.plaza();
-  const numero = numeros(jugadores);
-  const noche = contextoNoche(juego);
-  const despertares = partida.despertares.despertares();
-  return {
-    guion: partida.guion.actual()?.edicion ?? null,
-    fase: { momento: partida.fases.actual().momento, numero: partida.fases.actual().numero },
-    asientos: jugadores.map((a, i) => {
-      const identidad = identidadDe(a) ?? null;
-      const alineamiento = partida.grimorio.alineamiento(a) ?? null;
-      const malvado = alineamiento === 'malvado';
-      return {
-        numero: i + 1,
-        nombre: nombreDeAsiento(juego, a.id),
-        ocupado: !!a.participanteId,
-        personaje: identidad,
-        tipo: tipoReal(juego, a) ?? null,
-        ...(a.personaje && a.personaje !== identidad ? { ficha: a.personaje } : {}),
-        alineamiento,
-        vivo: vivo(a),
-        droison: droison(noche, a),
-        votoGastado: a.votoGastado,
-        recordatorios: a.recordatorios.map((r) => ({ personaje: r.personaje, texto: r.texto })),
-        ...(malvado ? { faroles: partida.faroles.deJugador(a).filter((f): f is string => !!f), farolEnUso: partida.faroles.enUso(a) } : {}),
-        despertar: (despertares.find((d) => d.jugador === a.id)?.mensajes ?? []).map((m) => mensaje(m, numero)),
-      };
-    }),
-    personajes: (partida.guion.actual()?.personajes ?? []).map((p) => ({ id: p.id, nombre: p.nombre, tipo: p.tipo })),
-    farolesDemonio: partida.faroles.faroles().filter((f): f is string => !!f),
-    votaciones: partida.votaciones(),
-  };
+  const { momento, numero } = partida.fases.actual();
+  const asientos = partida.plaza().map((a, i) => asientoGrimorio(juego, a, i + 1));
+  const personajes = (partida.guion.actual()?.personajes ?? []).map((p) => ({ id: p.id, nombre: p.nombre, tipo: p.tipo }));
+  const farolesDemonio = partida.faroles.faroles().filter((f): f is string => !!f);
+  return { guion: partida.guion.actual()?.edicion ?? null, fase: { momento, numero }, asientos, personajes, farolesDemonio, votaciones: partida.cronista.votaciones() };
 }
 
 /** Un asiento como opción de una decisión: «Asiento 3: Ana (chef, bueno)». */
@@ -115,7 +103,7 @@ export function describirAsiento(juego: SalaDeJuego, jugador: Jugador): string {
   const { partida } = juego;
   const i = partida.plaza().findIndex((a) => a.id === jugador.id);
   const quien = identidadDe(jugador);
-  const datos = [quien && (partida.guion.personaje(quien)?.nombre ?? quien), partida.grimorio.alineamiento(jugador), vivo(jugador) ? null : 'muerto'].filter(Boolean);
+  const datos = [quien && (partida.guion.personaje(quien)?.nombre ?? quien), partida.grimorio.fichas.alineamiento(jugador), vivo(jugador) ? null : 'muerto'].filter(Boolean);
   return `Asiento ${i + 1}: ${nombreDeAsiento(juego, jugador.id)}${datos.length ? ` (${datos.join(', ')})` : ''}`;
 }
 
@@ -137,13 +125,10 @@ export function opcionesDeAsientos(juego: SalaDeJuego, jugadores: readonly Jugad
 export function describirEnvio(juego: SalaDeJuego, envio: EnvioDespertar): string {
   const { partida } = juego;
   const numero = numeros(partida.plaza());
-  const partes = [
-    envio.tarjeta && `tarjeta ${envio.tarjeta}`,
-    envio.ficha && `ficha ${envio.ficha}`,
-    envio.jugadores.length > 0 && `jugadores ${envio.jugadores.map((id) => numero.get(id) ?? id).join(' y ')}`,
-    envio.personajes.length > 0 && `personajes ${envio.personajes.map((id) => partida.guion.personaje(id)?.nombre ?? id).join(' y ')}`,
-    envio.texto && `texto «${envio.texto}»`,
-  ];
+  const jugadores = envio.jugadores.map((id) => numero.get(id) ?? id).join(' y ');
+  const personajes = envio.personajes.map((id) => partida.guion.personaje(id)?.nombre ?? id).join(' y ');
+  const adjuntos = [jugadores && `jugadores ${jugadores}`, personajes && `personajes ${personajes}`, envio.texto && `texto «${envio.texto}»`];
+  const partes = [envio.tarjeta && `tarjeta ${envio.tarjeta}`, envio.ficha && `ficha ${envio.ficha}`, ...adjuntos];
   return partes.filter(Boolean).join('; ') || 'nada';
 }
 

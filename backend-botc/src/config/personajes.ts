@@ -22,15 +22,14 @@ export interface ConfigPersonajes {
 const DESHABILITADO = ['off', 'none', 'false', 'disabled', 'never', '0'];
 const UNA_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** La sincronización, una vez por semana (los lunes a las 4:30): los datos apenas cambian y así se molesta poco a la fuente. */
 export function leerConfigPersonajes(env: NodeJS.ProcessEnv = process.env): ConfigPersonajes {
-  // Una vez por semana (los lunes a las 4:30): los datos apenas cambian y así se molesta poco a la fuente
   const cron = (env.PERSONAJES_SYNC_CRON || '30 4 * * 1').trim();
-  const base = carpetaUploads(env);
   return {
     cronSincronizacion: DESHABILITADO.includes(cron.toLowerCase()) ? null : cron,
     vigenciaMs: UNA_SEMANA_MS,
     pausaEntrePeticionesMs: 1000,
-    carpetaIconos: path.join(base, 'personajes'),
+    carpetaIconos: path.join(carpetaUploads(env), 'personajes'),
     rutaPublicaIconos: `${RUTA_UPLOADS}/personajes`,
   };
 }

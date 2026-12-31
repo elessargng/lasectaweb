@@ -35,24 +35,22 @@ class Relojero extends RecibeInformacion {
     return 1;
   }
 
+  /** Sin demonio o sin esbirro (el Espía que no registra como esbirro) no sale distancia: el 0 no se da, salvo que no quede otra. */
   protected informacion(ctx: ContextoNoche) {
-    const plaza = ctx.plaza();
-    const n = plaza.length;
-    const todas = segunRegistros(ctx, plaza, (a) => comoRegistra(ctx, a), (registro) => {
-      const es = (a: Jugador, como: 'demonio' | 'esbirro') => {
-        const r = registro(a);
-        if (r) return r === como;
-        const percepcion = ctx.percepcion(a);
-        return (como === 'demonio' ? percepcion.esDemonio() : percepcion.esEsbirro())[0];
-      };
-      const posiciones = (como: 'demonio' | 'esbirro') => plaza.flatMap((a, i) => (es(a, como) ? [i] : []));
-      const distancias = posiciones('demonio').flatMap((d) => posiciones('esbirro').map((e) => Math.min(Math.abs(d - e), n - Math.abs(d - e))));
-      return numero(distancias.length ? Math.min(...distancias) : 0);
-    });
-    // Sin demonio o sin esbirro (el Espía que no registra como esbirro) no sale distancia: el 0 no se da, salvo que no quede otra
+    const todas = segunRegistros(ctx, ctx.plaza(), (a) => comoRegistra(ctx, a), (registro) => numero(this.distancia(ctx, registro)));
     const conDistancia = todas.filter((o) => o.envio.ficha !== 'cero');
-    const opciones = conDistancia.length ? conDistancia : todas;
-    return { opciones };
+    return { opciones: conDistancia.length ? conDistancia : todas };
+  }
+
+  /** Los pasos del demonio a su esbirro más cercano, registrando cada uno como diga `registro` (null: como es); 0 si falta alguno. */
+  private distancia(ctx: ContextoNoche, registro: (a: Jugador) => Registro | null): number {
+    const plaza = ctx.plaza();
+    const deVerdad = (a: Jugador, como: 'demonio' | 'esbirro') => (como === 'demonio' ? ctx.percepcion(a).esDemonio() : ctx.percepcion(a).esEsbirro())[0];
+    const es = (a: Jugador, como: 'demonio' | 'esbirro') => (registro(a) ? registro(a) === como : deVerdad(a, como));
+    const posiciones = (como: 'demonio' | 'esbirro') => plaza.flatMap((a, i) => (es(a, como) ? [i] : []));
+    const pasos = (d: number, e: number) => Math.min(Math.abs(d - e), plaza.length - Math.abs(d - e));
+    const distancias = posiciones('demonio').flatMap((d) => posiciones('esbirro').map((e) => pasos(d, e)));
+    return distancias.length ? Math.min(...distancias) : 0;
   }
 }
 const deNoche = new Relojero();

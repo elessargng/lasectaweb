@@ -13,8 +13,86 @@ import { cronicaDe } from '../narradorVirtual/final/cronica';
 import { ponerRecordatorio } from '../narradorVirtual/noche/requisitos';
 import { identidadDe } from '../partida/Grimorio';
 import { diaVirtual } from '../narradorVirtual/dia/reglasDia';
+import type { Jugador } from '../partida/Jugador';
+import type { SalaDeJuego } from '../SalaDeJuego';
 import type { DeclaracionDia } from './DeclaracionDia';
 import type { DefinicionPersonaje } from './DefinicionPersonaje';
+
+/** Quien pregunta: su asiento, si es el Artista o cree serlo (el Borracho que lleva su ficha: como un Artista borracho), si está sano, y cómo se le describe. */
+interface Preguntador {
+  asiento: Jugador;
+  creeSerlo: boolean;
+  sano: boolean;
+  quien: string;
+}
+
+/** La pregunta en palabras y, si está montada con piezas, leída. */
+interface Pregunta {
+  enPalabras: string;
+  leida: PreguntaPartida | null;
+}
+
+/** Lo que se puede contestar a una pregunta libre. */
+const RESPUESTAS_LIBRES = [
+  { clave: 'si', descripcion: 'Contestar que sí.', valor: 'si' as const, peso: 0 },
+  { clave: 'no', descripcion: 'Contestar que no.', valor: 'no' as const, peso: 0 },
+  { clave: 'reformular', descripcion: 'Pedir que la reformule (no la puedes contestar con sí o no o con lo que sabes).', valor: 'reformular' as const },
+];
+
+function preguntador(juego: SalaDeJuego, asiento: Jugador): Preguntador {
+  const esArtista = identidadDe(asiento) === 'artist';
+  const sano = esArtista && !droison(contextoNoche(juego), asiento);
+  const como = sano ? 'el Artista, sano' : esArtista ? 'el Artista, envenenado o borracho' : `cree ser el Artista, pero es ${identidadDe(asiento) ?? 'nadie'}`;
+  return { asiento, creeSerlo: esArtista || asiento.personaje === 'artist', sano, quien: `${nombreDeAsiento(juego, asiento.id)} (${como})` };
+}
+
+function leerPregunta(juego: SalaDeJuego, datos: unknown): { error: string } | Pregunta {
+  const { texto, pregunta } = (datos as { texto?: unknown; pregunta?: unknown } | null) ?? {};
+  return typeof texto === 'string' ? preguntaLibre(texto) : preguntaMontada(juego, pregunta);
+}
+
+function preguntaLibre(texto: string): { error: string } | Pregunta {
+  const enPalabras = texto.trim();
+  if (!enPalabras) return { error: 'Escribe la pregunta.' };
+  if (enPalabras.length > MAX_PREGUNTA_LIBRE) return { error: `La pregunta no puede pasar de ${MAX_PREGUNTA_LIBRE} letras.` };
+  return { enPalabras, leida: null };
+}
+
+function preguntaMontada(juego: SalaDeJuego, pregunta: unknown): { error: string } | Pregunta {
+  const { partida } = juego;
+  const leida = leerPreguntaPartida(pregunta, partida.plaza().map((a) => a.id), (partida.guion.actual()?.personajes ?? []).map((p) => p.id));
+  if (!leida) return { error: 'Esa pregunta no se entiende.' };
+  const nombres = { jugador: (id: string) => nombreDeAsiento(juego, id), personaje: (id: string) => partida.guion.personaje(id)?.nombre ?? id };
+  return { enPalabras: describirPreguntaPartida(leida, nombres), leida };
+}
+
+/** A quien no es el Artista ni cree serlo, una broma; una pregunta libre la contesta su estrategia, y una montada, la verdad (o lo que decida, si no está sano). */
+async function contestar(ctx: ContextoEtapa, quien: Preguntador, pregunta: Pregunta): Promise<RespuestaPregunta> {
+  if (!quien.creeSerlo) return 'broma';
+  return pregunta.leida ? contestarMontada(ctx, quien, pregunta.enPalabras, pregunta.leida) : contestarLibre(ctx, quien, pregunta.enPalabras);
+}
+
+/** «Tonto y tú» no entiende una pregunta libre: solo puede pedir que la reformule. */
+function contestarLibre(ctx: ContextoEtapa, { quien, asiento }: Preguntador, enPalabras: string): Promise<RespuestaPregunta> {
+  return ctx.decidir<RespuestaPregunta>({ motivo: 'artista', pregunta: `${quien} pregunta: «${enPalabras}»`, sujeto: asiento.id, opciones: RESPUESTAS_LIBRES });
+}
+
+async function contestarMontada(ctx: ContextoEtapa, { quien, asiento, sano }: Preguntador, enPalabras: string, leida: PreguntaPartida): Promise<RespuestaPregunta> {
+  const verdad = contestarPregunta(ctx.juego, cronicaDe(ctx.juego), leida);
+  if (sano) return verdad ? 'si' : 'no';
+  const pregunta = `${quien} pregunta: «${enPalabras}» (la verdad: ${verdad ? 'sí' : 'no'}).`;
+  const si = await ctx.siONo({ motivo: 'artistaSinHabilidad', pregunta, sujeto: asiento.id, si: 'Contestar que sí.', no: 'Contestar que no.' });
+  return si ? 'si' : 'no';
+}
+
+/** Se apunta la pregunta y, si se contesta, se gasta: quien lleva la ficha del Artista pierde su habilidad («No Ability»). */
+async function gastar(ctx: ContextoEtapa, { asiento, creeSerlo }: Preguntador, jugador: string, hecho: { pregunta: string; respuesta: RespuestaPregunta }): Promise<void> {
+  const { narrador, partida } = ctx.juego;
+  narrador.paso(`declarar:${deDia.id}`, () => partida.cronista.anotar({ tipo: 'artista', asiento: partida.cronista.asiento(asiento.id), ...hecho }));
+  if (hecho.respuesta === 'reformular') return;
+  if (creeSerlo) await ponerRecordatorio(ctx, asiento.id, 'artist', 'No Ability');
+  narrador.paso(`declarar:${deDia.id}`, () => partida.declaraciones.apuntar(deDia.id, jugador));
+}
 
 /**
  * La pregunta del Artista (una vez por partida y persona, lo sea o no, como el
@@ -27,74 +105,14 @@ import type { DefinicionPersonaje } from './DefinicionPersonaje';
  * o no, lo que decida su estrategia. Si se contesta, se gasta: quien lleva la ficha
  * del Artista pierde su habilidad («No Ability»).
  */
-export async function preguntarComoArtista(
-  ctx: ContextoEtapa,
-  jugador: string,
-  datos: unknown,
-): Promise<{ error: string } | { respuesta: RespuestaPregunta }> {
-  const { juego } = ctx;
-  const { partida } = juego;
-  const asiento = partida.jugadorDe(jugador);
+export async function preguntarComoArtista(ctx: ContextoEtapa, jugador: string, datos: unknown): Promise<{ error: string } | { respuesta: RespuestaPregunta }> {
+  const asiento = ctx.juego.partida.jugadorDe(jugador);
   if (!asiento) return { error: 'No estás sentado.' };
-  const { texto, pregunta } = (datos as { texto?: unknown; pregunta?: unknown } | null) ?? {};
-  const esArtista = identidadDe(asiento) === 'artist';
-  // El Borracho que lleva la ficha del Artista cree serlo: como un Artista borracho
-  const creeSerlo = esArtista || asiento.personaje === 'artist';
-  const sano = esArtista && !droison(contextoNoche(juego), asiento);
-  const quien = `${nombreDeAsiento(juego, asiento.id)} (${sano ? 'el Artista, sano' : esArtista ? 'el Artista, envenenado o borracho' : `cree ser el Artista, pero es ${identidadDe(asiento) ?? 'nadie'}`})`;
-
-  // La pregunta en palabras y, si está montada con piezas, leída
-  let enPalabras: string;
-  let leida: PreguntaPartida | null = null;
-  if (typeof texto === 'string') {
-    enPalabras = texto.trim();
-    if (!enPalabras) return { error: 'Escribe la pregunta.' };
-    if (enPalabras.length > MAX_PREGUNTA_LIBRE) return { error: `La pregunta no puede pasar de ${MAX_PREGUNTA_LIBRE} letras.` };
-  } else {
-    leida = leerPreguntaPartida(
-      pregunta,
-      partida.plaza().map((a) => a.id),
-      (partida.guion.actual()?.personajes ?? []).map((p) => p.id),
-    );
-    if (!leida) return { error: 'Esa pregunta no se entiende.' };
-    enPalabras = describirPreguntaPartida(leida, { jugador: (id) => nombreDeAsiento(juego, id), personaje: (id) => partida.guion.personaje(id)?.nombre ?? id });
-  }
-
-  let respuesta: RespuestaPregunta;
-  if (!creeSerlo) {
-    respuesta = 'broma';
-  } else if (!leida) {
-    // «Tonto y tú» no entiende una pregunta libre: solo puede pedir que la reformule
-    respuesta = await ctx.decidir<RespuestaPregunta>({
-      motivo: 'artista',
-      pregunta: `${quien} pregunta: «${enPalabras}»`,
-      sujeto: asiento.id,
-      opciones: [
-        { clave: 'si', descripcion: 'Contestar que sí.', valor: 'si', peso: 0 },
-        { clave: 'no', descripcion: 'Contestar que no.', valor: 'no', peso: 0 },
-        { clave: 'reformular', descripcion: 'Pedir que la reformule (no la puedes contestar con sí o no o con lo que sabes).', valor: 'reformular' },
-      ],
-    });
-  } else {
-    const verdad = contestarPregunta(juego, cronicaDe(juego), leida);
-    const si = sano
-      ? verdad
-      : await ctx.siONo({
-          motivo: 'artistaSinHabilidad',
-          pregunta: `${quien} pregunta: «${enPalabras}» (la verdad: ${verdad ? 'sí' : 'no'}).`,
-          sujeto: asiento.id,
-          si: 'Contestar que sí.',
-          no: 'Contestar que no.',
-        });
-    respuesta = si ? 'si' : 'no';
-  }
-
-  juego.narrador.paso(`declarar:${deDia.id}`, () =>
-    partida.anotar({ tipo: 'artista', asiento: partida.asientoDiario(asiento.id), pregunta: enPalabras, respuesta }),
-  );
-  if (respuesta === 'reformular') return { respuesta };
-  if (creeSerlo) await ponerRecordatorio(ctx, asiento.id, 'artist', 'No Ability');
-  juego.narrador.paso(`declarar:${deDia.id}`, () => partida.declaraciones.apuntar(deDia.id, jugador));
+  const pregunta = leerPregunta(ctx.juego, datos);
+  if ('error' in pregunta) return pregunta;
+  const quien = preguntador(ctx.juego, asiento);
+  const respuesta = await contestar(ctx, quien, pregunta);
+  await gastar(ctx, quien, jugador, { pregunta: pregunta.enPalabras, respuesta });
   return { respuesta };
 }
 

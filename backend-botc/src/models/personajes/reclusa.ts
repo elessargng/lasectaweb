@@ -14,11 +14,7 @@ const regla: ReglaPersonaje = {
     esDemonio: () => siONo(base.esDemonio()),
     esEsbirro: () => siONo(base.esEsbirro()),
     esForastero: () => siONo(base.esForastero()),
-    personaje: () =>
-      oTambien(
-        base.personaje(),
-        ctx.personajesDelGuion().flatMap((p) => (p.tipo === 'minion' || p.tipo === 'demon' ? [p.id] : [])),
-      ),
+    personaje: () => oTambien(base.personaje(), ctx.personajesDelGuion().flatMap((p) => (p.tipo === 'minion' || p.tipo === 'demon' ? [p.id] : []))),
   }),
 };
 

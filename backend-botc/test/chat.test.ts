@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canalPrivado } from '../src/models/canalesChat';
 import type { ParticipanteDto } from '../src/dto/ParticipanteDto';
-import type { IChatRepository } from '../src/interfaces/repositories/sala/IChatRepository';
 import { ChatService } from '../src/services/sala/ChatService';
 import type { SalaDeJuego } from '../src/models/SalaDeJuego';
 
@@ -19,7 +18,7 @@ const juego = {
   sala: { participantes: { buscar: (id: string) => todos.find((p) => p.id === id) } },
   partida: { acceso: { de: (id: string) => todos.find((p) => p.id === id)?.accesoGrimorio ?? 'ninguno' } },
 } as unknown as SalaDeJuego;
-const chat = new ChatService({} as IChatRepository, juego);
+const chat = new ChatService({ juego, deps: { mensajes: {} }, difusion: {} } as unknown as ConstructorParameters<typeof ChatService>[0]);
 
 describe('quién lee los privados', () => {
   it('los privados entre jugadores: los dos, los narradores y los visitantes con el grimorio', () => {

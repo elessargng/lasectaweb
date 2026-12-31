@@ -13,10 +13,11 @@ import type { SusurroDto } from '../../dto/chat/SusurroDto';
 import type { SalaDto } from '../../dto/sala/SalaDto';
 import type { RegistroPartida } from '../../models/partida/proyecciones/resumenPartida';
 import type { Azar } from '../../models/partida/azar';
+import type { CambioSinHecho } from '../../models/partida/Historia';
 import type { Ajustes } from '../../models/partida/Configuracion';
 import type { InstantaneaPartida } from '../../models/partida/Partida';
 import type { RegistroGuardado } from '../../models/partida/Registro';
-import type { NarradorVirtualGuardado } from './NarradorVirtualService';
+import type { NarradorVirtualGuardado } from '../../models/narradorVirtual/NarradorVirtualGuardado';
 import type { Temporizador } from '../../models/narradorVirtual/puertos';
 import type { INarradorIARepository } from '../../interfaces/repositories/narrador/INarradorIARepository';
 import type { IPartidaEnCursoRepository } from '../../interfaces/repositories/sala/IPartidaEnCursoRepository';
@@ -24,7 +25,7 @@ import type { IVideollamadaRepository } from '../../interfaces/repositories/sala
 import type { IImagenBibliotecaRepository } from '../../interfaces/repositories/sala/IImagenBibliotecaRepository';
 
 /**
- * Los guiones de la sala (lo implementa GuionService). Si el guion no vale,
+ * Los guiones de la sala (lo implementa ResolutorGuiones). Si el guion no vale,
  * rechaza con un GuionInvalidoError.
  */
 export interface ServicioGuiones {
@@ -62,14 +63,14 @@ export interface DifusorSala {
   sigueAbierta(conexion: string): boolean;
 }
 
-/** Las skins de la sala de juego (SkinService): si una está publicada y la de temporada de hoy. */
+/** Las skins de la sala de juego (CatalogoSkins): si una está publicada y la de temporada de hoy. */
 export interface ServicioSkins {
   publicada(id: string): Promise<{ id: string } | null>;
   /** La de temporada que toca hoy, si hay: con ella se estrena cada sala. Sin esto, ninguna. */
   deTemporada?(): Promise<{ id: string } | null>;
 }
 
-/** Lo que necesita la sala de juego (SalaService). */
+/** Lo que necesita la sala de juego (SalaCompartida). */
 export interface DependenciasSala {
   /** Los guiones (los de por defecto y los que se importan). */
   guiones: ServicioGuiones;
@@ -91,6 +92,8 @@ export interface DependenciasSala {
   contarPartidas?: (userId: string) => Promise<number>;
   /** El azar de la sala (services/sala/azarSeguro; en los tests, con semilla): el reparto, la bolsa, el narrador virtual… */
   azar: Azar;
+  /** El guardarraíl del diario (config/historia): qué pasa si algo cambia la partida sin apuntarlo. Si no se dice, falla. */
+  cambioSinHecho?: CambioSinHecho;
   /** El reloj del narrador virtual (en los tests, uno que no espera); si no, el de verdad. */
   relojNarradorVirtual?: Temporizador;
   /**
@@ -109,7 +112,7 @@ export const VERSION_PARTIDA_GUARDADA = 1;
 
 /**
  * La sala tal como se guarda para recuperarla tras un reinicio (ver
- * SalaService.recuperar): la partida y su diario, los asientos con la cuenta de quien
+ * GuardadoSala.recuperar): la partida y su diario, los asientos con la cuenta de quien
  * se sentaba, quién narraba, los ajustes y el narrador virtual. Quien no tiene
  * cuenta no se puede reconocer al volver: pierde su sitio.
  */

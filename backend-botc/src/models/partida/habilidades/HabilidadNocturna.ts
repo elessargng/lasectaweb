@@ -9,7 +9,7 @@ import type {
 } from '../despertar';
 import type { Alineamiento } from '../alineamiento';
 import type { Posibles } from '../../personajes/Percepcion';
-import { droison, tieneRecordatorio, type ContextoReglas } from '../../personajes/ReglaPersonaje';
+import { droison, type ContextoReglas } from '../../personajes/ReglaPersonaje';
 import type { Jugador } from '../Jugador';
 
 /** Lo que una habilidad puede consultar de la partida: lo mismo que las reglas y los faroles. Tampoco cambia la sala: responde. */
@@ -200,19 +200,10 @@ export const alineamientos = (ctx: ContextoNoche, jugador: Jugador): Registro[] 
  * para que salga. La primera es la de verdad. `calcular` recibe cómo registra
  * cada asiento (null: como es).
  */
-export function segunRegistros(
-  ctx: ContextoNoche,
-  jugadores: readonly Jugador[],
-  posibles: (jugador: Jugador) => Registro[],
-  calcular: (registro: (jugador: Jugador) => Registro | null) => EnvioDespertar,
-): OpcionDespertar[] {
+export function segunRegistros(ctx: ContextoNoche, jugadores: readonly Jugador[], posibles: ComoRegistra, calcular: (registro: (jugador: Jugador) => Registro | null) => EnvioDespertar): OpcionDespertar[] {
   const dudosos = [...new Map(jugadores.filter((a) => posibles(a).length > 1).map((a) => [a.id, a])).values()];
-  let combinaciones: Map<string, Registro>[] = [new Map()];
-  for (const a of dudosos) {
-    combinaciones = combinaciones.flatMap((c) => posibles(a).map((r) => new Map([...c, [a.id, r]])));
-  }
   const opciones = new Map<string, OpcionDespertar>();
-  for (const c of combinaciones) {
+  for (const c of combinacionesDe(dudosos, posibles)) {
     const envio = calcular((a) => c.get(a.id) ?? null);
     const clave = JSON.stringify(envio);
     if (!opciones.has(clave)) opciones.set(clave, { envio, registros: [...c].map(([jugador, como]) => ({ jugador, como })) });
@@ -220,28 +211,46 @@ export function segunRegistros(
   return [...opciones.values()];
 }
 
+/** Cómo puede registrar un jugador (lo primero, lo de verdad). */
+type ComoRegistra = (jugador: Jugador) => Registro[];
+
+/** Todas las combinaciones de cómo registran los dudosos. */
+function combinacionesDe(dudosos: Jugador[], posibles: ComoRegistra): Map<string, Registro>[] {
+  let combinaciones: Map<string, Registro>[] = [new Map()];
+  for (const a of dudosos) combinaciones = combinaciones.flatMap((c) => posibles(a).map((r) => new Map([...c, [a.id, r]])));
+  return combinaciones;
+}
+
 /**
  * La información que recibe quien despierta, según esté: droison, con varias
  * respuestas posibles o con alguien que puede registrar como otra cosa, la revisa
  * el narrador; si no, se manda sola. Con `siempreRevisa`, la revisa siempre.
  */
-export function informar(
-  ctx: ContextoNoche,
-  jugador: Jugador,
-  info: { opciones: OpcionDespertar[]; avisos?: AvisoHabilidad[]; efectos?: Efectos },
-  previos: AvisoHabilidad[] = [],
-  siempreRevisa = false,
-): Resultado {
+export function informar(ctx: ContextoNoche, jugador: Jugador, info: Informacion, { previos = [], siempreRevisa = false }: ComoInformar = {}): Resultado {
   const estaDroison = droison(ctx, jugador);
-  // Con varias respuestas, quién puede registrar como otra cosa (una vez cada uno)
-  const registran =
-    info.opciones.length > 1
-      ? [...new Set(info.opciones.flatMap((o) => o.registros.map((r) => r.jugador)))].map((id): AvisoHabilidad => ({ tipo: 'registro', jugador: id }))
-      : [];
-  const avisos = [...previos, ...(estaDroison ? [{ tipo: estaDroison } as AvisoHabilidad] : []), ...(info.avisos ?? []), ...registran];
+  const avisos = [...previos, ...(estaDroison ? [{ tipo: estaDroison } as AvisoHabilidad] : []), ...(info.avisos ?? []), ...avisosDeRegistro(info.opciones)];
   const dudas = avisos.some((a) => a.tipo === 'registro');
   if (siempreRevisa || estaDroison || dudas || (info.opciones.length !== 1 && !info.efectos)) return revisar(info.opciones, avisos);
   return { estado: 'listo', avisos, opciones: info.opciones, efectos: info.efectos ?? sinEfectos() };
+}
+
+/** La información para quien despierta: las respuestas posibles y, si los hay, los avisos y los efectos. */
+interface Informacion {
+  opciones: OpcionDespertar[];
+  avisos?: AvisoHabilidad[];
+  efectos?: Efectos;
+}
+
+/** Cómo se informa: con los avisos que ya había (`previos`) y revisándola siempre el narrador. */
+interface ComoInformar {
+  previos?: AvisoHabilidad[];
+  siempreRevisa?: boolean;
+}
+
+/** Con varias respuestas, quién puede registrar como otra cosa (una vez cada uno). */
+function avisosDeRegistro(opciones: OpcionDespertar[]): AvisoHabilidad[] {
+  if (opciones.length <= 1) return [];
+  return [...new Set(opciones.flatMap((o) => o.registros.map((r) => r.jugador)))].map((id): AvisoHabilidad => ({ tipo: 'registro', jugador: id }));
 }
 
 // Las tres clases de habilidad
@@ -326,7 +335,7 @@ export abstract class EligeYSabe extends Elige {
   }
 
   alElegir(ctx: ContextoNoche, jugador: Jugador, elegidos: Jugador[]): Resultado {
-    return informar(ctx, jugador, this.saber(ctx, jugador, elegidos), [{ tipo: 'elegido', jugadores: elegidos.map((a) => a.id) }], true);
+    return informar(ctx, jugador, this.saber(ctx, jugador, elegidos), { previos: [{ tipo: 'elegido', jugadores: elegidos.map((a) => a.id) }], siempreRevisa: true });
   }
 
   /** Lo que sabe por los que ha elegido. */
