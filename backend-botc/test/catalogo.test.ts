@@ -193,7 +193,9 @@ describe('TraduccionService y ResolutorGuiones', () => {
 
     await servicio.sincronizar(false, ['traducciones']);
     expect(pedidos).toEqual(['bumble3ee']);
-    expect([...guardadas.keys()]).toEqual(['lasecta-es', 'lasecta-en']);
+    // El paquete de la fuente también se guarda, tal cual: es la base de las traducciones que sube cada uno
+    expect([...guardadas.keys()]).toEqual(['bumble3ee', 'lasecta-es', 'lasecta-en']);
+    expect(guardadas.get('bumble3ee')![0].traducciones[0]).toMatchObject({ nombre: 'Po', habilidad: 'El Po mata.' });
     expect(guardadas.get('lasecta-es')![0]).toMatchObject({ genero: null, traducciones: [{ personajeId: 'po', nombre: 'Capo', habilidad: 'El Capo mata.' }] });
     expect(guardadas.get('lasecta-en')![0].traducciones[0]).toMatchObject({ nombre: 'Capo', habilidad: 'The Capo kills.' });
     vi.restoreAllMocks();

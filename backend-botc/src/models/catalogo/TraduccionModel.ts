@@ -5,6 +5,7 @@ import type { TraduccionPersonajeDto } from '../../dto/catalogo/TraduccionPerson
 import type { VarianteTraduccionesDto } from '../../dto/catalogo/VarianteTraduccionesDto';
 import type { Genero } from './Genero';
 import { copiaVigente } from './sincronizaciones';
+import { IDIOMAS_GUARDADOS } from './versionesLaSecta';
 
 /** Los idiomas en los que se pueden ver los personajes y sus traducciones (la copia local). */
 export class TraduccionModel {
@@ -20,6 +21,12 @@ export class TraduccionModel {
 
   idioma(id: string): Promise<IdiomaDto | undefined> {
     return this.idiomas.buscar(id);
+  }
+
+  /** Si están todos los idiomas que tiene que haber (las versiones de La Secta y sus paquetes). */
+  async completos(): Promise<boolean> {
+    const hay = new Set((await this.idiomas.listar()).map((i) => i.id));
+    return IDIOMAS_GUARDADOS.every((id) => hay.has(id));
   }
 
   /** Si los idiomas se sincronizaron hace `vigenciaMs` o menos (si no hay ninguno, no). */

@@ -11,8 +11,12 @@ import type { TraduccionPersonajeDto } from '../../dto/catalogo/TraduccionPerson
  */
 export interface VersionLaSecta {
   idioma: IdiomaDto;
-  /** El paquete de la fuente del que sale; null si sale del catálogo (el original, en inglés). */
-  base: string | null;
+  /**
+   * El paquete de la fuente del que sale, que también se guarda tal cual (no se ofrece
+   * en las listas: es la base de las traducciones que cada uno sube en su navegador);
+   * null si sale del catálogo (el original, en inglés).
+   */
+  paquete: IdiomaDto | null;
   /** Los nombres que cambian: el de la base y el de La Secta. */
   nombres: Record<string, string>;
 }
@@ -66,18 +70,21 @@ const NOMBRES_EN: Record<string, string> = {
 
 export const ESPANOL_LA_SECTA: VersionLaSecta = {
   idioma: { id: 'lasecta-es', nombre: 'Español (La Secta)', codigo: 'es', tieneGeneros: false },
-  base: 'bumble3ee',
+  paquete: { id: 'bumble3ee', nombre: 'Bumblebee', codigo: 'es', tieneGeneros: false },
   nombres: NOMBRES_ES,
 };
 
 export const INGLES_LA_SECTA: VersionLaSecta = {
   idioma: { id: 'lasecta-en', nombre: 'English (La Secta)', codigo: 'en', tieneGeneros: false },
-  base: null,
+  paquete: null,
   nombres: NOMBRES_EN,
 };
 
 /** Las dos, en el orden en que se ofrecen. */
 export const VERSIONES_LA_SECTA: readonly VersionLaSecta[] = [ESPANOL_LA_SECTA, INGLES_LA_SECTA];
+
+/** Los idiomas que tiene que haber guardados: las versiones y los paquetes de los que salen. */
+export const IDIOMAS_GUARDADOS: readonly string[] = VERSIONES_LA_SECTA.flatMap((v) => (v.paquete ? [v.paquete.id, v.idioma.id] : [v.idioma.id]));
 
 /** Un nombre tal cual en una expresión regular; el apóstrofo, recto o tipográfico. */
 const literal = (nombre: string) => nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
