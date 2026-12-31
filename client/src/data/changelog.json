@@ -6,6 +6,12 @@
     "description": "Correcciones y mejoras pendientes de las últimas partidas.",
     "changes": [
       {
+        "category": "Web",
+        "items": [
+          "Mejorada la vista previa del enlace al compartirlo en redes."
+        ]
+      },
+      {
         "category": "Sala de Juego",
         "items": [
           "Cambiada la dirección de Clocktower online a /play.",
