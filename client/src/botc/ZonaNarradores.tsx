@@ -9,6 +9,7 @@ import { useFichas } from './fichas';
 import { botonPrincipal, botonSecundario } from './estilos';
 import { ID_SIN_NARRADOR } from './ids';
 import type { AccionesParticipantes, EstadoSala, Participante, ResultadoAccion } from './useSala';
+import type { Seguimiento } from './seguimiento';
 
 interface ZonaNarradoresProps {
   estado: EstadoSala;
@@ -20,6 +21,8 @@ interface ZonaNarradoresProps {
   contacto?: (participante: Participante) => ContactoParticipante | undefined;
   /** Lo que se ve y se oye de cada uno en la plaza. */
   pistas?: Map<string, PistasParticipante>;
+  /** Seguir a otro narrador a sus conversaciones privadas (visitantes y narradores); null si no se puede. */
+  seguimiento?: Seguimiento | null;
   /** Abre el diálogo para añadir un narrador virtual (ver DialogoNarradorVirtual). */
   onAnadirVirtual: () => void;
 }
@@ -34,7 +37,7 @@ interface ZonaNarradoresProps {
  *
  * Debajo, para los narradores, quién pide ver el grimorio.
  */
-const ZonaNarradores = ({ estado, participantes, onError, contacto, pistas, onAnadirVirtual }: ZonaNarradoresProps) => {
+const ZonaNarradores = ({ estado, participantes, onError, contacto, pistas, seguimiento, onAnadirVirtual }: ZonaNarradoresProps) => {
   // El Deus Ex Fiasco en juego (NPC): su ficha va debajo del retrato del narrador
   const { todosPorId } = useFichas();
   const deusExFiasco = estado.npcs.includes('deusexfiasco') ? todosPorId.get('deusexfiasco') : undefined;
@@ -87,6 +90,12 @@ const ZonaNarradores = ({ estado, participantes, onError, contacto, pistas, onAn
                 // El virtual no conversa ni enseña su grimorio: dice lo que va pasando
                 frase={n.persona.tipo === 'virtual' ? estado.narradorVirtual?.frase ?? null : undefined}
                 contacto={n.persona.tipo === 'virtual' ? undefined : contacto?.(n)}
+                // A uno mismo no se le sigue, ni al virtual (no conversa)
+                seguir={
+                  seguimiento && n.id !== estado.yo && n.persona.tipo !== 'virtual'
+                    ? { siguiendo: seguimiento.siguiendo === n.id, onAlternar: () => seguimiento.onAlternar(n) }
+                    : undefined
+                }
                 video={pistas?.get(n.id)?.video}
                 espejo={n.id === estado.yo}
                 hablando={pistas?.get(n.id)?.hablando}

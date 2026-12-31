@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { conQuienConversa } from './conversacionDe';
+import type { Seguimiento } from './seguimiento';
 import Agujas from './Agujas';
 import AnuncioGanador from './AnuncioGanador';
 import AvisoGong from './AvisoGong';
@@ -141,7 +142,7 @@ interface PlazaProps {
    * Visitantes y narradores: a quién siguen (id) y cómo seguir o dejar de seguir
    * al jugador de una ficha. null si no pueden seguir a nadie.
    */
-  seguimiento: { siguiendo: string | null; onAlternar: (jugador: Participante) => void } | null;
+  seguimiento: Seguimiento | null;
 }
 
 /**

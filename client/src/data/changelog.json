@@ -8,6 +8,7 @@
       {
         "category": "Sala de Juego",
         "items": [
+          "Añadida la función de seguir al narrador.",
           "Corregida la pérdida de las anotaciones del grimorio propio al recargar."
         ]
       },

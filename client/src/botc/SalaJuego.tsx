@@ -1060,14 +1060,15 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     }
     else window.setTimeout(() => tituloRef.current?.focus(), 0);
   };
-  // Seguir a un jugador (visitantes y narradores, desde su ficha): ir con él a sus
+  // Seguir a un jugador (desde su ficha) o a otro narrador (desde su cuadro), visitantes y
+  // narradores: ir con él a sus
   // conversaciones privadas, como oyente, y volver a la plaza cuando sale. Mientras
   // uno habla en una conversación no se mueve; escuchar, salir o aceptar una
   // invitación a mano deja de seguirle. Si deja de jugar, se deja de seguir.
   const [siguiendo, setSiguiendo] = useState<string | null>(null);
   const puedeSeguir = !!estado?.video && (yo?.rol === 'visitante' || yo?.rol === 'narrador');
   const seguido = siguiendo ? estado?.participantes.find((p) => p.id === siguiendo) : undefined;
-  const sigoA = puedeSeguir && seguido?.rol === 'jugador' ? seguido : null;
+  const sigoA = puedeSeguir && seguido && seguido.rol !== 'visitante' && seguido.id !== yo?.id ? seguido : null;
   const alternarSeguir = (jugador: Participante) => setSiguiendo((s) => (s === jugador.id ? null : jugador.id));
   const dejarDeSeguir = (salvoConversacion?: string) => {
     if (!sigoA) return;
@@ -2459,6 +2460,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                   onError={setAviso}
                   contacto={contacto}
                   pistas={video.plaza}
+                  seguimiento={puedeSeguir ? { siguiendo: sigoA?.id ?? null, onAlternar: alternarSeguir } : null}
                 />
                 {/* Las llamadas, como un aviso emergente encima de la columna: a la vista se vea el
                     panel que se vea (o contraída), empujándola hacia abajo para caber */}
