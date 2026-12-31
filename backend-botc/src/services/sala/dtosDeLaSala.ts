@@ -18,12 +18,13 @@ export const soloCampos = <T extends object, K extends keyof T>(x: T, campos: re
 /** El Dto de algo que puede no estar (null se queda en null). */
 export const siHay = <T, D>(x: T | null, dto: (x: T) => D): D | null => (x === null ? null : dto(x));
 
-/** Un participante, con su acceso al grimorio (es de la partida, no del participante). */
-export const participanteDto = (p: Participante, accesoGrimorio: EstadoAccesoGrimorio): ParticipanteDto => ({
+/** Un participante, con su acceso al grimorio (es de la partida, no del participante) y si ha pedido narrar. */
+export const participanteDto = (p: Participante, accesoGrimorio: EstadoAccesoGrimorio, pideNarrar: boolean): ParticipanteDto => ({
   ...soloCampos(p, ['id', 'nombre', 'avatar', 'rol', 'conectado', 'manoLevantada', 'dosManos', 'formaMano', 'estiloMano', 'sinSonido']),
   persona: { ...p.persona },
   usuarioId: usuarioDe(p.persona),
   accesoGrimorio,
+  pideNarrar,
 });
 
 /** Un jugador de la plaza, con sus faroles. */

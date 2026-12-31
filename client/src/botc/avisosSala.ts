@@ -106,6 +106,15 @@ export function avisosDeCambio(
     }
   }
 
+  // Ser narrador: a los narradores, quién lo pide; a quien lo pidió, si se lo rechazan
+  // (aceptado, ya se le dice «Ahora eres narrador» con los papeles).
+  for (const p of nuevo.participantes) {
+    const previo = antes.get(p.id);
+    if (!previo || previo.pideNarrar === p.pideNarrar) continue;
+    if (p.id === yo && !p.pideNarrar && !narra(p)) avisa('narradores', 'El narrador no acepta tu petición de narrar.');
+    else if (p.id !== yo && soyNarrador && p.pideNarrar) avisa('narradores', `${p.nombre} pide ser narrador.`);
+  }
+
   // Conversaciones privadas: la propia (con quién, quién entra y sale, cuándo acaba)
   // y las de los demás (quién con quién, al empezar).
   const nombreDe = (id: string) => ahora.get(id)?.nombre ?? antes.get(id)?.nombre ?? 'Alguien';

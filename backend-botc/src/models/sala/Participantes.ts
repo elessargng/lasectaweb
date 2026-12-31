@@ -6,6 +6,7 @@ import { esVirtual, type Participante } from './participante';
 import { PerfilesSala } from './PerfilesSala';
 import { usuarioDe } from './persona';
 import { SalidasSala, type OyenteExpulsion } from './SalidasSala';
+import { SolicitudesNarrador } from './SolicitudesNarrador';
 
 export { limpiarNombreSala, SALA_AVATAR_INVITADO, SALA_AVATARES, SALA_GRACIA_MS, SALA_NOMBRE_MAX } from './participante';
 export type { OyenteExpulsion, OyenteRol, Participante };
@@ -29,6 +30,7 @@ export class Participantes {
   readonly llegadas = new LlegadasSala(this.entradas);
   readonly salidas = new SalidasSala(this.entradas);
   readonly papeles = new PapelesSala(this.entradas);
+  readonly solicitudes = new SolicitudesNarrador(this.papeles);
   readonly manos = new ManosSala(this.entradas);
   readonly perfiles = new PerfilesSala(this.entradas);
 

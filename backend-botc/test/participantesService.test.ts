@@ -103,6 +103,33 @@ describe('participantes', () => {
     });
   });
 
+  it('ser narrador: lo pide quien no lo es y un narrador responde', async () => {
+    expect(await arnes.pedir(narradora, 'sala:solicitarNarrador')).toEqual({ ok: false, error: 'Ya eres narrador.' });
+    expect(await arnes.pedir(ana, 'sala:responderNarrador', { participanteId: bea.id, aceptar: true })).toEqual({
+      ok: false,
+      error: 'Solo un narrador decide quién más narra.',
+    });
+    expect(await arnes.pedir(narradora, 'sala:responderNarrador', { participanteId: ana.id, aceptar: true })).toEqual({
+      ok: false,
+      error: 'Esa persona ya no lo está pidiendo.',
+    });
+    expect(await arnes.pedir(ana, 'sala:solicitarNarrador')).toEqual({ ok: true });
+    expect(participante(narradora, ana)?.pideNarrar).toBe(true);
+    expect(await arnes.pedir(ana, 'sala:solicitarNarrador')).toEqual({ ok: false, error: 'Ya lo has pedido.' });
+    expect(await arnes.pedir(narradora, 'sala:responderNarrador', { participanteId: ana.id, aceptar: 'sí' })).toEqual({
+      ok: false,
+      error: 'Respuesta desconocida.',
+    });
+    // Rechazada: sigue como estaba y puede volver a pedirlo
+    expect(await arnes.pedir(narradora, 'sala:responderNarrador', { participanteId: ana.id, aceptar: false })).toEqual({ ok: true });
+    expect(participante(narradora, ana)).toMatchObject({ rol: 'visitante', pideNarrar: false });
+    // Aceptada: narra además de quien ya narraba
+    expect(await arnes.pedir(ana, 'sala:solicitarNarrador')).toEqual({ ok: true });
+    expect(await arnes.pedir(narradora, 'sala:responderNarrador', { participanteId: ana.id, aceptar: true })).toEqual({ ok: true });
+    expect(participante(narradora, ana)).toMatchObject({ rol: 'narrador', pideNarrar: false });
+    expect(participante(ana, narradora)?.rol).toBe('narrador');
+  });
+
   it('los asientos: añadir, quitar, mover y mezclar', async () => {
     const asientos = () => narradora.estado.plaza.length;
     const antes = asientos();

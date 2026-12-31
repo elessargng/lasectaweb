@@ -24,6 +24,7 @@ import { FaseController } from './controllers/sala/FaseController';
 import { GrimorioController } from './controllers/sala/GrimorioController';
 import { NarradorVirtualController } from './controllers/sala/NarradorVirtualController';
 import { NocheController } from './controllers/sala/NocheController';
+import { NarradoresController } from './controllers/sala/NarradoresController';
 import { ParticipantesController } from './controllers/sala/ParticipantesController';
 import { PerfilSalaController } from './controllers/sala/PerfilSalaController';
 import { PreparacionController } from './controllers/sala/PreparacionController';
@@ -87,6 +88,7 @@ const controladoresDelNarrador = (sala: SalaCompartida) => ({
 const controladoresDeLaPlaza = (sala: SalaCompartida) => ({
   sala: new SalaController(sala),
   narradorVirtual: new NarradorVirtualController(sala),
+  narradores: new NarradoresController(sala),
   participantes: new ParticipantesController(sala),
   perfil: new PerfilSalaController(sala),
   reloj: new RelojController(sala),

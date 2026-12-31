@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { conQuienConversa } from './conversacionDe';
 import AccesoGrimorio from './AccesoGrimorio';
+import PeticionesAlNarrador from './PeticionesAlNarrador';
 import type { ContactoParticipante } from './BotonesContacto';
 import type { PistasParticipante } from './useVideollamada';
 import CuadroAvatar from './CuadroAvatar';
@@ -13,8 +14,8 @@ import type { Seguimiento } from './seguimiento';
 
 interface ZonaNarradoresProps {
   estado: EstadoSala;
-  /** Hacerse narrador, pedir ver el grimorio y responder a quien lo pide (ver AccionesParticipantes). */
-  participantes: Pick<AccionesParticipantes, 'hacerseNarrador' | 'solicitarGrimorio' | 'accesoGrimorio'>;
+  /** Hacerse narrador o pedir serlo, pedir ver el grimorio y responder a quien lo pide (ver AccionesParticipantes). */
+  participantes: Pick<AccionesParticipantes, 'hacerseNarrador' | 'solicitarGrimorio' | 'accesoGrimorio' | 'solicitarNarrador' | 'responderNarrador'>;
   /** Para avisar de errores de las acciones. */
   onError: (mensaje: string) => void;
   /** Escribir y conversar con un narrador (lo que se pueda). */
@@ -35,7 +36,11 @@ interface ZonaNarradoresProps {
  * partida solo; los dos están también en el menú de usuario. Las opciones
  * del narrador van en la cabecera (MenuNarrador).
  *
- * Debajo, para los narradores, quién pide ver el grimorio.
+ * Con narrador, quien no lo es puede pedir serlo también («Pedir ser narrador»):
+ * pedido, el botón se queda como «Narrador solicitado» (desactivado) hasta que
+ * un narrador responde.
+ *
+ * Debajo, para los narradores, quién pide ver el grimorio y quién pide narrar.
  */
 const ZonaNarradores = ({ estado, participantes, onError, contacto, pistas, seguimiento, onAnadirVirtual }: ZonaNarradoresProps) => {
   // El Deus Ex Fiasco en juego (NPC): su ficha va debajo del retrato del narrador
@@ -147,7 +152,29 @@ const ZonaNarradores = ({ estado, participantes, onError, contacto, pistas, segu
           }
         />
       )}
+      {narradores.length > 0 && (puede('sala:solicitarNarrador') || yo?.pideNarrar) && (
+        // Pedido, no se quita ni se desactiva con `disabled`: el foco se queda en él
+        <button
+          type="button"
+          onClick={yo?.pideNarrar ? undefined : () => void actuar(participantes.solicitarNarrador)}
+          aria-disabled={!!yo?.pideNarrar}
+          className={`${botonSecundario} self-start px-2 py-1 text-xs aria-disabled:cursor-default aria-disabled:opacity-60`}
+        >
+          {yo?.pideNarrar ? 'Narrador solicitado' : 'Pedir ser narrador'}
+        </button>
+      )}
       {yo && <AccesoGrimorio estado={estado} yo={yo} responderAcceso={participantes.accesoGrimorio} onError={onError} />}
+      {yo?.rol === 'narrador' && (
+        <PeticionesAlNarrador
+          id="sala-solicitudes-narrador"
+          titulo="Narradores"
+          piden={estado.participantes.filter((p) => p.pideNarrar && p.rol !== 'narrador')}
+          frase="pide ser narrador."
+          yo={yo}
+          responder={participantes.responderNarrador}
+          onError={onError}
+        />
+      )}
     </div>
   );
 };
