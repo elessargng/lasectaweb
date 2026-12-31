@@ -1,7 +1,7 @@
 import type { SalaDeJuego } from '../../models/SalaDeJuego';
 import type { SalaDeUsos } from './SalaCompartida';
 import { UsosSala, type ResultadoUso } from './UsosSala';
-import { type UsoFaroles, sentado, PERMISOS } from '../../models/sala/usos/faroles';
+import { type UsoFaroles, PERMISOS } from '../../models/sala/usos/faroles';
 
 /**
  * Los casos de uso de los faroles: los que el narrador prepara para el demonio y

@@ -5,7 +5,6 @@ import type { Permiso } from './permiso';
 import type { AccionJugador } from '../../narradorVirtual/etapas/Etapa';
 import { DECLARACIONES_DIA } from '../../personajes';
 import { noPuedeDeclarar } from '../../personajes/DeclaracionDia';
-import { Violinista } from '../../narradorVirtual/etapas/Violinista';
 
 /** Lo que se puede pedir al narrador virtual (son también los nombres que recibe el cliente para pintar sus botones). */
 export const USOS_NARRADOR_VIRTUAL = [

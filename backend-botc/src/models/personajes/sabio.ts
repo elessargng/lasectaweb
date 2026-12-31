@@ -1,7 +1,6 @@
 import type { OpcionDespertar } from '../partida/despertar';
 import {
   droison,
-  esteJugadorEs,
   falta,
   informar,
   RecibeInformacion,

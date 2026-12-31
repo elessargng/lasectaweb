@@ -9,7 +9,7 @@ import type {
 } from '../despertar';
 import type { Alineamiento } from '../alineamiento';
 import type { Posibles } from '../../personajes/Percepcion';
-import { droison, tieneRecordatorio, type ContextoReglas } from '../../personajes/ReglaPersonaje';
+import { droison, type ContextoReglas } from '../../personajes/ReglaPersonaje';
 import type { Jugador } from '../Jugador';
 
 /** Lo que una habilidad puede consultar de la partida: lo mismo que las reglas y los faroles. Tampoco cambia la sala: responde. */

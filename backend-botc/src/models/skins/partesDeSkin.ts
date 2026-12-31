@@ -1,7 +1,7 @@
 import type { DefinicionSkinDto } from '../../dto/skins/DefinicionSkinDto';
-import { campos, deColor, entre, imagen, imagenesPorClave, letra, MAX_DESCRIPCION, sonido, texto, unaDe, type JuegoDeImagenes, type Lectura } from './camposDeSkin';
+import { deColor, entre, imagen, imagenesPorClave, letra, MAX_DESCRIPCION, sonido, texto, unaDe, type JuegoDeImagenes, type Lectura } from './camposDeSkin';
 import { ANGULOS_SILLA, CAPAS_CIUDAD, COLORES_SKIN, FORMAS_MANO_SKIN, SILLAS_SKIN } from './catalogoDeSkin';
-import { color, esObjeto, exigirContraste, IMAGEN, NoVale, numero, opcional, sinVacios, VIDEO, type Archivo } from './lectura';
+import { color, esObjeto, exigirContraste, IMAGEN, NoVale, numero, opcional, sinVacios, VIDEO } from './lectura';
 
 /** Las partes de la definición de una skin que tienen su manera de leerse. */
 
