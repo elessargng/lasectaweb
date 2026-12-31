@@ -15,6 +15,7 @@
         "category": "Sala de Juego",
         "items": [
           "Cambiada la dirección de Clocktower online a /play.",
+          "Añadida la versión de la web, que abre el historial de cambios.",
           "Añadida la función de seguir al narrador.",
           "Añadida la petición de ser narrador.",
           "Añadidas las reglas del Bootlegger a la hoja de personajes.",

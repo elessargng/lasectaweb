@@ -6,6 +6,7 @@ import Cabecera from './Cabecera';
 import ListaSalas from './ListaSalas';
 import { clearInvitado, getInvitado, setInvitado } from './invitado';
 import { RUTA_SALAS, listarSalas, salaDeLaRuta } from './salas';
+import VersionWeb from './VersionWeb';
 import { botonPrincipal } from './estilos';
 
 /** La sala del enlace: no cambia mientras la página está abierta (de una sala a otra se va con un enlace). */
@@ -140,6 +141,8 @@ const Botc = () => {
           <ListaSalas enfocar={cambio} token={isAuthenticated ? token : null} onIniciarSesion={() => setIniciando(true)} />
         )}
       </main>
+      {/* La versión de la web, abajo a la derecha: abre el historial de cambios */}
+      <VersionWeb className="fixed bottom-1 right-3" />
     </div>
   );
 };

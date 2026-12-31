@@ -72,6 +72,7 @@ import RepartoPartida from './RepartoPartida';
 import { duracionReloj, RELOJ_TRAS_FIN_MS } from './reloj';
 import { ESTILOS_CALAVERA, ESTILOS_MANO, ESTILOS_SILLA, estiloDePartida, MarcasContexto } from './marcas';
 import { ESTRECHA, useMedia } from './useMedia';
+import VersionWeb from './VersionWeb';
 import { useAnotacionesDeEstaPartida, useAnotacionesGrimorio } from './useAnotacionesGrimorio';
 import { FichasContexto, identidadDe, TIPOS_EN_FICHA, type ContextoFichas } from './fichas';
 import { actuaAlMorir, mostrarPersonajes, tituloDeGuion, useTraducciones, type PersonajeMostrado } from './guiones';
@@ -2587,10 +2588,13 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                   del todo a la derecha; en estrechas, debajo de la plaza. Con la hoja del guion
                   abierta, en su cabecera (ver TituloGuion) */}
               {!hojaAbierta && (
-                <div className="flex flex-wrap items-end gap-3 self-start lg:fixed lg:bottom-4 lg:right-4 lg:z-30">
+                <div className="flex flex-wrap items-end gap-3 self-start lg:fixed lg:bottom-7 lg:right-4 lg:z-30">
                   {reparto(false)}
                 </div>
               )}
+              {/* La versión de la web (abre el historial de cambios): en la esquina, debajo del reparto;
+                  en pantallas estrechas, al final de la página. Con la hoja del guion abierta no sale (la taparía) */}
+              {!hojaAbierta && <VersionWeb className="self-end lg:fixed lg:bottom-0.5 lg:right-3 lg:z-30" />}
             </div>
           )}
         </main>
