@@ -69,7 +69,7 @@ const Botc = () => {
 
   // El título de la página dice en qué sala se está (o que es la lista).
   useEffect(() => {
-    document.title = `${SALA ?? 'Salas'} · Clocktower online · La Secta`;
+    document.title = `${SALA ?? 'Salas'} · Juego online · La Secta`;
   }, []);
 
   // Antes de pedir con qué nombre entrar, se mira si la sala del enlace existe (si

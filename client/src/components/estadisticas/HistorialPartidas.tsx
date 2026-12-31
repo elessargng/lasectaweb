@@ -59,7 +59,7 @@ const HistorialPartidas = ({ usuario, propias, personajes }: HistorialPartidasPr
   if (error) return <p className="text-on-surface-muted">{error}</p>;
   if (!partidas) return <p className="text-on-surface-muted">Cargando el historial…</p>;
   if (partidas.length === 0) {
-    return <p className="text-on-surface-muted">{propias ? 'Todavía no has terminado ninguna partida en Clocktower online.' : 'Todavía no hay partidas terminadas.'}</p>;
+    return <p className="text-on-surface-muted">{propias ? 'Todavía no has terminado ninguna partida en el juego online.' : 'Todavía no hay partidas terminadas.'}</p>;
   }
 
   const filtradas = partidas.filter((p) => filtro === 'todas' || (filtro === 'jugadas' ? p.propia?.papel === 'jugador' : p.propia?.papel === 'narrador'));
