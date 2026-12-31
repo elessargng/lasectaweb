@@ -27,8 +27,8 @@ function descargar(nombre: string, datos: unknown): void {
 const traeBase = (datos: unknown) => !!datos && typeof datos === 'object' && !Array.isArray(datos) && 'base' in datos;
 
 /**
- * En la pestaña Usuario, bajo los idiomas: subir un JSON con textos propios de los
- * personajes (ver traduccionPropia). Solo lo ve quien lo sube y se guarda en este
+ * En la pestaña Usuario, bajo los idiomas: subir un JSON con nombres y descripciones
+ * propios de los personajes (ver traduccionPropia). Solo lo ve quien lo sube y se guarda en este
  * navegador; lo que no traiga se ve en la base elegida. Al subirlo queda elegido
  * para los nombres y las descripciones; al quitarlo, se vuelve al idioma de entrada.
  */
@@ -79,8 +79,8 @@ const PanelTraduccionPropia = ({ preferencias, onCambiar }: PanelTraduccionPropi
     <fieldset aria-describedby="sala-pref-traduccion-ayuda" className="flex flex-col gap-4 border-t border-outline-ghost pt-6">
       <legend className="float-left mb-2 w-full text-sm text-on-surface-muted">Traducción propia</legend>
       <p id="sala-pref-traduccion-ayuda" className="text-xs text-on-surface-muted">
-        Sube un archivo JSON con tus textos de los personajes. Solo los ves tú y se guardan en este navegador. Lo que el archivo no
-        traiga se ve en la base.
+        Sube un archivo JSON con tus nombres y descripciones de los personajes. Solo los ves tú y se guardan en este navegador. Lo que
+        el archivo no traiga, y los recordatorios, se ven en la base.
       </p>
       <div className="flex flex-col gap-1">
         <label htmlFor="sala-pref-traduccion-base" className="text-sm">

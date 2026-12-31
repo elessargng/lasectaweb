@@ -4,16 +4,17 @@ import { BASES_TRADUCCION, BASE_DEFECTO, ORIGINAL } from '../utils/idiomasPerson
 import type { TraduccionPersonaje } from './guiones';
 
 /**
- * La traducción propia: un JSON con los textos de los personajes que cada uno sube en
- * Preferencias > Usuario y que solo ve él (se guarda en este navegador). Lo que no
- * traiga se ve en su base: Bumblebee, el inglés oficial o una versión de La Secta.
+ * La traducción propia: un JSON con los nombres y las descripciones (habilidades) de
+ * los personajes que cada uno sube en Preferencias > Usuario y que solo ve él (se
+ * guarda en este navegador). Lo que no traiga se ve en su base: Bumblebee, el inglés
+ * oficial o una versión de La Secta. Los recordatorios (las fichas y lo que hace el
+ * narrador cada noche) no se traducen aquí: son siempre los de la base.
  *
  * El archivo:
  *   { "nombre": "Mi traducción", "idioma": "es", "base": "bumble3ee",
- *     "personajes": [{ "id": "fanggu", "nombre": "…", "habilidad": "…", "recordatorios": ["…"],
- *                      "recordatoriosGlobales": ["…"], "primeraNoche": "…", "otrasNoches": "…" }] }
+ *     "personajes": [{ "id": "fanggu", "nombre": "…", "habilidad": "…" }] }
  * También vale una lista suelta de personajes y las claves en inglés de los guiones
- * (name, ability, reminders, remindersGlobal, firstNightReminder, otherNightReminder).
+ * (name, ability).
  */
 export interface TraduccionPropia {
   nombre: string;
@@ -35,23 +36,17 @@ const esObjeto = (v: unknown): v is Objeto => !!v && typeof v === 'object' && !A
 /** El id como en el catálogo: minúsculas y sin separadores («Fang Gu» y «fang_gu» son «fanggu»). */
 const idPersonaje = (v: unknown) => (typeof v === 'string' ? v.toLowerCase().replace(/[^a-z0-9]/g, '') : '');
 const texto = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, MAX_TEXTO) : null);
-/** Los recordatorios, en una lista o ya separados por comas (como los guarda el catálogo). */
-const lista = (v: unknown): string | null => texto(Array.isArray(v) ? v.filter((r) => typeof r === 'string' && r.trim()).join(', ') : v);
 const primero = (o: Objeto, claves: string[]) => claves.map((c) => o[c]).find((v) => v !== undefined && v !== null);
+
+/** Los recordatorios no se traducen: los de la base. */
+const SIN_RECORDATORIOS = { recordatorios: null, recordatoriosGlobales: null, recordatorioPrimeraNoche: null, recordatorioOtrasNoches: null };
 
 function personajeDe(o: Objeto, idSiFalta = ''): TraduccionPersonaje | null {
   const personajeId = idPersonaje(primero(o, ['id', 'personaje', 'role'])) || idPersonaje(idSiFalta);
-  const t: TraduccionPersonaje = {
-    personajeId,
-    nombre: texto(primero(o, ['nombre', 'name'])),
-    habilidad: texto(primero(o, ['habilidad', 'ability'])),
-    recordatorios: lista(primero(o, ['recordatorios', 'reminders'])),
-    recordatoriosGlobales: lista(primero(o, ['recordatoriosGlobales', 'remindersGlobal', 'global_reminders'])),
-    recordatorioPrimeraNoche: texto(primero(o, ['primeraNoche', 'firstNightReminder', 'first_night'])),
-    recordatorioOtrasNoches: texto(primero(o, ['otrasNoches', 'otherNightReminder', 'other_nights'])),
-  };
-  const algo = Object.entries(t).some(([clave, valor]) => clave !== 'personajeId' && valor !== null);
-  return personajeId && personajeId !== 'meta' && algo ? t : null;
+  const nombre = texto(primero(o, ['nombre', 'name']));
+  const habilidad = texto(primero(o, ['habilidad', 'ability']));
+  if (!personajeId || personajeId === 'meta' || (nombre === null && habilidad === null)) return null;
+  return { personajeId, nombre, habilidad, ...SIN_RECORDATORIOS };
 }
 
 /** Los personajes del archivo: una lista, o un objeto con el id de cada uno por clave. */
@@ -69,13 +64,11 @@ function personajesDe(v: unknown): TraduccionPersonaje[] {
 export function leerTraduccionPropia(datos: unknown, nombreSiFalta = 'Mi traducción'): TraduccionPropia {
   const raiz: Objeto = esObjeto(datos) ? datos : {};
   const personajes = personajesDe(Array.isArray(datos) ? datos : (raiz.personajes ?? raiz.roles ?? raiz.characters));
-  if (personajes.length === 0) throw new Error('El archivo no trae ningún personaje con textos: revisa su formato (puedes partir de la plantilla).');
+  if (personajes.length === 0) throw new Error('El archivo no trae ningún personaje con nombre o habilidad: revisa su formato (puedes partir de la plantilla).');
   const codigo = typeof raiz.idioma === 'string' && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(raiz.idioma) ? raiz.idioma : 'es';
   const base = BASES_TRADUCCION.some((b) => b.id === raiz.base) ? (raiz.base as string) : BASE_DEFECTO;
   return { nombre: (texto(raiz.nombre ?? raiz.name) ?? nombreSiFalta).slice(0, 60), codigo, base, personajes };
 }
-
-const enLista = (t: string | null) => (t ? t.split(',').map((r) => r.trim()).filter(Boolean) : undefined);
 
 /** El archivo de una traducción (el mismo formato que se sube), sin lo que no traduce. */
 export function archivoDe(t: TraduccionPropia): Objeto {
@@ -83,15 +76,7 @@ export function archivoDe(t: TraduccionPropia): Objeto {
     nombre: t.nombre,
     idioma: t.codigo,
     base: t.base,
-    personajes: t.personajes.map((p) => ({
-      id: p.personajeId,
-      nombre: p.nombre ?? undefined,
-      habilidad: p.habilidad ?? undefined,
-      recordatorios: enLista(p.recordatorios),
-      recordatoriosGlobales: enLista(p.recordatoriosGlobales),
-      primeraNoche: p.recordatorioPrimeraNoche ?? undefined,
-      otrasNoches: p.recordatorioOtrasNoches ?? undefined,
-    })),
+    personajes: t.personajes.map((p) => ({ id: p.personajeId, nombre: p.nombre ?? undefined, habilidad: p.habilidad ?? undefined })),
   };
 }
 
@@ -134,10 +119,6 @@ interface DelCatalogo {
   id: string;
   nombre: string;
   habilidad: string;
-  recordatorios: string | null;
-  recordatoriosGlobales: string | null;
-  primeraNoche: { recordatorio: string | null };
-  otrasNoches: { recordatorio: string | null };
 }
 
 const pedir = async <T,>(ruta: string): Promise<T> => {
@@ -147,8 +128,8 @@ const pedir = async <T,>(ruta: string): Promise<T> => {
 };
 
 /**
- * Una plantilla para traducir: todos los personajes del catálogo con los textos de
- * esa base (lo que la base no traduzca, en el original), en el formato que se sube.
+ * Una plantilla para traducir: todos los personajes del catálogo con el nombre y la
+ * habilidad de esa base (lo que la base no traduzca, en el original), en el formato que se sube.
  */
 export async function plantillaDe(base: string): Promise<Objeto> {
   const catalogo = await pedir<DelCatalogo[]>('/personajes');
@@ -159,15 +140,7 @@ export async function plantillaDe(base: string): Promise<Objeto> {
   const porId = new Map(traducciones.map((t) => [t.personajeId, t]));
   const personajes = catalogo.map((p): TraduccionPersonaje => {
     const t = porId.get(p.id);
-    return {
-      personajeId: p.id,
-      nombre: t?.nombre ?? p.nombre,
-      habilidad: t?.habilidad ?? p.habilidad,
-      recordatorios: t?.recordatorios ?? p.recordatorios,
-      recordatoriosGlobales: t?.recordatoriosGlobales ?? p.recordatoriosGlobales,
-      recordatorioPrimeraNoche: t?.recordatorioPrimeraNoche ?? p.primeraNoche.recordatorio,
-      recordatorioOtrasNoches: t?.recordatorioOtrasNoches ?? p.otrasNoches.recordatorio,
-    };
+    return { personajeId: p.id, nombre: t?.nombre ?? p.nombre, habilidad: t?.habilidad ?? p.habilidad, ...SIN_RECORDATORIOS };
   });
   return archivoDe({ nombre: 'Mi traducción', codigo: idioma.codigo, base, personajes });
 }
