@@ -782,6 +782,8 @@ const Plaza = ({
                       nombreAbajo={-Math.cos(anguloAsiento(i, total)) > 0.01}
                       angulo={anguloAsiento(i, total)}
                       contacto={ocupante ? contacto?.(ocupante) : undefined}
+                      // De noche, el narrador: el ojo que le despierta (o abre su despertar)
+                      despertar={ocupante ? despertarDe(a.id) : undefined}
                       video={ocupante ? pistas.get(ocupante.id)?.video : undefined}
                       espejo={!!ocupante && ocupante.id === estado.yo}
                       hablando={!!ocupante && !!pistas.get(ocupante.id)?.hablando}

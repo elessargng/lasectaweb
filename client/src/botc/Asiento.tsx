@@ -38,6 +38,8 @@ interface AsientoProps {
   angulo?: number;
   /** Escribir y conversar con quien se sienta (lo que se pueda). */
   contacto?: ContactoParticipante;
+  /** El narrador, de noche: despertar a quien ocupa el asiento (el ojo, con llamar y escribir). */
+  despertar?: { abierto: boolean; onAbrir: () => void };
   /** Su cámara, si la tiene encendida en la plaza (la propia, en espejo). */
   video?: VideoTrack | null;
   espejo?: boolean;
@@ -119,6 +121,7 @@ const Asiento = ({
   nombreAbajo = false,
   angulo = 0,
   contacto,
+  despertar,
   video,
   espejo = false,
   hablando = false,
@@ -258,7 +261,9 @@ const Asiento = ({
         </div>
       )}
       {/* Llamar y escribir, en grande dentro del cuadro (después del nombre para el lector) */}
-      {ocupante && contacto && <BotonesEnCuadro nombre={ocupante.nombre} onMensaje={contacto.onMensaje} conversar={contacto.conversar} />}
+      {ocupante && (contacto || despertar) && (
+        <BotonesEnCuadro nombre={ocupante.nombre} onMensaje={contacto?.onMensaje} conversar={contacto?.conversar} despertar={despertar} />
+      )}
       {sentarse && (
         // Encima del cuadro, centrado; solo el botón recibe el ratón
         <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-square items-center justify-center">
