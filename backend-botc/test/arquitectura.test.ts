@@ -310,8 +310,8 @@ describe('tamaño y responsabilidad', () => {
     expect(clasesLargas(medidas), 'Parte la clase por responsabilidades (o quítala de PENDIENTES si ya cumple)').toEqual([...PENDIENTES.clasesLargas].sort());
   });
 
-  it('ningún archivo tiene más de 100 líneas de código fuera de las clases (sin contar dto ni interfaces)', () => {
-    expect(codigoSueltoLargo(medidas, ['dto', 'interfaces']), 'Agrupa esas funciones en clases de una sola responsabilidad').toEqual([...PENDIENTES.codigoSuelto].sort());
+  it('ningún archivo tiene más de 100 líneas de código fuera de las clases (sin contar dto ni interfaces, ni database: sus migraciones aplicadas no se tocan)', () => {
+    expect(codigoSueltoLargo(medidas, ['dto', 'interfaces', 'database']), 'Agrupa esas funciones en clases de una sola responsabilidad').toEqual([...PENDIENTES.codigoSuelto].sort());
   });
 
   it('ninguna función tiene más de 4 parámetros (un objeto cuenta como uno)', () => {

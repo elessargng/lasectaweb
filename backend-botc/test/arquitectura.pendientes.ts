@@ -9,14 +9,12 @@ export const PENDIENTES = {
   ],
   /** Archivos con más de 100 líneas de código fuera de las clases: agruparlo mejor. */
   codigoSuelto: [
-    'database/sqlite/migraciones.ts',
   ],
   /** Funciones de más de 4 parámetros (archivo:nombre). */
   muchosParametros: [
   ],
   /** Funciones de más de 10 líneas, por archivo (las justificadas van en JUSTIFICADAS). */
   funcionesLargas: {
-    'database/sqlite/migraciones.ts': ['(anónima)', '(anónima)', '(anónima)', 'migracionesBotc', 'migrar'],
   } as Record<string, string[]>,
   /** Servicios que usan otros servicios. */
   serviciosQueUsanServicios: [] as string[],
@@ -30,4 +28,8 @@ export const PENDIENTES = {
  * Funciones de más de 10 líneas que se quedan así, con su motivo (archivo:nombre → motivo).
  * Solo en controllers, repositories y database, y revisadas una a una.
  */
-export const JUSTIFICADAS: Record<string, string> = {};
+export const JUSTIFICADAS: Record<string, string> = {
+  'database/sqlite/migraciones.ts:migracionesBotc': 'Envuelve a migrar: es el SQL de las migraciones ya aplicadas, que no se edita ni se mueve',
+  'database/sqlite/migraciones.ts:migrar': 'Lleva, en orden, el SQL de las migraciones ya aplicadas, que no se edita ni se mueve',
+  'database/sqlite/migraciones.ts:(anónima)': 'Cada migración con su SQL entero: es el SQL de las migraciones ya aplicadas, que no se edita ni se mueve',
+};
