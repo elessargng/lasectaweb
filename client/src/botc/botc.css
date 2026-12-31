@@ -2314,6 +2314,11 @@
   }
 }
 
+/* En pantallas táctiles, las fichas recordatorio no bajan de lo que se acierta con el dedo (FichaRecordatorio) */
+@media (pointer: coarse) {
+  :root { --sala-recordatorio-min: 32px; }
+}
+
 /*
  * Columna de la plaza (SalaJuego), en pantallas anchas. A su izquierda va la de
  * los narradores y la barra lateral (23rem + 1.5rem de hueco): un margen derecho igual la

@@ -41,6 +41,7 @@ import { botonPrincipal, botonSecundario } from './estilos';
 import { ID_AYUDA_MOVER, idFichaNominar, idLunaFicha, idNombreAsiento, ID_GANADOR, idRevelarFicha } from './ids';
 import { nombreDeAsiento } from './despertar';
 import { tamanoAvatarAuto, tamanoFichaAuto } from './tamanosAutomaticos';
+import { TACTIL, useMedia } from './useMedia';
 import { anguloAsiento } from './geometriaPlaza';
 import { useMoverAsientos } from './useMoverAsientos';
 import { useIntercambiarFichas } from './useIntercambiarFichas';
@@ -522,7 +523,8 @@ const Plaza = ({
     return () => observador.disconnect();
   }, []);
   const avatar = auto.avatar && ladoPlaza ? tamanoAvatarAuto(ladoPlaza, total) : manual.avatar;
-  const ficha = auto.ficha ? tamanoFichaAuto(avatar) : manual.ficha;
+  const tactil = useMedia(TACTIL);
+  const ficha = auto.ficha ? tamanoFichaAuto(avatar, tactil) : manual.ficha;
   useEffect(() => {
     onTamanos({ avatar, ficha });
   }, [avatar, ficha, onTamanos]);

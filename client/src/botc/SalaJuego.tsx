@@ -71,6 +71,7 @@ import {
 import RepartoPartida from './RepartoPartida';
 import { duracionReloj, RELOJ_TRAS_FIN_MS } from './reloj';
 import { ESTILOS_CALAVERA, ESTILOS_MANO, ESTILOS_SILLA, estiloDePartida, MarcasContexto } from './marcas';
+import { ESTRECHA, useMedia } from './useMedia';
 import { useAnotacionesDeEstaPartida, useAnotacionesGrimorio } from './useAnotacionesGrimorio';
 import { FichasContexto, identidadDe, TIPOS_EN_FICHA, type ContextoFichas } from './fichas';
 import { actuaAlMorir, mostrarPersonajes, tituloDeGuion, useTraducciones, type PersonajeMostrado } from './guiones';
@@ -478,6 +479,11 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
   const [wakeCerradoJugador, setWakeCerradoJugador] = useState(false);
   // «¿Quién es el nuevo Imp?» aplazado («Ahora no»): el asiento del Imp que muere (vuelve a salir con otro)
   const [nuevoImpAplazado, setNuevoImpAplazado] = useState<string | null>(null);
+  // En pantallas estrechas (tablet en vertical, móvil) la plaza va debajo de la barra lateral: la
+  // barra empieza contraída (solo sus pestañas) para que la plaza quede a la vista sin bajar. Es
+  // aparte de la preferencia, que es la de pantallas anchas.
+  const estrecha = useMedia(ESTRECHA);
+  const [lateralContraidoEstrecha, setLateralContraidoEstrecha] = useState(true);
   // La hoja del guion o el orden de noche están abiertos: el reparto va en su cabecera
   const [hojaAbierta, setHojaAbierta] = useState(false);
   // Recordatorios del orden de noche (narradores, compartidos): los automáticos son
@@ -2481,7 +2487,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                   pestanas={pestanasLaterales}
                   activa={panelLateral}
                   onElegir={(panelLateral) => cambiarPreferencias({ panelLateral })}
-                  contraida={preferencias.panelLateralContraido}
+                  contraida={estrecha ? lateralContraidoEstrecha : preferencias.panelLateralContraido}
                   fijado={
                     modoFaroles && preferencias.farolesFijados
                       ? {
@@ -2499,7 +2505,9 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                         }
                       : null
                   }
-                  onContraer={(panelLateralContraido) => cambiarPreferencias({ panelLateralContraido })}
+                  onContraer={(panelLateralContraido) =>
+                    estrecha ? setLateralContraidoEstrecha(panelLateralContraido) : cambiarPreferencias({ panelLateralContraido })
+                  }
                 />
               </div>
               {/* sala-columna-plaza: la plaza centrada en la ventana y apartada de la hoja del guion (botc.css) */}
