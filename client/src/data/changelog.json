@@ -14,7 +14,8 @@
       {
         "category": "Narrador",
         "items": [
-          "Cambiado el sudario de noche: quita la marca de muerte en vez de anunciarla."
+          "Cambiado el sudario de noche: quita la marca de muerte en vez de anunciarla.",
+          "Activado por defecto el grimorio para los jugadores."
         ]
       }
     ]
