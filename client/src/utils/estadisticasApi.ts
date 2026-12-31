@@ -1,5 +1,7 @@
 import type { EntradaDiario } from '../botc/tipos/diario';
 import { API_BOTC, API_WEB, parseApiResponse } from './api';
+import { IDIOMA_DEFECTO, TRADUCCION_PROPIA, idiomaVigente } from './idiomasPersonajes';
+import { traduccionPropiaGuardada } from '../botc/traduccionPropia';
 
 
 type Bando = 'bueno' | 'malvado';
@@ -197,28 +199,34 @@ export const IDIOMA_ORIGINAL = 'en';
 /**
  * El idioma de los nombres de los personajes que tiene elegido quien mira (en la
  * sala: Preferencias > Usuario). Con cuenta, el de su configuración guardada; sin
- * ella o si falla, el original.
+ * ella o si falla, el de entrada.
  */
 export async function getIdiomaNombres(token: string | null): Promise<IdiomaNombres> {
-  const original: IdiomaNombres = { id: IDIOMA_ORIGINAL, genero: 'masculino' };
+  const original: IdiomaNombres = { id: IDIOMA_DEFECTO, genero: 'masculino' };
   if (!token) return original;
   try {
     const r = await fetch(`${API_BOTC}/sala/configuracion`, { headers: conToken(token) });
     const datos = await parseApiResponse<{ actual: { preferencias?: { idiomaNombres?: unknown; genero?: unknown } } | null }>(r);
-    const p = datos.actual?.preferencias;
-    const id = typeof p?.idiomaNombres === 'string' && /^[a-z0-9_-]{1,40}$/i.test(p.idiomaNombres) ? p.idiomaNombres : IDIOMA_ORIGINAL;
-    return { id, genero: p?.genero === 'femenino' ? 'femenino' : 'masculino' };
+    return { id: idiomaVigente(datos.actual?.preferencias?.idiomaNombres), genero: 'masculino' };
   } catch {
     return original;
   }
 }
 
-/** Los nombres de los personajes en un idioma (y el código de ese idioma, para `lang`). */
+/**
+ * Los nombres de los personajes en un idioma (y el código de ese idioma, para `lang`).
+ * La traducción propia (la de este navegador), sobre los de su base; si se eligió en
+ * otro navegador y aquí no está, los del idioma de entrada.
+ */
 export async function getNombresEnIdioma({ id, genero }: IdiomaNombres): Promise<{ codigo: string; nombres: Map<string, string> }> {
-  const r = await fetch(`${API_BOTC}/idiomas/${encodeURIComponent(id)}/traducciones?genero=${genero}`);
+  const propia = id === TRADUCCION_PROPIA ? traduccionPropiaGuardada() : null;
+  const pedido = id === TRADUCCION_PROPIA ? (propia?.base ?? IDIOMA_DEFECTO) : id;
+  const r = await fetch(`${API_BOTC}/idiomas/${encodeURIComponent(pedido)}/traducciones?genero=${genero}`);
   const d = await parseApiResponse<{ idioma: { codigo: string }; traducciones: { personajeId: string; nombre: string | null }[] }>(r);
+  const nombres = new Map(d.traducciones.flatMap((t) => (t.nombre ? [[t.personajeId, t.nombre] as [string, string]] : [])));
+  for (const p of propia?.personajes ?? []) if (p.nombre) nombres.set(p.personajeId, p.nombre);
   return {
-    codigo: d.idioma.codigo,
-    nombres: new Map(d.traducciones.flatMap((t) => (t.nombre ? [[t.personajeId, t.nombre] as [string, string]] : []))),
+    codigo: propia?.codigo ?? d.idioma.codigo,
+    nombres,
   };
 }

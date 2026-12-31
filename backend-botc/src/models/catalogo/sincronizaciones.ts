@@ -1,7 +1,6 @@
 import type { EstadoSincronizacionDto } from '../../dto/catalogo/EstadoSincronizacionDto';
 import type { EstadoSincronizacionVisibleDto } from '../../dto/catalogo/EstadoSincronizacionVisibleDto';
 import type { IdiomaDto } from '../../dto/catalogo/IdiomaDto';
-import { GENEROS, type Genero } from './Genero';
 
 /** Las sincronizaciones del catálogo que se vigilan, con el nombre que se enseña. */
 export const SINCRONIZACIONES = {
@@ -53,9 +52,6 @@ export function estadosVisibles(guardados: EstadoSincronizacionDto[]): EstadoSin
     error: porId.get(id)?.error ?? null,
   }));
 }
-
-/** En qué géneros se piden las traducciones de un idioma: en cada uno si los distingue, o sin género (null). */
-export const generosDe = (idioma: IdiomaDto): (Genero | null)[] => (idioma.tieneGeneros ? [...GENEROS] : [null]);
 
 /**
  * Cómo ha ido la copia de las traducciones: de cada idioma, cuántas se han copiado,

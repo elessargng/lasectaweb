@@ -1,14 +1,15 @@
 import type { IDjinnRepository } from '../../interfaces/repositories/catalogo/IDjinnRepository';
 import type { ReglaDjinnDto } from '../../dto/catalogo/ReglaDjinnDto';
 import { copiaVigente } from './sincronizaciones';
+import { reglaConNombresDeLaSecta } from './versionesLaSecta';
 
 /** Las reglas del Djinn: la copia local que se sincroniza con su fuente. */
 export class ReglaDjinnModel {
   constructor(private readonly djinn: IDjinnRepository) {}
 
-  /** Las de los pares que forman estos personajes. */
-  entre(personajes: string[]): Promise<ReglaDjinnDto[]> {
-    return this.djinn.entrePersonajes(personajes);
+  /** Las de los pares que forman estos personajes, con los nombres de La Secta (se guardan como en la fuente). */
+  async entre(personajes: string[]): Promise<ReglaDjinnDto[]> {
+    return (await this.djinn.entrePersonajes(personajes)).map(reglaConNombresDeLaSecta);
   }
 
   /** Si se sincronizaron hace `vigenciaMs` o menos (si no hay ninguna, no). */

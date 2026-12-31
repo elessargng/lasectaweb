@@ -1,21 +1,18 @@
 import type { EstadoSincronizacionVisibleDto } from '../../dto/catalogo/EstadoSincronizacionVisibleDto';
-import type { IdiomaDto } from '../../dto/catalogo/IdiomaDto';
 import type { PersonajeDeFuenteDto } from '../../dto/catalogo/PersonajeDeFuenteDto';
 import type { PersonajeGuardadoDto } from '../../dto/catalogo/PersonajeGuardadoDto';
-import type { VarianteTraduccionesDto } from '../../dto/catalogo/VarianteTraduccionesDto';
 import { archivoDeIcono, archivoPrevio, iconosDe, personajeAGuardar, type CopiaIcono, type IconoDeFuente } from '../../models/catalogo/iconos';
-import { IDS_SINCRONIZACION, estadosVisibles, generosDe, noVacia, resultadoTraducciones } from '../../models/catalogo/sincronizaciones';
+import { IDS_SINCRONIZACION, estadosVisibles, noVacia } from '../../models/catalogo/sincronizaciones';
 import type { IdSincronizacion, ResultadoCopia } from '../../models/catalogo/sincronizaciones';
+import { CopiaTraducciones } from './CopiaTraducciones';
 import { RegistroSincronizaciones } from './RegistroSincronizaciones';
 import { copiasDe, fuentesDe, tiemposDe, type PiezasSincronizacion } from './piezasSincronizacion';
-
-const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resolver, ms));
 
 /**
  * El catálogo de personajes, sus traducciones y las reglas del Djinn: copia local
  * sincronizada con su fuente (Villacuervos, que solo trae los datos). Aquí se
  * decide todo: si la copia ha caducado, que con una fuente vacía no se toca nada,
- * qué iconos hay que descargar y qué idiomas se quedan como estaban.
+ * qué iconos hay que descargar y qué traducciones se quedan como estaban.
  *
  * - Se sincronizan uno detrás de otro (así no se le pide todo a la vez) y de cada
  *   uno se apunta cómo ha ido (ver RegistroSincronizaciones), para avisar en la
@@ -25,8 +22,7 @@ const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resol
  * - Un icono solo se vuelve a descargar si cambia su dirección en la fuente o falta
  *   el archivo; si el bueno o el malvado es el mismo que el de por defecto, se usa
  *   esa copia. Si la fuente no lo da, se queda el que hubiera.
- * - Los idiomas se piden de uno en uno (y, los que distinguen género, una vez por
- *   género), con una pausa entre peticiones.
+ * - Las traducciones son las dos versiones de La Secta (ver CopiaTraducciones).
  *
  * No sabe de cuándo se ejecuta (eso es de TareaProgramada).
  */
@@ -35,9 +31,10 @@ export class SincronizacionCatalogoService {
   private readonly copias: ReturnType<typeof copiasDe>;
   private readonly registro: RegistroSincronizaciones;
   private readonly tiempos: ReturnType<typeof tiemposDe>;
+  private readonly traducciones: CopiaTraducciones;
   private readonly copiar: Record<IdSincronizacion, () => Promise<ResultadoCopia>> = {
     personajes: () => this.copiarPersonajes(),
-    traducciones: () => this.copiarTraducciones(),
+    traducciones: () => this.traducciones.copiar(),
     djinn: () => this.copiarDjinn(),
   };
 
@@ -46,6 +43,7 @@ export class SincronizacionCatalogoService {
     this.copias = copiasDe(piezas);
     this.registro = new RegistroSincronizaciones(this.copias.estados);
     this.tiempos = tiemposDe(piezas);
+    this.traducciones = new CopiaTraducciones(this.fuentes.traducciones, this.copias, this.tiempos.pausaMs);
   }
 
   /** Todo (o solo `cuales`); con soloSiCaducada, solo lo que esté caducado o no haya. */
@@ -59,8 +57,14 @@ export class SincronizacionCatalogoService {
   }
 
   private async copiarSiToca(id: IdSincronizacion, soloSiCaducada: boolean): Promise<ResultadoCopia | null> {
-    if (soloSiCaducada && (await this.copias[id].vigente(this.tiempos.vigenciaMs))) return null;
+    if (soloSiCaducada && (await this.vigente(id))) return null;
     return this.copiar[id]();
+  }
+
+  /** La copia vale si no ha caducado; la de las traducciones, además, si no le falta ningún idioma. */
+  private async vigente(id: IdSincronizacion): Promise<boolean> {
+    if (id === 'traducciones' && !(await this.copias.traducciones.completos())) return false;
+    return this.copias[id].vigente(this.tiempos.vigenciaMs);
   }
 
   private async copiarPersonajes(): Promise<ResultadoCopia> {
@@ -90,38 +94,6 @@ export class SincronizacionCatalogoService {
     const datos = await this.fuentes.personajes.icono(icono.origen).catch(() => null);
     if (!datos) return { ruta: icono.rutaPrevia ?? null, descargado: false };
     return { ruta: this.copias.iconos.guardar(archivoDeIcono(icono.personajeId, icono.origen, icono.sufijo), datos), descargado: true };
-  }
-
-  private async copiarTraducciones(): Promise<ResultadoCopia> {
-    const idiomas = noVacia(await this.fuentes.traducciones.idiomas(), 'la fuente no ha devuelto idiomas');
-    const copiadas: (number | null)[] = [];
-    for (const idioma of idiomas) copiadas.push(await this.copiarIdioma(idioma).catch((e) => this.idiomaFallido(idioma, e)));
-    return resultadoTraducciones(idiomas, copiadas);
-  }
-
-  /** Sustituye las traducciones de un idioma; devuelve cuántas son. */
-  private async copiarIdioma(idioma: IdiomaDto): Promise<number> {
-    const variantes = await this.variantesDe(idioma);
-    await this.copias.traducciones.guardarIdioma(idioma, new Date().toISOString());
-    await this.copias.traducciones.reemplazarDeIdioma(idioma.id, variantes);
-    return variantes.reduce((n, v) => n + v.traducciones.length, 0);
-  }
-
-  /** Las traducciones de un idioma en la fuente: una variante por género si los distingue, o una sola. */
-  private async variantesDe(idioma: IdiomaDto): Promise<VarianteTraduccionesDto[]> {
-    const variantes: VarianteTraduccionesDto[] = [];
-    for (const genero of generosDe(idioma)) {
-      await esperar(this.tiempos.pausaMs);
-      const error = `sin traducciones${genero ? ` (${genero})` : ''}`;
-      variantes.push({ genero, traducciones: noVacia(await this.fuentes.traducciones.traducciones(idioma.id, genero), error) });
-    }
-    return variantes;
-  }
-
-  /** Un idioma que no se ha podido actualizar se queda con lo que tenía, y se sigue con los demás. */
-  private idiomaFallido(idioma: IdiomaDto, e: unknown): null {
-    console.error(`[Sincronizacion] No se ha podido actualizar «${idioma.id}»:`, e);
-    return null;
   }
 
   private async copiarDjinn(): Promise<ResultadoCopia> {
