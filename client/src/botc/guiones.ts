@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { API_BOTC } from '../utils/api';
-import { ESPANOL_LA_SECTA, INGLES_LA_SECTA } from '../utils/idiomasPersonajes';
+import { ESPANOL_LA_SECTA, IDIOMA_DEFECTO, INGLES_LA_SECTA, TRADUCCION_PROPIA } from '../utils/idiomasPersonajes';
+import { useTraduccionPropia, type TraduccionPropia } from './traduccionPropia';
 
 /**
  * Guiones de la sala, en el cliente: solo presentación. El servidor
@@ -192,6 +193,8 @@ export interface TraduccionPersonaje {
 export interface TraduccionesDeIdioma {
   idioma: Idioma;
   porPersonaje: Map<string, TraduccionPersonaje>;
+  /** Donde se busca lo que este no traduzca, antes de caer en el original (la base de una traducción propia). */
+  base?: TraduccionesDeIdioma | null;
 }
 
 /** El original de los personajes, en inglés: no hace falta pedirlo. No se ofrece: es lo que se ve si falta una traducción. */
@@ -235,14 +238,14 @@ const listaRecordatorios = (texto: string | null) =>
  * cuadran con el original (los mismos), uno a uno; si no, el original.
  */
 function recordatoriosEn(p: PersonajeDeGuion, traducciones: TraduccionesDeIdioma | null): Texto[] {
-  const t = traducciones?.porPersonaje.get(p.id);
-  const traducidos = t ? [...listaRecordatorios(t.recordatorios), ...listaRecordatorios(t.recordatoriosGlobales)] : [];
   // (?? []: por si el servidor aún no los manda)
   const originales = p.recordatorios ?? [];
-  const usar = traducciones && traducidos.length === originales.length;
-  return originales.map((original, i) =>
-    usar ? { texto: traducidos[i], lang: traducciones.idioma.codigo } : { texto: original, lang: IDIOMA_ORIGINAL.codigo },
-  );
+  for (let en = traducciones; en; en = en.base ?? null) {
+    const t = en.porPersonaje.get(p.id);
+    const traducidos = t ? [...listaRecordatorios(t.recordatorios), ...listaRecordatorios(t.recordatoriosGlobales)] : [];
+    if (traducidos.length > 0 && traducidos.length === originales.length) return traducidos.map((texto) => ({ texto, lang: en.idioma.codigo }));
+  }
+  return originales.map((original) => ({ texto: original, lang: IDIOMA_ORIGINAL.codigo }));
 }
 
 /**
@@ -261,8 +264,11 @@ export function mostrarPersonajes(
     traducciones: TraduccionesDeIdioma | null,
     campo: 'nombre' | 'habilidad' | 'recordatorioPrimeraNoche' | 'recordatorioOtrasNoches',
   ): Texto | null => {
-    const traducido = traducciones?.porPersonaje.get(id)?.[campo];
-    if (traducciones && traducido) return { texto: traducido, lang: traducciones.idioma.codigo };
+    // En el idioma elegido o, lo que no traiga, en su base (cada texto con el `lang` de donde sale)
+    for (let en = traducciones; en; en = en.base ?? null) {
+      const traducido = en.porPersonaje.get(id)?.[campo];
+      if (traducido) return { texto: traducido, lang: en.idioma.codigo };
+    }
     return original ? { texto: original, lang: IDIOMA_ORIGINAL.codigo } : null;
   };
   return personajes.map((p) => ({
@@ -314,6 +320,7 @@ let idiomasCache: Promise<Idioma[]> | null = null;
 
 /** Los idiomas disponibles (se piden una vez por página); mientras, o si fallan, los de siempre. */
 export function useIdiomas(): Idioma[] {
+  const propia = useTraduccionPropia();
   const [lista, setLista] = useState<Idioma[]>(IDIOMAS_LA_SECTA);
   useEffect(() => {
     idiomasCache ??= fetch(`${API_BOTC}/idiomas`)
@@ -328,8 +335,18 @@ export function useIdiomas(): Idioma[] {
       vigente = false;
     };
   }, []);
-  return lista;
+  return propia ? [...lista, idiomaPropio(propia)] : lista;
 }
+
+/** La traducción propia como un idioma más de la lista: «Mi traducción (propia)». */
+const idiomaPropio = (t: TraduccionPropia): Idioma => ({ id: TRADUCCION_PROPIA, nombre: `${t.nombre} (propia)`, codigo: t.codigo, tieneGeneros: false });
+
+/** La traducción propia sobre su base ya cargada (null mientras llega, o si es el original). */
+const sobreSuBase = (t: TraduccionPropia, base: TraduccionesDeIdioma | null): TraduccionesDeIdioma => ({
+  idioma: idiomaPropio(t),
+  porPersonaje: new Map(t.personajes.map((p) => [p.personajeId, p])),
+  base,
+});
 
 /** Traducciones ya cargadas y peticiones en curso, por idioma y género (una vez por página cada una). */
 const traduccionesCargadas = new Map<string, TraduccionesDeIdioma>();
@@ -360,8 +377,12 @@ function pedirTraducciones(id: string, genero: Genero): Promise<void> {
  * Las traducciones de un idioma (en ese género, si los distingue); null para
  * el original, mientras se cargan o si no existe.
  */
-export function useTraducciones(id: string, genero: Genero): TraduccionesDeIdioma | null {
+export function useTraducciones(elegido: string, genero: Genero): TraduccionesDeIdioma | null {
   const [, setCargadas] = useState(0);
+  // La propia se ve sobre su base, que es lo que se pide al servidor; si se eligió y ya no está (otro navegador), el de entrada
+  const propia = useTraduccionPropia();
+  const esPropia = elegido === TRADUCCION_PROPIA;
+  const id = esPropia ? (propia?.base ?? IDIOMA_DEFECTO) : elegido;
   const clave = claveTraducciones(id, genero);
   useEffect(() => {
     if (id === IDIOMA_ORIGINAL.id || traduccionesCargadas.has(clave)) return;
@@ -371,5 +392,6 @@ export function useTraducciones(id: string, genero: Genero): TraduccionesDeIdiom
       vigente = false;
     };
   }, [id, genero, clave]);
-  return traduccionesCargadas.get(clave) ?? null;
+  const cargadas = traduccionesCargadas.get(clave) ?? null;
+  return useMemo(() => (esPropia && propia ? sobreSuBase(propia, cargadas) : cargadas), [esPropia, propia, cargadas]);
 }

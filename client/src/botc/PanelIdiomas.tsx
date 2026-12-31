@@ -1,3 +1,4 @@
+import PanelTraduccionPropia from './PanelTraduccionPropia';
 import SelectorIdioma from './SelectorIdioma';
 import type { PreferenciasSala } from './preferencias';
 import { campo } from './estilos';
@@ -14,6 +15,7 @@ interface PanelIdiomasProps {
  */
 const PanelIdiomas = ({ preferencias, onCambiar }: PanelIdiomasProps) => {
   return (
+    <>
     <fieldset aria-describedby="sala-pref-idiomas-ayuda" className="flex flex-col gap-4 border-t border-outline-ghost pt-6">
       <legend className="float-left mb-2 w-full text-sm text-on-surface-muted">Idioma de los personajes</legend>
       <div className="flex flex-col gap-1">
@@ -40,6 +42,8 @@ const PanelIdiomas = ({ preferencias, onCambiar }: PanelIdiomasProps) => {
         Para la hoja de personajes y el orden de noche.
       </p>
     </fieldset>
+    <PanelTraduccionPropia preferencias={preferencias} onCambiar={onCambiar} />
+    </>
   );
 };
 

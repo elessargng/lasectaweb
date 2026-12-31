@@ -17,6 +17,7 @@
           "Cambiada la dirección del juego online a /play.",
           "Añadida la versión de la web, que abre el historial de cambios.",
           "Cambiados los idiomas de los personajes: español e inglés de La Secta, con nombres propios.",
+          "Añadida la traducción propia: se sube un JSON en Preferencias.",
           "Añadida la función de seguir al narrador.",
           "Añadida la petición de ser narrador.",
           "Añadidas las reglas del Bootlegger a la hoja de personajes.",
