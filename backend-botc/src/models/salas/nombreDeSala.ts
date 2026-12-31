@@ -1,7 +1,7 @@
 /** Cuánto puede medir el nombre de una sala. */
 export const NOMBRE_SALA = { min: 3, max: 30 };
 
-/** Los nombres que no puede tener una sala: bajo /botc/ ya son otra cosa (la API, las subidas, las skins). */
+/** Los nombres que no puede tener una sala: bajo /play/ ya son otra cosa (la API, las subidas, las skins). */
 const RESERVADOS = ['api', 'uploads', 'skins-archivos', 'docs'];
 
 /** Minúsculas, números y guiones sueltos entre ellos: lo que cabe en un enlace sin escribirlo raro. */
