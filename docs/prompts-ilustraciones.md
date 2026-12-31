@@ -117,9 +117,10 @@ Tamaño: 1024×1024 (se reducen a 400×400). Si el generador no da fondo transpa
 
 ### Los sujetos
 
-Cada sujeto sale de lo que hace el personaje o de su nombre en la versión de La Secta, no del
-icono oficial. Los marcados con **(?)** son nombres de La Secta cuyo sentido no conozco: el
-sujeto es provisional y conviene que lo decidas tú.
+Cada sujeto sale de lo que hace el personaje o de su nombre en la versión de La Secta. En
+los siete de nombre inventado sin un sentido claro (Arsaquillo, Elsuyo, Quin-quij, Aljarero,
+Afeira, Ruka y Domingoth) el sujeto es el motivo del icono de ahora, descrito con palabras
+para que el generador lo dibuje de nuevo en el estilo de la web; no se le pasa la imagen.
 
 #### Aldeanos
 
@@ -127,7 +128,7 @@ sujeto es provisional y conviene que lo decidas tú.
 |---|---|
 | Acróbata (acrobat) | a tumbler mid-somersault over a tightrope |
 | Alquimista (alchemist) | a bubbling alembic over a small flame |
-| Arsaquillo (alsaahir) **(?)** | an open hand with a glowing eye in the palm |
+| Arsaquillo (alsaahir) | a tall water pipe (hookah) with its hose coiled around the base |
 | Amnésico (amnesiac) | a head in profile with an open keyhole and a loose key |
 | Artista (artist) | a paintbrush crossing a palette with one large drop |
 | Ateo (atheist) | a toppled empty pedestal with a broken halo beside it |
@@ -183,7 +184,7 @@ sujeto es provisional y conviene que lo decidas tú.
 | Marinero (sailor) | an anchor wrapped with rope and a bottle |
 | Erudito (savant) | a quill writing on a scroll that curls into a question mark shape |
 | Costurera (seamstress) | a needle and thread stitching through a button |
-| Elsuyo (shugenja) **(?)** | a paper fan with a compass needle across it |
+| Elsuyo (shugenja) | a wooden shrine gate with two posts and a curved lintel, a large round moon behind it |
 | Exterminador (slayer) | a crossbow loaded with a single bolt |
 | Encantador de Serpientes (snakecharmer) | a snake rising from a basket to a flute |
 | Soldado (soldier) | a dented breastplate with a spear behind it |
@@ -242,7 +243,7 @@ sujeto es provisional y conviene que lo decidas tú.
 | Mente Maestra (mastermind) | a chess king casting a spider's shadow |
 | Chaqueteador (mezepheles) | a coat turned half inside out, each half a different pattern |
 | Organillero (organgrinder) | a barrel organ with a crank and a small monkey on top |
-| Quin-quij (pithag) **(?)** | a bubbling cauldron with a warty hand stirring it |
+| Quin-quij (pithag) | a pot-bellied three-legged cauldron with two handles, bubbles and a curl of steam |
 | Envenenador (poisoner) | a small vial with a skull stopper and one drop falling |
 | Psicópata (psychopath) | a cracked smiling mask with a cleaver behind it |
 | Mujer Escarlata (scarletwoman) | a lace fan half covering a woman's eye |
@@ -259,7 +260,7 @@ sujeto es provisional y conviene que lo decidas tú.
 
 | Personaje | SUBJECT |
 |---|---|
-| Aljarero (alhadikhia) **(?)** | three clay jars in a row, one of them cracked and leaking smoke |
+| Aljarero (alhadikhia) | a flat-topped felt fez hat seen from the side, with a long tassel and a bead |
 | Frank Furt (fanggu) | a fanged sausage curled like a serpent on a fork |
 | Diablillo (imp) | a small horned imp head with a forked tail curling around it |
 | Zagal (kazali) | a horned shepherd boy's head with a crook |
@@ -268,12 +269,12 @@ sujeto es provisional y conviene que lo decidas tú.
 | Monstruito / Monster (lilmonsta) | a tiny round monster with one tooth, inside a cradle |
 | Leech (lleech) | a fat leech curled into a ring with a round toothed mouth |
 | Torito / Bull (lordoftyphon) | a small bull's head with a nose ring and one broken horn |
-| Afeira (nodashii) **(?)** | a tentacled eye rising out of a pool |
+| Afeira (nodashii) | an octopus seen from the front, bulbous head and eight curling tentacles |
 | Ojo (ojo) | a single staring eye with a slit pupil and sharp lashes |
 | Capo (po) | a fedora hat over a thorned rose |
-| Ruka (pukka) **(?)** | a clawed hand with long dripping nails |
+| Ruka (pukka) | a single long curved fang, like a sickle, dripping one drop of venom |
 | Rito / Rite (riot) | a ritual dagger over a burning brazier |
-| Domingoth (shabaloth) **(?)** | a gaping maw with rows of teeth swallowing two small figures |
+| Domingoth (shabaloth) | a wide fanged mouth with a huge tongue licking its upper teeth |
 | Vigoroso (vigormortis) | a skeleton arm flexing a muscle |
 | Virtuoxo (vortox) | a violin whose scroll twists into a spiral vortex |
 | Blablador (yaggababble) | a wide open mouth with a very long curling tongue |
