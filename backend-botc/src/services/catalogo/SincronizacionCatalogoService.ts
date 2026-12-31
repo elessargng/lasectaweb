@@ -2,10 +2,11 @@ import type { EstadoSincronizacionVisibleDto } from '../../dto/catalogo/EstadoSi
 import type { IdiomaDto } from '../../dto/catalogo/IdiomaDto';
 import type { PersonajeDeFuenteDto } from '../../dto/catalogo/PersonajeDeFuenteDto';
 import type { PersonajeGuardadoDto } from '../../dto/catalogo/PersonajeGuardadoDto';
-import type { VarianteTraduccionesDto } from '../../dto/catalogo/VarianteTraduccionesDto';
+import type { TraduccionPersonajeDto } from '../../dto/catalogo/TraduccionPersonajeDto';
 import { archivoDeIcono, archivoPrevio, iconosDe, personajeAGuardar, type CopiaIcono, type IconoDeFuente } from '../../models/catalogo/iconos';
-import { IDS_SINCRONIZACION, estadosVisibles, generosDe, noVacia, resultadoTraducciones } from '../../models/catalogo/sincronizaciones';
+import { IDS_SINCRONIZACION, estadosVisibles, noVacia, resultadoTraducciones } from '../../models/catalogo/sincronizaciones';
 import type { IdSincronizacion, ResultadoCopia } from '../../models/catalogo/sincronizaciones';
+import { VERSIONES_LA_SECTA, conNombresDeLaSecta, traduccionDelOriginal, type VersionLaSecta } from '../../models/catalogo/versionesLaSecta';
 import { RegistroSincronizaciones } from './RegistroSincronizaciones';
 import { copiasDe, fuentesDe, tiemposDe, type PiezasSincronizacion } from './piezasSincronizacion';
 
@@ -15,7 +16,7 @@ const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resol
  * El catálogo de personajes, sus traducciones y las reglas del Djinn: copia local
  * sincronizada con su fuente (Villacuervos, que solo trae los datos). Aquí se
  * decide todo: si la copia ha caducado, que con una fuente vacía no se toca nada,
- * qué iconos hay que descargar y qué idiomas se quedan como estaban.
+ * qué iconos hay que descargar y qué traducciones se quedan como estaban.
  *
  * - Se sincronizan uno detrás de otro (así no se le pide todo a la vez) y de cada
  *   uno se apunta cómo ha ido (ver RegistroSincronizaciones), para avisar en la
@@ -25,8 +26,9 @@ const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resol
  * - Un icono solo se vuelve a descargar si cambia su dirección en la fuente o falta
  *   el archivo; si el bueno o el malvado es el mismo que el de por defecto, se usa
  *   esa copia. Si la fuente no lo da, se queda el que hubiera.
- * - Los idiomas se piden de uno en uno (y, los que distinguen género, una vez por
- *   género), con una pausa entre peticiones.
+ * - Las traducciones son las dos versiones de La Secta (ver versionesLaSecta): cada
+ *   una sale de su base (un paquete de la fuente, o el catálogo ya copiado) con los
+ *   nombres cambiados. Los demás paquetes de la fuente no se copian.
  *
  * No sabe de cuándo se ejecuta (eso es de TareaProgramada).
  */
@@ -93,29 +95,24 @@ export class SincronizacionCatalogoService {
   }
 
   private async copiarTraducciones(): Promise<ResultadoCopia> {
-    const idiomas = noVacia(await this.fuentes.traducciones.idiomas(), 'la fuente no ha devuelto idiomas');
     const copiadas: (number | null)[] = [];
-    for (const idioma of idiomas) copiadas.push(await this.copiarIdioma(idioma).catch((e) => this.idiomaFallido(idioma, e)));
-    return resultadoTraducciones(idiomas, copiadas);
+    for (const version of VERSIONES_LA_SECTA) copiadas.push(await this.copiarVersion(version).catch((e) => this.idiomaFallido(version.idioma, e)));
+    return resultadoTraducciones(VERSIONES_LA_SECTA.map((v) => v.idioma), copiadas);
   }
 
-  /** Sustituye las traducciones de un idioma; devuelve cuántas son. */
-  private async copiarIdioma(idioma: IdiomaDto): Promise<number> {
-    const variantes = await this.variantesDe(idioma);
-    await this.copias.traducciones.guardarIdioma(idioma, new Date().toISOString());
-    await this.copias.traducciones.reemplazarDeIdioma(idioma.id, variantes);
-    return variantes.reduce((n, v) => n + v.traducciones.length, 0);
+  /** Sustituye las traducciones de una versión de La Secta por su base con los nombres cambiados; devuelve cuántas son. */
+  private async copiarVersion(version: VersionLaSecta): Promise<number> {
+    const traducciones = conNombresDeLaSecta(noVacia(await this.baseDe(version), 'sin traducciones'), version);
+    await this.copias.traducciones.guardarIdioma(version.idioma, new Date().toISOString());
+    await this.copias.traducciones.reemplazarDeIdioma(version.idioma.id, [{ genero: null, traducciones }]);
+    return traducciones.length;
   }
 
-  /** Las traducciones de un idioma en la fuente: una variante por género si los distingue, o una sola. */
-  private async variantesDe(idioma: IdiomaDto): Promise<VarianteTraduccionesDto[]> {
-    const variantes: VarianteTraduccionesDto[] = [];
-    for (const genero of generosDe(idioma)) {
-      await esperar(this.tiempos.pausaMs);
-      const error = `sin traducciones${genero ? ` (${genero})` : ''}`;
-      variantes.push({ genero, traducciones: noVacia(await this.fuentes.traducciones.traducciones(idioma.id, genero), error) });
-    }
-    return variantes;
+  /** De dónde sale una versión: de su paquete en la fuente o, la del original, del catálogo ya copiado. */
+  private async baseDe({ base }: VersionLaSecta): Promise<TraduccionPersonajeDto[]> {
+    if (base === null) return (await this.copias.personajes.catalogo()).map(traduccionDelOriginal);
+    await esperar(this.tiempos.pausaMs);
+    return this.fuentes.traducciones.traducciones(base, null);
   }
 
   /** Un idioma que no se ha podido actualizar se queda con lo que tenía, y se sigue con los demás. */

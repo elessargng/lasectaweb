@@ -19,6 +19,11 @@ import type { PersonajeGuardadoDto } from '../src/dto/catalogo/PersonajeGuardado
 import { personajeDesdeVillacuervos } from '../src/repositories/api/catalogo/VillacuervosPersonajesRepository';
 import { idiomaDesdeVillacuervos, traduccionDesdeVillacuervos } from '../src/repositories/api/catalogo/VillacuervosTraduccionesRepository';
 import { reglaDesdeVillacuervos } from '../src/repositories/api/catalogo/VillacuervosDjinnRepository';
+import { ESPANOL_LA_SECTA, INGLES_LA_SECTA, conNombresDeLaSecta, reglaConNombresDeLaSecta, sustituidor } from '../src/models/catalogo/versionesLaSecta';
+import type { IFuenteTraduccionesRepository } from '../src/interfaces/repositories/catalogo/IFuenteTraduccionesRepository';
+import type { ITraduccionRepository } from '../src/interfaces/repositories/catalogo/ITraduccionRepository';
+import type { TraduccionPersonajeDto } from '../src/dto/catalogo/TraduccionPersonajeDto';
+import type { VarianteTraduccionesDto } from '../src/dto/catalogo/VarianteTraduccionesDto';
 
 const deFuente = (id: string, extra: Partial<PersonajeDeFuenteDto> = {}): PersonajeDeFuenteDto => ({
   id, nombre: id, tipo: 'demon', edicion: 'troublebrewing', habilidad: '', recordatorios: null, recordatoriosGlobales: null,
@@ -44,6 +49,31 @@ describe('las reglas del catálogo (models/catalogo)', () => {
     const guardado: PersonajeGuardadoDto = { ...deFuente('imp'), icono: '/i.png', iconoBueno: null, iconoMalvado: null, sincronizadoEn: 'ayer' };
     expect(Object.keys(sinDatosDeSincronizacion(guardado))).not.toContain('iconoOrigen');
     expect(sinDatosDeSincronizacion(guardado)).not.toHaveProperty('sincronizadoEn');
+  });
+});
+
+describe('las versiones de La Secta (models/catalogo/versionesLaSecta)', () => {
+  const traduccion = (personajeId: string, nombre: string, habilidad: string | null): TraduccionPersonajeDto => ({
+    personajeId, nombre, habilidad, recordatorios: null, recordatoriosGlobales: null, recordatorioPrimeraNoche: null, recordatorioOtrasNoches: null,
+  });
+
+  it('cambia el nombre del personaje y donde lo citen otros textos; lo demás se queda igual', () => {
+    const base = [traduccion('fanggu', 'Fang Gu', 'Se convierte en el nuevo Fang Gu.'), traduccion('imp', 'Diablillo', null)];
+    expect(conNombresDeLaSecta(base, ESPANOL_LA_SECTA)).toEqual([traduccion('fanggu', 'Frank Furt', 'Se convierte en el nuevo Frank Furt.'), traduccion('imp', 'Diablillo', null)]);
+  });
+
+  it('solo palabras enteras, con sus mayúsculas, y los nombres largos antes que los cortos', () => {
+    const es = sustituidor(ESPANOL_LA_SECTA.nombres);
+    const en = sustituidor(INGLES_LA_SECTA.nombres);
+    expect(en('The Po and the Poisoner; during a riot, Riot wins.')).toBe('The Capo and the Poisoner; during a riot, Rite wins.');
+    expect(en("Lil' Monsta, Lil’ Monsta, Lord of Typhon, Tor")).toBe('Monster, Monster, Bull, Thor');
+    expect(es('El Pequeño Monstruo y el Señor de Typhon; un gorro Ug del Dios de Ug')).toBe('El Monstruito y el Torito; un gorro Ug del Señor de la guerra');
+  });
+
+  it('cada versión tiene sus nombres donde la base difiere; las reglas del Djinn, los de la versión en inglés', () => {
+    expect([sustituidor(ESPANOL_LA_SECTA.nombres)('Riot'), sustituidor(INGLES_LA_SECTA.nombres)('Riot')]).toEqual(['Rito', 'Rite']);
+    const regla = { personajeA: 'pithag', personajeB: 'damsel', texto: 'If a Pit-Hag creates a Damsel…' };
+    expect(reglaConNombresDeLaSecta(regla)).toEqual({ ...regla, texto: 'If a Quin-quij creates a Damsel…' });
   });
 });
 
@@ -146,12 +176,32 @@ describe('SincronizacionCatalogoService', () => {
 });
 
 describe('TraduccionService y ResolutorGuiones', () => {
-  it('el original va primero y no tiene traducciones; un idioma que no existe da null', async () => {
-    const servicio = new TraduccionService(
-      falso<IIdiomaRepository>({ listar: async () => [{ id: 'ca', nombre: 'Català', codigo: 'ca', tieneGeneros: false }], buscar: async () => undefined }),
-      falso({}),
-    );
-    expect((await servicio.disponibles()).map((i) => i.id)).toEqual(['en', 'ca']);
+  it('las traducciones son las dos versiones de La Secta: la del catálogo y la del paquete en español, con sus nombres', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const guardadas = new Map<string, VarianteTraduccionesDto[]>();
+    const pedidos: string[] = [];
+    const servicio = new SincronizacionCatalogoService({
+      fuentePersonajes: falso({}), fuenteDjinn: falso({}), iconos: falso({}), djinn: falso({}), pausaEntrePeticionesMs: 0,
+      fuenteTraducciones: falso<IFuenteTraduccionesRepository>({
+        obtenerTraducciones: async (id) => { pedidos.push(id); return [{ ...traduccionDesdeVillacuervos({ role: 'po', name: 'Po', ability: 'El Po mata.' } as never)! }]; },
+      }),
+      personajes: falso<IPersonajeRepository>({ listar: async () => [{ ...deFuente('po', { nombre: 'Po', habilidad: 'The Po kills.' }), icono: null, iconoBueno: null, iconoMalvado: null, sincronizadoEn: 'hoy' }] }),
+      idiomas: falso<IIdiomaRepository>({ guardar: async () => {} }),
+      traducciones: falso<ITraduccionRepository>({ reemplazarDeIdioma: async (id, variantes) => void guardadas.set(id, variantes) }),
+      registro: falso<ISincronizacionRepository>({ registrarExito: async () => {} }),
+    });
+
+    await servicio.sincronizar(false, ['traducciones']);
+    expect(pedidos).toEqual(['bumble3ee']);
+    expect([...guardadas.keys()]).toEqual(['lasecta-es', 'lasecta-en']);
+    expect(guardadas.get('lasecta-es')![0]).toMatchObject({ genero: null, traducciones: [{ personajeId: 'po', nombre: 'Capo', habilidad: 'El Capo mata.' }] });
+    expect(guardadas.get('lasecta-en')![0].traducciones[0]).toMatchObject({ nombre: 'Capo', habilidad: 'The Capo kills.' });
+    vi.restoreAllMocks();
+  });
+
+  it('se ofrecen las dos versiones de La Secta, la española primero; el original no tiene traducciones y un idioma que no existe da null', async () => {
+    const servicio = new TraduccionService(falso<IIdiomaRepository>({ buscar: async () => undefined }), falso({}));
+    expect((await servicio.disponibles()).map((i) => i.id)).toEqual(['lasecta-es', 'lasecta-en']);
     expect(await servicio.deIdioma('en', 'masculino')).toMatchObject({ idioma: { id: 'en' }, traducciones: [] });
     expect(await servicio.deIdioma('xx', 'masculino')).toBeNull();
   });

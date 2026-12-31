@@ -42,10 +42,24 @@ const SALAS = `
   DROP TABLE sala_en_curso;
 `;
 
+/**
+ * Los personajes se ven solo en las dos versiones de La Secta (lasecta-es y lasecta-en,
+ * que genera la sincronización: ver models/catalogo/versionesLaSecta). Los paquetes de
+ * traducción copiados de la fuente se borran; al no quedar idiomas, la sincronización
+ * del arranque genera las dos.
+ */
+const SOLO_LA_SECTA = `
+  DELETE FROM traducciones_personajes WHERE idiomaId NOT IN ('lasecta-es', 'lasecta-en');
+  DELETE FROM idiomas WHERE id NOT IN ('lasecta-es', 'lasecta-en');
+`;
+
 /** Las migraciones que van detrás de la copia de la base de la web (que es de las primeras tablas). */
 async function despuesDeLaCopia(db: Database): Promise<void> {
   await aplicarMigracion(db, '004_salas', async (db) => {
     await db.exec(SALAS);
+  });
+  await aplicarMigracion(db, '005_solo_las_versiones_de_la_secta', async (db) => {
+    await db.exec(SOLO_LA_SECTA);
   });
 }
 
