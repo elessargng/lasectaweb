@@ -11,7 +11,9 @@
           "Añadida la función de seguir al narrador.",
           "Añadida la petición de ser narrador.",
           "Añadidas las reglas del Bootlegger a la hoja de personajes.",
-          "Corregida la pérdida de las anotaciones del grimorio propio al recargar."
+          "Corregida la pérdida de las anotaciones del grimorio propio al recargar.",
+          "Corregido el nombre del asiento de arriba, que se cortaba con la skin Doom.",
+          "Añadida la flecha de los bocadillos del chat en la skin Doom."
         ]
       },
       {

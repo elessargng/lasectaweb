@@ -2455,7 +2455,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
               {/* A la izquierda: los narradores y, debajo, la barra lateral (mensajes, conversaciones, faroles).
                   En pantallas anchas, del alto de la ventana (como la plaza, ver botc.css): la barra
                   lateral ocupa lo que dejan los narradores, sin alargar la página */}
-              <div className="flex w-full shrink-0 flex-col gap-4 lg:h-[calc(100vh-8rem)] lg:w-[23rem]">
+              <div className="flex w-full shrink-0 flex-col gap-4 lg:h-[calc(100vh-var(--sala-cabecera-alto,3.75rem)-4.25rem)] lg:w-[23rem]">
                 <ZonaNarradores
                   onAnadirVirtual={() => setAnadiendoVirtual(true)}
                   estado={estado}

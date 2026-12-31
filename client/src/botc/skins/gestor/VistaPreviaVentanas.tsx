@@ -150,6 +150,12 @@ const VistaPreviaVentanas = ({ definicion: d }: { definicion: DefinicionSkin }) 
     boxShadow: v?.marco?.sombra ? `2px 2px 0 ${v.marco.sombra}` : undefined,
   });
 
+  // El piquito de la burbuja (botc.css, sala-piquito-previa), con su fondo y su borde
+  const piquito = (b: typeof burbuja, propiaDe: boolean) => {
+    const { background, border } = estiloBurbuja(b, propiaDe);
+    return { '--pq-fondo': background, '--pq-borde': String(border).split(' solid ')[1] } as CSSProperties;
+  };
+
   return (
     <VentanasSkinContexto.Provider value={ventanasDeSkin(v)}>
       <div aria-hidden="true" className="flex flex-col gap-3" style={{ ...fuentes, color: p.texto }}>
@@ -240,10 +246,12 @@ const VistaPreviaVentanas = ({ definicion: d }: { definicion: DefinicionSkin }) 
               >
                 General
               </span>
-              <p className="max-w-[85%] self-start px-2 py-1" style={estiloBurbuja(burbuja, false)}>
+              <p className="relative ml-3 max-w-[85%] self-start px-2 py-1" style={{ ...estiloBurbuja(burbuja, false), ...(v?.chat && { borderTopLeftRadius: 0 }) }}>
+                {v?.chat && <span className="sala-piquito-previa" style={piquito(burbuja, false)} />}
                 ¿Quién es el demonio?
               </p>
-              <p className="max-w-[85%] self-end px-2 py-1" style={estiloBurbuja(propia, true)}>
+              <p className="relative mr-3 max-w-[85%] self-end px-2 py-1" style={{ ...estiloBurbuja(propia, true), ...(v?.chat && { borderTopRightRadius: 0 }) }}>
+                {v?.chat && <span data-propia className="sala-piquito-previa" style={piquito(propia, true)} />}
                 Yo no, seguro
               </p>
               <div className="mt-auto flex items-center gap-1.5">

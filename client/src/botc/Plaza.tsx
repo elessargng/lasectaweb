@@ -720,8 +720,11 @@ const Plaza = ({
   return (
     <div
       ref={plazaRef}
-      // isolate: las capas de la plaza (fichas, agujas, centro) no compiten con la cabecera y sus menús
-      className="sala-plaza-halo relative isolate mx-auto aspect-square w-full max-w-[calc(100vh-8rem)]"
+      // isolate: las capas de la plaza (fichas, agujas, centro) no compiten con la cabecera y sus menús.
+      // El margen de arriba es para el nombre del asiento de «las 12», que va encima de su cuadro (fuera
+      // de la plaza): con él caben dos líneas sin meterse bajo la cabecera; se descuenta del lado máximo,
+      // como el alto de la cabecera (el que tenga: con la cartela de una skin es más alta).
+      className="sala-plaza-halo relative isolate mx-auto mt-6 aspect-square w-full max-w-[calc(100vh-var(--sala-cabecera-alto,3.75rem)-5.75rem)]"
       // Los tamaños de la plaza (automáticos o no) para sus asientos y fichas.
       style={{ '--sala-avatar': `${avatar}px`, '--sala-ficha': `${ficha}px`, '--sala-retiro': ESCALA_RETIRO } as CSSProperties}
     >
