@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { urlDelServidor } from '../utils/api';
 import { iconoDe } from './fichas';
 import type { PersonajeMostrado } from './guiones';
+import PistaPersonaje from './PistaPersonaje';
+import { usePistaPersonaje } from './usePistaPersonaje';
 
 /** Cómo va cada ficha de la rejilla. */
 export interface MarcaFicha {
@@ -43,11 +45,16 @@ interface RejillaFichasProps {
  * comparten la bolsa y los faroles del narrador. Las elegidas van pulsadas
  * (aria-pressed); las que ya están en juego, apagadas y con el sello «Asignado»,
  * que también se lee.
+ *
+ * Al pasar el ratón por uno, con el foco o al tocarlo sale su habilidad (PistaPersonaje);
+ * para el lector, es la descripción del botón.
  */
 const botonCantidad =
   'flex h-6 w-6 items-center justify-center rounded-full border border-outline-ghost text-on-surface-muted hover:border-theme-main hover:text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main aria-disabled:cursor-not-allowed aria-disabled:opacity-40';
 
-const RejillaFichas = ({ idBase, grupos, marca, onPulsar, conPreparacion = false, cantidad }: RejillaFichasProps) => (
+const RejillaFichas = ({ idBase, grupos, marca, onPulsar, conPreparacion = false, cantidad }: RejillaFichasProps) => {
+  const { pista, propsDe } = usePistaPersonaje();
+  return (
   <div className="flex flex-col gap-5">
     {grupos.map(({ tipo, titulo, color, personajes }) => {
       if (personajes.length === 0) return null;
@@ -62,13 +69,16 @@ const RejillaFichas = ({ idBase, grupos, marca, onPulsar, conPreparacion = false
               const { pulsada, asignada = false, bloqueada = false } = marca(p);
               const preparacion = conPreparacion && p.preparacion;
               const cuantas = cantidad?.(p) ?? null;
+              const idHabilidad = p.habilidad.texto ? `${idBase}-habilidad-${p.id}` : undefined;
               return (
                 <li key={p.id} className="flex flex-col items-center gap-1">
                   <button
                     type="button"
                     aria-pressed={pulsada}
                     aria-disabled={bloqueada || undefined}
+                    aria-describedby={idHabilidad}
                     onClick={() => onPulsar(p)}
+                    {...propsDe(p)}
                     className={`relative flex w-full flex-col items-center gap-1 rounded border border-transparent p-2 text-center text-sm opacity-60 hover:border-theme-main/60 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main aria-pressed:border-theme-main aria-pressed:bg-theme-container aria-pressed:opacity-100 aria-disabled:cursor-not-allowed aria-disabled:hover:border-transparent aria-disabled:hover:opacity-60 ${
                       asignada ? 'bg-background/60' : ''
                     }`}
@@ -101,6 +111,12 @@ const RejillaFichas = ({ idBase, grupos, marca, onPulsar, conPreparacion = false
                       </span>
                     )}
                   </button>
+                  {idHabilidad && (
+                    // Para el lector: la habilidad, como descripción del botón (a la vista, la pista)
+                    <span id={idHabilidad} lang={p.habilidad.lang} className="sr-only">
+                      {p.habilidad.texto}
+                    </span>
+                  )}
                   {/* Repetidas (Pope o repetible): una menos, cuántas, una más */}
                   {cuantas && cuantas.valor > 0 && (
                     <div className="flex items-center gap-2">
@@ -133,7 +149,9 @@ const RejillaFichas = ({ idBase, grupos, marca, onPulsar, conPreparacion = false
         </section>
       );
     })}
+    {pista && <PistaPersonaje personaje={pista.personaje} alineamiento={null} ancla={pista.ancla} enDialogo />}
   </div>
-);
+  );
+};
 
 export default RejillaFichas;

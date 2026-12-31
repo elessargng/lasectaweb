@@ -9,6 +9,8 @@ interface PistaPersonajeProps {
   alineamiento: Alineamiento | null;
   /** La ficha junto a la que sale. */
   ancla: HTMLElement;
+  /** Sale dentro de un diálogo: va por encima de él. */
+  enDialogo?: boolean;
 }
 
 /** Separación con la ficha y con los bordes de la ventana (px). */
@@ -20,9 +22,10 @@ const MARGEN = 8;
  * el nombre del personaje en el color de su bando (azul los buenos, rojo los
  * malvados), su tipo y su habilidad. Va encima de la ficha (o debajo, si no
  * cabe), en el body para que no la tape nada, y sin salirse de la ventana. No
- * recibe el ratón. Solo visual: el lector ya oye el personaje en la ficha.
+ * recibe el ratón. Solo visual: el lector ya oye el personaje en la ficha (o, en
+ * una rejilla de personajes, su habilidad como descripción del botón).
  */
-const PistaPersonaje = ({ personaje, alineamiento, ancla }: PistaPersonajeProps) => {
+const PistaPersonaje = ({ personaje, alineamiento, ancla, enDialogo = false }: PistaPersonajeProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const [sitio, setSitio] = useState<CSSProperties | null>(null);
 
@@ -50,7 +53,7 @@ const PistaPersonaje = ({ personaje, alineamiento, ancla }: PistaPersonajeProps)
     <div
       ref={ref}
       aria-hidden="true"
-      className="sala-pista sala-cofre pointer-events-none fixed z-[45] w-max max-w-[min(20rem,calc(100vw-1rem))] px-4 py-3"
+      className={`sala-pista sala-cofre pointer-events-none fixed ${enDialogo ? 'z-[110]' : 'z-[45]'} w-max max-w-[min(20rem,calc(100vw-1rem))] px-4 py-3`}
       style={sitio ?? { left: 0, top: 0, visibility: 'hidden' }}
     >
       <p className="flex flex-wrap items-baseline gap-x-2">
