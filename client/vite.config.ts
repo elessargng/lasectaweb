@@ -4,17 +4,11 @@ import react from '@vitejs/plugin-react'
 /**
  * En desarrollo, /play (la lista de salas) y /play/nombre (una sala) sirven play.html,
  * como hace nginx en producción (deploy/nginx-botc.conf): si no, caerían en la web.
- * Las rutas de antes (/botc y /botc/nombre) redirigen a las nuevas, también como allí.
  */
 const rutasDeSalas = (): Plugin => ({
   name: 'rutas-de-salas',
   configureServer(server) {
-    server.middlewares.use((req, res, next) => {
-      const antigua = /^\/botc(\/[a-z0-9-]+)?\/?(\?.*)?$/.exec(req.url ?? '')
-      if (antigua) {
-        res.writeHead(302, { Location: `/play${antigua[1] ?? ''}${antigua[2] ?? ''}` })
-        return res.end()
-      }
+    server.middlewares.use((req, _res, next) => {
       if (/^\/play(\/[a-z0-9-]+)?\/?(\?.*)?$/.test(req.url ?? '')) req.url = '/play.html'
       next()
     })
