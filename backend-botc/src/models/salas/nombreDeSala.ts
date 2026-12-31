@@ -9,7 +9,7 @@ const FORMA = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * Por qué ese nombre no vale para una sala (el mensaje es para quien la crea), o
- * null si vale. El nombre es el final de su enlace: /botc/nombre.
+ * null si vale. El nombre es el final de su enlace: /play/nombre.
  */
 export function motivoNombreInvalido(nombre: unknown): string | null {
   if (typeof nombre !== 'string' || !nombre) return 'Escribe un nombre para la sala.';

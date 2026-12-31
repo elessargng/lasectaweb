@@ -31,12 +31,12 @@ const SalaNoExiste = ({ sala }: { sala: string }) => {
 };
 
 /**
- * Clocktower online. Es una página aparte (botc.html, con su propio bundle y su
+ * Clocktower online. Es una página aparte (play.html, con su propio bundle y su
  * propio CSS) que se abre siempre en otra ventana desde Rituales y rompe con
  * el resto de la web: cabecera mínima y sin navegación.
  *
  * Sin sala en el enlace (/botc), la lista de salas abiertas y crear una. Con ella
- * (/botc/nombre), esa sala: se entra con la sesión de la web o, sin ella, como
+ * (/play/nombre), esa sala: se entra con la sesión de la web o, sin ella, como
  * invitado con un nombre; en los dos casos, como visitante.
  *
  * La prioridad es que se pueda jugar con lector de pantalla, así que todo lo

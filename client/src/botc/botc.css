@@ -41,7 +41,7 @@
 }
 
 @theme {
-  /* Cinzel y Crimson Text se cargan en botc.html */
+  /* Cinzel y Crimson Text se cargan en play.html */
   --font-guion: "LHF Unlovable", "Dum1", serif;
   --font-display: "Dum1", "Cinzel", serif;
   --font-ui: "Cinzel", "Crimson Text", serif;
