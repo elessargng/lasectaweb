@@ -1,10 +1,10 @@
 import type { VideoTrack } from 'livekit-client';
-import { Ear, MicOff, VolumeX } from 'lucide-react';
+import { Ear, Link, MicOff, VolumeX } from 'lucide-react';
 import BocadilloNarrador from './BocadilloNarrador';
 import BotonesContacto, { BotonesEnCuadro, type ContactoParticipante } from './BotonesContacto';
 import VideoPista from './VideoPista';
 import CuadroAvatar from './CuadroAvatar';
-import { botonPrincipal } from './estilos';
+import { botonPrincipal, botonSecundario } from './estilos';
 import { idNombreNarrador } from './ids';
 import { urlDelServidor } from '../utils/api';
 import { iconoDe, useFichas } from './fichas';
@@ -23,6 +23,8 @@ interface CuadroNarradorProps {
   grimorio?: { onSolicitar: () => void } | 'solicitado';
   /** Escribirle y conversar con él (lo que se pueda; escribirle, siempre). */
   contacto?: ContactoParticipante;
+  /** Seguirle a sus conversaciones privadas, como oyente (visitantes y otros narradores). */
+  seguir?: { siguiendo: boolean; onAlternar: () => void };
   /** Su cámara, si la tiene encendida en la plaza (la propia, en espejo). */
   video?: VideoTrack | null;
   espejo?: boolean;
@@ -64,6 +66,7 @@ const CuadroNarrador = ({
   esYo,
   grimorio,
   contacto,
+  seguir,
   video,
   espejo = false,
   hablando = false,
@@ -96,6 +99,7 @@ const CuadroNarrador = ({
                 <span className="sr-only">silenciado, </span>
               </>
             )}
+            {seguir?.siguiendo && <Link size={14} className="mr-1 inline-block align-[-2px] text-theme-main" />}
             {escuchando && <Ear size={14} className="mr-1 inline-block align-[-2px] text-theme-main" />}
             {/* Tu nombre, en latón (el lector oye «(tú)») */}
             <span className={esYo ? 'text-gold-bright' : undefined}>{narrador.nombre}</span>
@@ -120,6 +124,14 @@ const CuadroNarrador = ({
             {escuchando && <span className="sr-only"> (escuchando una conversación)</span>}
             {narrador.persona.tipo === 'virtual' && <span className="block text-xs font-normal italic text-on-surface-muted">narrador virtual</span>}
           </p>
+          {seguir && (
+            // «Siguiendo» lo dice aria-pressed (y, a la vista, el eslabón junto al nombre)
+            <p className="mt-1 text-center">
+              <button type="button" onClick={seguir.onAlternar} aria-pressed={seguir.siguiendo} aria-label={`Seguir a ${narrador.nombre}`} className={`${botonSecundario} px-2 py-0.5 text-xs`}>
+                {seguir.siguiendo ? 'Siguiendo' : 'Seguir'}
+              </button>
+            </p>
+          )}
         </>
       }
     />

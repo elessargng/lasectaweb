@@ -76,7 +76,7 @@ const DialogoCrearSala = ({ token, onCerrar }: DialogoCrearSalaProps) => {
               </p>
             )}
             <p id="crear-sala-ayuda" className="text-xs text-on-surface-muted">
-              Minúsculas, números y guiones, sin espacios. Será su enlace: lasecta.es/botc/{nombre || 'nombre'}
+              Minúsculas, números y guiones, sin espacios. Será su enlace: lasecta.es/play/{nombre || 'nombre'}
             </p>
           </div>
           <div className="flex justify-end gap-3">

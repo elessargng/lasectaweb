@@ -8,6 +8,7 @@ import type { DiaController } from '../sala/DiaController';
 import type { FaseController } from '../sala/FaseController';
 import type { FarolController } from '../sala/FarolController';
 import type { GrimorioController } from '../sala/GrimorioController';
+import type { NarradoresController } from '../sala/NarradoresController';
 import type { NarradorVirtualController } from '../sala/NarradorVirtualController';
 import type { NocheController } from '../sala/NocheController';
 import type { ParticipantesController } from '../sala/ParticipantesController';
@@ -31,6 +32,7 @@ export interface ControladoresSala {
   dia: DiaController;
   fase: FaseController;
   grimorio: GrimorioController;
+  narradores: NarradoresController;
   narradorVirtual: NarradorVirtualController;
   noche: NocheController;
   participantes: ParticipantesController;
@@ -87,9 +89,11 @@ export const PETICIONES_PARTES = {
   },
   participantes: {
     'sala:sentarse': 'sentarse', 'sala:levantarse': 'levantarse', 'sala:solicitarGrimorio': 'solicitarGrimorio',
-    'sala:accesoGrimorio': 'accesoGrimorio', 'sala:hacerseNarrador': 'hacerseNarrador', 'sala:dejarDeNarrar': 'dejarDeNarrar',
-    'sala:nombrarNarrador': 'nombrarNarrador', 'sala:quitarNarrador': 'quitarNarrador', 'sala:levantarJugador': 'levantarJugador',
-    'sala:expulsar': 'expulsar', 'sala:asientos': 'asientos',
+    'sala:accesoGrimorio': 'accesoGrimorio', 'sala:levantarJugador': 'levantarJugador', 'sala:expulsar': 'expulsar', 'sala:asientos': 'asientos',
+  },
+  narradores: {
+    'sala:hacerseNarrador': 'hacerseNarrador', 'sala:dejarDeNarrar': 'dejarDeNarrar', 'sala:nombrarNarrador': 'nombrarNarrador',
+    'sala:quitarNarrador': 'quitarNarrador', 'sala:solicitarNarrador': 'solicitarNarrador', 'sala:responderNarrador': 'responderNarrador',
   },
   aspecto: { 'preparacion:fondo': 'fondo', 'preparacion:skin': 'skin' },
   preparacion: {

@@ -20,7 +20,7 @@ export class SalasController {
     res.json(this.salasService.resumenes());
   };
 
-  /** Crea una sala: su nombre es el final de su enlace (/botc/nombre). */
+  /** Crea una sala: su nombre es el final de su enlace (/play/nombre). */
   @Post('/', { sesion: 'obligatoria', cuerpo: 'SalaNuevaDto', respuesta: 'SalaResumenDto', resumen: 'Crea una sala de juego' })
   crear = async (req: AuthRequest, res: Response): Promise<void> => {
     try {

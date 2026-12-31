@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { conQuienConversa } from './conversacionDe';
+import type { Seguimiento } from './seguimiento';
 import Agujas from './Agujas';
 import AnuncioGanador from './AnuncioGanador';
 import AvisoGong from './AvisoGong';
@@ -40,6 +41,7 @@ import { botonPrincipal, botonSecundario } from './estilos';
 import { ID_AYUDA_MOVER, idFichaNominar, idLunaFicha, idNombreAsiento, ID_GANADOR, idRevelarFicha } from './ids';
 import { nombreDeAsiento } from './despertar';
 import { tamanoAvatarAuto, tamanoFichaAuto } from './tamanosAutomaticos';
+import { TACTIL, useMedia } from './useMedia';
 import { anguloAsiento } from './geometriaPlaza';
 import { useMoverAsientos } from './useMoverAsientos';
 import { useIntercambiarFichas } from './useIntercambiarFichas';
@@ -141,7 +143,7 @@ interface PlazaProps {
    * Visitantes y narradores: a quién siguen (id) y cómo seguir o dejar de seguir
    * al jugador de una ficha. null si no pueden seguir a nadie.
    */
-  seguimiento: { siguiendo: string | null; onAlternar: (jugador: Participante) => void } | null;
+  seguimiento: Seguimiento | null;
 }
 
 /**
@@ -521,7 +523,8 @@ const Plaza = ({
     return () => observador.disconnect();
   }, []);
   const avatar = auto.avatar && ladoPlaza ? tamanoAvatarAuto(ladoPlaza, total) : manual.avatar;
-  const ficha = auto.ficha ? tamanoFichaAuto(avatar) : manual.ficha;
+  const tactil = useMedia(TACTIL);
+  const ficha = auto.ficha ? tamanoFichaAuto(avatar, tactil) : manual.ficha;
   useEffect(() => {
     onTamanos({ avatar, ficha });
   }, [avatar, ficha, onTamanos]);
@@ -588,6 +591,13 @@ const Plaza = ({
     if (!r.ok) onError(r.error);
     else onAnuncio('muertes', `Muerte anunciada: ${nombreDeAsiento(estado, jugadorId)}.`);
   };
+  // De noche, el sudario no anuncia: quita la marca (sigue vivo, y se va el «Dead» de quien lo mató)
+  const quitarMarcaDeMuerte = async (jugadorId: string) => {
+    const r = await accionesGrimorio.vida(jugadorId, false);
+    if (!r.ok) onError(r.error);
+    else onAnuncio('muertes', `Marca de muerte quitada: ${nombreDeAsiento(estado, jugadorId)}.`);
+  };
+  const deNoche = estado.fase.momento === 'noche';
   const entregarFichas = async () => {
     const r = await entregarFichasDeLaBolsa();
     if (!r.ok) return onError(r.error);
@@ -712,8 +722,11 @@ const Plaza = ({
   return (
     <div
       ref={plazaRef}
-      // isolate: las capas de la plaza (fichas, agujas, centro) no compiten con la cabecera y sus menús
-      className="sala-plaza-halo relative isolate mx-auto aspect-square w-full max-w-[calc(100vh-8rem)]"
+      // isolate: las capas de la plaza (fichas, agujas, centro) no compiten con la cabecera y sus menús.
+      // El margen de arriba es para el nombre del asiento de «las 12», que va encima de su cuadro (fuera
+      // de la plaza): con él caben dos líneas sin meterse bajo la cabecera; se descuenta del lado máximo,
+      // como el alto de la cabecera (el que tenga: con la cartela de una skin es más alta).
+      className="sala-plaza-halo relative isolate mx-auto mt-6 aspect-square w-full max-w-[calc(100vh-var(--sala-cabecera-alto,3.75rem)-5.75rem)]"
       // Los tamaños de la plaza (automáticos o no) para sus asientos y fichas.
       style={{ '--sala-avatar': `${avatar}px`, '--sala-ficha': `${ficha}px`, '--sala-retiro': ESCALA_RETIRO } as CSSProperties}
     >
@@ -774,6 +787,8 @@ const Plaza = ({
                       nombreAbajo={-Math.cos(anguloAsiento(i, total)) > 0.01}
                       angulo={anguloAsiento(i, total)}
                       contacto={ocupante ? contacto?.(ocupante) : undefined}
+                      // De noche, el narrador: el ojo que le despierta (o abre su despertar); también en un asiento libre
+                      despertar={despertarDe(a.id)}
                       video={ocupante ? pistas.get(ocupante.id)?.video : undefined}
                       espejo={!!ocupante && ocupante.id === estado.yo}
                       hablando={!!ocupante && !!pistas.get(ocupante.id)?.hablando}
@@ -904,17 +919,20 @@ const Plaza = ({
                       onHumo={(ancla, bando) => humoRef.current?.soltar(ancla, bando)}
                     />
                     {a.muertePendiente && acciones.includes('grimorio:confirmarMuerte') && !editando && (
-                      // La muerte de la noche, por anunciar: el sudario semitransparente es un botón que
-                      // la hace efectiva (la ven todos). Al pasar el ratón o con el foco se ve ya entero.
+                      // La muerte de la noche, por anunciar: el sudario semitransparente es un botón. De día
+                      // la hace efectiva (la ven todos); de noche, le quita la marca (se anuncia desde el
+                      // menú de la ficha). Al pasar el ratón o con el foco se ve ya entero.
                       <button
                         type="button"
-                        onClick={() => void anunciarMuerte(a.id)}
+                        onClick={() => void (deNoche ? quitarMarcaDeMuerte(a.id) : anunciarMuerte(a.id))}
                         className="group/sudario absolute left-1/2 top-[-6%] z-10 h-[56%] w-[42%] -translate-x-1/2 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                       >
                         <span
                           className="sala-sudario mx-auto block aspect-[143/200] h-full opacity-0 drop-shadow-[0_0_6px_rgba(212,175,106,0.6)] transition-opacity group-hover/sudario:opacity-100 group-focus-visible/sudario:opacity-100 motion-reduce:transition-none"
                         />
-                        <span className="sr-only">Anunciar la muerte de {nombreDeAsiento(estado, a.id)}</span>
+                        <span className="sr-only">
+                          {deNoche ? 'Quitar la marca de muerte de' : 'Anunciar la muerte de'} {nombreDeAsiento(estado, a.id)}
+                        </span>
                       </button>
                     )}
                     {conLuna && despertares && (

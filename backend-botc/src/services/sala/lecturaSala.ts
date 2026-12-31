@@ -7,7 +7,7 @@ import { jugadorDto, narradorVirtualDto, participanteDto, siHay } from './dtosDe
 
 /** Quién está y cómo está la plaza: los participantes, los jugadores con sus faroles, y la calavera y las notas del grimorio. */
 const deLaPlaza = ({ sala, partida }: SalaDeJuego) => ({
-  participantes: sala.participantes.participantes().map((p) => participanteDto(p, partida.acceso.de(p.id))),
+  participantes: sala.participantes.participantes().map((p) => participanteDto(p, partida.acceso.de(p.id), sala.participantes.solicitudes.pide(p.id))),
   plaza: partida.plaza().map((j) => jugadorDto(j, partida.faroles)),
   calavera: partida.grimorio.marca.calavera(),
   notas: partida.grimorio.notas.todas(),

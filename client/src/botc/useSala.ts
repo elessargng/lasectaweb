@@ -373,6 +373,8 @@ export function useSala(
       solicitarGrimorio: () => pedirAlSocket<ResultadoAccion>('sala:solicitarGrimorio', {}),
       accesoGrimorio: (participanteId, conceder) => pedirAlSocket<ResultadoAccion>('sala:accesoGrimorio', { participanteId, conceder }),
       hacerseNarrador: () => pedirAlSocket<ResultadoAccion>('sala:hacerseNarrador', {}),
+      solicitarNarrador: () => pedirAlSocket<ResultadoAccion>('sala:solicitarNarrador', {}),
+      responderNarrador: (participanteId, aceptar) => pedirAlSocket<ResultadoAccion>('sala:responderNarrador', { participanteId, aceptar }),
       dejarDeNarrar: () => pedirAlSocket<ResultadoAccion>('sala:dejarDeNarrar', {}),
       nombrarNarrador: (participanteId) => pedirAlSocket<ResultadoAccion>('sala:nombrarNarrador', { participanteId }),
       quitarNarrador: (participanteId) => pedirAlSocket<ResultadoAccion>('sala:quitarNarrador', { participanteId }),
@@ -470,6 +472,10 @@ export interface AccionesParticipantes {
   /** El narrador responde a quien pide ver el grimorio. */
   accesoGrimorio(participanteId: string, conceder: boolean): Promise<ResultadoAccion>;
   hacerseNarrador(): Promise<ResultadoAccion>;
+  /** Con narrador en la sala, pedir serlo también. */
+  solicitarNarrador(): Promise<ResultadoAccion>;
+  /** Un narrador responde a quien pide ser narrador. */
+  responderNarrador(participanteId: string, aceptar: boolean): Promise<ResultadoAccion>;
   dejarDeNarrar(): Promise<ResultadoAccion>;
   nombrarNarrador(participanteId: string): Promise<ResultadoAccion>;
   /** Quita el papel a otro narrador. */

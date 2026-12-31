@@ -27,10 +27,13 @@ export function tamanoAvatarAuto(ladoPlaza: number, asientos: number): number {
   return entre(Math.min((lado * s) / (1 + HOLGURA + s), lado / 4), min, max);
 }
 
-/** Las fichas, en proporción al cuadro. */
-export function tamanoFichaAuto(avatar: number): number {
+/** El lado mínimo de una ficha en una pantalla táctil: lo que se acierta con el dedo. */
+export const FICHA_MIN_TACTIL = 56;
+
+/** Las fichas, en proporción al cuadro; en una pantalla táctil (`tactil`), no menos de lo que se acierta con el dedo. */
+export function tamanoFichaAuto(avatar: number, tactil = false): number {
   const { min, max } = RANGOS.tamanoFicha;
-  return entre(avatar * 0.45, min, max);
+  return entre(avatar * 0.45, tactil ? Math.max(min, FICHA_MIN_TACTIL) : min, max);
 }
 
 /**

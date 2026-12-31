@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LogIn, MessageSquare, Phone } from 'lucide-react';
+import { Eye, LogIn, MessageSquare, Phone } from 'lucide-react';
 import { useLlamadaBotc } from './llamadaBotc';
 
 /** Lo que se puede hacer con alguien desde su nombre: escribirle y conversar (si se puede). */
@@ -69,6 +69,8 @@ const seVen = {
 
 interface BotonesEnCuadroProps extends Pick<ContactoParticipante, 'onMensaje' | 'conversar'> {
   nombre: string;
+  /** El narrador, de noche: despertarle, o abrir su despertar si ya lo tiene (un ojo, con los otros dos). */
+  despertar?: { abierto: boolean; onAbrir: () => void };
   /** Rótulo encima del cuadro (narradores): la capa empieza debajo de él. */
   bajoRotulo?: boolean;
   /** Hay otro botón en el centro del retrato (pedir el grimorio): estos van abajo. */
@@ -83,13 +85,18 @@ interface BotonesEnCuadroProps extends Pick<ContactoParticipante, 'onMensaje' | 
  * la pone quien los usa) o, con la llamada estilo botc.app, al pulsar Intro (y
  * al usar uno, se esconden); también con el foco en ellos y, en pantallas
  * táctiles, siempre. Para el lector están siempre, después del nombre.
+ *
+ * De noche, el narrador tiene además un ojo para despertar a ese jugador: con los
+ * tres, cada icono es más pequeño para que quepan.
  */
-export const BotonesEnCuadro = ({ nombre, onMensaje, conversar, bajoRotulo = false, abajo = false }: BotonesEnCuadroProps) => {
+export const BotonesEnCuadro = ({ nombre, onMensaje, conversar, despertar, bajoRotulo = false, abajo = false }: BotonesEnCuadroProps) => {
   const { activa, visibles, ocultar, iconos } = useLlamadaBotc();
-  if (!onMensaje && !conversar) return null;
+  if (!onMensaje && !conversar && !despertar) return null;
   // Cada icono, siempre del mismo tamaño (haya uno o los dos): los dos con su hueco
-  // llenan el ancho del marco (46 + 8 + 46, dentro de los márgenes); uno solo, centrado
-  const ancho = 'w-[46%]';
+  // llenan el ancho del marco (46 + 8 + 46, dentro de los márgenes); uno solo, centrado.
+  // Con los tres (el ojo del despertar), más pequeños: 30 + 5 + 30 + 5 + 30
+  const tres = !!onMensaje && !!conversar && !!despertar;
+  const ancho = tres ? 'w-[30%]' : 'w-[46%]';
   const boton = `${botonCuadro} ${ancho} ${activa ? seVen.botc : seVen.normal}`;
   const usar = (hacer?: () => void) => () => {
     if (activa) ocultar();
@@ -118,11 +125,23 @@ export const BotonesEnCuadro = ({ nombre, onMensaje, conversar, bajoRotulo = fal
       {iconos === 'botc' ? <IconoMensajeBotc /> : <MessageSquare className="h-full w-full" strokeWidth={2.25} />}
     </button>
   );
+  const ojo = despertar && (
+    <button
+      type="button"
+      onClick={usar(despertar.onAbrir)}
+      aria-label={despertar.abierto ? `Abrir el despertar de ${nombre}` : `Despertar a ${nombre}`}
+      // Como un diálogo: abre la ventana del despertar
+      aria-haspopup="dialog"
+      className={boton}
+    >
+      <Eye className="h-full w-full" strokeWidth={2.25} />
+    </button>
+  );
   return (
     <div
       data-iconos-llamada
       data-visibles={activa && visibles}
-      className={`group/llamada pointer-events-none absolute inset-x-0 ${bajoRotulo ? 'top-5' : 'top-0'} z-[25] flex aspect-square justify-center gap-[8%] px-[4%] ${
+      className={`group/llamada pointer-events-none absolute inset-x-0 ${bajoRotulo ? 'top-5' : 'top-0'} z-[25] flex aspect-square justify-center ${tres ? 'gap-[5%]' : 'gap-[8%]'} px-[4%] ${
         abajo ? 'items-end pb-[4%]' : 'items-center'
       }`}
     >
@@ -138,6 +157,7 @@ export const BotonesEnCuadro = ({ nombre, onMensaje, conversar, bajoRotulo = fal
           {llamar}
         </>
       )}
+      {ojo}
     </div>
   );
 };

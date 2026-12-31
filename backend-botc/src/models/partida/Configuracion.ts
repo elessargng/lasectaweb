@@ -44,7 +44,7 @@ function velocidadNoVale(segundos: number): string | null {
 /** Los ajustes de la partida y si se puede conversar en privado. No comprueba permisos. */
 export class Configuracion {
   private ajustes: Ajustes = {
-    grimorioJugadores: false,
+    grimorioJugadores: true,
     segundosPorFicha: SALA_SEGUNDOS_POR_FICHA.defecto,
     // Por defecto, los privados entre jugadores solo con los vecinos
     mensajes: 'vecinos',

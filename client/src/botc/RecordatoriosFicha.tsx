@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import FichaRecordatorio, { TAMANO_RECORDATORIO } from './FichaRecordatorio';
 import { describirRecordatorio, esRecordatorioTexto, textoRecordatorio, useFichas } from './fichas';
 import type { Recordatorio } from './useSala';
@@ -27,14 +27,35 @@ interface RecordatoriosFichaProps {
  *
  * Las que se pueden quitar son botones («Quitar recordatorio…»); las demás solo
  * se ven (lo que llevan se lee con el nombre del asiento y en la ficha).
+ *
+ * Con el dedo no hay «pasar por encima»: el primer toque las separa y las marca, y solo
+ * el segundo, sobre una, la quita (tocar fuera las recoge). Con el ratón, el teclado o
+ * el lector se quitan a la primera, como siempre.
  */
 const RecordatoriosFicha = ({ recordatorios, style, hacia, puedeQuitar, onQuitar, soloRaton = false }: RecordatoriosFichaProps) => {
   const { todosPorId } = useFichas();
+  const cajaRef = useRef<HTMLDivElement>(null);
+  // Tocadas una vez (pantalla táctil): separadas y listas para quitar
+  const [abiertas, setAbiertas] = useState(false);
+  const conDedo = useRef(false);
+  useEffect(() => {
+    if (!abiertas) return;
+    const recoger = (e: PointerEvent) => !cajaRef.current?.contains(e.target as Node) && setAbiertas(false);
+    document.addEventListener('pointerdown', recoger, true);
+    return () => document.removeEventListener('pointerdown', recoger, true);
+  }, [abiertas]);
   if (recordatorios.length === 0) return null;
   const n = recordatorios.length;
+  const pulsar = (r: Recordatorio) => {
+    if (conDedo.current && !abiertas) return setAbiertas(true);
+    setAbiertas(false);
+    onQuitar(r);
+  };
   return (
     <div
-      className="pointer-events-auto absolute z-20 [--paso:0.3] focus-within:z-40 focus-within:[--paso:1.08] hover:z-40 hover:[--paso:1.08]"
+      ref={cajaRef}
+      data-abiertas={abiertas || undefined}
+      className="group/recordatorios pointer-events-auto absolute z-20 [--paso:0.3] focus-within:z-40 focus-within:[--paso:1.08] hover:z-40 hover:[--paso:1.08] data-[abiertas]:z-40 data-[abiertas]:[--paso:1.08]"
       style={style}
     >
       {recordatorios.map((r, k) => {
@@ -59,11 +80,14 @@ const RecordatoriosFicha = ({ recordatorios, style, hacia, puedeQuitar, onQuitar
           <button
             key={r.id}
             type="button"
-            onClick={() => onQuitar(r)}
+            onPointerDown={(e) => {
+              conDedo.current = e.pointerType !== 'mouse';
+            }}
+            onClick={() => pulsar(r)}
             aria-label={soloRaton ? undefined : `Quitar recordatorio ${describirRecordatorio(r, personaje)}`}
             aria-hidden={soloRaton || undefined}
             tabIndex={soloRaton ? -1 : undefined}
-            className={`${clases} cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main`}
+            className={`${clases} cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-main group-data-[abiertas]/recordatorios:ring-2 group-data-[abiertas]/recordatorios:ring-blood-pale`}
             style={colocar}
           >
             {ficha}

@@ -41,7 +41,7 @@
 }
 
 @theme {
-  /* Cinzel y Crimson Text se cargan en botc.html */
+  /* Cinzel y Crimson Text se cargan en play.html */
   --font-guion: "LHF Unlovable", "Dum1", serif;
   --font-display: "Dum1", "Cinzel", serif;
   --font-ui: "Cinzel", "Crimson Text", serif;
@@ -2314,11 +2314,18 @@
   }
 }
 
+/* En pantallas táctiles, las fichas recordatorio no bajan de lo que se acierta con el dedo (FichaRecordatorio) */
+@media (pointer: coarse) {
+  :root { --sala-recordatorio-min: 32px; }
+}
+
 /*
  * Columna de la plaza (SalaJuego), en pantallas anchas. A su izquierda va la de
  * los narradores y la barra lateral (23rem + 1.5rem de hueco): un margen derecho igual la
  * deja centrada en la ventana, menguando si falta sitio para la plaza entera (su
- * lado máximo es 100vh - 8rem). Con la hoja del guion abierta (fija a la derecha,
+ * lado máximo es el alto de la ventana menos la cabecera, lo que mida, y 5.75rem: los
+ * márgenes y los 1.5rem que se dejan encima para el nombre del asiento de arriba, ver
+ * Plaza). Con la hoja del guion abierta (fija a la derecha,
  * --sala-panel-guion-ancho), la plaza se aparta a la izquierda (y encoge si hace falta)
  * solo si la hoja llegaría a taparla, y lo justo para que no la tape: si cabe en el
  * hueco libre a la derecha de la plaza, no se mueve.
@@ -2332,7 +2339,7 @@
 @media (width >= 64rem) {
   .sala-columna-plaza {
     --sala-plaza-w: (100% - 24.5rem);
-    --sala-plaza-h: (100vh - 8rem);
+    --sala-plaza-h: (100vh - var(--sala-cabecera-alto, 3.75rem) - 5.75rem);
     --sala-plaza-m: clamp(0px, var(--sala-plaza-w) - var(--sala-plaza-h), 24.5rem);
     --sala-plaza-g: max(
       0px,
@@ -2721,7 +2728,51 @@ html[data-skin-paleta]:not([data-v-marco]) .sala-reparto {
   border-radius: var(--v-chat-propia-radio, var(--v-chat-burbuja-radio, 8px));
   font-size: var(--v-chat-propia-tamano, var(--v-chat-burbuja-tamano, inherit));
 }
-[data-v-chat] .sala-chat-piquito { display: none; }
+/* El piquito de la primera burbuja de cada tanda, hacia quien habla: un triángulo del color
+   del borde con otro dentro del color del fondo (así el borde lo rodea y el fondo de la
+   burbuja sigue por él). Esa esquina de la burbuja va recta, para que salga de ella.
+   Lo mismo en la vista previa del gestor de skins (sala-piquito-previa). */
+[data-v-chat] .sala-chat-piquito,
+.sala-piquito-previa {
+  --pq-grosor: 3px;
+  --pq-fondo: var(--v-chat-burbuja-fondo, var(--color-surface-high));
+  --pq-borde: var(--v-chat-burbuja-borde, var(--color-outline-ghost));
+  position: absolute;
+  top: calc(-1 * var(--pq-grosor));
+  left: auto;
+  right: 100%;
+  width: 16px;
+  height: 16px;
+  background: var(--pq-borde);
+  clip-path: polygon(0 0, 100% 0, 100% 100%) !important;
+}
+[data-v-chat] .sala-chat-piquito::after,
+.sala-piquito-previa::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--pq-fondo);
+  /* El borde, del mismo grosor arriba y en la diagonal (grosor × √2 en horizontal) */
+  clip-path: polygon(calc(var(--pq-grosor) * 2.414) var(--pq-grosor), 100% var(--pq-grosor), 100% calc(100% - var(--pq-grosor) * 1.414));
+}
+[data-v-chat] .sala-chat-propia > .sala-chat-piquito,
+.sala-piquito-previa[data-propia] {
+  right: auto;
+  left: 100%;
+  clip-path: polygon(0 0, 100% 0, 0 100%) !important;
+}
+[data-v-chat] .sala-chat-propia > .sala-chat-piquito {
+  --pq-fondo: var(--v-chat-propia-fondo, var(--v-chat-burbuja-fondo, var(--color-theme-container)));
+  --pq-borde: var(--v-chat-propia-borde, var(--v-chat-burbuja-borde, rgba(var(--gold-rgb), 0.25)));
+}
+[data-v-chat] .sala-chat-propia > .sala-chat-piquito::after,
+.sala-piquito-previa[data-propia]::after {
+  clip-path: polygon(0 var(--pq-grosor), calc(100% - var(--pq-grosor) * 2.414) var(--pq-grosor), 0 calc(100% - var(--pq-grosor) * 1.414));
+}
+/* Sitio para el piquito a los lados (la lista recorta lo que se sale) */
+[data-v-chat] .sala-chat-burbuja { margin-inline: 6px; }
+[data-v-chat] .sala-chat-burbuja:has(> .sala-chat-piquito):not(.sala-chat-propia) { border-top-left-radius: 0; }
+[data-v-chat] .sala-chat-propia:has(> .sala-chat-piquito) { border-top-right-radius: 0; }
 /* El nombre y la hora, del color del texto de la burbuja (los colores de autor no se leerían sobre cualquier fondo) */
 [data-v-chat] .sala-chat-autor {
   color: inherit !important;

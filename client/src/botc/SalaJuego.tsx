@@ -71,7 +71,10 @@ import {
 import RepartoPartida from './RepartoPartida';
 import { duracionReloj, RELOJ_TRAS_FIN_MS } from './reloj';
 import { ESTILOS_CALAVERA, ESTILOS_MANO, ESTILOS_SILLA, estiloDePartida, MarcasContexto } from './marcas';
-import { FichasContexto, identidadDe, TIPOS_EN_FICHA, type ContenidoFicha, type ContextoFichas } from './fichas';
+import { ESTRECHA, useMedia } from './useMedia';
+import VersionWeb from './VersionWeb';
+import { useAnotacionesDeEstaPartida, useAnotacionesGrimorio } from './useAnotacionesGrimorio';
+import { FichasContexto, identidadDe, TIPOS_EN_FICHA, type ContextoFichas } from './fichas';
 import { actuaAlMorir, mostrarPersonajes, tituloDeGuion, useTraducciones, type PersonajeMostrado } from './guiones';
 import ZonaNarradores from './ZonaNarradores';
 import { useVozNarrador } from './voz/useVozNarrador';
@@ -113,7 +116,6 @@ import {
   type EstadoSala,
   type HabilidadNoche,
   type Participante,
-  type Recordatorio,
   type AccionesBolsa,
   type AccionesReloj,
   type AccionesRevelacion,
@@ -326,9 +328,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     // Al revelar el grimorio (se acaba la partida) y al limpiarlo, se borra el grimorio
     // propio: los personajes, recordatorios y notas que anotó el jugador.
     if ((nuevo.revelacion && !anterior.revelacion) || nuevo.fase.reinicios !== anterior.fase.reinicios) {
-      setNotasGrimorio({});
-      setNotasRecordatorios({});
-      setNotasEscritas({});
+      borrarAnotaciones();
     }
 
     // Mi personaje: al repartir la bolsa (lo único que me llega de mi ficha), se me dice.
@@ -463,10 +463,16 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
   const [alias, setAlias] = useState(() => getPerfil('alias', cuentaId));
   const [avatarElegido, setAvatarElegido] = useState(() => getPerfil('avatar', cuentaId));
   // Los personajes que pueden ir en las fichas (los del guion, en el idioma elegido) y
-  // el grimorio propio del jugador (sus notas: solo en este navegador, mientras está en la sala).
-  const [notasGrimorio, setNotasGrimorio] = useState<Record<string, ContenidoFicha>>({});
-  const [notasRecordatorios, setNotasRecordatorios] = useState<Record<string, Recordatorio[]>>({});
-  const [notasEscritas, setNotasEscritas] = useState<Record<string, string>>({});
+  // el grimorio propio del jugador (sus notas: solo en esta pestaña; se conservan al recargarla).
+  const {
+    fichas: notasGrimorio,
+    setFichas: setNotasGrimorio,
+    recordatorios: notasRecordatorios,
+    setRecordatorios: setNotasRecordatorios,
+    escritas: notasEscritas,
+    setEscritas: setNotasEscritas,
+    borrar: borrarAnotaciones,
+  } = useAnotacionesGrimorio(sala);
   const nombresPersonajesRef = useRef<Map<string, PersonajeMostrado>>(new Map());
   const [wakesAbiertos, setWakesAbiertos] = useState<string[]>([]);
   const [wakeActivo, setWakeActivo] = useState<string | null>(null);
@@ -474,6 +480,11 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
   const [wakeCerradoJugador, setWakeCerradoJugador] = useState(false);
   // «¿Quién es el nuevo Imp?» aplazado («Ahora no»): el asiento del Imp que muere (vuelve a salir con otro)
   const [nuevoImpAplazado, setNuevoImpAplazado] = useState<string | null>(null);
+  // En pantallas estrechas (tablet en vertical, móvil) la plaza va debajo de la barra lateral: la
+  // barra empieza contraída (solo sus pestañas) para que la plaza quede a la vista sin bajar. Es
+  // aparte de la preferencia, que es la de pantallas anchas.
+  const estrecha = useMedia(ESTRECHA);
+  const [lateralContraidoEstrecha, setLateralContraidoEstrecha] = useState(true);
   // La hoja del guion o el orden de noche están abiertos: el reparto va en su cabecera
   const [hojaAbierta, setHojaAbierta] = useState(false);
   // Recordatorios del orden de noche (narradores, compartidos): los automáticos son
@@ -678,6 +689,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     },
   );
   const yo = estado?.participantes.find((p) => p.id === estado.yo);
+  useAnotacionesDeEstaPartida(sala, estado ? String(estado.fase.reinicios) : null, !!estado?.revelacion, borrarAnotaciones);
 
   // La conversación que se ve: la elegida si sigue disponible; si no, la primera
   const privadosChat = yo ? privadosPropios(mensajes, privadosAbiertos, yo.id) : [];
@@ -1055,14 +1067,15 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     }
     else window.setTimeout(() => tituloRef.current?.focus(), 0);
   };
-  // Seguir a un jugador (visitantes y narradores, desde su ficha): ir con él a sus
+  // Seguir a un jugador (desde su ficha) o a otro narrador (desde su cuadro), visitantes y
+  // narradores: ir con él a sus
   // conversaciones privadas, como oyente, y volver a la plaza cuando sale. Mientras
   // uno habla en una conversación no se mueve; escuchar, salir o aceptar una
   // invitación a mano deja de seguirle. Si deja de jugar, se deja de seguir.
   const [siguiendo, setSiguiendo] = useState<string | null>(null);
   const puedeSeguir = !!estado?.video && (yo?.rol === 'visitante' || yo?.rol === 'narrador');
   const seguido = siguiendo ? estado?.participantes.find((p) => p.id === siguiendo) : undefined;
-  const sigoA = puedeSeguir && seguido?.rol === 'jugador' ? seguido : null;
+  const sigoA = puedeSeguir && seguido && seguido.rol !== 'visitante' && seguido.id !== yo?.id ? seguido : null;
   const alternarSeguir = (jugador: Participante) => setSiguiendo((s) => (s === jugador.id ? null : jugador.id));
   const dejarDeSeguir = (salvoConversacion?: string) => {
     if (!sigoA) return;
@@ -1840,6 +1853,8 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
     solicitarGrimorio: () => propia(() => participantes.solicitarGrimorio()),
     accesoGrimorio: (participanteId, conceder) => propia(() => participantes.accesoGrimorio(participanteId, conceder)),
     hacerseNarrador: () => propia(() => participantes.hacerseNarrador()),
+    solicitarNarrador: () => propia(() => participantes.solicitarNarrador()),
+    responderNarrador: (participanteId, aceptar) => propia(() => participantes.responderNarrador(participanteId, aceptar)),
     dejarDeNarrar: () => propia(() => participantes.dejarDeNarrar()),
     nombrarNarrador: (participanteId) => propia(() => participantes.nombrarNarrador(participanteId)),
     quitarNarrador: (participanteId) => propia(() => participantes.quitarNarrador(participanteId)),
@@ -2269,6 +2284,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                 />
                 <TituloGuion
                   guion={guion}
+                  bootlegger={estado.bootlegger}
                   puedeCambiar={estado.acciones.includes('preparacion:guion')}
                   preparacion={preparacionPropia}
                   onError={setAviso}
@@ -2446,7 +2462,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
               {/* A la izquierda: los narradores y, debajo, la barra lateral (mensajes, conversaciones, faroles).
                   En pantallas anchas, del alto de la ventana (como la plaza, ver botc.css): la barra
                   lateral ocupa lo que dejan los narradores, sin alargar la página */}
-              <div className="flex w-full shrink-0 flex-col gap-4 lg:h-[calc(100vh-8rem)] lg:w-[23rem]">
+              <div className="flex w-full shrink-0 flex-col gap-4 lg:h-[calc(100vh-var(--sala-cabecera-alto,3.75rem)-4.25rem)] lg:w-[23rem]">
                 <ZonaNarradores
                   onAnadirVirtual={() => setAnadiendoVirtual(true)}
                   estado={estado}
@@ -2454,6 +2470,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                   onError={setAviso}
                   contacto={contacto}
                   pistas={video.plaza}
+                  seguimiento={puedeSeguir ? { siguiendo: sigoA?.id ?? null, onAlternar: alternarSeguir } : null}
                 />
                 {/* Las llamadas, como un aviso emergente encima de la columna: a la vista se vea el
                     panel que se vea (o contraída), empujándola hacia abajo para caber */}
@@ -2471,7 +2488,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                   pestanas={pestanasLaterales}
                   activa={panelLateral}
                   onElegir={(panelLateral) => cambiarPreferencias({ panelLateral })}
-                  contraida={preferencias.panelLateralContraido}
+                  contraida={estrecha ? lateralContraidoEstrecha : preferencias.panelLateralContraido}
                   fijado={
                     modoFaroles && preferencias.farolesFijados
                       ? {
@@ -2489,7 +2506,9 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                         }
                       : null
                   }
-                  onContraer={(panelLateralContraido) => cambiarPreferencias({ panelLateralContraido })}
+                  onContraer={(panelLateralContraido) =>
+                    estrecha ? setLateralContraidoEstrecha(panelLateralContraido) : cambiarPreferencias({ panelLateralContraido })
+                  }
                 />
               </div>
               {/* sala-columna-plaza: la plaza centrada en la ventana y apartada de la hoja del guion (botc.css) */}
@@ -2569,10 +2588,13 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                   del todo a la derecha; en estrechas, debajo de la plaza. Con la hoja del guion
                   abierta, en su cabecera (ver TituloGuion) */}
               {!hojaAbierta && (
-                <div className="flex flex-wrap items-end gap-3 self-start lg:fixed lg:bottom-4 lg:right-4 lg:z-30">
+                <div className="flex flex-wrap items-end gap-3 self-start lg:fixed lg:bottom-7 lg:right-4 lg:z-30">
                   {reparto(false)}
                 </div>
               )}
+              {/* La versión de la web (abre el historial de cambios): en la esquina, debajo del reparto;
+                  en pantallas estrechas, al final de la página. Con la hoja del guion abierta no sale (la taparía) */}
+              {!hojaAbierta && <VersionWeb className="self-end lg:fixed lg:bottom-0.5 lg:right-3 lg:z-30" />}
             </div>
           )}
         </main>

@@ -18,7 +18,7 @@ function cambioAsientos(peticion: unknown): CambioAsientosDto | null {
 
 /**
  * Dónde está cada uno en la sala y con qué papel (hoy por WebSocket, ver controllers/rutas/salaPorSocket):
- * los asientos, los papeles, quién ve el grimorio y a quién se saca. Cada método
+ * los asientos, quién ve el grimorio y a quién se saca (quién narra, en NarradoresController). Cada método
  * lee una petición, se la pasa a ParticipantesService y contesta. Lo que cambia le
  * llega a cada uno con la sala, por el difusor.
  */
@@ -53,23 +53,6 @@ export class ParticipantesController {
       if (typeof conceder !== 'boolean') return { ok: false, error: 'Respuesta desconocida.' };
       return this.participantesService.accesoGrimorio(yoId, participanteId, conceder);
     });
-  };
-
-  hacerseNarrador = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    this.como(sesion, responder, (yoId) => this.participantesService.hacerseNarrador(yoId));
-  };
-
-  dejarDeNarrar = (sesion: Sesion, _peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    this.como(sesion, responder, (yoId) => this.participantesService.dejarDeNarrar(yoId));
-  };
-
-  /** Sobre otro participante: { participanteId }. */
-  nombrarNarrador = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    this.sobreOtro(sesion, peticion, responder, (yoId, id) => this.participantesService.nombrarNarrador(yoId, id));
-  };
-
-  quitarNarrador = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {
-    this.sobreOtro(sesion, peticion, responder, (yoId, id) => this.participantesService.quitarNarrador(yoId, id));
   };
 
   levantarJugador = (sesion: Sesion, peticion: unknown, responder: Responder<ResultadoAccionDto>): void => {

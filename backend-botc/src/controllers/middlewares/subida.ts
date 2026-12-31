@@ -1,7 +1,7 @@
 import multer from 'multer';
 import type { RequestHandler } from 'express';
 
-/** Lo más que se recibe de un archivo (el vídeo de una skin); nginx admite 20 MB en /botc/. */
+/** Lo más que se recibe de un archivo (el vídeo de una skin); nginx admite 20 MB en /play/. */
 export const MAX_SUBIDA = 15 * 1024 * 1024;
 
 const recibir = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_SUBIDA, files: 1 } });

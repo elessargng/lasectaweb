@@ -39,4 +39,6 @@ export interface ParticipanteDto {
    * narrador lo expulsa, vuelve a «ninguno».
    */
   accesoGrimorio: EstadoAccesoGrimorio;
+  /** Ha pedido ser narrador (la sala ya tiene uno) y espera la respuesta. */
+  pideNarrar: boolean;
 }

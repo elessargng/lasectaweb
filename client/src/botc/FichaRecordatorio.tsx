@@ -10,7 +10,8 @@ import type { PersonajeMostrado, Texto } from './guiones';
  * así tapaban demasiado: van a la mitad.
  */
 export const ESCALA_RECORDATORIO = 0.5;
-export const TAMANO_RECORDATORIO = `calc(var(--sala-ficha, 4.5rem) * ${ESCALA_RECORDATORIO})`;
+// En pantallas táctiles, no menos de --sala-recordatorio-min (botc.css): se quitan tocándolas
+export const TAMANO_RECORDATORIO = `max(calc(var(--sala-ficha, 4.5rem) * ${ESCALA_RECORDATORIO}), var(--sala-recordatorio-min, 0px))`;
 
 interface FichaRecordatorioProps {
   /** El personaje del que es: su icono (el de por defecto). */

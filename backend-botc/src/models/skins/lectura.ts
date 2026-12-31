@@ -13,7 +13,7 @@ export const VIDEO: FormatoArchivo[] = ['mp4', 'webm'];
 export const AUDIO: FormatoArchivo[] = ['mp3', 'ogg'];
 export const FUENTE: FormatoArchivo[] = ['woff2', 'ttf', 'otf'];
 
-/** Las letras que ya tiene la sala (botc.html): una skin puede usarlas por su nombre, sin subirlas. */
+/** Las letras que ya tiene la sala (play.html): una skin puede usarlas por su nombre, sin subirlas. */
 export const FUENTES_SALA = ['Dum1', 'Cinzel', 'Crimson Text', 'Teutonic No1'] as const;
 
 /**

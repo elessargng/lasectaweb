@@ -6,8 +6,8 @@ import type { CambioAsientosDto } from '../../dto/sala/CambioAsientosDto';
 
 /**
  * Los casos de uso de dónde está cada uno en la sala y con qué papel: los asientos,
- * los papeles (narrador, jugador, visitante), quién ve el grimorio y a quién se
- * saca. Las reglas están en models/sala (Participantes, Sala) y en la partida (el
+ * quién juega y quién mira, quién ve el grimorio y a quién se saca (quién narra,
+ * en NarradoresService). Las reglas están en models/sala (Participantes, Sala) y en la partida (el
  * acceso al grimorio). Si cambia, avisa para que la sala se mande a todos. Cómo se
  * muestra cada uno (nombre, avatar, mano), en PerfilSalaService.
  */
@@ -53,30 +53,6 @@ export class ParticipantesService {
   /** El narrador responde a quien ha pedido ver el grimorio. */
   accesoGrimorio(yoId: string, participanteId: string, conceder: boolean): ResultadoUso {
     return this.usos.hacer(yoId, 'sala:accesoGrimorio', () => this.juego.partida.acceso.responder(participanteId, conceder));
-  }
-
-  hacerseNarrador(yoId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:hacerseNarrador', () => {
-      this.participantes().papeles.cambiarRol(yoId, 'narrador');
-      return null;
-    });
-  }
-
-  dejarDeNarrar(yoId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:dejarDeNarrar', () => {
-      this.participantes().papeles.cambiarRol(yoId, 'visitante');
-      return null;
-    });
-  }
-
-  /** Un narrador hace narrador a otro (visitante o jugador). */
-  nombrarNarrador(yoId: string, participanteId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:nombrarNarrador', () => this.participantes().papeles.nombrarNarrador(participanteId));
-  }
-
-  /** Un narrador quita el papel a otro narrador (pasa a visitante). */
-  quitarNarrador(yoId: string, participanteId: string): ResultadoUso {
-    return this.usos.hacer(yoId, 'sala:quitarNarrador', () => this.participantes().papeles.quitarNarrador(yoId, participanteId));
   }
 
   /** Un narrador levanta a un jugador de su asiento: vuelve a visitante. */

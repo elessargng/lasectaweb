@@ -3373,7 +3373,7 @@
     "properties": {
       "nombre": {
         "type": "string",
-        "description": "El nombre de la sala: con él se entra (/botc/nombre)."
+        "description": "El nombre de la sala: con él se entra (/play/nombre)."
       },
       "jugadores": {
         "type": "number",

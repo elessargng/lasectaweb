@@ -15,6 +15,8 @@ export const USOS_PARTICIPANTES = [
   'sala:solicitarGrimorio',
   'sala:accesoGrimorio',
   'sala:hacerseNarrador',
+  'sala:solicitarNarrador',
+  'sala:responderNarrador',
   'sala:dejarDeNarrar',
   'sala:nombrarNarrador',
   'sala:quitarNarrador',
@@ -66,6 +68,14 @@ export const PERMISOS: Record<UsoParticipantes, Permiso> = {
   },
   'sala:accesoGrimorio': soloNarrador('Solo un narrador decide quién ve el grimorio.'),
   'sala:hacerseNarrador': ({ sala }) => (sala.participantes.papeles.hayNarrador() ? 'La sala ya tiene narrador.' : null),
+  // Solo con un narrador que pueda responder (el virtual no responde)
+  'sala:solicitarNarrador': ({ sala }, yo) => {
+    if (yo.rol === 'narrador') return 'Ya eres narrador.';
+    if (sala.participantes.solicitudes.pide(yo.id)) return 'Ya lo has pedido.';
+    const responde = sala.participantes.papeles.narradores().some((p) => p.persona.tipo !== 'virtual');
+    return responde ? null : 'No hay ningún narrador que pueda responder.';
+  },
+  'sala:responderNarrador': soloNarrador('Solo un narrador decide quién más narra.'),
   'sala:dejarDeNarrar': soloNarrador('No eres narrador.'),
   'sala:nombrarNarrador': soloNarrador('Solo un narrador puede nombrar a otro.'),
   // Solo si hay a quién: otro narrador además de uno mismo

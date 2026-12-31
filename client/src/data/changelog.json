@@ -1,5 +1,43 @@
 [
   {
+    "version": "1.12.0",
+    "date": "2026-12-31",
+    "title": "Repaso de fin de año",
+    "description": "Correcciones y mejoras pendientes de las últimas partidas.",
+    "changes": [
+      {
+        "category": "Web",
+        "items": [
+          "Mejorada la vista previa del enlace al compartirlo en redes."
+        ]
+      },
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Cambiada la dirección de Clocktower online a /play.",
+          "Añadida la versión de la web, que abre el historial de cambios.",
+          "Añadida la función de seguir al narrador.",
+          "Añadida la petición de ser narrador.",
+          "Añadidas las reglas del Bootlegger a la hoja de personajes.",
+          "Corregida la pérdida de las anotaciones del grimorio propio al recargar.",
+          "Corregido el nombre del asiento de arriba, que se cortaba con la skin Doom.",
+          "Añadida la flecha de los bocadillos del chat en la skin Doom.",
+          "Mejorada la sala en tablet: fichas y recordatorios más grandes, y la plaza más a la vista.",
+          "Cambiado el borrado de recordatorios con el dedo: hacen falta dos toques."
+        ]
+      },
+      {
+        "category": "Narrador",
+        "items": [
+          "Cambiado el sudario de noche: quita la marca de muerte en vez de anunciarla.",
+          "Activado por defecto el grimorio para los jugadores.",
+          "Añadido el ojo para despertar en el cuadro del jugador.",
+          "Añadidas las habilidades de los personajes en la bolsa."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.11.1",
     "date": "2026-12-21",
     "title": "Skin de temporada en las salas nuevas",

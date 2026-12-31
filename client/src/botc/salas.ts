@@ -2,7 +2,7 @@ import { API_BOTC, parseApiResponse } from '../utils/api';
 
 /** Lo que se ve de una sala en la lista de salas. */
 export interface SalaResumen {
-  /** El nombre de la sala: con él se entra (/botc/nombre). */
+  /** El nombre de la sala: con él se entra (/play/nombre). */
   nombre: string;
   /** Cuántos jugadores hay sentados, y cuántos asientos tiene la plaza. */
   jugadores: number;
@@ -13,14 +13,14 @@ export interface SalaResumen {
 }
 
 /** La lista de salas (Clocktower online sin sala elegida). */
-export const RUTA_SALAS = '/botc.html';
+export const RUTA_SALAS = '/play';
 
 /** El enlace de una sala. */
-export const rutaDeSala = (nombre: string) => `/botc/${nombre}`;
+export const rutaDeSala = (nombre: string) => `/play/${nombre}`;
 
-/** La sala del enlace con el que se ha abierto la página (/botc/nombre), o null si es la lista de salas. */
+/** La sala del enlace con el que se ha abierto la página (/play/nombre), o null si es la lista de salas. */
 export function salaDeLaRuta(pathname: string = window.location.pathname): string | null {
-  return /^\/botc\/([a-z0-9-]+)\/?$/.exec(pathname)?.[1] ?? null;
+  return /^\/play\/([a-z0-9-]+)\/?$/.exec(pathname)?.[1] ?? null;
 }
 
 /** Cuánto puede medir el nombre de una sala (como en el servidor). */

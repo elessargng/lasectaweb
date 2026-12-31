@@ -6,6 +6,7 @@ import Cabecera from './Cabecera';
 import ListaSalas from './ListaSalas';
 import { clearInvitado, getInvitado, setInvitado } from './invitado';
 import { RUTA_SALAS, listarSalas, salaDeLaRuta } from './salas';
+import VersionWeb from './VersionWeb';
 import { botonPrincipal } from './estilos';
 
 /** La sala del enlace: no cambia mientras la página está abierta (de una sala a otra se va con un enlace). */
@@ -31,12 +32,12 @@ const SalaNoExiste = ({ sala }: { sala: string }) => {
 };
 
 /**
- * Clocktower online. Es una página aparte (botc.html, con su propio bundle y su
+ * Clocktower online. Es una página aparte (play.html, con su propio bundle y su
  * propio CSS) que se abre siempre en otra ventana desde Rituales y rompe con
  * el resto de la web: cabecera mínima y sin navegación.
  *
  * Sin sala en el enlace (/botc), la lista de salas abiertas y crear una. Con ella
- * (/botc/nombre), esa sala: se entra con la sesión de la web o, sin ella, como
+ * (/play/nombre), esa sala: se entra con la sesión de la web o, sin ella, como
  * invitado con un nombre; en los dos casos, como visitante.
  *
  * La prioridad es que se pueda jugar con lector de pantalla, así que todo lo
@@ -140,6 +141,8 @@ const Botc = () => {
           <ListaSalas enfocar={cambio} token={isAuthenticated ? token : null} onIniciarSesion={() => setIniciando(true)} />
         )}
       </main>
+      {/* La versión de la web, abajo a la derecha: abre el historial de cambios */}
+      <VersionWeb className="fixed bottom-1 right-3" />
     </div>
   );
 };

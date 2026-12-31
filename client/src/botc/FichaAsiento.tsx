@@ -499,7 +499,7 @@ const FichaAsiento = ({
           ...(marcado ? [{ id: 'ejecutar', etiqueta: `Ejecutar ${quien}`, elegir: ejecutar }] : []),
           vivo && deNoche
             ? { id: 'vida', etiqueta: `Matar ${quien}`, abreDialogo: true, elegir: () => setMatando(true) }
-            : { id: 'vida', etiqueta: vivo ? `Matar ${quien}` : `Revivir ${quien}`, elegir: cambiarVida },
+            : { id: 'vida', etiqueta: vivo ? `Matar ${quien}` : jugador.muertePendiente ? 'Quitar la marca de muerte' : `Revivir ${quien}`, elegir: cambiarVida },
           ...(jugador.muertePendiente ? [{ id: 'anunciar', etiqueta: 'Anunciar su muerte', elegir: confirmarMuerte }] : []),
           ...(jugador.muerto
             ? [{ id: 'voto', etiqueta: jugador.votoGastado ? 'Devolver voto' : 'Quitar voto', elegir: cambiarVoto }]

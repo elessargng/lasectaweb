@@ -46,7 +46,7 @@ trasladar() {
 
   # El cliente tiene que saber dónde está Clocktower online (ver deploy/nginx-botc.conf).
   if [ -z "$(valor VITE_BOTC_API_URL)" ]; then
-    echo "Falta VITE_BOTC_API_URL en $ENV_FILE (por ejemplo /botc/api, con deploy/nginx-botc.conf en nginx)."
+    echo "Falta VITE_BOTC_API_URL en $ENV_FILE (por ejemplo /play/api, con deploy/nginx-botc.conf en nginx)."
     exit 1
   fi
 
