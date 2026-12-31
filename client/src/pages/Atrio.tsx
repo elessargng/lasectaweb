@@ -54,7 +54,7 @@ const Atrio: React.FC = () => {
             que herede la sesión sin «Recordarme», que vive en sessionStorage */}
         <div className="flex justify-center mt-8">
           <Button variant="primary" href={RUTA_BOTC} target="_blank" rel="opener" className="px-8 py-3 text-lg">
-            Entrar en Clocktower online
+            Entrar en juego online
             <span className="sr-only"> (se abre en una ventana nueva)</span>
           </Button>
         </div>

@@ -403,7 +403,7 @@ export const RitualFormModal = ({ isOpen, ritual, initialDay, storytellers, canP
               </label>
               <p id="ritual-en-la-secta-ayuda" className="text-xs text-on-surface-muted">
                 {enLaSecta
-                  ? 'La partida se juega en Clocktower online: «Entrar en Clocktower online» llevará a ella.'
+                  ? 'La partida se juega en Clocktower online: «Entrar en juego online» llevará a ella.'
                   : 'Desactivado, la partida se juega en botc.app, con el enlace de abajo.'}
               </p>
             </div>

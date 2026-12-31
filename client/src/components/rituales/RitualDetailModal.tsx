@@ -27,7 +27,7 @@ const VILLACUERVOS_COLOR = RITUAL_KINDS.online_villacuervos.color;
 
 function linkLabel(ritual: Ritual): string {
   if (ritual.source === 'villacuervos') return 'Ver en Villacuervos';
-  if (ritual.type === 'partida_online') return esBotcLaSecta(ritual.link) ? 'Entrar en Clocktower online' : 'Entrar en la sala';
+  if (ritual.type === 'partida_online') return esBotcLaSecta(ritual.link) ? 'Entrar en juego online' : 'Entrar en la sala';
   return 'Más información';
 }
 
