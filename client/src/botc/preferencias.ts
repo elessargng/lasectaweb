@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { idiomaVigente } from '../utils/idiomasPersonajes';
 import {
   CALAVERA_DEFECTO,
   DESPERTAR_DEFECTO,
@@ -98,11 +99,11 @@ export interface PreferenciasSala {
   farolesFijados: boolean;
   /** El reparto de la partida minimizado: solo «5/0/1/1 · 7/7 jugadores vivos» (ver RepartoPartida). */
   repartoMinimizado: boolean;
-  /** Idioma (id del paquete de traducción) de los nombres de los personajes. Pestaña Usuario. */
+  /** Idioma (una de las versiones de La Secta: ver utils/idiomasPersonajes) de los nombres de los personajes. Pestaña Usuario. */
   idiomaNombres: string;
   /** Idioma de las habilidades y los recordatorios de los personajes. Pestaña Usuario. */
   idiomaDescripciones: string;
-  /** Género de los textos, en los idiomas que lo distinguen. Pestaña Usuario. */
+  /** Género de los textos, en los idiomas que lo distinguen (hoy ninguno: no se elige). */
   genero: 'masculino' | 'femenino';
   /** Cómo se ve la calavera de las nominaciones (o al azar en cada partida). Pestaña Interfaz. */
   calavera: PreferenciaCalavera;
@@ -211,9 +212,6 @@ export const PANELES_LATERALES = ['mensajes', 'conversaciones', 'npcs', 'faroles
 export type PanelLateral = (typeof PANELES_LATERALES)[number];
 type ClaveIdioma = 'idiomaNombres' | 'idiomaDescripciones';
 
-/** De entrada, el original (inglés). Si el guardado deja de existir, se ve en el original. */
-const IDIOMA_DEFECTO = 'en';
-const esIdIdioma = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9_-]{1,40}$/i.test(v);
 
 export interface Rango {
   min: number;
@@ -277,8 +275,7 @@ export function normalizarPreferencias(datos: unknown): PreferenciasSala {
     preferencias[clave] = typeof valor === 'boolean' ? valor : defecto;
   }
   for (const clave of ['idiomaNombres', 'idiomaDescripciones'] as ClaveIdioma[]) {
-    const valor = guardadas[clave];
-    preferencias[clave] = esIdIdioma(valor) ? valor : IDIOMA_DEFECTO;
+    preferencias[clave] = idiomaVigente(guardadas[clave]);
   }
   preferencias.genero = guardadas.genero === 'femenino' ? 'femenino' : 'masculino';
   preferencias.panelLateral = (PANELES_LATERALES as readonly unknown[]).includes(guardadas.panelLateral)

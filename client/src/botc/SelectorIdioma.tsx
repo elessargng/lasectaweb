@@ -1,4 +1,4 @@
-import { etiquetaIdioma, useIdiomas } from './guiones';
+import { useIdiomas } from './guiones';
 
 interface SelectorIdiomaProps {
   id: string;
@@ -11,8 +11,8 @@ interface SelectorIdiomaProps {
 }
 
 /**
- * Un desplegable nativo con los idiomas de los personajes (English, el original,
- * y los paquetes de traducción). El cambio se aplica al momento.
+ * Un desplegable nativo con los idiomas de los personajes (las versiones de La
+ * Secta, en español y en inglés). El cambio se aplica al momento.
  */
 const SelectorIdioma = ({ id, etiqueta, valor, onCambiar, className, etiquetaClassName }: SelectorIdiomaProps) => {
   const idiomas = useIdiomas();
@@ -25,8 +25,8 @@ const SelectorIdioma = ({ id, etiqueta, valor, onCambiar, className, etiquetaCla
       </label>
       <select id={id} value={valor} onChange={(e) => onCambiar(e.target.value)} className={className}>
         {opciones.map((i) => (
-          <option key={i.id} value={i.id}>
-            {etiquetaIdioma(i)}
+          <option key={i.id} value={i.id} lang={i.codigo || undefined}>
+            {i.nombre}
           </option>
         ))}
       </select>

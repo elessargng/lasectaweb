@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BOTC } from '../utils/api';
+import { ESPANOL_LA_SECTA, INGLES_LA_SECTA } from '../utils/idiomasPersonajes';
 
 /**
  * Guiones de la sala, en el cliente: solo presentación. El servidor
@@ -175,10 +176,6 @@ export interface Idioma {
 
 /** Género de los textos, en los idiomas que lo distinguen. */
 export type Genero = 'masculino' | 'femenino';
-export const GENEROS: { id: Genero; nombre: string }[] = [
-  { id: 'masculino', nombre: 'Masculino' },
-  { id: 'femenino', nombre: 'Femenino' },
-];
 
 /** Lo que cambia de un personaje en otro idioma; null lo que no está traducido. */
 export interface TraduccionPersonaje {
@@ -197,7 +194,7 @@ export interface TraduccionesDeIdioma {
   porPersonaje: Map<string, TraduccionPersonaje>;
 }
 
-/** El original de los personajes, en inglés: no hace falta pedirlo. */
+/** El original de los personajes, en inglés: no hace falta pedirlo. No se ofrece: es lo que se ve si falta una traducción. */
 export const IDIOMA_ORIGINAL: Idioma = { id: 'en', nombre: 'English', codigo: 'en', tieneGeneros: false };
 
 /** Un texto con el idioma en que está (para su `lang`). */
@@ -286,19 +283,11 @@ export function mostrarPersonajes(
   }));
 }
 
-/** Nombre de un idioma para las listas: «Castelgard (español)»; English es el original. */
-export function etiquetaIdioma(idioma: Idioma): string {
-  if (idioma.id === IDIOMA_ORIGINAL.id) return 'English (original)';
-  let lengua = '';
-  try {
-    lengua = new Intl.DisplayNames(['es'], { type: 'language' }).of(idioma.codigo) ?? '';
-  } catch {
-    // Código que el navegador no conoce: solo el nombre.
-  }
-  return lengua && lengua.toLocaleLowerCase('es') !== idioma.nombre.toLocaleLowerCase('es')
-    ? `${idioma.nombre} (${lengua})`
-    : idioma.nombre;
-}
+/** Las dos versiones de La Secta, como las da el servidor: lo que se ofrece mientras llega su lista (o si falla). */
+const IDIOMAS_LA_SECTA: Idioma[] = [
+  { id: ESPANOL_LA_SECTA, nombre: 'Español (La Secta)', codigo: 'es', tieneGeneros: false },
+  { id: INGLES_LA_SECTA, nombre: 'English (La Secta)', codigo: 'en', tieneGeneros: false },
+];
 
 let predeterminadosCache: Promise<GuionPredeterminado[]> | null = null;
 
@@ -323,15 +312,15 @@ export function usePredeterminados(): GuionPredeterminado[] | null {
 
 let idiomasCache: Promise<Idioma[]> | null = null;
 
-/** Los idiomas disponibles (se piden una vez por página); mientras, o si fallan, solo el original. */
+/** Los idiomas disponibles (se piden una vez por página); mientras, o si fallan, los de siempre. */
 export function useIdiomas(): Idioma[] {
-  const [lista, setLista] = useState<Idioma[]>([IDIOMA_ORIGINAL]);
+  const [lista, setLista] = useState<Idioma[]>(IDIOMAS_LA_SECTA);
   useEffect(() => {
     idiomasCache ??= fetch(`${API_BOTC}/idiomas`)
       .then((r) => (r.ok ? (r.json() as Promise<Idioma[]>) : Promise.reject(new Error(String(r.status)))))
       .catch(() => {
         idiomasCache = null; // se reintentará la próxima vez
-        return [IDIOMA_ORIGINAL];
+        return IDIOMAS_LA_SECTA;
       });
     let vigente = true;
     idiomasCache.then((l) => vigente && setLista(l));

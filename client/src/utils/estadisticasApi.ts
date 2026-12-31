@@ -1,5 +1,6 @@
 import type { EntradaDiario } from '../botc/tipos/diario';
 import { API_BOTC, API_WEB, parseApiResponse } from './api';
+import { IDIOMA_DEFECTO, idiomaVigente } from './idiomasPersonajes';
 
 
 type Bando = 'bueno' | 'malvado';
@@ -197,17 +198,15 @@ export const IDIOMA_ORIGINAL = 'en';
 /**
  * El idioma de los nombres de los personajes que tiene elegido quien mira (en la
  * sala: Preferencias > Usuario). Con cuenta, el de su configuración guardada; sin
- * ella o si falla, el original.
+ * ella o si falla, el de entrada.
  */
 export async function getIdiomaNombres(token: string | null): Promise<IdiomaNombres> {
-  const original: IdiomaNombres = { id: IDIOMA_ORIGINAL, genero: 'masculino' };
+  const original: IdiomaNombres = { id: IDIOMA_DEFECTO, genero: 'masculino' };
   if (!token) return original;
   try {
     const r = await fetch(`${API_BOTC}/sala/configuracion`, { headers: conToken(token) });
     const datos = await parseApiResponse<{ actual: { preferencias?: { idiomaNombres?: unknown; genero?: unknown } } | null }>(r);
-    const p = datos.actual?.preferencias;
-    const id = typeof p?.idiomaNombres === 'string' && /^[a-z0-9_-]{1,40}$/i.test(p.idiomaNombres) ? p.idiomaNombres : IDIOMA_ORIGINAL;
-    return { id, genero: p?.genero === 'femenino' ? 'femenino' : 'masculino' };
+    return { id: idiomaVigente(datos.actual?.preferencias?.idiomaNombres), genero: 'masculino' };
   } catch {
     return original;
   }
