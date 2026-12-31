@@ -588,6 +588,13 @@ const Plaza = ({
     if (!r.ok) onError(r.error);
     else onAnuncio('muertes', `Muerte anunciada: ${nombreDeAsiento(estado, jugadorId)}.`);
   };
+  // De noche, el sudario no anuncia: quita la marca (sigue vivo, y se va el «Dead» de quien lo mató)
+  const quitarMarcaDeMuerte = async (jugadorId: string) => {
+    const r = await accionesGrimorio.vida(jugadorId, false);
+    if (!r.ok) onError(r.error);
+    else onAnuncio('muertes', `Marca de muerte quitada: ${nombreDeAsiento(estado, jugadorId)}.`);
+  };
+  const deNoche = estado.fase.momento === 'noche';
   const entregarFichas = async () => {
     const r = await entregarFichasDeLaBolsa();
     if (!r.ok) return onError(r.error);
@@ -904,17 +911,20 @@ const Plaza = ({
                       onHumo={(ancla, bando) => humoRef.current?.soltar(ancla, bando)}
                     />
                     {a.muertePendiente && acciones.includes('grimorio:confirmarMuerte') && !editando && (
-                      // La muerte de la noche, por anunciar: el sudario semitransparente es un botón que
-                      // la hace efectiva (la ven todos). Al pasar el ratón o con el foco se ve ya entero.
+                      // La muerte de la noche, por anunciar: el sudario semitransparente es un botón. De día
+                      // la hace efectiva (la ven todos); de noche, le quita la marca (se anuncia desde el
+                      // menú de la ficha). Al pasar el ratón o con el foco se ve ya entero.
                       <button
                         type="button"
-                        onClick={() => void anunciarMuerte(a.id)}
+                        onClick={() => void (deNoche ? quitarMarcaDeMuerte(a.id) : anunciarMuerte(a.id))}
                         className="group/sudario absolute left-1/2 top-[-6%] z-10 h-[56%] w-[42%] -translate-x-1/2 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                       >
                         <span
                           className="sala-sudario mx-auto block aspect-[143/200] h-full opacity-0 drop-shadow-[0_0_6px_rgba(212,175,106,0.6)] transition-opacity group-hover/sudario:opacity-100 group-focus-visible/sudario:opacity-100 motion-reduce:transition-none"
                         />
-                        <span className="sr-only">Anunciar la muerte de {nombreDeAsiento(estado, a.id)}</span>
+                        <span className="sr-only">
+                          {deNoche ? 'Quitar la marca de muerte de' : 'Anunciar la muerte de'} {nombreDeAsiento(estado, a.id)}
+                        </span>
                       </button>
                     )}
                     {conLuna && despertares && (

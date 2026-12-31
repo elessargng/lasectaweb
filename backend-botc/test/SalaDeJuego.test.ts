@@ -516,6 +516,18 @@ describe('SalaDeJuego', () => {
       expect(asiento(1).recordatorios.map((r) => r.texto)).toEqual(['Poisoned']);
     });
 
+    it('al quitar la marca de una muerte de noche, sigue vivo y se va el «Dead» de quien lo mató (y nada más)', () => {
+      const { juego, asiento } = salaConJugadores('Ana');
+      const { partida } = juego;
+      partida.ciclo.irANoche();
+      partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'imp', indice: 0, texto: 'Dead' });
+      partida.grimorio.recordatorios.ponerRecordatorio(asiento(0).id, { personaje: 'poisoner', indice: 0, texto: 'Poisoned' });
+      partida.grimorio.vidas.cambiarVida(asiento(0).id, true);
+      partida.grimorio.vidas.cambiarVida(asiento(0).id, false);
+      expect(asiento(0)).toMatchObject({ muerto: false, muertePendiente: false });
+      expect(asiento(0).recordatorios.map((r) => r.texto)).toEqual(['Poisoned']);
+    });
+
     it('al morir o revivir se recupera el voto; el Barquero se lo devuelve a todos', () => {
       const { juego, asiento } = salaConJugadores('Ana', 'Bea');
       const { partida } = juego;

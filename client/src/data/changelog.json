@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.12.0",
+    "date": "2026-12-31",
+    "title": "Repaso de fin de año",
+    "description": "Correcciones y mejoras pendientes de las últimas partidas.",
+    "changes": [
+      {
+        "category": "Narrador",
+        "items": [
+          "Cambiado el sudario de noche: quita la marca de muerte en vez de anunciarla."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.11.1",
     "date": "2026-12-21",
     "title": "Skin de temporada en las salas nuevas",

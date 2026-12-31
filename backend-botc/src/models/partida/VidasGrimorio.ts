@@ -5,8 +5,8 @@ import type { Jugador } from './Jugador';
 import { RECORDATORIO_TEXTO } from './recordatorio';
 
 /**
- * Al anunciar una muerte de noche, el «Dead» con el que la marcó quien lo mató (el
- * demonio, el Asesino…) ya no hace falta: se quita (no los de texto propio).
+ * Al anunciar una muerte de noche, o al quitarle la marca, el «Dead» con el que la marcó
+ * quien lo mató (el demonio, el Asesino…) ya no hace falta: se quita (no los de texto propio).
  */
 function quitarMarcaDeMuerte(jugador: Jugador): void {
   jugador.recordatorios = jugador.recordatorios.filter((r) => r.personaje === RECORDATORIO_TEXTO || !/^dead$/i.test(r.texto.trim()));
@@ -53,7 +53,13 @@ export class VidasGrimorio {
     if (!jugador) return;
     this.apuntarVida(jugador, muerto, causa);
     if (muerto) this.matar(jugador);
-    else jugador.revivir();
+    else this.revivir(jugador);
+  }
+
+  /** Revive; si la muerte estaba solo marcada (pendiente), se va con ella el «Dead» de quien lo mató. */
+  private revivir(jugador: Jugador): void {
+    if (jugador.muertePendiente) quitarMarcaDeMuerte(jugador);
+    jugador.revivir();
   }
 
   /** Para el diario, muere cuando se le pone la muerte (de noche, aunque se anuncie después). */
