@@ -13,6 +13,8 @@ import type { AccionesBolsa, AccionesPreparacion, Distribucion, Reparto } from '
 
 interface TituloGuionProps {
   guion: GuionResuelto | null;
+  /** Las reglas propias del guion (Bootlegger), para la hoja de personajes. */
+  bootlegger: string[];
   /** El narrador puede cambiar el guion (lo decide el servidor). */
   puedeCambiar: boolean;
   /** Cambiar el guion y repartir los personajes de la bolsa (ver AccionesPreparacion). */
@@ -67,6 +69,7 @@ const ID_BOTON_BOLSA = 'sala-boton-bolsa';
  */
 const TituloGuion = ({
   guion,
+  bootlegger,
   puedeCambiar,
   preparacion,
   onError,
@@ -277,6 +280,7 @@ const TituloGuion = ({
           <PanelGuion
             vista={vista}
             guion={guion}
+            bootlegger={bootlegger}
             idiomas={idiomas}
             recordatorios={recordatorios}
             nochePorDefecto={nochePorDefecto}

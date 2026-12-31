@@ -10,6 +10,7 @@
         "items": [
           "Añadida la función de seguir al narrador.",
           "Añadida la petición de ser narrador.",
+          "Añadidas las reglas del Bootlegger a la hoja de personajes.",
           "Corregida la pérdida de las anotaciones del grimorio propio al recargar."
         ]
       },

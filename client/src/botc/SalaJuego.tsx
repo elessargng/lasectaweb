@@ -2277,6 +2277,7 @@ const SalaJuego = ({ sala, cuenta, invitado, enfocar, onSalir, onNombreOcupado, 
                 />
                 <TituloGuion
                   guion={guion}
+                  bootlegger={estado.bootlegger}
                   puedeCambiar={estado.acciones.includes('preparacion:guion')}
                   preparacion={preparacionPropia}
                   onError={setAviso}

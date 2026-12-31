@@ -24,6 +24,8 @@ interface PanelGuionProps {
   /** Qué enseña: la hoja de personajes o el orden de noche. */
   vista: 'guion' | 'noche';
   guion: GuionResuelto;
+  /** Las reglas propias del guion (Bootlegger): van en la hoja de personajes. */
+  bootlegger: string[];
   /** Idiomas (ids) de los nombres y de las descripciones de los personajes, y el género de los textos. */
   idiomas: { nombres: string; descripciones: string; genero: Genero };
   /** Cambia el de las descripciones (la preferencia, no solo aquí). */
@@ -127,7 +129,7 @@ const colorDe = (tipo: string) =>
  *
  * Al abrirse el foco va a su título; Escape (con el foco dentro) lo cierra.
  */
-const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onCambiarIdiomaDescripciones, onCerrar, reparto, completo, onCompleto }: PanelGuionProps) => {
+const PanelGuion = ({ vista, guion, bootlegger, idiomas, recordatorios, nochePorDefecto, onCambiarIdiomaDescripciones, onCerrar, reparto, completo, onCompleto }: PanelGuionProps) => {
   const traduccionesNombres = useTraducciones(idiomas.nombres, idiomas.genero);
   const traduccionesDescripciones = useTraducciones(idiomas.descripciones, idiomas.genero);
   const personajes = mostrarPersonajes(guion.personajes, traduccionesNombres, traduccionesDescripciones);
@@ -354,7 +356,7 @@ const PanelGuion = ({ vista, guion, idiomas, recordatorios, nochePorDefecto, onC
 
         <div ref={listaRef} onScroll={alDesplazar} className="scroll-arena flex-1 overflow-y-auto px-5 py-2">
           {vista === 'guion' ? (
-            <HojaPersonajes personajes={personajes} completo={completo} />
+            <HojaPersonajes personajes={personajes} completo={completo} bootlegger={bootlegger} />
           ) : (
             <OrdenNoche
               guion={guion}
@@ -510,8 +512,22 @@ const Fila = ({
   );
 };
 
-/** La hoja de personajes: los roles por tipos, separados por una línea granate; a dos columnas si cabe. */
-const HojaPersonajes = ({ personajes, completo }: { personajes: PersonajeMostrado[]; completo: boolean }) => (
+/** Las reglas propias del guion (Bootlegger), tal como las escribió quien lo hizo o el narrador. */
+const ReglasBootlegger = ({ reglas }: { reglas: string[] }) => (
+  <ul className="mt-1 list-disc pl-5 font-body text-sm leading-snug text-hoja-tinta">
+    {reglas.map((r, k) => (
+      // Las reglas pueden repetirse: su clave es su posición
+      <li key={k}>{r}</li>
+    ))}
+  </ul>
+);
+
+/**
+ * La hoja de personajes: los roles por tipos, separados por una línea granate; a dos columnas si cabe.
+ * Las reglas del Bootlegger van siempre (también en resumido), bajo el grupo donde sale
+ * él o, si el guion no lo lleva, en un apartado propio al final.
+ */
+const HojaPersonajes = ({ personajes, completo, bootlegger }: { personajes: PersonajeMostrado[]; completo: boolean; bootlegger: string[] }) => (
   <div className="flex flex-col">
     {porTipos(personajes).map(({ titulo, personajes: grupo }) => (
       <section
@@ -537,8 +553,24 @@ const HojaPersonajes = ({ personajes, completo }: { personajes: PersonajeMostrad
             />
           ))}
         </ul>
+        {bootlegger.length > 0 && grupo.some((r) => r.id === 'bootlegger') && (
+          <>
+            <h4 className="mt-2 font-ui text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-hoja-lacre">
+              Reglas del <span lang="en">Bootlegger</span>
+            </h4>
+            <ReglasBootlegger reglas={bootlegger} />
+          </>
+        )}
       </section>
     ))}
+    {bootlegger.length > 0 && !personajes.some((r) => r.id === 'bootlegger') && (
+      <section aria-labelledby="sala-hoja-bootlegger" className="py-3">
+        <h3 id="sala-hoja-bootlegger" className="mb-1 font-ui text-xs font-semibold uppercase tracking-[0.3em] text-hoja-lacre">
+          Reglas del <span lang="en">Bootlegger</span>
+        </h3>
+        <ReglasBootlegger reglas={bootlegger} />
+      </section>
+    )}
     {/* Al pie, como en la hoja impresa: la nota del asterisco dentro del medallón de la
         ilustración de botc.app (copia local, public/hoja-pie.webp, 800×117). La imagen va a
         una altura fija (los lados están vacíos); el medallón queda 34/117 de su alto a la
