@@ -253,7 +253,7 @@ tono, y el color se pone después.
 | Espía (spy) | a masquerade half mask with a ribbon tie |
 | Invocador (summoner) | a circle painted in a single rough brush stroke, not quite closed |
 | Visir (vizier) | a studded metal circlet with long blade-like points hanging down from it |
-| Viuda (widow) | a black widow spider seen from above: small head, large glossy round abdomen, eight long thin legs spread out; its only marking is a small hourglass shape on the abdomen, two triangles touching at their tips, and the rest of the body is plain |
+| Viuda (widow) | a black widow spider seen from above: small head, large glossy round abdomen, eight long thin legs spread out |
 | Bruja (witch) | a crooked pointed witch's hat with a buckled band |
 | Hechicero (wizard) | an occult seal: a circle holding a star made of crossing lines and small curls |
 | Espectro (wraith) | a symmetrical inkblot whose shape suggests a skull |
