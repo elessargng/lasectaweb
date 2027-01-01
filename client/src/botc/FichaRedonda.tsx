@@ -67,11 +67,10 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
       <span
         className="absolute inset-0 rounded-full [backface-visibility:hidden]"
         style={{
-          // La textura de las fichas de botc.app (copia en skins/default/ficha/anverso.webp),
-          // agrandada al 110% (su círculo no llega al borde de la imagen y así el aro
-          // oscuro queda justo en el borde de la ficha). Debajo, el color del
-          // pergamino por si tarda en cargar. Una skin puede poner otra (--skin-ficha-anverso).
-          background: `var(--skin-ficha-anverso, ${ANVERSO} center / 110% no-repeat), #d8c59c`,
+          // La textura de las fichas (skins/default/ficha/anverso.webp): su círculo llega
+          // al borde de la imagen. Debajo, el color del pergamino por si tarda en cargar.
+          // Una skin puede poner otra (--skin-ficha-anverso).
+          background: `var(--skin-ficha-anverso, ${ANVERSO} center / 100% no-repeat), #d8c59c`,
           // Solo la sombra sobre la plaza: el relieve ya lo trae la textura
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}
