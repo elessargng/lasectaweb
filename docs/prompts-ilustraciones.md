@@ -256,7 +256,7 @@ tono, y el color se pone después.
 | Viuda (widow) | a black widow spider seen from above: small head, large glossy round abdomen, eight long thin legs spread out |
 | Bruja (witch) | a crooked pointed witch's hat with a buckled band |
 | Hechicero (wizard) | an occult seal: a circle holding a star made of crossing lines and small curls |
-| Espectro (wraith) | a Rorschach test inkblot: one flat stain of spilled ink, mirrored left and right as if the paper had been folded, with ragged splattered edges and a few loose droplets around it; three gaps in the stain, two above and one below, vaguely hint at a face. It is only a flat ink stain in solid ink: no hatching, no shading, no volume, not a drawn object |
+| Espectro (wraith) | a ghostly skull suggested only by separate splashes of ink, with no outline: two large angular ink blotches for the eye sockets, a small blot between them for the nose, and below them a fan of thin dripping streaks for the teeth and jaw, tapering to a point; short horizontal splashes and flecks fly out to both sides like wisps. Mirrored left and right like a folded-paper inkblot. The head itself is left empty, only the ink marks imply it. Flat solid ink with rough splattered edges, no hatching and no shading |
 | Tatachan (xaan) | a scaled snake looped into a figure of eight, biting its own tail |
 
 #### Demonios
