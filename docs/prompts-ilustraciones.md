@@ -284,7 +284,7 @@ solo color. Lo que dice que es un viajero es su ficha, la dorada (apartado 2.6).
 | Frank Furt (fanggu) | a hand with long nails holding up a glass orb with clouds swirling inside |
 | Diablillo (imp) | a three-pronged trident with barbed tips |
 | Zagal (kazali) | an abstract glyph of two spirals joined by sweeping horn-like strokes |
-| Legión (legion) | a single handprint with dripping edges |
+| Legión (legion) | the print left by a wet hand pressed flat against a window pane, seen from the other side: not a hand, only its flat stamped mark, with the blotchy palm and the finger pads as separate smudges and bare gaps at the joints. The print has SIX digits: one thumb out to the side and FIVE fingers side by side, six in total, one more than a human hand. A few thin drips run down from the palm. Flat solid ink, no volume, no skin, no nails, no wrist |
 | Leviatán (leviathan) | an interlaced endless knot of flowing bands, wider than tall |
 | Monstruito / Monster (lilmonsta) | a bowler hat with tentacles creeping out from under it |
 | Leech (lleech) | a single tentacle with suckers rising from a dark puddle |
