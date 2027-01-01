@@ -15,10 +15,8 @@ export const IDIOMA_DEFECTO = ESPANOL_LA_SECTA;
 /** El id del original (el catálogo, en inglés), que antes se podía elegir. */
 export const ORIGINAL = 'en';
 
-/** En qué se puede ver lo que no traiga una traducción propia. */
+/** En qué se puede ver lo que no traiga una traducción propia: solo las versiones de La Secta. */
 export const BASES_TRADUCCION: { id: string; nombre: string }[] = [
-  { id: 'bumble3ee', nombre: 'Bumblebee (español)' },
-  { id: ORIGINAL, nombre: 'Inglés oficial' },
   { id: ESPANOL_LA_SECTA, nombre: 'Español (La Secta)' },
   { id: INGLES_LA_SECTA, nombre: 'English (La Secta)' },
 ];

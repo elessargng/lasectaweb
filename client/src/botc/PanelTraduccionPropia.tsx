@@ -1,9 +1,9 @@
 import { useState, type ChangeEvent } from 'react';
-import { Download, Trash2, Upload } from 'lucide-react';
+import { Trash2, Upload } from 'lucide-react';
 import { BASES_TRADUCCION, BASE_DEFECTO, IDIOMA_DEFECTO, TRADUCCION_PROPIA } from '../utils/idiomasPersonajes';
 import { botonSecundario, campo } from './estilos';
 import type { PreferenciasSala } from './preferencias';
-import { MAX_ARCHIVO, guardarTraduccionPropia, leerTraduccionPropia, plantillaDe, useTraduccionPropia } from './traduccionPropia';
+import { MAX_ARCHIVO, guardarTraduccionPropia, leerTraduccionPropia, useTraduccionPropia } from './traduccionPropia';
 
 interface PanelTraduccionPropiaProps {
   preferencias: PreferenciasSala;
@@ -13,14 +13,6 @@ interface PanelTraduccionPropiaProps {
 interface Aviso {
   texto: string;
   error: boolean;
-}
-
-/** Guarda un JSON como archivo, desde el navegador. */
-function descargar(nombre: string, datos: unknown): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
-  const enlace = Object.assign(document.createElement('a'), { href: url, download: nombre });
-  enlace.click();
-  URL.revokeObjectURL(url);
 }
 
 /** Si el archivo dice él mismo sobre qué base va. */
@@ -70,11 +62,6 @@ const PanelTraduccionPropia = ({ preferencias, onCambiar }: PanelTraduccionPropi
     setAviso({ texto: 'Traducción propia quitada.', error: false });
   };
 
-  const plantilla = () =>
-    plantillaDe(base)
-      .then((datos) => descargar(`traduccion-${base}.json`, datos))
-      .catch(() => setAviso({ texto: 'No se ha podido preparar la plantilla. Inténtalo de nuevo.', error: true }));
-
   return (
     <fieldset aria-describedby="sala-pref-traduccion-ayuda" className="flex flex-col gap-4 border-t border-outline-ghost pt-6">
       <legend className="float-left mb-2 w-full text-sm text-on-surface-muted">Traducción propia</legend>
@@ -105,10 +92,6 @@ const PanelTraduccionPropia = ({ preferencias, onCambiar }: PanelTraduccionPropi
           {propia ? 'Subir otra' : 'Subir traducción'}
           <input type="file" accept="application/json,.json" onChange={(e) => void subir(e)} className="sr-only" />
         </label>
-        <button type="button" onClick={() => void plantilla()} className={botonSecundario}>
-          <Download className="h-4 w-4" />
-          Descargar plantilla
-        </button>
         {propia && (
           <button type="button" onClick={quitar} className={botonSecundario}>
             <Trash2 className="h-4 w-4" />

@@ -1,17 +1,16 @@
 import { useSyncExternalStore } from 'react';
-import { API_BOTC } from '../utils/api';
-import { BASES_TRADUCCION, BASE_DEFECTO, ORIGINAL } from '../utils/idiomasPersonajes';
+import { BASES_TRADUCCION, BASE_DEFECTO } from '../utils/idiomasPersonajes';
 import type { TraduccionPersonaje } from './guiones';
 
 /**
  * La traducción propia: un JSON con los nombres y las descripciones (habilidades) de
  * los personajes que cada uno sube en Preferencias > Usuario y que solo ve él (se
- * guarda en este navegador). Lo que no traiga se ve en su base: Bumblebee, el inglés
- * oficial o una versión de La Secta. Los recordatorios (las fichas y lo que hace el
+ * guarda en este navegador). Lo que no traiga se ve en su base, una de las dos
+ * versiones de La Secta. Los recordatorios (las fichas y lo que hace el
  * narrador cada noche) no se traducen aquí: son siempre los de la base.
  *
  * El archivo:
- *   { "nombre": "Mi traducción", "idioma": "es", "base": "bumble3ee",
+ *   { "nombre": "Mi traducción", "idioma": "es", "base": "lasecta-es",
  *     "personajes": [{ "id": "fanggu", "nombre": "…", "habilidad": "…" }] }
  * También vale una lista suelta de personajes y las claves en inglés de los guiones
  * (name, ability).
@@ -64,7 +63,7 @@ function personajesDe(v: unknown): TraduccionPersonaje[] {
 export function leerTraduccionPropia(datos: unknown, nombreSiFalta = 'Mi traducción'): TraduccionPropia {
   const raiz: Objeto = esObjeto(datos) ? datos : {};
   const personajes = personajesDe(Array.isArray(datos) ? datos : (raiz.personajes ?? raiz.roles ?? raiz.characters));
-  if (personajes.length === 0) throw new Error('El archivo no trae ningún personaje con nombre o habilidad: revisa su formato (puedes partir de la plantilla).');
+  if (personajes.length === 0) throw new Error('El archivo no trae ningún personaje con nombre o habilidad: revisa su formato.');
   const codigo = typeof raiz.idioma === 'string' && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(raiz.idioma) ? raiz.idioma : 'es';
   const base = BASES_TRADUCCION.some((b) => b.id === raiz.base) ? (raiz.base as string) : BASE_DEFECTO;
   return { nombre: (texto(raiz.nombre ?? raiz.name) ?? nombreSiFalta).slice(0, 60), codigo, base, personajes };
@@ -114,33 +113,3 @@ function suscribir(avisar: () => void): () => void {
 /** La traducción propia de este navegador, o null si no hay. */
 export const traduccionPropiaGuardada = guardada;
 export const useTraduccionPropia = (): TraduccionPropia | null => useSyncExternalStore(suscribir, guardada, () => null);
-
-interface DelCatalogo {
-  id: string;
-  nombre: string;
-  habilidad: string;
-}
-
-const pedir = async <T,>(ruta: string): Promise<T> => {
-  const r = await fetch(`${API_BOTC}${ruta}`);
-  if (!r.ok) throw new Error(String(r.status));
-  return r.json() as Promise<T>;
-};
-
-/**
- * Una plantilla para traducir: todos los personajes del catálogo con el nombre y la
- * habilidad de esa base (lo que la base no traduzca, en el original), en el formato que se sube.
- */
-export async function plantillaDe(base: string): Promise<Objeto> {
-  const catalogo = await pedir<DelCatalogo[]>('/personajes');
-  const { idioma, traducciones } =
-    base === ORIGINAL
-      ? { idioma: { codigo: 'en' }, traducciones: [] }
-      : await pedir<{ idioma: { codigo: string }; traducciones: TraduccionPersonaje[] }>(`/idiomas/${encodeURIComponent(base)}/traducciones`);
-  const porId = new Map(traducciones.map((t) => [t.personajeId, t]));
-  const personajes = catalogo.map((p): TraduccionPersonaje => {
-    const t = porId.get(p.id);
-    return { personajeId: p.id, nombre: t?.nombre ?? p.nombre, habilidad: t?.habilidad ?? p.habilidad, ...SIN_RECORDATORIOS };
-  });
-  return archivoDe({ nombre: 'Mi traducción', codigo: idioma.codigo, base, personajes });
-}
