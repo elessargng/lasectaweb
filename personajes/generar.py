@@ -1,11 +1,12 @@
 """Pasa una ilustracion generada (docs/prompts-ilustraciones.md) a icono de personaje.
 
-uso: python generar.py <imagen> <id del personaje> <bueno|malvado|viajero>
+uso: python generar.py <imagen> <id del personaje> <bueno|malvado|viajero|fabled|loric>
 
 La imagen es el dibujo en tinta sobre fondo transparente. Sale recortado, a 400x400, y
 teñido: el de un personaje bueno, <id>.png en azul y <id>-malvado.png en rojo; el de uno
 malvado, <id>.png en rojo y <id>-bueno.png en azul; el de un viajero, <id>.png mitad azul y
-mitad rojo, <id>-bueno.png en azul y <id>-malvado.png en rojo. Se guardan en iconos/, que el
+mitad rojo, <id>-bueno.png en azul y <id>-malvado.png en rojo; el de un fabled, <id>.png en
+oro, y el de un loric, en verde. Se guardan en iconos/, que el
 servidor del juego sirve por delante de los iconos descargados (mismo nombre de archivo).
 
 Necesita Pillow, numpy y scipy.
@@ -26,11 +27,15 @@ BAJA = 0.05
 # De la tinta a la luz: oscuro, medio y claro
 AZUL = [(14, 30, 64), (47, 108, 180), (214, 230, 246)]
 ROJO = [(58, 8, 12), (160, 32, 42), (244, 214, 208)]
+ORO = [(62, 34, 6), (190, 128, 30), (250, 234, 184)]
+VERDE = [(12, 44, 22), (52, 132, 70), (218, 240, 214)]
 VARIANTES = {
     'bueno': (('', AZUL), ('-malvado', ROJO)),
     'malvado': (('', ROJO), ('-bueno', AZUL)),
     # Sin alineamiento, mitad azul y mitad rojo; con él, de su color (la ficha dorada dice que es un viajero)
     'viajero': (('', (AZUL, ROJO)), ('-bueno', AZUL), ('-malvado', ROJO)),
+    'fabled': (('', ORO),),
+    'loric': (('', VERDE),),
 }
 
 
