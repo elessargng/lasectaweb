@@ -7,13 +7,14 @@ teñido: el de un personaje bueno, <id>.png en azul y <id>-malvado.png en rojo; 
 malvado, <id>.png en rojo y <id>-bueno.png en azul. Se guardan en iconos/, que el
 servidor del juego sirve por delante de los iconos descargados (mismo nombre de archivo).
 
-Necesita Pillow y numpy.
+Necesita Pillow, numpy y scipy.
 """
 import os
 import sys
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 LADO = 400
@@ -28,8 +29,14 @@ VARIANTES = {'bueno': (('', AZUL), ('-malvado', ROJO)), 'malvado': (('', ROJO), 
 
 
 def recortar(im, umbral=24):
-    ys, xs = np.where(np.asarray(im)[:, :, 3] > umbral)
-    return im.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    """Al dibujo, sin las motas sueltas que deja el generador (menos de una diezmilésima del lienzo)."""
+    px = np.asarray(im).copy()
+    trozos, n = ndimage.label(px[:, :, 3] > umbral)
+    areas = ndimage.sum_labels(np.ones_like(trozos), trozos, range(1, n + 1))
+    dibujo = np.isin(trozos, 1 + np.flatnonzero(areas >= trozos.size / 10000))
+    px[~dibujo, 3] = 0
+    ys, xs = np.where(dibujo)
+    return Image.fromarray(px, 'RGBA').crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
 
 
 def encajar(im):
