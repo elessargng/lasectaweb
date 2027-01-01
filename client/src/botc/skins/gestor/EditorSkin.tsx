@@ -65,6 +65,7 @@ const MAX_EFECTOS = 6;
 
 const PARTES_FICHA: [keyof NonNullable<DefinicionSkin['ficha']>, string][] = [
   ['anverso', 'Anverso'],
+  ['anversoViajero', 'Anverso de los viajeros'],
   ['reverso', 'Reverso'],
   ['reversoMuerta', 'Reverso de los muertos'],
   ['marco', 'Marco encima de la ficha (PNG con transparencia)'],

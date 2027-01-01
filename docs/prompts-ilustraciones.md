@@ -90,6 +90,22 @@ pattern, no ornament, so a small icon and tiny white lettering placed on top sta
 Flat lighting, no 3D.
 ```
 
+### 2.6 Anverso dorado, para los viajeros
+
+El mismo anverso en oro: la ficha dice que es un viajero y el icono va en tinta negra hasta
+que se le da alineamiento (entonces, azul o rojo). Lo mejor es pasarle al generador el
+anverso ya hecho como imagen de referencia y pedir solo el cambio de material.
+
+```
+[STYLE BLOCK]
+The same round game token as the reference image, same engraved border, same layout and same
+empty centre, seen exactly from above, transparent background outside the circle. Change only
+the material: the disc is now warm brushed gold leaf instead of parchment, with the border
+engraved in darker antique gold and a thin polished brass rim. Matte, low contrast, so a black
+ink icon and dark lettering placed on top stay perfectly legible. Flat lighting, no drop
+shadow, no bevel, no 3D, no shine spots.
+```
+
 ## 3. Los iconos de los personajes
 
 ### Cómo pedirlos
@@ -117,233 +133,244 @@ Tamaño: 1024×1024 (se reducen a 400×400). Si el generador no da fondo transpa
 
 ### Los sujetos
 
-Cada sujeto sale de lo que hace el personaje o de su nombre en la versión de La Secta. En
-los siete de nombre inventado sin un sentido claro (Arsaquillo, Elsuyo, Quin-quij, Aljarero,
-Afeira, Ruka y Domingoth) el sujeto es el motivo del icono de ahora, descrito con palabras
-para que el generador lo dibuje de nuevo en el estilo de la web; no se le pasa la imagen.
+Cada sujeto es el motivo del icono de ahora (si son unas gafas, unas gafas), descrito con
+palabras para que el generador lo dibuje de nuevo en el estilo de la web. No se le pasa la
+imagen original: no tiene que salir igual ni parecida, solo el mismo objeto. Así quien ya
+conoce los iconos reconoce cada personaje.
+
+Los de los viajeros se piden como los demás, en un solo tono, y el color se pone después
+(`personajes/generar.py`): sin alineamiento, mitad azul y mitad rojo; con alineamiento, de un
+solo color. Lo que dice que es un viajero es su ficha, la dorada (apartado 2.6).
 
 #### Aldeanos
 
 | Personaje | SUBJECT |
 |---|---|
-| Acróbata (acrobat) | a tumbler mid-somersault over a tightrope |
-| Alquimista (alchemist) | a bubbling alembic over a small flame |
+| Acróbata (acrobat) | two strings of striped triangular bunting flags hanging in a curve |
+| Alquimista (alchemist) | a round corked potion flask with a swirl inside and a paper tag tied to its neck showing a skull and crossbones |
 | Arsaquillo (alsaahir) | a tall water pipe (hookah) with its hose coiled around the base |
-| Amnésico (amnesiac) | a head in profile with an open keyhole and a loose key |
-| Artista (artist) | a paintbrush crossing a palette with one large drop |
-| Ateo (atheist) | a toppled empty pedestal with a broken halo beside it |
-| Aeronauta (balloonist) | a patched hot-air balloon with a small basket |
-| Banshee (banshee) | a wailing veiled woman's face with streaming hair |
-| Cazarrecompensas (bountyhunter) | a wanted poster pinned by a dagger, face torn off |
-| Caníbal (cannibal) | a fork and a knife crossed over a bare bone |
-| Sirvienta (chambermaid) | a ring of keys hanging on a feather duster |
-| Chef (chef) | a cooking pot with a ladle and rising steam |
-| Monaguillo (choirboy) | an open hymn book with a single candle behind it |
-| Relojero (clockmaker) | a pocket-watch movement with exposed gears |
-| Cortesano (courtier) | a goblet tipped over, spilling wine |
-| Líder del culto (cultleader) | a hooded figure raising both arms before a candle |
-| Soñador (dreamer) | a sleeping eye under a crescent moon with drifting clouds |
-| Empático (empath) | two hands cupping a small glowing heart |
-| Ingeniero (engineer) | a wrench crossed with a cogwheel |
-| Exorcista (exorcist) | a bell, a closed book and a lit candle bound with a cord |
-| Granjero (farmer) | a pitchfork standing in a sheaf of wheat |
-| Pescador (fisherman) | a fish hook with a line coiled into a spiral |
-| Florista (flowergirl) | a small bouquet tied with a ribbon, one petal falling |
-| Bufón (fool) | a three-pointed jester's cap with bells |
-| Pitonisa (fortuneteller) | a crystal ball on a claw-footed stand |
-| Tahúr (gambler) | two dice tumbling beside a playing-card back |
-| General (general) | a plumed helmet over two crossed batons |
-| Chismoso (gossip) | two faces in profile, one whispering into the other's ear |
-| Abuela (grandmother) | a pair of knitting needles through a ball of wool |
-| Suma sacerdotisa (highpriestess) | a crescent-moon tiara above a veil |
-| Cazador (huntsman) | a hunting horn hanging from a strap |
-| Posadero (innkeeper) | a foaming tankard under a hanging inn sign |
-| Investigador (investigator) | a magnifying glass over a muddy footprint |
-| Malabarista (juggler) | three balls in an arc above two open hands |
-| Rey (king) | a heavy crown resting on a cushion |
-| Caballero (knight) | a kite shield with a sword behind it |
-| Bibliotecario (librarian) | a stack of three books with a ribbon bookmark |
-| Licántropo (lycanthrope) | a wolf's head howling in front of a full moon |
-| Mago (magician) | a top hat with a wand and a burst of stars |
-| Matemático (mathematician) | an abacus with scattered beads |
-| Alcalde (mayor) | a chain of office with a large medallion |
-| Juglar (minstrel) | a lute with a curling ribbon |
-| Monje (monk) | two hands joined in prayer inside wide sleeves |
-| Vigilante Nocturno (nightwatchman) | a lantern held up on a hooked pole |
-| Noble (noble) | a signet ring pressing a wax seal |
-| Oráculo (oracle) | a tripod bowl with smoke rising into an eye shape |
-| Pacifista (pacifist) | a dove holding a broken arrow |
-| Filósofo (philosopher) | an owl perched on a closed book |
-| Duende (pixie) | a small winged figure sitting on a toadstool |
-| Cultivador de Amapolas (poppygrower) | three poppies, one drooping, with seed pods |
-| Predicador (preacher) | a raised hand over an open book on a lectern |
-| Princesa (princess) | a slender tiara with a single teardrop gem |
-| Profesor (professor) | a mortarboard cap on a human skull |
-| Guardián de Cuervos (ravenkeeper) | a raven perched on a gloved fist |
-| Sabio (sage) | a long-bearded face under a pointed hood |
-| Marinero (sailor) | an anchor wrapped with rope and a bottle |
-| Erudito (savant) | a quill writing on a scroll that curls into a question mark shape |
-| Costurera (seamstress) | a needle and thread stitching through a button |
+| Amnésico (amnesiac) | a large question mark whose curve holds the silhouette of a man's head in profile |
+| Artista (artist) | a paint pot holding four paintbrushes, with drips of paint running down it |
+| Ateo (atheist) | a ringed planet with a few small stars around it |
+| Aeronauta (balloonist) | a striped hot-air balloon with a small basket |
+| Banshee (banshee) | a long-haired woman seen from behind, kneeling with both arms raised to the sky |
+| Cazarrecompensas (bountyhunter) | a pair of round dark spectacles with side shields, seen from the front |
+| Caníbal (cannibal) | a slice of pie with an eyeball on top |
+| Sirvienta (chambermaid) | a straw broom sweeping up a puff of dust |
+| Chef (chef) | a tall puffed chef's hat |
+| Monaguillo (choirboy) | a group of musical notes with a ribbon winding through them |
+| Relojero (clockmaker) | a round clock face with two exposed gears in its centre |
+| Cortesano (courtier) | a stemmed wine glass, half full |
+| Líder del culto (cultleader) | an inverted triangle with an open eye in its centre and rays spreading to the edges |
+| Soñador (dreamer) | a long drifting wisp of cloud curling into soft swirls |
+| Empático (empath) | a heart painted in loose brush strokes with a smaller heart inside it |
+| Ingeniero (engineer) | a single large cogwheel seen at a slight angle |
+| Exorcista (exorcist) | a leather doctor's bag with two buckled straps and a handle |
+| Granjero (farmer) | a pitchfork and a hoe crossed |
+| Pescador (fisherman) | a large fish leaping, body arched, mouth open |
+| Florista (flowergirl) | a single open flower on a long stem with one leaf |
+| Bufón (fool) | a jester's cap with curling points, each ending in a small bell |
+| Pitonisa (fortuneteller) | a crystal ball on a small scrolled stand, with an open eye inside it |
+| Tahúr (gambler) | two dice, one leaning on the other |
+| General (general) | a military rank badge: a five-pointed star over a pair of spread chevron wings |
+| Chismoso (gossip) | a speech bubble with an exclamation mark inside and a long wavy tail |
+| Abuela (grandmother) | a pair of round reading spectacles with folded arms |
+| Suma sacerdotisa (highpriestess) | an ancient winged disc with two serpents, wings spread wide and flat |
+| Cazador (huntsman) | a snow-capped mountain range with a line of pine trees at its foot |
+| Posadero (innkeeper) | a wooden inn sign hanging from a bracket, shield-shaped, with a small house painted on it |
+| Investigador (investigator) | a magnifying glass with a thick handle |
+| Malabarista (juggler) | three juggling clubs and a ball in mid-air |
+| Rey (king) | a fleur-de-lis |
+| Caballero (knight) | a knight's helmet with a closed visor and a plume |
+| Bibliotecario (librarian) | a thick closed book seen at an angle, with a ribbon bookmark |
+| Licántropo (lycanthrope) | a wolf's paw print with four toe pads |
+| Mago (magician) | an upturned top hat with a rabbit's ears sticking out and a few stars |
+| Matemático (mathematician) | a triangle filled with smaller triangles spiralling inward |
+| Alcalde (mayor) | the front of a town hall: a pediment on four columns over three steps |
+| Juglar (minstrel) | a lyre |
+| Monje (monk) | a wooden ringed cross hanging from a string of prayer beads |
+| Vigilante Nocturno (nightwatchman) | an iron street lamp post with two lanterns |
+| Noble (noble) | an ornate candelabra with curling arms and four candles |
+| Oráculo (oracle) | a stylised ancient eye with a long curling tail under it |
+| Pacifista (pacifist) | a dove in flight with spread wings |
+| Filósofo (philosopher) | a long-stemmed curved smoking pipe |
+| Duende (pixie) | a sitting teddy bear, one eye winking |
+| Cultivador de Amapolas (poppygrower) | three poppies on thin stems with a few buds |
+| Predicador (preacher) | a thick closed holy book with a cross on its cover and a ribbon bookmark |
+| Princesa (princess) | a delicate scrollwork tiara |
+| Profesor (professor) | an atom: a nucleus with three crossing orbits and their electrons |
+| Guardián de Cuervos (ravenkeeper) | a raven perched on a branch in front of a full moon |
+| Sabio (sage) | a thick melting candle with wax running down onto its holder |
+| Marinero (sailor) | a ship anchor with a rope wound around it |
+| Erudito (savant) | an old wooden wheelchair with a high back and large spoked wheels |
+| Costurera (seamstress) | a pair of open sewing scissors with a thread curling around them |
 | Elsuyo (shugenja) | a wooden shrine gate with two posts and a curved lintel, a large round moon behind it |
-| Exterminador (slayer) | a crossbow loaded with a single bolt |
-| Encantador de Serpientes (snakecharmer) | a snake rising from a basket to a flute |
-| Soldado (soldier) | a dented breastplate with a spear behind it |
-| Administrador (steward) | a ledger with a large key lying across it |
-| Dama del Té (tealady) | a teapot pouring into a cup |
-| Pregonero (towncrier) | a hand bell mid-ring with a rolled proclamation |
-| Enterrador (undertaker) | a spade standing in a fresh grave mound |
-| Tonto del Pueblo (villageidiot) | a bucket worn upside down on a head as a hat |
-| Virgen (virgin) | a single white lily in a slender vase |
-| Lavandera (washerwoman) | a washboard in a wooden tub with soap bubbles |
+| Exterminador (slayer) | a drawn bow with an arrow ready to fly |
+| Encantador de Serpientes (snakecharmer) | a coiled snake rearing up with open jaws |
+| Soldado (soldier) | a heraldic shield divided in four quarters, with a star in one and a cross in another |
+| Administrador (steward) | an unrolled scroll with lines of handwriting, on two wooden rods |
+| Dama del Té (tealady) | a low round teapot with steam curling from its spout |
+| Pregonero (towncrier) | a large hand bell with a wooden handle, tilted mid-ring |
+| Enterrador (undertaker) | a gravedigger's shovel lying at an angle |
+| Tonto del Pueblo (villageidiot) | a big spiral lollipop on a stick with a small bow tied under it |
+| Virgen (virgin) | two plain wedding rings, interlocked |
+| Lavandera (washerwoman) | a washing line with five garments pegged to it |
 
 #### Forasteros
 
 | Personaje | SUBJECT |
 |---|---|
-| Barbero (barber) | an open straight razor crossing a comb |
-| Mayordomo (butler) | a covered serving tray held on one gloved hand |
-| Doncella (damsel) | a tall pointed hennin hat with a trailing veil |
-| Borracho (drunk) | a toppled tankard with a puddle and hiccup bubbles |
-| Gólem (golem) | a blocky clay fist with a rune-shaped crack |
-| Matón (goon) | a knuckle-duster on a clenched fist |
-| Sombrerero (hatter) | a tall battered hat with a price tag on a string |
-| Hereje (heretic) | a book torn in half with a flame between the halves |
-| Ermitaño (hermit) | a small hut inside a hollow tree |
-| Patoso (klutz) | a banana peel under a slipping boot |
-| Lunático (lunatic) | a grinning crescent moon with a spiral eye |
-| Niña de la Luna (moonchild) | a child's silhouette sitting on a crescent moon |
-| Mutante (mutant) | a hand with six fingers, one of them a tentacle |
-| Ogro (ogre) | a tusked brutish head with a tiny flower behind the ear |
-| Médico de la Peste (plaguedoctor) | a beaked plague mask with round lenses |
-| Político (politician) | a hand with crossed fingers behind a rosette |
-| Maestro del Enigma (puzzlemaster) | a jigsaw piece with a keyhole in it |
-| Recluso (recluse) | a shuttered window with one eye peering through a gap |
-| Santo (saint) | a simple halo above a pair of bare feet |
-| Chivato (snitch) | a pointing finger coming out of a keyhole |
-| Adorable (sweetheart) | a heart-shaped locket on a chain, open |
-| Manitas (tinker) | a hammer hitting a bent nail, sparks flying |
-| Intransigente (zealot) | a clenched fist holding a banner on a pole |
+| Barbero (barber) | a striped barber's pole with a ball on top |
+| Mayordomo (butler) | a gloved hand holding up a covered serving tray with a domed lid |
+| Doncella (damsel) | a lady's high-heeled shoe with a small flower on the toe |
+| Borracho (drunk) | a wooden beer tankard overflowing with foam and bubbles |
+| Gólem (golem) | a hulking stone golem made of boulders, crouching, seen from the front |
+| Matón (goon) | a large handlebar moustache with curled tips |
+| Sombrerero (hatter) | a pile of hats: a top hat, a pointed crooked hat and a feathered cap |
+| Hereje (heretic) | an ornate cross turned upside down |
+| Ermitaño (hermit) | a striped lighthouse on a rock |
+| Patoso (klutz) | a banana peel lying open on the ground |
+| Lunático (lunatic) | a thick hand-painted spiral |
+| Niña de la Luna (moonchild) | an earring: a crescent moon with a small bead, hanging from a hook |
+| Mutante (mutant) | a striped circus tent with a small flag on top |
+| Ogro (ogre) | a crude wooden club bound with cord at the handle |
+| Médico de la Peste (plaguedoctor) | a beaked plague mask with round lenses and loose straps |
+| Político (politician) | a striped flag waving on a pole |
+| Maestro del Enigma (puzzlemaster) | four jigsaw pieces, some joined and one apart |
+| Recluso (recluse) | an oil lamp with a glass chimney, a small flame and a ring handle |
+| Santo (saint) | a pair of spread feathered wings |
+| Chivato (snitch) | a wide open mouth seen from the side, teeth and tongue showing, as if shouting |
+| Adorable (sweetheart) | a ribbon tied in a big bow with two trailing ends |
+| Manitas (tinker) | a double-ended spanner |
+| Intransigente (zealot) | a fist gripping a bottle by the neck, with flames rising behind it |
 
 #### Esbirros
 
 | Personaje | SUBJECT |
 |---|---|
-| Asesino (assassin) | a stiletto dagger hidden inside a folded cloak |
-| Barón (baron) | a small coronet over a heavy money pouch |
-| Artífice (boffin) | a pair of goggles over a spring and a vial |
+| Asesino (assassin) | a short dagger pointing down at an angle |
+| Barón (baron) | a tall top hat with a striped band |
+| Artífice (boffin) | a conical laboratory flask with foam boiling over its rim |
 | Bombero / Bomberman (boomdandy) | a round black bomb with a lit, sparking fuse |
-| Comecocos (cerenovus) | an open human head with a bite taken out of the brain |
-| Abogado del diablo (devilsadvocate) | a pair of scales with a small horned skull on one pan |
-| Gemela Malvada (eviltwin) | two identical faces back to back, one with horns |
-| Instigador (fearmonger) | a clawed shadow hand reaching over a small figure |
-| Goblin (goblin) | a long-eared grinning head with a notched ear |
-| Padrino (godfather) | a ringed hand held out to be kissed |
-| Harpía (harpy) | a taloned bird foot gripping a mask |
-| Marioneta (marionette) | a string-puppet hanging from a wooden cross bar |
-| Mente Maestra (mastermind) | a chess king casting a spider's shadow |
-| Chaqueteador (mezepheles) | a coat turned half inside out, each half a different pattern |
-| Organillero (organgrinder) | a barrel organ with a crank and a small monkey on top |
+| Comecocos (cerenovus) | a brain seen from above, one half natural and the other half made of clockwork and gears |
+| Abogado del diablo (devilsadvocate) | a pair of balance scales, one pan lower than the other |
+| Gemela Malvada (eviltwin) | two identical little girls with pigtails, holding hands |
+| Instigador (fearmonger) | a ragged cloaked figure raising one clawed hand high |
+| Goblin (goblin) | two rows of teeth floating alone with nothing around them, arranged in a very wide crescent like a grin: an upper row and a lower row of separate blunt teeth, the biggest in the middle and smaller towards the ends, where the crescent curls up into a small hooked point on each side. Only the teeth: no lips, no gums, no tongue, no mouth interior, no face, and empty space between one tooth and the next |
+| Padrino (godfather) | a single rosebud on a stem with two leaves |
+| Harpía (harpy) | a bird of prey's muscular leg ending in long curved talons |
+| Marioneta (marionette) | a puppeteer's wooden control cross with strings hanging down |
+| Mente Maestra (mastermind) | a high-backed armchair on a single pedestal foot, seen from the front |
+| Chaqueteador (mezepheles) | a feather quill finishing a flourished signature |
+| Organillero (organgrinder) | a small capuchin monkey, the trained pet of a street musician, an animal drawn as in a natural history engraving, wearing a little buttoned waistcoat and a small round pillbox cap, sitting and holding out a tin cup for coins |
 | Quin-quij (pithag) | a pot-bellied three-legged cauldron with two handles, bubbles and a curl of steam |
-| Envenenador (poisoner) | a small vial with a skull stopper and one drop falling |
-| Psicópata (psychopath) | a cracked smiling mask with a cleaver behind it |
-| Mujer Escarlata (scarletwoman) | a lace fan half covering a woman's eye |
-| Espía (spy) | an eye looking through a keyhole |
-| Invocador (summoner) | a chalk circle with a clawed hand rising from it |
-| Visir (vizier) | a jewelled turban with a long feather |
-| Viuda (widow) | a mourning veil over a wine glass |
-| Bruja (witch) | a crooked pointed hat on a broom |
-| Hechicero (wizard) | a gnarled staff topped with a glowing orb |
-| Espectro (wraith) | a hollow-eyed hooded shade trailing into smoke |
-| Tatachan (xaan) | a conjurer's cloth being whipped away with a flourish of stars |
+| Envenenador (poisoner) | a corked test tube half full of liquid, tilted |
+| Psicópata (psychopath) | a hatchet with a long handle |
+| Mujer Escarlata (scarletwoman) | a lipstick kiss mark: a pair of full lips |
+| Espía (spy) | a masquerade half mask with a ribbon tie |
+| Invocador (summoner) | a circle painted in a single rough brush stroke, not quite closed |
+| Visir (vizier) | a studded metal circlet with long blade-like points hanging down from it |
+| Viuda (widow) | a black widow spider seen from above: small head, large glossy round abdomen, eight long thin legs spread out |
+| Bruja (witch) | a crooked pointed witch's hat with a buckled band |
+| Hechicero (wizard) | an occult seal: a circle holding a star made of crossing lines and small curls |
+| Espectro (wraith) | a ghostly skull suggested only by separate splashes of ink, with no outline: two large angular ink blotches for the eye sockets, a small blot between them for the nose, and below them a fan of thin dripping streaks for the teeth and jaw, tapering to a point; short horizontal splashes and flecks fly out to both sides like wisps. Mirrored left and right like a folded-paper inkblot. The head itself is left empty, only the ink marks imply it. Flat solid ink with rough splattered edges, no hatching and no shading |
+| Tatachan (xaan) | a scaled snake looped into a figure of eight, biting its own tail |
 
 #### Demonios
 
 | Personaje | SUBJECT |
 |---|---|
 | Aljarero (alhadikhia) | a flat-topped felt fez hat seen from the side, with a long tassel and a bead |
-| Frank Furt (fanggu) | a fanged sausage curled like a serpent on a fork |
-| Diablillo (imp) | a small horned imp head with a forked tail curling around it |
-| Zagal (kazali) | a horned shepherd boy's head with a crook |
-| Legión (legion) | many identical hollow masks overlapping in a cluster |
-| Leviatán (leviathan) | a sea serpent coiled around a sinking ship |
-| Monstruito / Monster (lilmonsta) | a tiny round monster with one tooth, inside a cradle |
-| Leech (lleech) | a fat leech curled into a ring with a round toothed mouth |
-| Torito / Bull (lordoftyphon) | a small bull's head with a nose ring and one broken horn |
+| Frank Furt (fanggu) | a hand with long nails holding up a glass orb with clouds swirling inside |
+| Diablillo (imp) | a three-pronged trident with barbed tips |
+| Zagal (kazali) | an abstract glyph of two spirals joined by sweeping horn-like strokes |
+| Legión (legion) | the print left by a wet hand pressed flat against a window pane, seen from the other side: not a hand, only its flat stamped mark, with the blotchy palm and the finger pads as separate smudges and bare gaps at the joints. The print has SIX digits: one thumb out to the side and FIVE fingers side by side, six in total, one more than a human hand. A few thin drips run down from the palm. Flat solid ink, no volume, no skin, no nails, no wrist |
+| Leviatán (leviathan) | an interlaced endless knot of flowing bands, wider than tall |
+| Monstruito / Monster (lilmonsta) | a bowler hat with tentacles creeping out from under it |
+| Leech (lleech) | a single tentacle with suckers rising from a dark puddle |
+| Torito / Bull (lordoftyphon) | a bull's head seen from the front, with wide horns |
 | Afeira (nodashii) | an octopus seen from the front, bulbous head and eight curling tentacles |
-| Ojo (ojo) | a single staring eye with a slit pupil and sharp lashes |
-| Capo (po) | a fedora hat over a thorned rose |
+| Ojo (ojo) | a single eyeball wrapped in flames |
+| Capo (po) | a round splash of thick liquid with long drips running down |
 | Ruka (pukka) | a single long curved fang, like a sickle, dripping one drop of venom |
-| Rito / Rite (riot) | a ritual dagger over a burning brazier |
+| Rito / Rite (riot) | an eight-pointed star of arrows pointing outward from a centre |
 | Domingoth (shabaloth) | a wide fanged mouth with a huge tongue licking its upper teeth |
-| Vigoroso (vigormortis) | a skeleton arm flexing a muscle |
-| Virtuoxo (vortox) | a violin whose scroll twists into a spiral vortex |
-| Blablador (yaggababble) | a wide open mouth with a very long curling tongue |
-| Zombie (zombuul) | a rotting hand pushing up out of the ground |
+| Vigoroso (vigormortis) | an old key whose bow is a small skull, with a pair of wings spread from its shaft |
+| Virtuoxo (vortox) | a tornado funnel |
+| Blablador (yaggababble) | a set of wind-up chattering teeth on two little feet, wide open |
+| Zombie (zombuul) | a rotting hand with torn flesh, reaching upward |
 
 #### Viajeros
 
 | Personaje | SUBJECT |
 |---|---|
-| Aprendiz (apprentice) | a small hammer and an oversized apron |
-| Barista (barista) | a steaming cup with a heart drawn in the foam |
-| Mendigo (beggar) | an open hand holding a single coin |
-| Obispo (bishop) | a mitre with a crozier behind it |
-| Coleccionista de Huesos (bonecollector) | a sack with bones sticking out of the top |
-| Burócrata (bureaucrat) | a rubber stamp over a pile of forms |
-| Carnicero (butcher) | a cleaver stuck in a chopping block |
-| Cascarrabias / Changer (cacklejack) | a scowling face with a mask being swapped over it |
-| Pervertido (deviant) | a devil mask with its tongue out, worn sideways |
-| Gángster (gangster) | a violin case, slightly open |
-| Gnomo (gnome) | a pointed cap and a long beard, no face visible |
-| Pistolero (gunslinger) | a flintlock pistol with a wisp of smoke |
-| Meretriz (harlot) | a garter with a small key tucked in it |
-| Juez (judge) | a gavel striking its block |
-| Institutriz (matron) | a pair of pince-nez glasses over a ruler |
-| Chivo Expiatorio (scapegoat) | a goat's head with a rope around its neck |
-| Ladrón (thief) | a gloved hand lifting a coin purse |
-| Vudú (voudon) | a stitched cloth doll stuck with three pins |
+| Aprendiz (apprentice) | a hammer and a chisel lying side by side |
+| Barista (barista) | a steaming cup on a saucer |
+| Mendigo (beggar) | an empty wooden bowl |
+| Obispo (bishop) | a bishop's mitre with a cross on its front |
+| Coleccionista de Huesos (bonecollector) | two large bones crossed and tied together with cord |
+| Burócrata (bureaucrat) | a sheaf of written documents with a wax seal |
+| Carnicero (butcher) | a butcher's cleaver |
+| Cascarrabias / Changer (cacklejack) | a light bulb with a visible filament, with a six-pointed toy jack in front of its base |
+| Pervertido (deviant) | a spiked leather collar with a buckle |
+| Gángster (gangster) | a fedora hat with a band |
+| Gnomo (gnome) | a striped pointed cap whose tip curls over |
+| Pistolero (gunslinger) | two flintlock pistols, one above the other |
+| Meretriz (harlot) | a laced corset with frilled edges |
+| Juez (judge) | a gavel raised over its sounding block |
+| Institutriz (matron) | a lorgnette: a pair of spectacles on a long handle |
+| Chivo Expiatorio (scapegoat) | a goat's head in profile with a ridged curved horn and a shaggy beard |
+| Ladrón (thief) | a large cut diamond with a sparkle |
+| Vudú (voudon) | a decorated sugar skull with painted swirls and stars |
 
 #### Fabled
 
 | Personaje | SUBJECT |
 |---|---|
-| Ángel (angel) | a pair of feathered wings around a small flame |
-| Budista (buddhist) | a lotus flower over a singing bowl |
-| La cagué (deusexfiasco) | a storyteller's hand dropping a stack of tokens, an "oops" gesture |
-| Djinn (djinn) | an oil lamp with smoke forming a face |
-| Agorero (doomsayer) | a cracked hourglass with the sand running out |
-| Duquesa (duchess) | an ornate hand mirror with a coronet on top |
-| Barquero (ferryman) | a hooded figure poling a small boat |
-| Engañador (fibbin) | a face with a very long nose behind a smiling mask |
-| Violinista (fiddler) | a violin and bow crossed, one string snapped |
-| Bibliotecario del Infierno (hellslibrarian) | a horned skull wearing reading glasses, finger to lips |
-| Revolucionario (revolutionary) | a raised torch crossed with a pitchfork |
-| Centinela (sentinel) | a watchtower with a single lit window |
-| Espíritu de Marfil (spiritofivory) | a carved ivory tusk with a ghostly face in it |
-| Juguetero (toymaker) | a wind-up key in the back of a wooden toy soldier |
+| Ángel (angel) | a plain halo ring seen at an angle |
+| Budista (buddhist) | an open lotus flower seen from the front |
+| La cagué (deusexfiasco) | a hand giving a thumbs up, rising out of a cloud |
+| Djinn (djinn) | an oil lamp with a curl of smoke rising from its spout |
+| Agorero (doomsayer) | a jagged lightning bolt |
+| Duquesa (duchess) | a heavy shoulder cape falling in deep folds, fastened at the neck, with nobody wearing it |
+| Barquero (ferryman) | a hooded figure poling a long boat with a curled prow |
+| Engañador (fibbin) | a pair of boots with curled-up toes and turned-down cuffs |
+| Violinista (fiddler) | a violin with its bow laid across it |
+| Bibliotecario del Infierno (hellslibrarian) | a stack of three heavy old books, one with a clasp |
+| Revolucionario (revolutionary) | a raised clenched fist |
+| Centinela (sentinel) | a tall wrought-iron double gate with scrollwork on top |
+| Espíritu de Marfil (spiritofivory) | a mammoth skull seen from the front with two long curved tusks |
+| Juguetero (toymaker) | a jointed wooden jumping-jack puppet in a pointed hat, arms and legs flung out |
 
 #### Loric
 
 | Personaje | SUBJECT |
 |---|---|
-| Mandamás (bigwig) | a towering powdered wig on a wig stand |
-| Contrabandista (bootlegger) | a barrel with a hidden bottle inside a cut-away side |
-| Jardinero (gardener) | pruning shears cutting a rose stem |
-| Señor de la guerra / God of War (godofug) | a horned war helmet over a crude stone club |
-| Hindú (hindu) | a wheel with eight spokes inside a lotus |
-| Truhanes (knaves) | two playing-card jacks peeking from behind one card |
-| Papa (pope) | a triple-tiered tiara with two crossed keys |
-| Atrapatormentas (stormcatcher) | a glass jar with a lightning bolt trapped inside |
-| Thor (tor) | a short-handled war hammer with a storm cloud behind it |
-| Ventrílocuo (ventriloquist) | a wooden dummy's head with a hinged jaw on a hand |
-| Bromista / Joker (zenomancer) | a jester's marotte, a stick topped with a grinning head |
+| Mandamás (bigwig) | a judge's long curled wig with nobody wearing it |
+| Contrabandista (bootlegger) | a wooden crate on small wheels with a skull and crossbones painted on its side |
+| Jardinero (gardener) | a young fern shoot uncurling from a small mound of soil |
+| Señor de la guerra / God of War (godofug) | a shaggy fur cap with two big horns and a string of beads along its brim |
+| Hindú (hindu) | the Om symbol painted with a brush |
+| Truhanes (knaves) | a playing-card jack, mirrored top and bottom as on a card, with puffed striped sleeves and a spear held diagonally |
+| Papa (pope) | an apple with a leaf on its stalk and one bite taken out |
+| Atrapatormentas (stormcatcher) | a pair of riveted aviator's goggles with a strap |
+| Thor (tor) | a tall arched tunnel of nested arches receding into the distance |
+| Ventrílocuo (ventriloquist) | a sock puppet on a hand, with bulging eyes and wild stringy hair |
+| Bromista / Joker (zenomancer) | a spiral fan of thin curling tendrils, winding like a nautilus shell |
 
 ## 4. Avisos antes de generar
 
 - **Nada de marcas ajenas.** «Comecocos», «Bomberman», «Thor», «Joker» y «Frank Furt» son
-  nombres que recuerdan a personajes o marcas conocidas. Los sujetos de arriba evitan su aspecto
-  (nada de Pac-Man, del Bomberman de los videojuegos, del Thor o el Joker de los cómics): si el
-  generador tira hacia ellos, añadir «not resembling any existing character or franchise».
+  nombres que recuerdan a personajes o marcas conocidas, pero los sujetos de arriba salen del
+  icono y no del nombre, así que no las tocan. Al generador se le pasa solo el sujeto, nunca
+  el nombre del personaje.
+- **El mismo objeto, otro dibujo.** El sujeto dice qué es, no cómo está dibujado el original.
+  Si un resultado se parece demasiado al icono de ahora (misma postura, mismo encuadre),
+  se pide otra variante.
+- **Los dudosos.** En unos pocos iconos el motivo no es evidente y la descripción es mi
+  lectura: Ruka (una forma curva, descrita como colmillo), Zagal (un glifo de dos espirales),
+  Visir (un aro con puntas largas hacia abajo), Harpía (una pata con garras), Duquesa (una
+  capa) y Truhanes (una sota de baraja). Conviene mirarlos antes de generar.
 - **Coherencia.** Generar primero 6 u 8 iconos de prueba (uno de cada tipo) y la ficha, verlos
   juntos a tamaño real (72 px) sobre la ficha, y ajustar el bloque de estilo antes de pedir los
   181. Si el generador admite imagen de referencia o semilla fija, usar siempre la misma.

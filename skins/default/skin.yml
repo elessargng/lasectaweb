@@ -41,6 +41,7 @@ fondo:
   velo: 0.35
 ficha:
   anverso: ficha/anverso.webp
+  anversoViajero: ficha/anverso-viajero.webp
   reverso: ficha/reverso.webp
   reversoMuerta: ficha/reverso-muerta.webp
   sudario: ficha/sudario.webp

@@ -425,6 +425,9 @@
           "anverso": {
             "type": "string"
           },
+          "anversoViajero": {
+            "type": "string"
+          },
           "reverso": {
             "type": "string"
           },
@@ -438,7 +441,7 @@
             "type": "string"
           }
         },
-        "description": "Las fichas: anverso, reverso (vivo y muerto), un marco por encima y el sudario."
+        "description": "Las fichas: anverso (y el de los viajeros), reverso (vivo y muerto), un marco por encima y el sudario."
       },
       "camara": {
         "type": "object",

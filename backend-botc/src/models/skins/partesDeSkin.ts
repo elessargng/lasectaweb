@@ -60,6 +60,7 @@ export const FUENTES = { titulos: letra('La fuente de los títulos'), rotulos: l
 
 export const FICHA = {
   anverso: imagen('El anverso de las fichas'),
+  anversoViajero: imagen('El anverso de las fichas de los viajeros'),
   reverso: imagen('El reverso de las fichas'),
   reversoMuerta: imagen('El reverso de las fichas de los muertos'),
   marco: imagen('El marco de las fichas'),

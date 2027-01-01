@@ -82,7 +82,7 @@ const MiniGrimorio = ({ fichas, faroles = [], nombres, elegida, onElegir, onQuit
             .filter(Boolean)
             .join(', ');
           const contenido = (
-            <FichaRedonda muerto={f.muerto}>{personaje && <PersonajeEnFicha personaje={personaje} alineamiento={f.alineamiento} />}</FichaRedonda>
+            <FichaRedonda viajero={personaje?.tipo === 'traveller'} muerto={f.muerto}>{personaje && <PersonajeEnFicha personaje={personaje} alineamiento={f.alineamiento} />}</FichaRedonda>
           );
           // Los recordatorios, por dentro de la ficha, apilados hacia el centro
           const radioRec = radio - ficha / 2 - recordatorio / 2 - 2;

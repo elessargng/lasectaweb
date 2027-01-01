@@ -62,7 +62,7 @@ export interface DefinicionSkin {
   /** Quita el cielo estrellado de la noche (el de la sala), para que se vean sus efectos. */
   sinCielo?: boolean;
   resplandor?: { color: string; intensidad: number; latido: boolean };
-  ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
+  ficha?: { anverso?: string; anversoViajero?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
   plaza?: {
     silla?: string;

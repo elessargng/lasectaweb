@@ -11,6 +11,7 @@ export const PIEZAS: Pieza[] = [
   pieza(['fondo', 'url'], 'fondo', [...IMAGEN, ...VIDEO]),
   pieza(['fondo', 'poster'], 'fondo-poster', IMAGEN),
   pieza(['ficha', 'anverso'], 'ficha/anverso', IMAGEN),
+  pieza(['ficha', 'anversoViajero'], 'ficha/anverso-viajero', IMAGEN),
   pieza(['ficha', 'reverso'], 'ficha/reverso', IMAGEN),
   pieza(['ficha', 'reversoMuerta'], 'ficha/reverso-muerta', IMAGEN),
   pieza(['ficha', 'marco'], 'ficha/marco', IMAGEN),

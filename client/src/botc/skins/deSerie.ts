@@ -17,6 +17,7 @@ function variablesCss(d: DefinicionSkin): [string, string | undefined][] {
   return [
     ['--serie-fondo', d.fondo?.tipo === 'imagen' ? d.fondo.url : d.fondo?.poster],
     ['--serie-ficha-anverso', d.ficha?.anverso],
+    ['--serie-ficha-anverso-viajero', d.ficha?.anversoViajero],
     ['--serie-ficha-reverso', d.ficha?.reverso],
     ['--serie-ficha-reverso-muerta', d.ficha?.reversoMuerta],
     ['--serie-sudario', d.ficha?.sudario],

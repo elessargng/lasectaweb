@@ -1020,7 +1020,7 @@ const Plaza = ({
           {(() => {
             const a = plaza.find((x) => x.id === intercambio.arrastre!.desde);
             const p = a?.personaje ? todosPorId.get(a.personaje) : undefined;
-            return <FichaRedonda>{p && <PersonajeEnFicha personaje={p} alineamiento={a!.alineamiento} />}</FichaRedonda>;
+            return <FichaRedonda viajero={p?.tipo === 'traveller'}>{p && <PersonajeEnFicha personaje={p} alineamiento={a!.alineamiento} />}</FichaRedonda>;
           })()}
         </div>
       )}

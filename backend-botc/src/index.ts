@@ -7,6 +7,7 @@ import http from 'http';
 import cors from 'cors';
 import { carpetaUploads, RUTA_UPLOADS } from '@lasecta/backend-comun/config/uploads';
 import { conexionBD } from './database/conexionBD';
+import { leerConfigPersonajes } from './config/personajes';
 import { leerConfigSkins } from './config/skins';
 import { rutasApi, rutasSala, salasDeJuego } from './routes';
 import { arrancarTareas } from './tareas';
@@ -26,6 +27,9 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
+// Los iconos propios de los personajes (personajes/iconos del repositorio), por delante de los descargados
+const personajes = leerConfigPersonajes();
+app.use(personajes.rutaPublicaIconos, express.static(personajes.carpetaIconosPropios, { extensions: false, index: false }));
 // Las subidas de la sala (avatares y fondos) y los iconos de los personajes
 app.use(RUTA_UPLOADS, express.static(carpetaUploads()));
 // Los archivos de las skins: primero las del repositorio (la de serie y las que vienen con el

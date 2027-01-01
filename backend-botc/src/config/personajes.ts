@@ -17,10 +17,22 @@ export interface ConfigPersonajes {
   carpetaIconos: string;
   /** Ruta pública con la que se sirven esos iconos. */
   rutaPublicaIconos: string;
+  /**
+   * Los iconos propios (personajes/iconos en la raíz del repositorio): se sirven con la misma ruta
+   * y por delante de las copias, así que el que tenga el mismo nombre de archivo las sustituye.
+   */
+  carpetaIconosPropios: string;
 }
 
 const DESHABILITADO = ['off', 'none', 'false', 'disabled', 'never', '0'];
 const UNA_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Dónde están los iconos: las copias descargadas, su ruta pública y los propios del repositorio. */
+const iconos = (env: NodeJS.ProcessEnv) => ({
+  carpetaIconos: path.join(carpetaUploads(env), 'personajes'),
+  rutaPublicaIconos: `${RUTA_UPLOADS}/personajes`,
+  carpetaIconosPropios: path.resolve(__dirname, '../../../personajes/iconos'),
+});
 
 /** La sincronización, una vez por semana (los lunes a las 4:30): los datos apenas cambian y así se molesta poco a la fuente. */
 export function leerConfigPersonajes(env: NodeJS.ProcessEnv = process.env): ConfigPersonajes {
@@ -29,7 +41,6 @@ export function leerConfigPersonajes(env: NodeJS.ProcessEnv = process.env): Conf
     cronSincronizacion: DESHABILITADO.includes(cron.toLowerCase()) ? null : cron,
     vigenciaMs: UNA_SEMANA_MS,
     pausaEntrePeticionesMs: 1000,
-    carpetaIconos: path.join(carpetaUploads(env), 'personajes'),
-    rutaPublicaIconos: `${RUTA_UPLOADS}/personajes`,
+    ...iconos(env),
   };
 }

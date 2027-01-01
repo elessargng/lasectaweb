@@ -19,7 +19,7 @@ const FichaEnConversacion = ({
   pequena: boolean;
 }) => (
   <span aria-hidden="true" className="block" style={{ '--sala-ficha': pequena ? '2.75rem' : '4.5rem' } as CSSProperties}>
-    <FichaRedonda muerto={jugador.muerto} muertePendiente={jugador.muertePendiente} votoGastado={jugador.votoGastado}>
+    <FichaRedonda viajero={ficha.personaje.tipo === 'traveller'} muerto={jugador.muerto} muertePendiente={jugador.muertePendiente} votoGastado={jugador.votoGastado}>
       <PersonajeEnFicha personaje={ficha.personaje} alineamiento={ficha.alineamiento} />
     </FichaRedonda>
   </span>
