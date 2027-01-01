@@ -83,16 +83,8 @@ export interface ReglaDjinnMostrada {
 export interface GuionPredeterminado {
   id: string;
   nombre: string;
-  autor: string;
+  autor: string | null;
 }
-
-/**
- * El logo de una edición oficial: copia local de los de
- * https://release.botc.app/resources/editions/ (public/ediciones).
- */
-const LOGOS_EDICIONES = ['troublebrewing', 'badmoonrising', 'sectsviolets'];
-export const logoDeGuion = (g: { edicion: string | null }) =>
-  g.edicion && LOGOS_EDICIONES.includes(g.edicion) ? `/ediciones/${g.edicion}.webp` : null;
 
 /**
  * El aspecto de cada edición oficial: el color de su título (el de su logo; el de
@@ -120,7 +112,14 @@ export function nombreYVersion(nombre: string): { nombre: string; version: strin
   return m ? { nombre: m[1], version: m[2] } : { nombre, version: null };
 }
 
-/** «Trouble Brewing by Steven Medway». */
+/**
+ * El `lang` del nombre de un guion por defecto, para el lector de pantalla: los de la
+ * casa van en castellano (sin `lang`); el resto, en inglés.
+ */
+const EN_CASTELLANO = ['troublebrewing', 'badmoonrising', 'sectsviolets'];
+export const langDeGuion = (id: string | undefined) => (id && EN_CASTELLANO.includes(id) ? undefined : 'en');
+
+/** «Catfishing by Emily» (los de la casa, sin autor: solo el nombre). */
 export const tituloDeGuion = (g: { nombre: string; autor: string | null }) =>
   g.autor ? `${g.nombre} by ${g.autor}` : g.nombre;
 

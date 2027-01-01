@@ -2,5 +2,6 @@
 export interface GuionPredeterminado {
   id: string;
   nombre: string;
-  autor: string;
+  /** Sin autor (null), los de la casa: no se firman. */
+  autor: string | null;
 }

@@ -9,7 +9,6 @@ import { urlDelServidor } from '../utils/api';
 import SelectorIdioma from './SelectorIdioma';
 import {
   aspectoDeGuion,
-  logoDeGuion,
   mostrarPersonajes,
   personajesDeNoche,
   porTipos,
@@ -176,7 +175,6 @@ const PanelGuion = ({ vista, guion, bootlegger, idiomas, recordatorios, nochePor
     guardarMemoria((m) => ({ ...m, desplazamientos: { ...m.desplazamientos, [claveLista]: arriba } }));
   };
   const titulo = vista === 'guion' ? 'Hoja de personajes' : 'Orden de noche';
-  const logo = logoDeGuion(guion);
   const aspecto = aspectoDeGuion(guion);
   const hoja = aspecto?.hoja ?? '/hoja.webp';
 
@@ -267,14 +265,9 @@ const PanelGuion = ({ vista, guion, bootlegger, idiomas, recordatorios, nochePor
             <h2 id="sala-panel-guion-titulo" ref={tituloRef} tabIndex={-1} className="sr-only focus:outline-none">
               {titulo}
             </h2>
-            {logo ? (
-              // El logo lleva el nombre escrito: es su texto alternativo
-              <img src={logo} alt={guion.nombre} lang="en" className="mx-auto h-28 w-auto object-contain" />
-            ) : (
-              <p className="font-guion text-4xl text-hoja-lacre">
-                {guion.nombre}
-              </p>
-            )}
+            <p className="font-guion text-4xl text-hoja-lacre">
+              {guion.nombre}
+            </p>
             {guion.autor && <p className="text-sm italic text-hoja-lacre">por {guion.autor}</p>}
             {vista === 'noche' && (
               <p aria-hidden="true" className="mt-1 text-base text-hoja-lacre underline">

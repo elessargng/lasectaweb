@@ -2276,7 +2276,11 @@
         "type": "string"
       },
       "autor": {
-        "type": "string"
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Sin autor (null), los de la casa: no se firman."
       }
     },
     "required": [

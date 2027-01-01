@@ -5,6 +5,7 @@ import type { GuionNarrable, IdNarradorVirtual } from './tipos/narradorVirtual';
 import Dialog from '../components/Dialog';
 import { useAriaLive } from './avisosConfig';
 import { botonPrincipal, botonSecundario, campo } from './estilos';
+import { langDeGuion } from './guiones';
 import type { AccionesNarradorVirtual } from './useSala';
 
 interface DialogoNarradorVirtualProps {
@@ -129,7 +130,7 @@ const DialogoNarradorVirtual = ({ sentados, noDisponible = {}, guiones: pedirGui
                       {g.nombre} (el de la sala)
                     </option>
                   ) : (
-                    <option key={g.id} value={g.id} lang="en">
+                    <option key={g.id} value={g.id} lang={langDeGuion(g.id)}>
                       {g.nombre}
                     </option>
                   ),

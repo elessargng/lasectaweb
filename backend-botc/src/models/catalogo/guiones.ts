@@ -13,9 +13,9 @@ import { TIPOS_NPC } from './TipoPersonaje';
  * ediciones (`personajes`, como No Greater Joy, para 5 o 6 jugadores).
  */
 export const PREDETERMINADOS: (GuionPredeterminado & { personajes?: readonly string[] })[] = [
-  { id: 'troublebrewing', nombre: 'Trouble Brewing', autor: 'Steven Medway' },
-  { id: 'badmoonrising', nombre: 'Bad Moon Rising', autor: 'Steven Medway' },
-  { id: 'sectsviolets', nombre: 'Sects & Violets', autor: 'Steven Medway' },
+  { id: 'troublebrewing', nombre: 'Los problemas crecen', autor: null },
+  { id: 'badmoonrising', nombre: 'Luna llena', autor: null },
+  { id: 'sectsviolets', nombre: 'Flores y rituales', autor: null },
   {
     id: 'nogreaterjoy',
     nombre: 'No Greater Joy',

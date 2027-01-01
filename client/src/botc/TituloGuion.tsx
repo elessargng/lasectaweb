@@ -8,7 +8,7 @@ import DialogoConfirmar from './DialogoConfirmar';
 import MenuDesplegable, { type OpcionMenu } from './MenuDesplegable';
 import PanelGuion, { ID_INTERRUPTOR_COMPLETO, type RecordatoriosNoche } from './PanelGuion';
 import { botonIcono } from './estilos';
-import { aspectoDeGuion, nombreYVersion, usePredeterminados, type Genero, type GuionResuelto } from './guiones';
+import { aspectoDeGuion, langDeGuion, nombreYVersion, usePredeterminados, type Genero, type GuionResuelto } from './guiones';
 import type { AccionesBolsa, AccionesPreparacion, Distribucion, Reparto } from './useSala';
 
 interface TituloGuionProps {
@@ -255,7 +255,7 @@ const TituloGuion = ({
           onConfirmar={() => preparacion.guion(pendiente.datos)}
           onCerrar={() => setPendiente(null)}
         >
-          Para jugar con <span lang="en">{pendiente.nombre}</span> se limpia el grimorio: se borra el registro de
+          Para jugar con <span lang={langDeGuion('predeterminado' in pendiente.datos ? pendiente.datos.predeterminado : undefined)}>{pendiente.nombre}</span> se limpia el grimorio: se borra el registro de
           votaciones, las fichas vuelven a como estaban al principio, la bolsa se vacía y la partida vuelve a la
           preparación. Los jugadores siguen en sus asientos.
         </DialogoConfirmar>
