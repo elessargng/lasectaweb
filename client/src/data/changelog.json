@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.13.0",
+    "date": "2027-01-01",
+    "title": "Fichas propias",
+    "description": "La ficha y los iconos de los personajes pasan a ser ilustraciones propias.",
+    "changes": [
+      {
+        "category": "Sala de Juego",
+        "items": [
+          "Cambiada la ficha por una propia.",
+          "Cambiados los iconos de los personajes por ilustraciones propias.",
+          "Añadida la ficha dorada de los viajeros."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.12.0",
     "date": "2026-12-31",
     "title": "Repaso de fin de año",
