@@ -245,7 +245,7 @@ tono, y el color se pone después.
 | Marioneta (marionette) | a puppeteer's wooden control cross with strings hanging down |
 | Mente Maestra (mastermind) | a high-backed armchair on a single pedestal foot, seen from the front |
 | Chaqueteador (mezepheles) | a feather quill finishing a flourished signature |
-| Organillero (organgrinder) | a small monkey wearing a fez, sitting and holding out a tin cup |
+| Organillero (organgrinder) | a small capuchin monkey, the trained pet of a street musician, an animal drawn as in a natural history engraving, wearing a little buttoned waistcoat and a small round pillbox cap, sitting and holding out a tin cup for coins |
 | Quin-quij (pithag) | a pot-bellied three-legged cauldron with two handles, bubbles and a curl of steam |
 | Envenenador (poisoner) | a corked test tube half full of liquid, tilted |
 | Psicópata (psychopath) | a hatchet with a long handle |
