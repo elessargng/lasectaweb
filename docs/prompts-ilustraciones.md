@@ -90,6 +90,22 @@ pattern, no ornament, so a small icon and tiny white lettering placed on top sta
 Flat lighting, no 3D.
 ```
 
+### 2.6 Anverso dorado, para los viajeros
+
+El mismo anverso en oro: la ficha dice que es un viajero y el icono va en tinta negra hasta
+que se le da alineamiento (entonces, azul o rojo). Lo mejor es pasarle al generador el
+anverso ya hecho como imagen de referencia y pedir solo el cambio de material.
+
+```
+[STYLE BLOCK]
+The same round game token as the reference image, same engraved border, same layout and same
+empty centre, seen exactly from above, transparent background outside the circle. Change only
+the material: the disc is now warm brushed gold leaf instead of parchment, with the border
+engraved in darker antique gold and a thin polished brass rim. Matte, low contrast, so a black
+ink icon and dark lettering placed on top stay perfectly legible. Flat lighting, no drop
+shadow, no bevel, no 3D, no shine spots.
+```
+
 ## 3. Los iconos de los personajes
 
 ### Cómo pedirlos
