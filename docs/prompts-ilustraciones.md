@@ -256,7 +256,7 @@ solo color. Lo que dice que es un viajero es su ficha, la dorada (apartado 2.6).
 | Abogado del diablo (devilsadvocate) | a pair of balance scales, one pan lower than the other |
 | Gemela Malvada (eviltwin) | two identical little girls with pigtails, holding hands |
 | Instigador (fearmonger) | a ragged cloaked figure raising one clawed hand high |
-| Goblin (goblin) | a very wide grin of bare teeth, curling up into a point at each end, with no face |
+| Goblin (goblin) | two rows of teeth floating alone with nothing around them, arranged in a very wide crescent like a grin: an upper row and a lower row of separate blunt teeth, the biggest in the middle and smaller towards the ends, where the crescent curls up into a small hooked point on each side. Only the teeth: no lips, no gums, no tongue, no mouth interior, no face, and empty space between one tooth and the next |
 | Padrino (godfather) | a single rosebud on a stem with two leaves |
 | Harpía (harpy) | a bird of prey's muscular leg ending in long curved talons |
 | Marioneta (marionette) | a puppeteer's wooden control cross with strings hanging down |
