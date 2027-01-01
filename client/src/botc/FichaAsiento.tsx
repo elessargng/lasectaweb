@@ -242,6 +242,7 @@ const FichaAsiento = ({
   const ficha = (
     <span ref={fichaRef} data-resaltada={(resaltada && conPista) || undefined} className="relative block">
       <FichaRedonda
+        viajero={personaje?.tipo === 'traveller'}
         muerto={jugador.muerto}
         muertePendiente={jugador.muertePendiente}
         votoGastado={jugador.votoGastado}

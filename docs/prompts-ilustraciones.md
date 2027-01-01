@@ -138,8 +138,9 @@ palabras para que el generador lo dibuje de nuevo en el estilo de la web. No se 
 imagen original: no tiene que salir igual ni parecida, solo el mismo objeto. Así quien ya
 conoce los iconos reconoce cada personaje.
 
-Los de los viajeros van hoy mitad azul y mitad rojo: se piden como los demás, en un solo
-tono, y el color se pone después.
+Los de los viajeros se piden como los demás, en un solo tono, y el color se pone después
+(`personajes/generar.py`): sin alineamiento, mitad azul y mitad rojo; con alineamiento, de un
+solo color. Lo que dice que es un viajero es su ficha, la dorada (apartado 2.6).
 
 #### Aldeanos
 

@@ -4,12 +4,15 @@ import { useMarcas } from './marcas';
 
 /** Las texturas de serie de las fichas (las de botc.app, en la skin de serie: ver skins/deSerie.ts). */
 const ANVERSO = 'var(--serie-ficha-anverso, none)';
+const ANVERSO_VIAJERO = 'var(--serie-ficha-anverso-viajero, none)';
 const REVERSO = 'var(--serie-ficha-reverso, none)';
 const REVERSO_MUERTA = 'var(--serie-ficha-reverso-muerta, none)';
 
 interface FichaRedondaProps {
   /** Lo que lleva dentro (más adelante, el rol). */
   children?: ReactNode;
+  /** Es la ficha de un viajero: su anverso es el dorado. */
+  viajero?: boolean;
   /** Jugador muerto: lleva el sudario. */
   muerto?: boolean;
   /** Muerto de noche, por anunciar: el sudario, semitransparente (solo lo ve quien ve el grimorio). */
@@ -53,7 +56,7 @@ interface FichaRedondaProps {
  *
  * Solo visual: quien la use dice para el lector de quién es y si está muerto.
  */
-const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoGastado = false, marcado = false, voto, bocaAbajo = false, reloj = false, asomar = false }: FichaRedondaProps) => {
+const FichaRedonda = ({ children, viajero = false, muerto = false, muertePendiente = false, votoGastado = false, marcado = false, voto, bocaAbajo = false, reloj = false, asomar = false }: FichaRedondaProps) => {
   const estiloVoto = useMarcas().voto;
   return (
   // span (de bloque) y no div: la ficha puede ir dentro de un botón
@@ -69,8 +72,11 @@ const FichaRedonda = ({ children, muerto = false, muertePendiente = false, votoG
         style={{
           // La textura de las fichas (skins/default/ficha/anverso.webp): su círculo llega
           // al borde de la imagen. Debajo, el color del pergamino por si tarda en cargar.
-          // Una skin puede poner otra (--skin-ficha-anverso).
-          background: `var(--skin-ficha-anverso, ${ANVERSO} center / 100% no-repeat), #d8c59c`,
+          // Una skin puede poner otra (--skin-ficha-anverso). La de un viajero es la dorada,
+          // la suya de la skin o, si la skin solo trae una, esa.
+          background: viajero
+            ? `var(--skin-ficha-anverso-viajero, var(--skin-ficha-anverso, ${ANVERSO_VIAJERO} center / 100% no-repeat)), #d9b45a`
+            : `var(--skin-ficha-anverso, ${ANVERSO} center / 100% no-repeat), #d8c59c`,
           // Solo la sombra sobre la plaza: el relieve ya lo trae la textura
           boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
         }}

@@ -24,8 +24,8 @@ export interface DefinicionSkinDto {
   efectos?: { efecto: string; intensidad: number; colores?: string[]; cuando: 'siempre' | 'dia' | 'noche'; propio?: EfectoPropioDto }[];
   /** Un velo de color sobre el fondo (intensidad 0–1), fijo o latiendo despacio. */
   resplandor?: { color: string; intensidad: number; latido: boolean };
-  /** Las fichas: anverso, reverso (vivo y muerto), un marco por encima y el sudario. */
-  ficha?: { anverso?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
+  /** Las fichas: anverso (y el de los viajeros), reverso (vivo y muerto), un marco por encima y el sudario. */
+  ficha?: { anverso?: string; anversoViajero?: string; reverso?: string; reversoMuerta?: string; marco?: string; sudario?: string };
   /** Los marcos de cámara: imagen (border-image, con su corte y grosor en px), color del borde y del aro al hablar. */
   camara?: { marco?: string; corte?: number; grosor?: number; borde?: string; aro?: string };
   /**

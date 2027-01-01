@@ -16,6 +16,7 @@ export function variablesDePiezas(d: DefinicionSkin | undefined): [string, strin
   const v: [string, string][] = [];
   const f = d?.ficha;
   if (f?.anverso) v.push(['--skin-ficha-anverso', `${url(f.anverso)} center / cover no-repeat`]);
+  if (f?.anversoViajero) v.push(['--skin-ficha-anverso-viajero', `${url(f.anversoViajero)} center / cover no-repeat`]);
   if (f?.reverso) v.push(['--skin-ficha-reverso', `${url(f.reverso)} center / cover no-repeat`]);
   if (f?.reversoMuerta) v.push(['--skin-ficha-reverso-muerta', `${url(f.reversoMuerta)} center / cover no-repeat`]);
   if (f?.marco) v.push(['--skin-ficha-marco', url(f.marco)]);
